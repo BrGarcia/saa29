@@ -61,7 +61,7 @@ SAA29/
 ├── docs/              # Documentação
 ├── migrations/        # Histórico da estrutura do banco
 ├── scripts/           # Carga inicial, manutenção e publicações
-├── tests/             # 841 testes automatizados
+├── tests/             # 872 testes automatizados
 └── var/               # Arquivos enviados e acervo (fora do Git)
 ```
 

@@ -18,7 +18,7 @@
 | Gestão de slots e itens com auditoria | Entregue |
 | Tela para TV e tablet, WhatsApp, scanner de QR Code | Não iniciados |
 
-**Qualidade:** 841 testes (838 passam, 3 pulados), `ruff` limpo, 42 migrations em cadeia linear. A leitura completa do código, em dezembro de 2026, encontrou defeitos que a suíte não pega.
+**Qualidade:** 872 testes (869 passam, 3 pulados), `ruff` limpo, 42 migrations em cadeia linear. A leitura completa do código, em dezembro de 2026, encontrou defeitos que a suíte não pega.
 
 ## 2. Próximas tarefas
 

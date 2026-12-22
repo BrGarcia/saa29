@@ -13,7 +13,7 @@ project:
 - domain: panes_aeronaves_inventario_a29_publicacoes_pedidos
 - status: architecture_stabilized_ddd_active
 - version: 1.5.0
-- test_status: 841_collected (838 passed, 3 skipped), ruff_clean
+- test_status: 872_collected (869 passed, 3 skipped), ruff_clean
 - db_state: active_db_preserve (alembic head c40c48254161, 42 migrations)
 
 operational_constraints:

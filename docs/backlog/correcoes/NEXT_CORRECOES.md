@@ -6,19 +6,17 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 1 · Core e pontos que atravessam o sistema (aguardando decisões) |
-| **Branch** | `fix/etapa-01-core`, a criar a partir da `development` |
-| **Resolvidos** | 3 de 110 (LC-07, LC-08, LC-99). LC-106 em andamento |
-| **Testes** | 841 (838 passam, 3 pulados) |
+| **Etapa atual** | 1 · Core e pontos que atravessam o sistema (corrigida, aguardando validação) |
+| **Branch** | `fix/etapa-01-core`, só nesta máquina |
+| **Resolvidos** | 16 de 110. Em andamento: LC-14, LC-93, LC-94 (cada módulo adota na sua etapa) e LC-106 |
+| **Testes** | 872 (869 passam, 3 pulados sem o acervo de manuais) |
 
 ## 2. Próximos passos
 
-- [ ] Decisões da etapa 1: LC-12 (tela `/docs`) e LC-97 (alcance do Service Worker).
-- [ ] Criar a branch da etapa 1.
-- [ ] LC-20: ligar as chaves estrangeiras nos testes. É o primeiro, porque pode revelar outros erros.
-- [ ] Demais achados da etapa, na ordem do [roadmap](ROADMAP_CORRECOES.md).
-- [ ] Suíte completa, `ruff`, CSP e documentos atualizados.
-- [ ] Validação do responsável e merge na `development`.
+- [x] Decisões, correções e fechamento técnico da etapa 1.
+- [ ] Validação da etapa 1 pelo responsável, pelo roteiro do [roadmap](ROADMAP_CORRECOES.md).
+- [ ] Merge na `development`.
+- [ ] Etapa 2, Autenticação e usuários. Decisão necessária: férias e dispensas ficam só no Calendário, ou o efetivo ganha tela própria (LC-110)?
 
 ## 3. Depende do responsável
 
@@ -31,4 +29,4 @@
 | Etapa | Início | Validação | Merge | Observação |
 |:-:|:-:|:-:|:-:|---|
 | 0 | 22/12/2026 | 22/12/2026 | 22/12/2026 | LC-07, LC-08 e LC-99 resolvidos; LC-106 termina na etapa 11. Conferência com SILOMS validada com planilha simulada |
-| 1 | | | | |
+| 1 | 22/12/2026 | | | 13 achados resolvidos. LC-14, LC-93 e LC-94 com a base pronta. Achados só do celular foram para a etapa 13 |

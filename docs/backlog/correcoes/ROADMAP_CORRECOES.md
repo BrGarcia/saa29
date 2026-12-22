@@ -10,18 +10,19 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | Etapa | Módulo | Achados | Branch | Situação |
 |:-:|---|:-:|---|---|
 | 0 | Preparação | 4 | `fix/etapa-00-preparacao` | **Concluída** em 22/12/2026 |
-| 1 | Core e pontos que atravessam o sistema | 16 | `fix/etapa-01-core` | Próxima: aguarda decisões |
+| 1 | Core e pontos que atravessam o sistema | 16 | `fix/etapa-01-core` | Corrigida em 22/12/2026, aguarda validação |
 | 2 | Autenticação e usuários | 7 | `fix/etapa-02-auth` | Não iniciada |
-| 3 | Aeronaves | 5 | `fix/etapa-03-aeronaves` | Não iniciada |
-| 4 | Equipamentos e inventário | 13 | `fix/etapa-04-equipamentos` | Não iniciada |
-| 5 | Vencimentos | 9 | `fix/etapa-05-vencimentos` | Não iniciada |
-| 6 | Panes | 10 | `fix/etapa-06-panes` | Não iniciada |
+| 3 | Aeronaves | 4 | `fix/etapa-03-aeronaves` | Não iniciada |
+| 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | Não iniciada |
+| 5 | Vencimentos | 8 | `fix/etapa-05-vencimentos` | Não iniciada |
+| 6 | Panes | 9 | `fix/etapa-06-panes` | Não iniciada |
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | Não iniciada |
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | Não iniciada |
 | 9 | Calendário | 3 | `fix/etapa-09-calendario` | Não iniciada |
-| 10 | Publicações | 19 | `fix/etapa-10-publicacoes` | Não iniciada |
+| 10 | Publicações | 18 | `fix/etapa-10-publicacoes` | Não iniciada |
 | 11 | Limpeza final | 5 | `fix/etapa-11-limpeza` | Não iniciada |
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
+| 13 | Mobile | 5 | `fix/etapa-13-mobile` | Adiada até resolver as pendências críticas |
 
 São 109 achados nas etapas. O **LC-108** (permissões por perfil) é decidido em partes, nas etapas 3, 4 e 7, e termina na etapa 7.
 
@@ -104,8 +105,11 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 
 **Decisões do responsável:**
 
-- LC-12: manter `/docs` só para desenvolvimento, sem visual, ou desativar?
-- LC-97: o Service Worker deve controlar só o mobile (`/m/`)?
+- LC-12: `/docs` **desativado**.
+- LC-97: Service Worker **só nas telas `/m/`**. A versão mobile é um esboço e fica para a etapa 13.
+- LC-24: **trocar** `python-jose` por `PyJWT`, já que não exigiu refatoração.
+
+Respondidas em 22/12/2026.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
@@ -129,7 +133,8 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 **Como validar:**
 
 - Entrar, sair e navegar por todas as telas.
-- Abrir o sistema no celular, ou em janela estreita, e confirmar que as telas estão atualizadas.
+- Anexar uma foto a uma pane e abri-la em seguida.
+- Sair e abrir o endereço de detalhes de uma pane: deve aparecer a tela de login.
 
 ### Etapa 2 · Autenticação e usuários
 
@@ -173,12 +178,11 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 | `[ ]` | LC-33 | Permitir editar aeronave ESTOCADA ou INATIVA |
 | `[ ]` | LC-35 | Recalcular a situação ao reativar e respeitar a RN-15 na edição |
 | `[ ]` | LC-41 | Informar o campo que falta, em vez de "já cadastrados" |
-| `[ ]` | LC-95 | Não contar aeronave ESTOCADA como disponível no celular |
 
 **Como validar:**
 
 - Cadastrar, editar, inativar e reativar uma aeronave.
-- Conferir a situação no painel e no celular.
+- Conferir a situação no painel.
 
 ### Etapa 4 · Equipamentos e inventário
 
@@ -191,7 +195,6 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 
 - LC-04: posição fora da planilha fica vazia na carga inicial? (recomendado)
 - P/N com final diferente, como `MB211E-01` e `MB211E-03`, pode ser aceito como equivalente?
-- LC-109: "em estoque" é todo item sem instalação ativa? (recomendado)
 - LC-108, parte 2: o Mantenedor pode ajustar número de série?
 
 | | Achado | Correção prevista |
@@ -199,7 +202,6 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 | `[ ]` | LC-04 | Não gravar número de série inventado e mostrar o que não foi importado |
 | `[ ]` | LC-43 | Preservar quem instalou e registrar quem removeu |
 | `[ ]` | LC-44 | Recusar remoção anterior à instalação ou repetida |
-| `[ ]` | LC-109 | Permitir instalar pelo celular um item sem instalação ativa |
 | `[ ]` | LC-46 | Conferir P/N compatível e slot ativo; dar mensagem própria a cada erro |
 | `[ ]` | LC-45 | Respeitar a ordem de exibição na tela do inventário |
 | `[ ]` | LC-47 | Contar só slots ativos |
@@ -214,7 +216,6 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 
 - Instalar, remover e transferir um item, e conferir o histórico.
 - Fazer uma carga inicial em **cópia** do banco e conferir com o SILOMS, de preferência com planilha real (seção 5).
-- Instalar um item pelo celular.
 
 ### Etapa 5 · Vencimentos
 
@@ -234,14 +235,13 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 | `[ ]` | LC-53 | Tirar da matriz os slots inativados |
 | `[ ]` | LC-54 | Não misturar P/Ns com o mesmo nome genérico |
 | `[ ]` | LC-55 | Recusar prorrogação com zero ou menos dias |
-| `[ ]` | LC-56 | Mostrar no celular a data prorrogada |
 | `[ ]` | LC-57 | Corrigir o P/N do MDP na carga de regras |
 | `[ ]` | LC-58 | Considerar a prorrogação na consulta por item e limpar espaços do nome. O bloqueio de exclusão da regra é proposital e fica |
 | `[ ]` | LC-59 | Declarar o formato de resposta da matriz |
 
 **Como validar:**
 
-- Comparar o mesmo item na tela, no painel, no celular e no PDF.
+- Comparar o mesmo item na tela, no painel e no PDF.
 - Prorrogar um item e conferir a nova data.
 
 ### Etapa 6 · Panes
@@ -259,7 +259,6 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 | `[ ]` | LC-34 | Aplicar a mesma regra de atribuição na criação e na edição, só para usuários ativos |
 | `[ ]` | LC-36 | Exportar com o horário de Brasília |
 | `[ ]` | LC-37 | Paginar a lista de panes. A de inspeções é corrigida na etapa 7 |
-| `[ ]` | LC-09 | Mostrar a prévia da foto no celular sem afrouxar a CSP |
 | `[ ]` | LC-10 | Exibir o anexo em PDF sem `<iframe>` |
 | `[ ]` | LC-38 | Fazer o atalho "Registrar pane" abrir o formulário |
 | `[ ]` | LC-39 | Permitir retirar o sistema ATA de uma pane |
@@ -269,7 +268,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 **Como validar:**
 
 - Criar, editar, concluir e exportar uma pane.
-- Anexar foto pelo celular e abrir um PDF anexado.
+- Abrir um PDF anexado.
 
 ### Etapa 7 · Inspeções
 
@@ -365,7 +364,6 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 | `[ ]` | LC-89 | Avisar o corte de 20 resultados do FIM |
 | `[ ]` | LC-90 | Não perder clique durante o desenho da página |
 | `[ ]` | LC-91 | Sincronizar índice e banco, ignorar relatórios e não fixar o nome do FIM |
-| `[ ]` | LC-92 | Abrir manuais do celular no layout mobile |
 
 **Como validar:**
 
@@ -409,6 +407,29 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 **Como validar:**
 
 - Reiniciar o contêiner e confirmar que nenhum dado volta no tempo.
+
+### Etapa 13 · Mobile (adiada)
+
+**Objetivo:** Retomar a versão para celular, hoje um esboço.  
+**Registro em:** na pasta do módulo de cada achado.
+
+Por decisão do responsável, em 22/12/2026, nada do que é só do celular é corrigido antes das pendências críticas. A ordem em relação à etapa 12 pode mudar.
+
+**Decisões do responsável:**
+
+- LC-109: "em estoque" é todo item sem instalação ativa? (recomendado)
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-09 | Mostrar a prévia da foto no celular sem afrouxar a CSP |
+| `[ ]` | LC-56 | Mostrar no celular a data prorrogada |
+| `[ ]` | LC-92 | Abrir manuais do celular no layout mobile |
+| `[ ]` | LC-95 | Não contar aeronave ESTOCADA como disponível no celular |
+| `[ ]` | LC-109 | Permitir instalar pelo celular um item sem instalação ativa |
+
+**Como validar:**
+
+- Percorrer as telas `/m/` em um celular.
 
 ## 4. Cuidados até a correção chegar
 
