@@ -112,10 +112,6 @@ def _register_middlewares(app: FastAPI) -> None:
     """Registra os middlewares globais da aplicação."""
     settings = get_settings()
 
-    # Security Headers (MIME, Clickjacking, CSP, HSTS)
-    from app.shared.middleware.security import SecurityHeadersMiddleware
-    app.add_middleware(SecurityHeadersMiddleware)
-
     # Proteção CSRF
     from app.shared.middleware.csrf import CSRFMiddleware
     app.add_middleware(CSRFMiddleware)
@@ -151,6 +147,12 @@ def _register_middlewares(app: FastAPI) -> None:
         allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
         allow_headers=["Content-Type", "Authorization", "X-CSRF-Token"],
     )
+
+    # Security Headers (MIME, Clickjacking, CSP, HSTS). O último registrado é o
+    # mais externo: assim também cobre as respostas que os middlewares acima
+    # geram sozinhos (403 do CSRF, 400 de host inválido, preflight do CORS).
+    from app.shared.middleware.security import SecurityHeadersMiddleware
+    app.add_middleware(SecurityHeadersMiddleware)
 
 
 def _register_routers(app: FastAPI) -> None:

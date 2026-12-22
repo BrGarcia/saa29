@@ -10,6 +10,8 @@ from fastapi.exception_handlers import http_exception_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
 
+from app.shared.middleware.security import aplicar_headers_seguranca
+
 logger = logging.getLogger(__name__)
 
 # ===========================================================================
@@ -105,7 +107,10 @@ def setup_exception_handlers(app: FastAPI, api_prefixes: list[str] | None = None
             request.url.path,
             exc_info=exc,
         )
-        return JSONResponse(
+        resposta = JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"detail": "Erro interno do servidor."},
         )
+        # Esta resposta sai por fora dos middlewares; sem isto, iria sem CSP.
+        aplicar_headers_seguranca(resposta.headers)
+        return resposta

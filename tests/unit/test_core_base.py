@@ -5,6 +5,7 @@ Bases comuns do sistema: fuso, busca sem acento, erros, versão e configuração
 from datetime import date, datetime, timezone
 
 import pytest
+from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 from sqlalchemy import literal, select
 
@@ -61,3 +62,59 @@ async def test_aplicacao_registra_a_busca_sem_acento(tmp_path):
     async with engine.connect() as conexao:
         assert (await conexao.execute(select(contem_texto(literal("Ação"), "ACAO")))).scalar_one()
     await engine.dispose()
+
+
+# --- LC-11: CSP também nas respostas de erro ------------------------------- #
+
+def _app_com_erro():
+    """App nova, para não alterar a global usada pelo resto da suíte."""
+    from app.bootstrap.main import create_app
+
+    app = create_app()
+
+    @app.get("/erro-de-teste")
+    async def erro():
+        raise RuntimeError("falha proposital")
+
+    return app
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("metodo", "url", "esperado"), [
+    ("POST", "/auth/login", 403),        # recusada pelo CSRF, antes da rota
+    ("GET", "/erro-de-teste", 500),      # exceção não tratada
+    ("GET", "/rota-que-nao-existe", 404),
+    ("GET", "/login", 200),
+])
+async def test_toda_resposta_leva_a_csp(metodo, url, esperado):
+    transporte = ASGITransport(app=_app_com_erro(), raise_app_exceptions=False)
+    async with AsyncClient(transport=transporte, base_url="https://testserver") as cliente:
+        resposta = await cliente.request(metodo, url)
+    assert resposta.status_code == esperado
+    assert "script-src 'self'" in resposta.headers["content-security-policy"]
+    assert resposta.headers["x-frame-options"] == "DENY"
+
+
+# --- LC-12: documentação automática desativada ----------------------------- #
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("url", ["/docs", "/redoc", "/openapi.json"])
+async def test_documentacao_automatica_desativada(client, url):
+    assert (await client.get(url)).status_code == 404
+
+
+# --- LC-15: página sem sessão vai para o login ----------------------------- #
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("url", "esperado"), [
+    ("/panes/00000000-0000-0000-0000-000000000000/detalhes", 307),
+    ("/inspecoes/00000000-0000-0000-0000-000000000000/detalhes", 307),
+    ("/dashboard", 307),
+    ("/panes/", 401),                    # API continua respondendo em JSON
+    ("/inspecoes/", 401),
+])
+async def test_sem_sessao_pagina_redireciona_e_api_responde_401(client, url, esperado):
+    resposta = await client.get(url, headers={"Accept": "text/html"})
+    assert resposta.status_code == esperado
+    if esperado == 307:
+        assert resposta.headers["location"] == "/login"
