@@ -63,8 +63,9 @@ Base: `/aeronaves`
 | PUT | `/aeronaves/{aeronave_id}` | Adm | Atualizar aeronave |
 | POST | `/aeronaves/{aeronave_id}/toggle-status` | Enc, Adm | Alternar status operacional da aeronave |
 
-- `data_inicio_operacao` é **obrigatória** no cadastro.
-- `toggle-status` não tem corpo: alterna entre `INATIVA` e o status anterior, guardado em `status_anterior_inativacao`.
+- `data_inicio_operacao` é opcional e só informativa.
+- `PUT` com `status`: `409` se houver inspeção ativa, ou se a situação atual ou a nova for `INATIVA`.
+- `toggle-status` não tem corpo: inativa a aeronave, mesmo em inspeção, ou a reativa com a situação recalculada.
 
 ## 5. Equipamentos e inventário
 

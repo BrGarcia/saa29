@@ -6,33 +6,46 @@ Schemas Pydantic v2 para aeronaves.
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
 from app.shared.core.enums import StatusAeronave
 
 
 class AeronaveCreate(BaseModel):
     """Payload para cadastro de nova aeronave."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     part_number: str | None = Field(default=None, max_length=50)
-    serial_number: str = Field(..., max_length=50)
-    matricula: str = Field(..., max_length=20, examples=["5916"])
-    modelo: str = Field(default="A-29", max_length=50)
+    serial_number: str = Field(..., min_length=1, max_length=50)
+    matricula: str = Field(..., min_length=1, max_length=20, examples=["5916"])
+    modelo: str = Field(default="A-29", min_length=1, max_length=50)
     status: StatusAeronave = StatusAeronave.DISPONIVEL
     horas_voo_total: float = Field(default=0.0, ge=0)
-    data_inicio_operacao: date
+    data_inicio_operacao: date | None = None
     horas_atualizadas_em: datetime | None = None
 
 
 class AeronaveUpdate(BaseModel):
     """Payload para atualização parcial de aeronave."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     part_number: str | None = Field(default=None, max_length=50)
-    serial_number: str | None = Field(default=None, max_length=50)
-    matricula: str | None = Field(default=None, max_length=20, examples=["5916"])
-    modelo: str | None = Field(default=None, max_length=50)
+    serial_number: str | None = Field(default=None, min_length=1, max_length=50)
+    matricula: str | None = Field(default=None, min_length=1, max_length=20, examples=["5916"])
+    modelo: str | None = Field(default=None, min_length=1, max_length=50)
     status: StatusAeronave | None = None
     horas_voo_total: float | None = Field(default=None, ge=0)
     data_inicio_operacao: date | None = None
     horas_atualizadas_em: datetime | None = None
+
+    # `None` só serve para "campo não enviado"; enviado explicitamente, violaria
+    # o NOT NULL do banco (LC-41).
+    @field_validator("serial_number", "matricula", "modelo", "status", "horas_voo_total")
+    @classmethod
+    def _recusar_nulo(cls, valor: object, info: ValidationInfo) -> object:
+        if valor is None:
+            raise ValueError("não pode ficar vazio")
+        return valor
 
 
 class AeronaveOut(BaseModel):
@@ -46,7 +59,7 @@ class AeronaveOut(BaseModel):
     modelo: str
     status: StatusAeronave
     horas_voo_total: float
-    data_inicio_operacao: date
+    data_inicio_operacao: date | None
     horas_atualizadas_em: datetime | None
     created_at: datetime
 

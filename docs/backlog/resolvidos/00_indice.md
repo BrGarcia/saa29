@@ -36,6 +36,12 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [implementacao_dashboard.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_dashboard/implementacao_dashboard.md)
 - [plano_implementacao_dashboard.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_dashboard/plano_implementacao_dashboard.md)
 
+### 3.1. `modulo_aeronaves/` (Cadastro e Situação da Frota)
+- [LC-03_cadastro_de_aeronave.md](modulo_aeronaves/LC-03_cadastro_de_aeronave.md) — Data de início de operação opcional; o cadastro pela tela funciona.
+- [LC-33_editar_aeronave_parada.md](modulo_aeronaves/LC-33_editar_aeronave_parada.md) — Formulário mostra todas as situações e só envia a que mudou.
+- [LC-35_situacao_da_aeronave.md](modulo_aeronaves/LC-35_situacao_da_aeronave.md) — Escolha manual respeitada, inspeção trava a situação e a reativação recalcula.
+- [LC-41_mensagem_campo_vazio.md](modulo_aeronaves/LC-41_mensagem_campo_vazio.md) — A API diz qual campo está vazio, e a tela mostra o motivo.
+
 ### 4. `modulo_inventario/` (Aeronaves, Equipamentos, Slots e Importação XLSX)
 - [bug_carregamento_xlsx.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_inventario/bug_carregamento_xlsx.md)
 - [bug_inventario.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_inventario/bug_inventario.md)

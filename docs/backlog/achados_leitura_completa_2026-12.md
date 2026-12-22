@@ -42,6 +42,7 @@
 - **Sugestão:** usar `calcular_status_vencimento` e a prorrogação ativa, como já faz `get_frota_agregada`.
 
 ### LC-03 · Cadastro de aeronave pela tela sempre falha 🔴
+- **✅ Resolvido (22/12/2026, etapa 3):** Data de início de operação opcional; o cadastro pela tela funciona. [Registro](resolvidos/modulo_aeronaves/LC-03_cadastro_de_aeronave.md).
 - **Onde:** `app/web/static/js/configuracoes.js` (`criarAeronave`), `aeronaves.js`; schema em `app/modules/aeronaves/schemas.py`
 - **O que acontece:** a API exige `data_inicio_operacao`, que o formulário não tem nem envia.
 - **Observado:** resposta 422, "Field required".
@@ -132,15 +133,15 @@ Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, j
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
 | LC-32 | 🔴 | MÉDIA | `panes/service.py:211,452` | Sistema ATA inexistente gera erro 500 em vez de 404 ou 422 |
-| LC-33 | 🔴 | MÉDIA | `aeronaves.html:56-58`, `aeronaves.js:98` | Editar aeronave ESTOCADA ou INATIVA envia status vazio e dá 422 |
+| LC-33 | 🔴 | MÉDIA | `aeronaves.html:56-58`, `aeronaves.js:98` | **✅ Resolvido (etapa 3):** Formulário mostra todas as situações e só envia a que mudou. [Registro](resolvidos/modulo_aeronaves/LC-33_editar_aeronave_parada.md). *Antes:* Editar aeronave ESTOCADA ou INATIVA envia status vazio e dá 422 |
 | LC-34 | 🟠 | MÉDIA | `panes/service.py:169` | Ao criar uma pane, qualquer perfil pode atribuí-la a terceiros, o que a rota `POST /panes/{id}/responsaveis` (`panes/router.py:427-432`) proíbe ao mantenedor. Não verifica se o usuário está ativo |
-| LC-35 | 🟠 | MÉDIA | `aeronaves/service.py:52-93,145` | A reativação não recalcula o status por panes e inspeções; a edição aceita status manual contra a RN-15 |
+| LC-35 | 🟠 | MÉDIA | `aeronaves/service.py:52-93,145` | **✅ Resolvido (etapa 3):** Escolha manual respeitada, inspeção trava a situação e a reativação recalcula. [Registro](resolvidos/modulo_aeronaves/LC-35_situacao_da_aeronave.md). *Antes:* A reativação não recalcula o status por panes e inspeções; a edição aceita status manual contra a RN-15 |
 | LC-36 | 🟠 | MÉDIA | `panes/router.py:142-143` | Exportação com horários em UTC, 3 h adiantados |
 | LC-37 | 🟠 | MÉDIA | `panes_lista.js:32`, `inspecoes.js` | A lista para em 50 registros, sem paginação nem aviso |
 | LC-38 | 🟠 | BAIXA | `dashboard.js:113` | "Registrar pane" abre `/panes?action=new`, mas a página ignora o parâmetro e só mostra a lista |
 | LC-39 | 🟠 | BAIXA | `panes/service.py` (edição) | Não é possível remover o sistema ATA de uma pane |
 | LC-40 | 🟠 | BAIXA | `panes/schemas.py:95,154` | `papel` é obrigatório, mas ignorado |
-| LC-41 | 🟠 | BAIXA | `aeronaves/service.py:197` | Campo obrigatório nulo gera a mensagem falsa "já cadastrados" |
+| LC-41 | 🟠 | BAIXA | `aeronaves/service.py:197` | **✅ Resolvido (etapa 3):** A API diz qual campo está vazio, e a tela mostra o motivo. [Registro](resolvidos/modulo_aeronaves/LC-41_mensagem_campo_vazio.md). *Antes:* Campo obrigatório nulo gera a mensagem falsa "já cadastrados" |
 | LC-42 | 🟠 | BAIXA | `panes`, `publicacoes` | Comentários citam PostgreSQL como destino, contra a RN-14 |
 
 ## 7. Equipamentos e inventário
@@ -273,7 +274,7 @@ A matriz anterior de `docs/architecture/RBAC.md` descrevia a intenção; o códi
 
 | Ação | Regra documentada antes | O que a API faz |
 |---|---|---|
-| Ativar ou inativar aeronave | Inspetor pode | Só Encarregado e Administrador |
+| Ativar ou inativar aeronave | Inspetor pode | Só Encarregado e Administrador. **Decidido em 22/12/2026: fica assim** |
 | Ajustar número de série no inventário | Mantenedor pode | Só Encarregado e Administrador |
 | Executar tarefa do checklist | Inspetor **não** pode | Qualquer usuário autenticado |
 | Gerenciar tipos e catálogo de inspeção | Só Administrador | Encarregado e Administrador, mas a tela só abre para o Administrador |
@@ -341,3 +342,7 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-30 | 2 | 22/12/2026 | Contagem zera ao fim do bloqueio e a mensagem não revela a conta | [registro](resolvidos/modulo_auth/LC-30_bloqueio_por_tentativas.md) |
 | LC-31 | 2 | 22/12/2026 | Trocar a senha encerra o acesso na hora; trigrama com 3 letras | [registro](resolvidos/modulo_auth/LC-31_troca_de_senha_e_trigrama.md) |
 | LC-100 | 2 | 22/12/2026 | Script pede a conta e a senha, desfaz o bloqueio e encerra as sessões | [registro](resolvidos/modulo_auth/LC-100_reset_admin.md) |
+| LC-03 | 3 | 22/12/2026 | Data de início de operação opcional; o cadastro pela tela funciona | [registro](resolvidos/modulo_aeronaves/LC-03_cadastro_de_aeronave.md) |
+| LC-33 | 3 | 22/12/2026 | Formulário mostra todas as situações e só envia a que mudou | [registro](resolvidos/modulo_aeronaves/LC-33_editar_aeronave_parada.md) |
+| LC-35 | 3 | 22/12/2026 | Escolha manual respeitada, inspeção trava a situação e a reativação recalcula | [registro](resolvidos/modulo_aeronaves/LC-35_situacao_da_aeronave.md) |
+| LC-41 | 3 | 22/12/2026 | A API diz qual campo está vazio, e a tela mostra o motivo | [registro](resolvidos/modulo_aeronaves/LC-41_mensagem_campo_vazio.md) |

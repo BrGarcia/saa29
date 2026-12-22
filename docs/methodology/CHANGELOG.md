@@ -22,6 +22,9 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Configuração:** nova variável `APP_TIMEZONE` e `.env.example` igual aos padrões reais (LC-16, LC-93).
 - **Efetivo:** coluna "Situação hoje", com os indisponíveis segundo o Calendário (LC-110).
 - **Dashboard:** caixa "Efetivo hoje", ao lado do Calendário (LC-110).
+- **Aeronaves:** `DISPONIVEL` com pane aberta é respeitado no Dashboard; a inspeção trava a situação; dá para inativar em inspeção; reativar recalcula (LC-35).
+- **Aeronaves:** data de início de operação opcional. Exige `alembic upgrade head` (LC-03).
+- **Erros de validação:** as telas mostram o campo e o motivo (LC-41).
 - **Login:** depois de entrar, volta à página que o usuário tentou abrir (LC-29).
 - **`reset_admin.py`:** pede a conta e a senha, em vez de usar o `.env` (LC-100).
 

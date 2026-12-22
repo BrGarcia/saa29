@@ -2,7 +2,6 @@
 scripts/seed/seed_aeronaves.py
 Popula a frota padrão de A-29.
 """
-from datetime import date
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.aeronaves.models import Aeronave
@@ -43,7 +42,6 @@ async def run(session: AsyncSession):
                 modelo="A-29",
                 status="DISPONIVEL",
                 horas_voo_total=0.0,
-                data_inicio_operacao=date(2020, 1, 1)
             )
             session.add(acft)
             print(f"   + Aeronave {matricula} adicionada (S/N: {serial}).")

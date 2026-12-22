@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 22/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `a7d3e9c15b42` · **38 tabelas de domínio** · 43 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `b4e8f1a26d73` · **38 tabelas de domínio** · 44 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -97,7 +97,7 @@ Células da frota.
 | `status` | Enum(20) | NN · =DISPONIVEL |
 | `status_anterior_inativacao` | Enum(20) | — |
 | `horas_voo_total` | Float | NN · =0.0 |
-| `data_inicio_operacao` | Date | NN |
+| `data_inicio_operacao` | Date | — |
 | `horas_atualizadas_em` | DateTime tz | — |
 | `created_at` | DateTime tz | NN |
 | `updated_at` | DateTime tz | — |
@@ -692,7 +692,7 @@ Restrições: Índice único parcial `uq_publicacoes_upload_jobs_ativo_unico`, o
 
 ## 14. Regras que dependem dos dados
 
-- **Status da aeronave (RN-15):** inspeção ativa prevalece sobre pane aberta, que prevalece sobre `DISPONIVEL`. `ESTOCADA` e `INATIVA` são preservadas quando uma pane é aberta.
+- **Status da aeronave (RN-15):** `INATIVA` só muda pela reativação. Fora dela, inspeção ativa prevalece. Abrir pane grava `INDISPONIVEL`, mas a aeronave pode ser liberada à mão com a pane aberta. `ESTOCADA` é preservada quando uma pane é aberta. Regras completas em [`SPECS.md`](../core/SPECS.md).
 - **Status de vencimento:** a coluna `controle_vencimentos.status` só é atualizada quando há execução. O valor correto é o calculado na leitura pela data e pela prorrogação ativa. O dashboard e os PDFs ainda usam a coluna (achado LC-02).
 - **Herança de controles:** criar uma regra para um PN cria o controle nos itens existentes; um item novo herda as regras do seu PN.
 - **Inspeção:** a abertura une as tarefas dos tipos escolhidos, sem repetir, e copia o conteúdo para `inspecao_tarefas`. Mudanças posteriores no catálogo não alteram inspeções abertas.
@@ -702,7 +702,7 @@ Restrições: Índice único parcial `uq_publicacoes_upload_jobs_ativo_unico`, o
 ## 15. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar a7d3e9c15b42
+python -m alembic heads       # deve mostrar b4e8f1a26d73
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```
 

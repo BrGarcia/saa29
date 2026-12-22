@@ -294,7 +294,9 @@ async function alterarStatusAeronave(e) {
     const statusAtualMatch = optText.match(/Status:\s*([^)]+)/);
     const statusAtual = statusAtualMatch ? statusAtualMatch[1] : null;
     
-    if (!confirm(`Deseja alterar o status da aeronave ${matricula} para ${novoStatus}?`)) {
+    const avisoInspecao = statusAtual === 'INSPEÇÃO' && novoStatus === 'INATIVA'
+        ? '\n\nA inspeção continua aberta e volta a valer se a aeronave for reativada.' : '';
+    if (!confirm(`Deseja alterar o status da aeronave ${matricula} para ${novoStatus}?${avisoInspecao}`)) {
         return;
     }
     
@@ -307,27 +309,29 @@ async function alterarStatusAeronave(e) {
             return;
         }
 
-        // Regra de Negócio: Se for inativar ou reativar (sair de INATIVA), precisa usar o endpoint toggle
-        if (statusAtual === 'INATIVA' || novoStatus === 'INATIVA') {
-            await apiFetch(`/aeronaves/${aeronaveId}/toggle-status`, { method: "POST" });
-            
-            // Se estava inativa, o toggle mudou para DISPONIVEL. 
-            // Se o usuário pediu outro status (ex: ESTOCADA), precisa de um PUT complementar.
-            if (statusAtual === 'INATIVA' && novoStatus !== 'DISPONIVEL' && novoStatus !== 'INATIVA') {
-                await apiFetch(`/aeronaves/${aeronaveId}`, { 
-                    method: "PUT",
-                    body: { status: novoStatus }
-                });
-            }
+        const alterar = () => apiFetch(`/aeronaves/${aeronaveId}`, {
+            method: "PUT",
+            body: { status: novoStatus }
+        });
+        const alternar = () => apiFetch(`/aeronaves/${aeronaveId}/toggle-status`, { method: "POST" });
+
+        let aeronave;
+        if (novoStatus === 'INATIVA') {
+            aeronave = await alternar();
+        } else if (statusAtual === 'INATIVA') {
+            // A reativação recalcula a situação; a escolhida só se aplica se
+            // não houver inspeção ativa.
+            aeronave = await alternar();
+            if (aeronave.status !== novoStatus && aeronave.status !== 'INSPEÇÃO') aeronave = await alterar();
         } else {
-            // Transições comuns (DISPONIVEL <-> ESTOCADA, etc.)
-            await apiFetch(`/aeronaves/${aeronaveId}`, { 
-                method: "PUT",
-                body: { status: novoStatus }
-            });
+            aeronave = await alterar();
         }
 
-        showToast(`Status da aeronave ${matricula} alterado para ${novoStatus}!`, "success");
+        if (aeronave.status === novoStatus) {
+            showToast(`Status da aeronave ${matricula} alterado para ${novoStatus}!`, "success");
+        } else {
+            showToast(`Aeronave ${matricula} reativada em ${aeronave.status}, porque há inspeção ativa.`, "info");
+        }
         closeModalStatus();
     } catch(err) {
         // @ts-ignore

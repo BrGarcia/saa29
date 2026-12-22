@@ -12,7 +12,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 0 | Preparação | 4 | `fix/etapa-00-preparacao` | **Concluída** em 22/12/2026 |
 | 1 | Core e pontos que atravessam o sistema | 16 | `fix/etapa-01-core` | **Concluída** em 22/12/2026 |
 | 2 | Autenticação e usuários | 7 | `fix/etapa-02-auth` | **Concluída** em 22/12/2026 |
-| 3 | Aeronaves | 4 | `fix/etapa-03-aeronaves` | Próxima: aguarda decisões |
+| 3 | Aeronaves | 4 | `fix/etapa-03-aeronaves` | Corrigida em 22/12/2026, aguarda validação |
 | 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | Não iniciada |
 | 5 | Vencimentos | 9 | `fix/etapa-05-vencimentos` | Não iniciada |
 | 6 | Panes | 9 | `fix/etapa-06-panes` | Não iniciada |
@@ -171,21 +171,24 @@ O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferi
 
 **Decisões do responsável:**
 
-- LC-03: a data de início de operação será obrigatória no formulário ou opcional?
-- LC-35: quem pode definir a situação manualmente, e em quais casos?
-- LC-108, parte 1: o Inspetor pode ativar e inativar aeronave?
+- LC-03: **opcional e fora do formulário.** A data é irrelevante para o uso prático.
+- LC-35: **a situação pode ser escolhida à mão, mesmo com pane aberta.** Em inspeção, não: só encerrando a inspeção ou inativando a aeronave.
+- LC-108, parte 1: **não.** O Inspetor não ativa nem inativa aeronave, para evitar mudança acidental.
+- *Em aberto:* o Encarregado também deve poder mudar a situação? Hoje só o Administrador tem as telas, embora a API permita ao Encarregado inativar e reativar.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-03 | Fazer o cadastro de aeronave pela tela funcionar |
-| `[ ]` | LC-33 | Permitir editar aeronave ESTOCADA ou INATIVA |
-| `[ ]` | LC-35 | Recalcular a situação ao reativar e respeitar a RN-15 na edição |
-| `[ ]` | LC-41 | Informar o campo que falta, em vez de "já cadastrados" |
+| `[x]` | LC-03 | Fazer o cadastro de aeronave pela tela funcionar |
+| `[x]` | LC-33 | Permitir editar aeronave ESTOCADA ou INATIVA |
+| `[x]` | LC-35 | Recalcular a situação ao reativar e respeitar a RN-15 na edição |
+| `[x]` | LC-41 | Informar o campo que falta, em vez de "já cadastrados" |
 
 **Como validar:**
 
-- Cadastrar, editar, inativar e reativar uma aeronave.
-- Conferir a situação no painel.
+- Em Configurações, cadastrar uma aeronave de teste. Em Frota, editar o número de série dela.
+- Em Configurações, "Alterar Status": estocar, inativar e reativar a aeronave de teste.
+- Em Frota, mudar para `DISPONIVEL` uma aeronave com pane aberta e conferir no Dashboard. Abrir outra pane nela: volta a `INDISPONIVEL`.
+- Em Frota, editar uma aeronave em inspeção: o campo de situação fica travado.
 
 ### Etapa 4 · Equipamentos e inventário
 

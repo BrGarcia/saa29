@@ -497,10 +497,9 @@ async def test_frota_summary_override_status_inspecao_ativa(db: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_frota_summary_override_status_pane_aberta(db: AsyncSession):
-    """BUG-01: antes, panes_ativas era um set[UUID] comparado contra uma str
-    (ac_id_str) — nunca batia, e uma aeronave com pane ABERTA continuava
-    aparecendo com o status base do banco em vez de INDISPONIVEL."""
+async def test_frota_summary_respeita_aeronave_liberada_com_pane_aberta(db: AsyncSession):
+    """LC-35: a pane indisponibiliza a aeronave ao ser aberta (panes.service);
+    se ela foi liberada depois, o Dashboard mostra a situação escolhida."""
     aeronave = await _criar_aeronave(db, "T-PANE", "DISPONIVEL")
     usuario = await _criar_usuario(db)
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA")
@@ -508,7 +507,19 @@ async def test_frota_summary_override_status_pane_aberta(db: AsyncSession):
     resultado = await service.get_frota_summary(db)
 
     a_res = next(a for a in resultado.aeronaves if a.matricula == "T-PANE")
-    assert a_res.status == "INDISPONIVEL"
+    assert a_res.status == "DISPONIVEL"
+
+
+@pytest.mark.asyncio
+async def test_frota_summary_inativa_prevalece_sobre_inspecao_ativa(db: AsyncSession):
+    aeronave = await _criar_aeronave(db, "T-INAT", "INATIVA")
+    usuario = await _criar_usuario(db)
+    await _criar_inspecao(db, aeronave.id, usuario.id, status="ABERTA")
+
+    resultado = await service.get_frota_summary(db)
+
+    a_res = next(a for a in resultado.aeronaves if a.matricula == "T-INAT")
+    assert a_res.status == "INATIVA"
 
 
 # ===========================================================================
@@ -670,7 +681,7 @@ async def test_frota_agregada_conta_panes_inspecoes_e_vencimentos(db: AsyncSessi
 
 
 @pytest.mark.asyncio
-async def test_frota_agregada_status_indisponivel_por_pane_sem_inspecao(db: AsyncSession):
+async def test_frota_agregada_respeita_aeronave_liberada_com_pane_aberta(db: AsyncSession):
     aeronave = await _criar_aeronave(db, f"AGR{uuid.uuid4().hex[:3]}", "DISPONIVEL")
     usuario = await _criar_usuario(db)
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA")
@@ -678,7 +689,8 @@ async def test_frota_agregada_status_indisponivel_por_pane_sem_inspecao(db: Asyn
     resultado = await service.get_frota_agregada(db)
 
     item = next(i for i in resultado if i.matricula == aeronave.matricula)
-    assert item.status == "INDISPONIVEL"
+    assert item.status == "DISPONIVEL"
+    assert item.panes_abertas == 1
 
 
 @pytest.mark.asyncio

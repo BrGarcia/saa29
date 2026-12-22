@@ -233,9 +233,10 @@ async def get_movimentacoes_recentes(db: AsyncSession) -> list[MovimentacaoRecen
 
 async def get_frota_summary(db: AsyncSession) -> FrotaSummary:
     """
-    Retorna contagem de aeronaves e lista individual com status dinâmico.
-    O status é calculado em tempo real para garantir que o Dashboard reflita
-    a realidade operacional (ex: se há inspeção aberta, status é INSPEÇÃO).
+    Retorna contagem de aeronaves e lista individual com a situação de cada uma.
+
+    Vale a situação gravada, a mesma do Controle de Frota: uma pane aberta não a
+    altera aqui, porque a aeronave pode ter sido liberada com ela (LC-35).
     """
     from app.modules.dashboard.schemas import AeronaveStatus
 
@@ -245,17 +246,7 @@ async def get_frota_summary(db: AsyncSession) -> FrotaSummary:
     )
     inspecoes_ativas = {str(id_) for id_ in (await db.execute(q_insp)).scalars().all()}
 
-    # 2. Identificar aeronaves com Panes Abertas
-    q_panes = select(Pane.aeronave_id).where(
-        Pane.status == "ABERTA",
-        Pane.ativo == True  # noqa: E712
-    )
-    # BUG-01: precisa do mesmo tratamento de string que inspecoes_ativas —
-    # sem isso, o "in panes_ativas" abaixo compara str contra set[UUID] e
-    # nunca é True.
-    panes_ativas = {str(id_) for id_ in (await db.execute(q_panes)).scalars().all()}
-
-    # 3. Buscar todas as aeronaves
+    # 2. Buscar todas as aeronaves
     q = select(Aeronave).order_by(Aeronave.matricula.asc())
     aeronaves_rows = (await db.execute(q)).scalars().all()
 
@@ -269,13 +260,9 @@ async def get_frota_summary(db: AsyncSession) -> FrotaSummary:
         # Forçar string para comparação de ID (garante compatibilidade UUID vs UUID)
         ac_id_str = str(a.id)
 
-        # Hierarquia de status do Controle de Frota:
-        # 1. Se há inspeção ativa ➔ INSPEÇÃO
-        # 2. Se há pane aberta e não está sob inspeção/inativa/estocada ➔ INDISPONIVEL
-        if ac_id_str in inspecoes_ativas:
+        # Inspeção ativa prevalece, exceto sobre INATIVA.
+        if ac_id_str in inspecoes_ativas and status_final != StatusAeronave.INATIVA.value:
             status_final = "INSPEÇÃO"
-        elif ac_id_str in panes_ativas and status_final not in ["INSPEÇÃO", "INATIVA", "ESTOCADA"]:
-            status_final = "INDISPONIVEL"
 
         # Incrementar contagem consolidada
         contagens[status_final] = contagens.get(status_final, 0) + 1
@@ -413,15 +400,9 @@ async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
         chave = str(aeronave.id)
         status_final = aeronave.status.value if hasattr(aeronave.status, "value") else str(aeronave.status)
 
-        # Mesma hierarquia de status ao vivo de get_frota_summary (não confia
-        # apenas no campo persistido): inspeção ativa > pane aberta > status
-        # gravado — necessária para a ordenação por criticidade (RF-M01).
+        # Mesma regra de get_frota_summary (as inativas já ficaram de fora).
         if chave in inspecoes_map:
             status_final = "INSPEÇÃO"
-        elif chave in panes_map and status_final not in (
-            StatusAeronave.INATIVA.value, StatusAeronave.ESTOCADA.value
-        ):
-            status_final = "INDISPONIVEL"
 
         resultado.append(
             FrotaAgregadaItem(

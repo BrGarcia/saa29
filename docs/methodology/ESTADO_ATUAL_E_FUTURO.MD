@@ -21,7 +21,7 @@ O sistema garante que:
 ## 2. O que o sistema já faz hoje? (versão 1.5.0, dezembro de 2026)
 
 1.  **Dashboard:** resumo da frota, panes críticas, vencimentos, inspeções ativas e calendário da semana.
-2.  **Panes:** registro de falhas com fotos e documentos, responsáveis, sistema ATA e histórico. Abrir uma pane deixa a aeronave `INDISPONIVEL`. Ao concluir a última, ela volta a `DISPONIVEL`, desde que não haja inspeção ativa.
+2.  **Panes:** registro de falhas com fotos e documentos, responsáveis, sistema ATA e histórico. Abrir uma pane deixa a aeronave `INDISPONIVEL`, mas ela pode ser liberada à mão. Ao concluir a última, ela volta a `DISPONIVEL`, desde que não haja inspeção ativa.
 3.  **Inspeções:** revisões periódicas com checklist, tarefas avulsas, data prevista de entrega e emissão em PDF da Ordem de Inspeção e do checklist.
 4.  **Inventário:** qual equipamento, com número de série, está em cada posição de cada aeronave. Inclui importação por planilha e cadastro de posições e itens com trilha de auditoria.
 5.  **Vencimentos:** prazos de calibração e teste por equipamento, com alerta 30 dias antes, prorrogação justificada e histórico de execuções.

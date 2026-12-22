@@ -1,4 +1,11 @@
 let editingAeronaveId = null;
+let statusOriginal = null;
+
+// Situações que não mudam pela edição, com o caminho certo.
+const STATUS_TRAVADO = {
+    "INSPEÇÃO": "Muda ao encerrar a inspeção. Para retirar de serviço, inative em Configurações.",
+    "INATIVA": "Para reativar, use Alterar Status, em Configurações.",
+};
 
 async function loadFrota() {
     const body = document.getElementById('frota-table-body');
@@ -25,10 +32,10 @@ async function loadFrota() {
             const canEdit = window.hasPermission('ADMINISTRADOR');
             
             tr.innerHTML = `
-                <td style="padding: 1rem; font-weight: 600; font-size: 1.1rem; color: var(--primary-color)">${acft.matricula}</td>
-                <td style="padding: 1rem;">${acft.serial_number}</td>
+                <td style="padding: 1rem; font-weight: 600; font-size: 1.1rem; color: var(--primary-color)">${escapeHtml(acft.matricula)}</td>
+                <td style="padding: 1rem;">${escapeHtml(acft.serial_number)}</td>
                 <td style="padding: 1rem;">
-                    <span class="badge ${mapStatusAcftBadge(acft.status)}" style="border: 1px solid rgba(255,255,255,0.1)">${acft.status}</span>
+                    <span class="badge ${mapStatusAcftBadge(acft.status)}" style="border: 1px solid rgba(255,255,255,0.1)">${escapeHtml(acft.status)}</span>
                 </td>
                 <td style="padding: 1rem; display: flex; gap: 0.5rem; align-items: center;">
                     <button class="btn-icon btn-ver-panes" style="color: var(--primary-color); display: flex; justify-content: center; align-items: center; cursor: pointer; background: transparent; border: none; padding: 0.25rem;" title="Ver Panes">
@@ -57,6 +64,7 @@ async function loadFrota() {
 
 function openModalFrota() {
     editingAeronaveId = null;
+    statusOriginal = null;
     document.querySelector("#modal-aeronave h3").innerText = "Nova Aeronave";
     document.getElementById("btnSalvarAcft").innerText = "Registrar";
     document.getElementById("statusInput").value = "DISPONIVEL";
@@ -70,8 +78,10 @@ function openEditarAeronave(acft) {
     document.getElementById("btnSalvarAcft").innerText = "Salvar";
     document.getElementById("matriculaInput").value = acft.matricula || "";
     document.getElementById("snInput").value = acft.serial_number || "";
-    document.getElementById("statusInput").value = acft.status || "DISPONIVEL";
-    document.getElementById("statusInput").disabled = acft.status === "INATIVA";
+    statusOriginal = acft.status;
+    document.getElementById("statusInput").value = acft.status;
+    document.getElementById("statusInput").disabled = acft.status in STATUS_TRAVADO;
+    document.getElementById("statusAjuda").textContent = STATUS_TRAVADO[acft.status] || "";
     document.getElementById("modal-aeronave").style.display = "flex";
 }
 
@@ -88,15 +98,20 @@ async function criarAeronave(e) {
     e.preventDefault();
     const btn = document.getElementById("btnSalvarAcft");
     btn.disabled = true;
-    
+
+    const body = {
+        matricula: document.getElementById("matriculaInput").value,
+        serial_number: document.getElementById("snInput").value,
+    };
+    // Só envia a situação se ela mudou: a lista pode estar desatualizada, e
+    // reenviar o valor antigo desfaria o que o sistema calculou.
+    const status = document.getElementById("statusInput").value;
+    if (status && status !== statusOriginal) body.status = status;
+
     try {
         await apiFetch(editingAeronaveId ? `/aeronaves/${editingAeronaveId}` : "/aeronaves/", {
             method: editingAeronaveId ? "PUT" : "POST",
-            body: {
-                matricula: document.getElementById("matriculaInput").value,
-                serial_number: document.getElementById("snInput").value,
-                status: document.getElementById("statusInput").value
-            }
+            body
         });
         showToast(editingAeronaveId ? "Aeronave atualizada." : "Aeronave baseada no esquadrão!", "success");
         closeModalFrota();

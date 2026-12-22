@@ -305,6 +305,13 @@ async function apiFetch(endpoint, options = {}) {
         
         if (!response.ok) {
             let errMsg = data?.detail || "Erro desconhecido na API";
+            if (Array.isArray(errMsg)) {
+                // 422 do FastAPI: uma entrada por campo recusado.
+                errMsg = errMsg.map((e) => {
+                    const motivo = e.type === "missing" ? "obrigatório" : String(e.msg).replace("Value error, ", "");
+                    return `${e.loc?.at(-1)}: ${motivo}`;
+                }).join("; ");
+            }
             if (typeof errMsg !== 'string') errMsg = JSON.stringify(errMsg);
             throw new Error(errMsg);
         }

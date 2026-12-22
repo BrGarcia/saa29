@@ -74,8 +74,8 @@ class Aeronave(Base):
         Enum(StatusAeronave, native_enum=False, length=20),
         nullable=True,
         comment="Status imediatamente anterior à inativação (RISCO-05, "
-        "achados_aeronaves.md) — restaurado ao reativar via toggle-status, "
-        "em vez de sempre voltar para DISPONIVEL.",
+        "achados_aeronaves.md) — ponto de partida do recálculo feito ao "
+        "reativar via toggle-status.",
     )
 
     # --- Controle de Horas e Tempo ---
@@ -85,10 +85,10 @@ class Aeronave(Base):
         nullable=False,
         comment="Horas totais acumuladas da aeronave",
     )
-    data_inicio_operacao: Mapped[date] = mapped_column(
+    data_inicio_operacao: Mapped[date | None] = mapped_column(
         Date,
-        nullable=False,
-        comment="Data de início de operação da aeronave",
+        nullable=True,
+        comment="Data de início de operação da aeronave (informativa)",
     )
     horas_atualizadas_em: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),

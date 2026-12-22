@@ -29,7 +29,7 @@ Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RB
 ### 3.2 Aeronaves
 
 - RF-09: listar aeronaves.
-- RF-10: cadastrar aeronave. *(A tela falha: LC-03.)*
+- RF-10: cadastrar aeronave.
 - RF-11: consultar aeronave.
 - RF-12: atualizar dados da aeronave.
 - RF-13: ativar e inativar aeronave, preservando o status anterior.

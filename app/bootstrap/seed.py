@@ -4,7 +4,6 @@ Rotinas de inicialização de dados (Seed) para o banco de dados.
 """
 
 import logging
-from datetime import date
 
 from sqlalchemy import select
 
@@ -41,7 +40,6 @@ async def ensure_default_aeronaves() -> None:
                             matricula=matricula,
                             serial_number=f"SN-{matricula}",
                             modelo="A-29",
-                            data_inicio_operacao=date(2020, 1, 1)
                         )
                     )
                 await session.commit()

@@ -29,18 +29,23 @@ Registra o access token na blacklist, revoga a sessão e apaga os cookies. Respo
 ### 2.1 Cadastro
 
 - Só o Administrador. Matrícula e número de série são únicos.
-- `data_inicio_operacao` é obrigatória na API. O formulário não a envia, e por isso falha (LC-03).
+- `data_inicio_operacao` é opcional e só informativa. O formulário não a pede.
 - O status inicial padrão é `DISPONIVEL`.
 
 ### 2.2 Status
 
-| Situação | Status resultante |
+| Evento | Status resultante |
 |---|---|
-| Inspeção ativa | `INSPEÇÃO` |
-| Pane aberta, sem inspeção ativa | `INDISPONIVEL` |
-| Sem pane aberta e sem inspeção ativa | `DISPONIVEL` |
+| Abrir inspeção | `INSPEÇÃO`, até encerrar a inspeção ou inativar a aeronave |
+| Abrir pane, ou restaurar pane aberta | `INDISPONIVEL`. Estocada e em inspeção não mudam |
+| Escolha manual, sem inspeção ativa | `DISPONIVEL`, `INDISPONIVEL` ou `ESTOCADA`, mesmo com pane aberta. Vale até a próxima pane |
+| Concluir ou excluir pane, restando outra | Não muda |
+| Concluir ou excluir a última pane | `DISPONIVEL`, se estava `INDISPONIVEL` |
+| Encerrar a última inspeção | `INDISPONIVEL` com pane aberta; senão, `DISPONIVEL` |
+| Inativar | `INATIVA`. A inspeção ativa continua aberta |
+| Reativar | Recalculado: `INSPEÇÃO` com inspeção ativa; `ESTOCADA` se já era; `INDISPONIVEL` com pane aberta ou se já era; senão, `DISPONIVEL` |
 
-`ESTOCADA` e `INATIVA` não mudam com a abertura de pane. Aeronave `INATIVA` não recebe inspeção. Reativar restaura o status anterior, sem recalcular (LC-35).
+Aeronave `INATIVA` não recebe pane nem inspeção.
 
 ## 3. Panes
 

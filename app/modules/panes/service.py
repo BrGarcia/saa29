@@ -107,62 +107,41 @@ def _get_ranking_subquery(db: AsyncSession):
     ).subquery()
 
 
-async def sincronizar_status_aeronave(db: AsyncSession, aeronave_id: uuid.UUID) -> None:
+async def sincronizar_status_aeronave(
+    db: AsyncSession, aeronave_id: uuid.UUID, *, pane_nova: bool = False
+) -> None:
     """
-    Sincroniza o status da aeronave com base nas regras de negócio da frota:
-    1. Se possui inspeção ativa ➔ status é INSPEÇÃO (prioridade sobre as demais regras).
-    2. Senão, se possui pane aberta ➔ status muda para INDISPONIVEL (a menos que esteja inativa ou estocada).
-    3. Senão ➔ status retorna para DISPONIVEL (caso estivesse INDISPONIVEL ou INSPEÇÃO).
+    Ajusta a situação da aeronave depois de um evento de pane ou de inspeção (RN-15):
+    1. INATIVA não muda: só a reativação tira a aeronave dela.
+    2. Com inspeção ativa ➔ INSPEÇÃO.
+    3. Com pane aberta ➔ INDISPONIVEL, se a pane acabou de surgir (`pane_nova`)
+       ou se a inspeção acabou de terminar. Fora disso mantém a situação, porque
+       o responsável pode ter liberado a aeronave com a pane em aberto (LC-35).
+       ESTOCADA é preservada.
+    4. Sem pendência ➔ DISPONIVEL, se estava INDISPONIVEL ou em INSPEÇÃO.
 
     Item #3 (relatorio_panes_service.md): usa `with_for_update` para reduzir a
     janela de "lost update" quando duas panes da mesma aeronave são
     criadas/resolvidas concorrentemente. Em SQLite (backend atual) a cláusula
-    é compilada como no-op — o ganho real de exclusão mútua vale para quando
-    o projeto migrar para um banco que a suporte (ex.: PostgreSQL); mesmo
-    assim, mantém a leitura+escrita da aeronave dentro da mesma linha lógica.
+    é compilada como no-op.
     """
-    from app.modules.inspecoes.models import Inspecao
-    from app.modules.inspecoes.service import STATUS_ATIVOS
+    from app.modules.aeronaves.service import buscar_pendencias
 
     aeronave = await db.get(Aeronave, aeronave_id, with_for_update=True)
-    if not aeronave:
+    if not aeronave or aeronave.status == StatusAeronave.INATIVA:
         return
 
-    # Item #15 (relatorio_panes_service.md): EXISTS é mais barato que COUNT
-    # para checagens booleanas — o banco pode parar na primeira linha.
-    q_panes = select(exists().where(
-        Pane.aeronave_id == aeronave_id,
-        Pane.status == StatusPane.ABERTA.value,
-        Pane.ativo.is_(True),
-    ))
-    tem_panes_abertas = bool((await db.execute(q_panes)).scalar())
+    tem_pane, tem_inspecao = await buscar_pendencias(db, aeronave_id)
+    saindo_de_inspecao = aeronave.status == StatusAeronave.INSPECAO
 
-    q_insp = select(exists().where(
-        Inspecao.aeronave_id == aeronave_id,
-        Inspecao.status.in_(STATUS_ATIVOS),
-    ))
-    tem_inspecao_ativa = bool((await db.execute(q_insp)).scalar())
-
-    status_str = aeronave.status.value if hasattr(aeronave.status, 'value') else str(aeronave.status)
-
-    # `tem_inspecao_ativa` já é a fonte de verdade (consulta ao vivo) sobre se a
-    # aeronave está sob inspeção — por isso os ramos abaixo não reexaminam o
-    # status "INSPECAO"/"INSPEÇÃO" gravado anteriormente. Fazer isso é o bug
-    # original: quando uma inspeção é concluída/cancelada com uma pane ainda
-    # aberta, o status gravado no momento da chamada ainda é INSPECAO (foi
-    # setado pela própria inspeção que está sendo encerrada), e um guard que
-    # excluísse a transição nesse caso deixaria a aeronave presa em INSPECAO
-    # para sempre.
-    if tem_inspecao_ativa:
+    if tem_inspecao:
         aeronave.status = StatusAeronave.INSPECAO
-    elif tem_panes_abertas:
-        if status_str not in [StatusAeronave.INATIVA.value, StatusAeronave.ESTOCADA.value]:
+    elif tem_pane:
+        if saindo_de_inspecao or (pane_nova and aeronave.status != StatusAeronave.ESTOCADA):
             aeronave.status = StatusAeronave.INDISPONIVEL
-    else:
-        if status_str in [StatusAeronave.INDISPONIVEL.value, StatusAeronave.INSPECAO.value, "INSPEÇÃO"]:
-            aeronave.status = StatusAeronave.DISPONIVEL
+    elif saindo_de_inspecao or aeronave.status == StatusAeronave.INDISPONIVEL:
+        aeronave.status = StatusAeronave.DISPONIVEL
 
-    db.add(aeronave)
     await db.flush()
 
 
@@ -236,7 +215,7 @@ async def criar_pane(
         await db.refresh(resp, ["usuario"])
 
     # Sincroniza o status da aeronave para INDISPONIVEL (se estava DISPONIVEL)
-    await sincronizar_status_aeronave(db, dados.aeronave_id)
+    await sincronizar_status_aeronave(db, dados.aeronave_id, pane_nova=True)
 
     # Garantir que as coleções estejam inicializadas para evitar erro de lazy-load no router.
     #
@@ -562,7 +541,9 @@ async def restaurar_pane(db: AsyncSession, pane_id: uuid.UUID) -> Pane:
         raise domain_exc.ConflitoNegocioError("Pane já está ativa.")
     pane.ativo = True
     await db.flush()
-    await sincronizar_status_aeronave(db, pane.aeronave_id)
+    await sincronizar_status_aeronave(
+        db, pane.aeronave_id, pane_nova=pane.status == StatusPane.ABERTA.value
+    )
     return pane
 
 

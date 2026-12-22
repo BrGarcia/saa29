@@ -290,7 +290,7 @@ class TestEndpointsAdicionais:
         assert any(item["id"] == aid for item in response.json())
 
     @pytest.mark.asyncio
-    async def test_alternar_status_aeronave_sob_inspecao_ativa_rejeitado(
+    async def test_inativar_e_reativar_aeronave_sob_inspecao_ativa(
         self, client: AsyncClient, dados_aeronave_valida: dict, usuario_e_token: dict, db: AsyncSession
     ):
         headers = usuario_e_token["headers"]
@@ -321,10 +321,14 @@ class TestEndpointsAdicionais:
         db.add(InspecaoEventoTipo(inspecao_id=inspecao.id, tipo_inspecao_id=tipo.id))
         await db.flush()
 
-        # Tentar inativar via toggle
+        # LC-35: inativar é uma das saídas da inspeção, que continua aberta...
         response = await client.post(f"{AERONAVES_URL}{aid}/toggle-status", headers=headers)
-        assert response.status_code == 409
-        assert "inspeção ativa" in response.json()["detail"]
+        assert response.status_code == 200
+        assert response.json()["status"] == "INATIVA"
+
+        # ...e volta a valer se a aeronave for reativada.
+        response = await client.post(f"{AERONAVES_URL}{aid}/toggle-status", headers=headers)
+        assert response.json()["status"] == "INSPEÇÃO"
 
     @pytest.mark.asyncio
     async def test_status_aeronave_atualiza_para_indisponivel_ao_abrir_pane(

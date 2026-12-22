@@ -42,7 +42,7 @@ Os nomes canônicos ficam em `app/modules/auth/roles.py`. O enum `TipoPapel` (`a
 | Função | Man | Enc | Insp | Adm |
 |---|:--:|:--:|:--:|:--:|
 | Consultar a frota | ✅ | ✅ | ✅ | ✅ |
-| Ativar ou inativar aeronave ² | ❌ | ✅ | ❌ | ✅ |
+| Ativar ou inativar aeronave | ❌ | ✅ | ❌ | ✅ |
 | Cadastrar e editar aeronave | ❌ | ❌ | ❌ | ✅ |
 
 ### Equipamentos e inventário
