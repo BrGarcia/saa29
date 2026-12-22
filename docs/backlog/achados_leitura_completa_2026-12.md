@@ -231,7 +231,7 @@ A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publi
 
 | ID | Marca | Sev. | Problema |
 |---|---|---|---|
-| LC-93 | 🟠 | MÉDIA | **Fuso horário.** Datas padrão em UTC em `vencimentos.js`, `inventario.js` e `inspecoes.js`: após as 21h de Brasília, a tela sugere o dia seguinte. O mobile está correto. No servidor, o ano do código da pane, "resolvidas no mês" e `data_pedido` também usam UTC. Relacionado ao RISCO-06 do revisor, aberto |
+| LC-93 | 🟠 | MÉDIA | **⏳ Em andamento (etapa 1):** Base única de fuso criada (ADR-005); cada módulo a adota na sua etapa. [Registro](resolvidos/core_infra/LC-93_fuso_horario.md). *Antes:* **Fuso horário.** Datas padrão em UTC em `vencimentos.js`, `inventario.js` e `inspecoes.js`: após as 21h de Brasília, a tela sugere o dia seguinte. O mobile está correto. No servidor, o ano do código da pane, "resolvidas no mês" e `data_pedido` também usam UTC. Relacionado ao RISCO-06 do revisor, aberto |
 | LC-94 | 🟠 | MÉDIA | **Busca com acento.** No SQLite, `ilike` e `lower` só tratam letras sem acento: "ELÉTRICO" não encontra "elétrico" |
 | LC-95 | 🟠 | MÉDIA | **Frota mobile.** Aeronave ESTOCADA é contada como "Disponível" (`frota_mobile.js`) |
 | LC-96 | 🟠 | MÉDIA | **Cache do PWA.** `sw.js` usa cache primeiro, com versão manual `v3`, não incrementada nas últimas mudanças: o celular pode manter telas antigas |

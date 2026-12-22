@@ -184,18 +184,27 @@ async function clearAuth() {
 }
 
 /**
- * Retorna a data local (YYYY-MM-DD) do navegador. Diferente de
- * `new Date().toISOString().slice(0, 10)`, que usa o dia em UTC e por isso
- * fica um dia adiantado durante a noite em fusos negativos (ex: Brasil).
+ * Converte para a data local (YYYY-MM-DD) do navegador. Diferente de
+ * `d.toISOString().slice(0, 10)`, que usa o dia em UTC e por isso fica um
+ * dia adiantado durante a noite em fusos negativos (ex: Brasil).
  *
+ * @param {Date} d
  * @returns {string}
  */
-function hojeLocalIso() {
-    const d = new Date();
+function dataLocalIso(d) {
     const yyyy = d.getFullYear();
     const mm = String(d.getMonth() + 1).padStart(2, '0');
     const dd = String(d.getDate()).padStart(2, '0');
     return `${yyyy}-${mm}-${dd}`;
+}
+
+/**
+ * Data de hoje (YYYY-MM-DD) no fuso do navegador.
+ *
+ * @returns {string}
+ */
+function hojeLocalIso() {
+    return dataLocalIso(new Date());
 }
 
 /**

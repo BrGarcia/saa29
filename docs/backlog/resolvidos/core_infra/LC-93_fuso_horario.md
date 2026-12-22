@@ -1,0 +1,26 @@
+# LC-93 · Datas calculadas em UTC
+
+> **Etapa:** 1 · **Em andamento desde:** 22/12/2026 · **Branch:** `fix/etapa-01-core`
+
+## Problema
+Depois das 21h de Brasília, várias telas e cálculos já usavam o dia seguinte, porque tomavam a data em UTC. No servidor, o ano do código da pane, o "resolvidas no mês" e a data do pedido tinham o mesmo problema.
+
+## Solução
+**Base criada nesta etapa** ([ADR-005](../../../architecture/adr/005-fuso-horario.md)):
+
+- `app/shared/core/tempo.py`, com o fuso da unidade definido em `APP_TIMEZONE`;
+- `dataLocalIso()` em `app.js`, ao lado de `hojeLocalIso()`, que já existia;
+- pacote `tzdata`, porque o Windows não traz a base de fusos.
+
+**Falta adotar nos módulos**, cada um na sua etapa:
+
+- [ ] Autenticação e efetivo (2)
+- [ ] Equipamentos (4)
+- [ ] Vencimentos e Dashboard (5)
+- [ ] Panes (6)
+- [ ] Inspeções (7)
+- [ ] Pedidos (8)
+- [ ] Calendário (9)
+
+## Verificação
+`tests/unit/test_core_base.py`: virada de ano às 23h, data sem fuso e fuso inválido.

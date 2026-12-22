@@ -36,6 +36,7 @@ pypdfium2==5.12.1
 # --- Utilitários ---
 python-dotenv==1.0.1
 python-dateutil>=2.9.0     # relativedelta para cálculo de vencimentos
+tzdata>=2025.2             # base de fusos: o Windows e a imagem slim não a trazem (ADR-005)
 
 # --- Testes ---
 pytest==8.3.4

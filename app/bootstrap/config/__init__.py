@@ -5,8 +5,9 @@ Os valores são lidos do arquivo .env (ou variáveis de ambiente).
 """
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import model_validator, Field
+from pydantic import Field, field_validator, model_validator
 from functools import lru_cache
+from zoneinfo import ZoneInfo
 import warnings
 
 
@@ -28,6 +29,10 @@ class Settings(BaseSettings):
     app_secret_key: str = Field(
         default="",
         description="Secret key for JWT encoding. MUST be set securely."
+    )
+    app_timezone: str = Field(
+        default="America/Sao_Paulo",
+        description="Fuso da unidade (nome IANA). Usado por app/shared/core/tempo.py."
     )
     force_secure_cookies: bool = Field(
         default=False,
@@ -168,6 +173,18 @@ class Settings(BaseSettings):
             ".env.example, mas não existia como campo de Settings até esta correção."
         ),
     )
+
+    @field_validator("app_timezone")
+    @classmethod
+    def validar_fuso(cls, valor: str) -> str:
+        """Falha na partida, e não na primeira tela que usar uma data."""
+        try:
+            ZoneInfo(valor)
+        except (KeyError, ValueError) as exc:
+            raise ValueError(
+                f"APP_TIMEZONE inválido: {valor!r}. Use um nome como America/Sao_Paulo."
+            ) from exc
+        return valor
 
     @model_validator(mode="after")
     def validate_origins_and_hosts(self) -> "Settings":
