@@ -1,6 +1,6 @@
 # Especificação Técnica de Migração: SAA29 (Python → Node.js)
 
-> **Nota de 22/12/2026:** proposta **sem decisão registrada** e sem código iniciado. Os números são de 21/08/2026; hoje são 183 rotas, 39 tabelas, 42 migrations e 824 testes. Os defeitos de [`achados_leitura_completa_2026-12.md`](backlog/achados_leitura_completa_2026-12.md) não devem ser traduzidos junto com o código.
+> **Nota de 22/12/2026:** proposta **descartada**. O sistema continua em Python; o texto fica como histórico. Os números são de 21/08/2026; hoje são 183 rotas, 39 tabelas, 42 migrations e 824 testes. Os defeitos de [`achados_leitura_completa_2026-12.md`](backlog/achados_leitura_completa_2026-12.md) não devem ser traduzidos junto com o código.
 
 > **Documento de Handoff Técnico para Equipe de Desenvolvimento**
 > **Sistema:** SAA29 – Sistema de Gestão de Panes e Manutenção Aeronáutica (A-29 Super Tucano)

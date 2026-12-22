@@ -147,7 +147,7 @@ Observacoes:
 
 > **Situação em 22/12/2026:** VPS e hospedagem inativas. O trabalho é só em `localhost`. A seção de produção
 > fica como referência para quando houver nova hospedagem. Antes disso, resolva LC-05, LC-06, LC-17, LC-18 e
-> LC-19. Há também uma [proposta de migração para Node.js](../MIGRACAO_NODEJS_ESPECIFICACAO.md), sem decisão.
+> LC-19. A [migração para Node.js](../MIGRACAO_NODEJS_ESPECIFICACAO.md) foi descartada.
 
 ### Local
 

@@ -1,7 +1,7 @@
 # Achados da leitura completa do código (dezembro de 2026)
 
 > **Data:** 22/12/2026 · **Base:** branch `development`, commit `d38b1da`
-> **Regra desta leitura:** nada foi corrigido. Este documento só sinaliza; cada correção merece PR própria.
+> **Regra desta leitura:** nada foi corrigido. Este documento só sinaliza; as correções seguem o [`ROADMAP_CORRECOES.md`](correcoes/ROADMAP_CORRECOES.md).
 > **Ambiente:** VPS e hospedagem inativas. Os itens que só aparecem em produção estão marcados com 🌐.
 
 ## 1. Como ler
@@ -13,6 +13,8 @@
 | ⚪ **A verificar** | Hipótese plausível que depende de navegador, contêiner ou decisão de regra |
 
 **Severidade:** ALTA = perda de dado, função principal indisponível ou informação de segurança de voo errada. MÉDIA = resultado errado com contorno possível. BAIXA = acabamento, texto ou caso raro.
+
+**Situação:** achado sem marca está pendente. O corrigido recebe **✅ Resolvido** no próprio texto, e a solução é resumida na [seção 18](#18-soluções-aplicadas).
 
 **O que foi lido:** todo o Python de `app/` e `scripts/`, os seeds, o `migrations/env.py` e todo o JavaScript próprio, desktop e mobile. Nos templates, a leitura cobriu a estrutura, os formulários e os scripts; o CSS e o conteúdo de cada migration foram apenas inspecionados.
 
@@ -289,20 +291,20 @@ O terceiro ponto é o mais sensível, porque a separação entre quem executa e 
 
 ---
 
-## 16. Ordem sugerida
+## 16. Ordem das correções
 
-1. **Antes de usar as telas afetadas:** LC-01, LC-02, LC-03 e LC-04.
-2. **Segurança do repositório:** LC-106 e LC-08.
-3. **Remover riscos de perda acidental:** LC-07 e LC-99.
-4. **Antes de contratar hospedagem:** LC-05, LC-06, LC-17, LC-18 e LC-19.
-5. **CSP:** LC-09, LC-10 e LC-11, sem afrouxar a política.
-6. **Rastreabilidade:** LC-43, LC-44, LC-64 e LC-72.
-7. **Decisões suas, sem código:** LC-108, LC-110 e as regras de vencimento da seção 8.
-
-Vale corrigir o LC-20 cedo: ligar as chaves estrangeiras nos testes tende a revelar outros problemas.
+Definida em 22/12/2026: por módulo, uma etapa por vez, do core às publicações. O plano está em [`ROADMAP_CORRECOES.md`](correcoes/ROADMAP_CORRECOES.md) e a situação em [`NEXT_CORRECOES.md`](correcoes/NEXT_CORRECOES.md).
 
 ## 17. O que esta leitura não cobriu
 
 - Nada foi testado em navegador real nem em celular.
 - Não houve acesso a R2, contêiner ou VPS.
 - O CSS e as 42 migrations foram inspecionados, não revisados linha a linha. A cadeia completa foi aplicada do zero em banco vazio, sem erro.
+
+## 18. Soluções aplicadas
+
+Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvidos/<módulo>/LC-XX_*.md`.
+
+| ID | Etapa | Data | Solução | Registro |
+|---|:-:|---|---|---|
+| *(nenhuma ainda)* | | | | |

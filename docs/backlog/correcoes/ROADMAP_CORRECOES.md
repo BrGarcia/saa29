@@ -1,0 +1,419 @@
+# Roadmap das correções (LC-01 a LC-110)
+
+> **Criado em:** 22/12/2026 · **Problemas descritos em:** [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md)
+> **Situação e próximo passo:** [`NEXT_CORRECOES.md`](NEXT_CORRECOES.md)
+
+Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etapa só começa depois que a anterior foi validada pelo responsável. O sistema continua em **Python**.
+
+## 1. Etapas
+
+| Etapa | Módulo | Achados | Branch | Situação |
+|:-:|---|:-:|---|---|
+| 0 | Preparação | 4 | `fix/etapa-00-preparacao` | Não iniciada |
+| 1 | Core e pontos que atravessam o sistema | 16 | `fix/etapa-01-core` | Não iniciada |
+| 2 | Autenticação e usuários | 7 | `fix/etapa-02-auth` | Não iniciada |
+| 3 | Aeronaves | 5 | `fix/etapa-03-aeronaves` | Não iniciada |
+| 4 | Equipamentos e inventário | 13 | `fix/etapa-04-equipamentos` | Não iniciada |
+| 5 | Vencimentos | 9 | `fix/etapa-05-vencimentos` | Não iniciada |
+| 6 | Panes | 10 | `fix/etapa-06-panes` | Não iniciada |
+| 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | Não iniciada |
+| 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | Não iniciada |
+| 9 | Calendário | 3 | `fix/etapa-09-calendario` | Não iniciada |
+| 10 | Publicações | 19 | `fix/etapa-10-publicacoes` | Não iniciada |
+| 11 | Limpeza final | 5 | `fix/etapa-11-limpeza` | Não iniciada |
+| 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
+
+São 109 achados nas etapas. O **LC-108** (permissões por perfil) é decidido em partes, nas etapas 3, 4 e 7, e termina na etapa 7.
+
+**Por que esta ordem:** Aeronaves e Usuários são a base de quase todas as tabelas. Equipamentos depende dos dois e sustenta Vencimentos. Inspeções usa Panes, Equipamentos e Vencimentos. Calendário e Publicações são os menos essenciais.
+
+## 2. Como cada etapa funciona
+
+1. **Branch nova** a partir da `development`, com o nome da tabela acima.
+2. **Decisões** da etapa respondidas pelo responsável antes de mexer no código.
+3. **Uma correção por vez.** Para cada achado:
+   1. reproduzir o problema, com teste que falhe sempre que possível;
+   2. corrigir e rodar os testes;
+   3. criar o arquivo do achado em `docs/backlog/resolvidos/<pasta do módulo>/`;
+   4. atualizar o achado em `achados_leitura_completa_2026-12.md`;
+   5. marcar a linha neste roadmap e fazer um commit próprio.
+4. **Fechamento técnico:** suíte completa, `ruff`, conferência da CSP e documentos do módulo atualizados.
+5. **Validação do responsável**, com o roteiro "Como validar" da etapa.
+6. **Merge na `development`** só depois da validação. O merge na `main` é outro passo e exige confirmação do backup manual do banco ([`merge_main.md`](../../methodology/merge_main.md)).
+
+**Regras fixas:** respeitar `docs/methodology`, sobretudo a [CSP](../../methodology/CSP.md); testar gravações em cópia do banco, nunca no banco real; problema novo encontrado no caminho vira achado novo (LC-111 em diante), sem ampliar a etapa em silêncio.
+
+### 2.1 Arquivo de cada achado
+
+Nome: `LC-XX_assunto_curto.md`. Conteúdo:
+
+```markdown
+# LC-XX · Título do achado
+
+> **Etapa:** N · **Resolvido em:** DD/MM/AAAA · **Branch:** `fix/etapa-NN-nome`
+
+## Problema
+O que acontecia, onde e qual o impacto.
+
+## Solução
+O que mudou, por que essa opção e quais arquivos foram alterados.
+
+## Verificação
+Testes criados e o que foi conferido na tela.
+```
+
+Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
+
+### 2.2 Situação de cada achado
+
+`[ ]` pendente · `[~]` em andamento · `[x]` resolvido · `[-]` mantido por decisão
+
+## 3. Detalhe das etapas
+
+### Etapa 0 · Preparação
+
+**Objetivo:** Tirar do repositório o que expõe credenciais ou pode apagar dados por engano.  
+**Registro em:** `resolvidos/core_infra/`
+
+> A Conferência com SILOMS, já implementada, entra nesta branch em commit próprio e é validada junto.
+
+**Decisões do responsável:**
+
+- LC-08 e LC-106: limpar também o histórico do Git? A limpeza reescreve o histórico e obriga a baixar o projeto de novo em outras máquinas. Só é útil depois de trocar as credenciais.
+- LC-07 e LC-99: apagar os dois scripts (recomendado, pois nada os utiliza) ou mantê-los com trava?
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-106 | Trocar as chaves do R2 e confirmar que nenhuma conta usa a senha exposta (**ação do responsável**). Depois, mascarar os valores nos cinco documentos |
+| `[ ]` | LC-08 | Retirar do versionamento o backup do banco e os dois arquivos `var/db.r2tmp-*`, mantendo as cópias locais |
+| `[ ]` | LC-07 | Remover `scripts/test_seed_refactor.py` |
+| `[ ]` | LC-99 | Remover `scripts/maintenance/cleanup_production.py` |
+
+**Como validar:**
+
+- Entrar no sistema e abrir as telas principais.
+- Testar a **Conferência com SILOMS** com uma planilha real.
+
+### Etapa 1 · Core e pontos que atravessam o sistema
+
+**Objetivo:** Firmar a base e criar o padrão único que os módulos seguintes vão usar.  
+**Registro em:** `resolvidos/core_infra/`
+
+> Os achados LC-14, LC-93 e LC-94 só são dados como resolvidos quando o último módulo adotar o padrão. Até lá ficam como **em andamento**.
+
+**Decisões do responsável:**
+
+- LC-12: manter `/docs` só para desenvolvimento, sem visual, ou desativar?
+- LC-97: o Service Worker deve controlar só o mobile (`/m/`)?
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-20 | Ligar as chaves estrangeiras nos testes. **É o primeiro item**, porque pode revelar outros erros |
+| `[ ]` | LC-93 | Criar uma função única de data e hora local no servidor e outra no navegador. Cada módulo passa a usá-la na sua etapa |
+| `[ ]` | LC-94 | Criar busca que ignore acento e maiúsculas no SQLite. Cada módulo a adota na sua etapa |
+| `[ ]` | LC-14 | Padronizar a proteção de texto na tela (`escapeHtml` ou `textContent`). Cada tela é corrigida na etapa do seu módulo |
+| `[ ]` | LC-11 | Enviar a CSP também nas respostas de erro geradas por middlewares |
+| `[ ]` | LC-12 | Tratar a tela `/docs`, sem afrouxar a CSP |
+| `[ ]` | LC-13 | Verificar no navegador se a fonte é bloqueada; se for, servi-la localmente |
+| `[ ]` | LC-15 | Levar para `/login` quem abre os detalhes de pane ou inspeção sem sessão |
+| `[ ]` | LC-16 | Alinhar o `.env.example` aos padrões reais e retirar o PostgreSQL |
+| `[ ]` | LC-21 | Informar a versão correta na API, a partir de um só lugar |
+| `[ ]` | LC-22 | Usar o mesmo banco padrão em `run_app.py` e na aplicação |
+| `[ ]` | LC-23 | Remover de `shared` a dependência de módulos e trocar `print` por log |
+| `[ ]` | LC-24 | Avaliar a troca do `python-jose` e retirar o `asyncpg` |
+| `[ ]` | LC-25 | Garantir o commit antes das tarefas de fundo e fixar a versão do FastAPI até lá |
+| `[ ]` | LC-96 | Atualizar o cache do celular a cada versão, sem depender de alteração manual |
+| `[ ]` | LC-97 | Limitar o alcance do Service Worker |
+
+**Como validar:**
+
+- Entrar, sair e navegar por todas as telas.
+- Abrir o sistema no celular, ou em janela estreita, e confirmar que as telas estão atualizadas.
+
+### Etapa 2 · Autenticação e usuários
+
+**Objetivo:** Sessão estável e bloqueio de conta correto.  
+**Registro em:** `resolvidos/modulo_auth/`
+
+**Decisões do responsável:**
+
+- LC-110: férias e dispensas ficam só no Calendário, ou o efetivo ganha tela própria?
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-27 | Permitir sair com a sessão vencida, apagando os cookies e revogando a renovação |
+| `[ ]` | LC-28 | Evitar que duas abas renovando juntas derrubem as sessões do usuário |
+| `[ ]` | LC-29 | Renovar a sessão também ao navegar entre páginas |
+| `[ ]` | LC-30 | Zerar o contador ao fim do bloqueio e não revelar se a conta existe |
+| `[ ]` | LC-31 | Invalidar o acesso atual ao trocar a senha; limitar `observacao` e exigir trigrama de 3 letras |
+| `[ ]` | LC-100 | Fazer o `reset_admin.py` pedir a conta, limpar o bloqueio e revogar as sessões |
+| `[ ]` | LC-110 | Aplicar a decisão sobre as indisponibilidades |
+
+**Como validar:**
+
+- Entrar em duas abas, esperar mais de 15 minutos e continuar usando.
+- Sair após a sessão vencer.
+- Trocar uma senha e errar a senha até o bloqueio.
+
+### Etapa 3 · Aeronaves
+
+**Objetivo:** Cadastro e situação da frota confiáveis.  
+**Registro em:** `resolvidos/modulo_aeronaves/`
+
+**Decisões do responsável:**
+
+- LC-03: a data de início de operação será obrigatória no formulário ou opcional?
+- LC-35: quem pode definir a situação manualmente, e em quais casos?
+- LC-108, parte 1: o Inspetor pode ativar e inativar aeronave?
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-03 | Fazer o cadastro de aeronave pela tela funcionar |
+| `[ ]` | LC-33 | Permitir editar aeronave ESTOCADA ou INATIVA |
+| `[ ]` | LC-35 | Recalcular a situação ao reativar e respeitar a RN-15 na edição |
+| `[ ]` | LC-41 | Informar o campo que falta, em vez de "já cadastrados" |
+| `[ ]` | LC-95 | Não contar aeronave ESTOCADA como disponível no celular |
+
+**Como validar:**
+
+- Cadastrar, editar, inativar e reativar uma aeronave.
+- Conferir a situação no painel e no celular.
+
+### Etapa 4 · Equipamentos e inventário
+
+**Objetivo:** Rastreabilidade correta e carga inicial segura a partir do SILOMS.  
+**Registro em:** `resolvidos/modulo_inventario/`
+
+> A coluna "SILOMS" do PDF da Ordem de Inspeção mostra o número do SAA29. O nome será corrigido na etapa 7.
+
+**Decisões do responsável:**
+
+- LC-04: posição fora da planilha fica vazia na carga inicial? (recomendado)
+- P/N com final diferente, como `MB211E-01` e `MB211E-03`, pode ser aceito como equivalente?
+- LC-109: "em estoque" é todo item sem instalação ativa? (recomendado)
+- LC-108, parte 2: o Mantenedor pode ajustar número de série?
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-04 | Não gravar número de série inventado e mostrar o que não foi importado |
+| `[ ]` | LC-43 | Preservar quem instalou e registrar quem removeu |
+| `[ ]` | LC-44 | Recusar remoção anterior à instalação ou repetida |
+| `[ ]` | LC-109 | Permitir instalar pelo celular um item sem instalação ativa |
+| `[ ]` | LC-46 | Conferir P/N compatível e slot ativo; dar mensagem própria a cada erro |
+| `[ ]` | LC-45 | Respeitar a ordem de exibição na tela do inventário |
+| `[ ]` | LC-47 | Contar só slots ativos |
+| `[ ]` | LC-48 | Mostrar o P/N na configuração desde a primeira abertura |
+| `[ ]` | LC-49 | Proteção proposital: manter a regra e só explicar o motivo na tela |
+| `[ ]` | LC-50 | Recusar texto vazio, permitir limpar campos opcionais e limitar o histórico |
+| `[ ]` | LC-51 | Descartar resposta atrasada no filtro e mostrar a causa do erro de remoção |
+| `[ ]` | LC-52 | Corrigir comentários desatualizados no código |
+| `[ ]` | LC-102 | Corrigir ou remover os três scripts de sincronização de slots |
+
+**Como validar:**
+
+- Instalar, remover e transferir um item, e conferir o histórico.
+- Fazer uma carga inicial em **cópia** do banco e conferir com o SILOMS.
+- Instalar um item pelo celular.
+
+### Etapa 5 · Vencimentos
+
+**Objetivo:** O mesmo status de vencimento em todas as telas e PDFs.  
+**Registro em:** `resolvidos/modulo_vencimentos/`
+
+**Decisões do responsável:**
+
+- A segunda prorrogação parte da data original ou da já prorrogada?
+- Aeronave só com itens prorrogados aparece como OK?
+- Mudar a periodicidade revê as prorrogações ativas?
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-02 | Calcular o status pela data no painel e nos dois PDFs, sem depender da coluna gravada |
+| `[ ]` | LC-107 | Usar um só nome para posição sem equipamento na API e na tela |
+| `[ ]` | LC-53 | Tirar da matriz os slots inativados |
+| `[ ]` | LC-54 | Não misturar P/Ns com o mesmo nome genérico |
+| `[ ]` | LC-55 | Recusar prorrogação com zero ou menos dias |
+| `[ ]` | LC-56 | Mostrar no celular a data prorrogada |
+| `[ ]` | LC-57 | Corrigir o P/N do MDP na carga de regras |
+| `[ ]` | LC-58 | Considerar a prorrogação na consulta por item e limpar espaços do nome. O bloqueio de exclusão da regra é proposital e fica |
+| `[ ]` | LC-59 | Declarar o formato de resposta da matriz |
+
+**Como validar:**
+
+- Comparar o mesmo item na tela, no painel, no celular e no PDF.
+- Prorrogar um item e conferir a nova data.
+
+### Etapa 6 · Panes
+
+**Objetivo:** Registro, busca, anexos e exportação sem erros.  
+**Registro em:** `resolvidos/modulo_panes/`
+
+**Decisões do responsável:**
+
+- LC-34: o Mantenedor pode atribuir uma pane a outra pessoa ao criá-la?
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-32 | Responder com mensagem clara quando o sistema ATA não existir |
+| `[ ]` | LC-34 | Aplicar a mesma regra de atribuição na criação e na edição, só para usuários ativos |
+| `[ ]` | LC-36 | Exportar com o horário de Brasília |
+| `[ ]` | LC-37 | Paginar a lista de panes. A de inspeções é corrigida na etapa 7 |
+| `[ ]` | LC-09 | Mostrar a prévia da foto no celular sem afrouxar a CSP |
+| `[ ]` | LC-10 | Exibir o anexo em PDF sem `<iframe>` |
+| `[ ]` | LC-38 | Fazer o atalho "Registrar pane" abrir o formulário |
+| `[ ]` | LC-39 | Permitir retirar o sistema ATA de uma pane |
+| `[ ]` | LC-40 | Tornar `papel` útil ou retirá-lo |
+| `[ ]` | LC-42 | Corrigir comentários que citam PostgreSQL |
+
+**Como validar:**
+
+- Criar, editar, concluir e exportar uma pane.
+- Anexar foto pelo celular e abrir um PDF anexado.
+
+### Etapa 7 · Inspeções
+
+**Objetivo:** Ordem de Inspeção sempre gerada e com autoria registrada.  
+**Registro em:** `resolvidos/modulo_inspecoes/`
+
+**Decisões do responsável:**
+
+- LC-108, partes 3 e 4: o Inspetor pode executar tarefa do checklist? Quem gerencia tipos e catálogo?
+- LC-64: um usuário pode lançar tarefa em nome de outro?
+- LC-62: abrir inspeção de tipo sem tarefas deve ser bloqueado ou só avisado?
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-60 | Tratar o texto digitado antes de colocá-lo no PDF |
+| `[ ]` | LC-64 | Registrar quem cancelou, quando, e quem lançou cada tarefa |
+| `[ ]` | LC-63 | Devolver a aeronave ESTOCADA à situação anterior |
+| `[ ]` | LC-62 | Não incluir tarefa desativada e avisar quando o tipo não tiver tarefas |
+| `[ ]` | LC-61 | Exportar todas as linhas ou avisar o corte |
+| `[ ]` | LC-65 | Corrigir trigrama vazio, horário e ordem do inventário no PDF; renomear a coluna "SILOMS" |
+| `[ ]` | LC-66 | Mostrar o aviso "Sem duração cadastrada" |
+| `[ ]` | LC-67 | Ajustar o texto da confirmação à RN-15 |
+| `[ ]` | LC-68 | Remover o template antigo sem rota |
+
+**Como validar:**
+
+- Abrir, executar, concluir e cancelar inspeções.
+- Imprimir a Ordem de Inspeção e o checklist com textos contendo `<` e acentos.
+
+### Etapa 8 · Encarregado e Pedidos
+
+**Objetivo:** Nenhuma alteração escondida do Encarregado.  
+**Registro em:** `resolvidos/modulo_encarregado/` e `resolvidos/modulo_pedidos/`
+
+**Decisões do responsável:**
+
+- LC-73: alterações sem ciência devem continuar visíveis depois de 90 dias?
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-72 | Mostrar o número que saiu em troca feita no mesmo dia |
+| `[ ]` | LC-73 | Avisar o corte acima de 100 itens e aplicar a decisão sobre os 90 dias |
+| `[ ]` | LC-74 | Conferir se o registro existe antes de dar ciência |
+| `[ ]` | LC-75 | Validar textos e aeronave do pedido, permitir limpar a observação e registrar o autor da exclusão |
+| `[ ]` | LC-76 | Corrigir a paginação dos pedidos |
+
+**Como validar:**
+
+- Trocar um equipamento, abrir a tela do Encarregado e dar ciência.
+- Criar, atender, excluir e restaurar um pedido.
+
+### Etapa 9 · Calendário
+
+**Objetivo:** Calendário sem erros nem textos incorretos.  
+**Registro em:** `resolvidos/modulo_calendario/`
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-69 | Tratar data vazia ou sem fuso na edição |
+| `[ ]` | LC-70 | Mostrar os dias vizinhos, indicar eventos ocultos, corrigir a visão anual e avisar erros |
+| `[ ]` | LC-71 | Corrigir a acentuação e os caracteres corrompidos |
+
+**Como validar:**
+
+- Criar, editar e excluir eventos nas visões de mês e ano.
+
+### Etapa 10 · Publicações
+
+**Objetivo:** Publicar uma edição pela tela sem perder arquivos.  
+**Registro em:** `resolvidos/modulo_publicacoes/`
+
+**Decisões do responsável:**
+
+- LC-79: o bloqueio de edição arquivada é proposital. Deve continuar?
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-01 | Mover os PDFs para a pasta definitiva antes de limpar a temporária |
+| `[ ]` | LC-06 | Não derrubar envio em andamento quando um worker inicia |
+| `[ ]` | LC-77 | Registrar a falha e encerrar o job com mensagem |
+| `[ ]` | LC-78 | Gravar o snapshot e o hash, e apagá-los com a edição |
+| `[ ]` | LC-79 | Corrigir a mensagem sobre edição arquivada |
+| `[ ]` | LC-80 | Não limpar envio que ainda está ativo |
+| `[ ]` | LC-81 | Contar uma abertura por documento, e não por parte lida |
+| `[ ]` | LC-82 | Apagar os arquivos só depois do commit e proteger a edição vigente |
+| `[ ]` | LC-83 | Conferir o processo antes de encerrá-lo e limpar os arquivos temporários |
+| `[ ]` | LC-84 | Tratar envio aberto em outra aba e ETag ausente |
+| `[ ]` | LC-85 | Validar publicações avulsas e exibir a aplicabilidade |
+| `[ ]` | LC-26 | Validar `upload_id` e as partes no armazenamento local |
+| `[ ]` | LC-87 | Conferir o job ao receber cada parte |
+| `[ ]` | LC-86 | Avisar quando o índice estiver corrompido |
+| `[ ]` | LC-88 | Corrigir a trilha e a árvore ao abrir pela busca |
+| `[ ]` | LC-89 | Avisar o corte de 20 resultados do FIM |
+| `[ ]` | LC-90 | Não perder clique durante o desenho da página |
+| `[ ]` | LC-91 | Sincronizar índice e banco, ignorar relatórios e não fixar o nome do FIM |
+| `[ ]` | LC-92 | Abrir manuais do celular no layout mobile |
+
+**Como validar:**
+
+- Publicar uma edição pequena pela tela, ativá-la, buscar e abrir um documento.
+- Cancelar um envio e retomar outro.
+
+### Etapa 11 · Limpeza final
+
+**Objetivo:** Remover sobras e deixar seeds e scripts confiáveis.  
+**Registro em:** `resolvidos/core_infra/`
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-101 | Corrigir ou remover `limpar_dados_producao.py`. **Não executar até lá** |
+| `[ ]` | LC-103 | Permitir repetir os seeds sem duplicar nem sobrescrever dados |
+| `[ ]` | LC-98 | Remover restos de desenvolvimento e traduzir a mensagem em inglês |
+| `[ ]` | LC-104 | Ajustar o caminho dos geradores de checklist |
+| `[ ]` | LC-105 | Remover arquivos que sobraram na raiz |
+
+**Como validar:**
+
+- Criar um banco novo do zero e abrir o sistema.
+
+### Etapa 12 · Hospedagem
+
+**Objetivo:** Deixar o sistema pronto para uma nova VPS, em Python.  
+**Registro em:** `resolvidos/core_infra/`
+
+**Decisões do responsável:**
+
+- Quando contratar a hospedagem. A etapa fica parada até lá.
+
+| | Achado | Correção prevista |
+|:-:|---|---|
+| `[ ]` | LC-05 | Restaurar do R2 só quando não houver banco local e confirmar cada backup |
+| `[ ]` | LC-17 | Corrigir o `APP_ENV` e retirar a instalação de pacotes da partida |
+| `[ ]` | LC-18 | Identificar o IP real atrás do proxy |
+| `[ ]` | LC-19 | Executar as tarefas de fundo uma única vez |
+
+**Como validar:**
+
+- Reiniciar o contêiner e confirmar que nenhum dado volta no tempo.
+
+## 4. Cuidados até a correção chegar
+
+| Achado | Até a etapa | Cuidado |
+|---|:-:|---|
+| LC-07, LC-99 | 0 | Não executar os dois scripts |
+| LC-04 | 4 | Não fazer a carga inicial pela planilha |
+| LC-02 | 5 | Conferir vencimentos pela tela de Vencimentos, e não pelo painel nem pela Ordem de Inspeção impressa |
+| LC-01 | 10 | Não publicar edições pela tela; usar a linha de comando com o acervo na pasta definitiva |
+| LC-101 | 11 | Não executar `limpar_dados_producao.py` |

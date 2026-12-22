@@ -109,9 +109,11 @@ core_rules:
 current_focus:
 - docs_synced: 2026-12-22 (full code reading, module by module)
 - defects_registry: docs/backlog/achados_leitura_completa_2026-12.md (LC-01..LC-110, none fixed yet)
-- top_priority: LC-106, LC-01, LC-02, LC-03, LC-04
+- fix_plan: docs/backlog/correcoes/ROADMAP_CORRECOES.md (by module, one stage at a time); status: docs/backlog/correcoes/NEXT_CORRECOES.md
+- fix_workflow: one branch per stage from development (fix/etapa-NN-*); per finding: fix, test, resolvidos/<modulo>/LC-XX_*.md, update achados; merge to development only after user validation
 - csp: zero_inline_scripts_confirmed; pending LC-09..LC-14; never_relax_policy
-- pending_user_decisions: rbac_divergences (LC-108), vencimentos_rules, hosting_or_nodejs_migration
+- pending_user_decisions: rbac_divergences (LC-108), vencimentos_rules (each decided in its stage)
+- stack_decision: stay on Python (Node.js migration discarded 2026-12-22)
 - branch_state: development ahead of origin/main only by siloms inventory check, upload resume, cancel fix and docs (always compare with origin/main); merge requires manual db backup confirmation
 - next: docs/methodology/NEXT.md
 

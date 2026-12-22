@@ -22,20 +22,10 @@
 
 ## 2. Próximas tarefas
 
-Os códigos LC estão em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
+1. **Corrigir os achados da leitura completa**, por módulo e uma etapa por vez. A situação está em [`NEXT_CORRECOES.md`](../backlog/correcoes/NEXT_CORRECOES.md) e o plano em [`ROADMAP_CORRECOES.md`](../backlog/correcoes/ROADMAP_CORRECOES.md).
+2. **Fazer o merge na `main`** (faltam a conferência com o SILOMS, a retomada do envio de edições, a correção do botão Cancelar e a documentação), seguindo [`merge_main.md`](merge_main.md).
 
-1. **Trocar as credenciais expostas** em documentos e no histórico do Git (LC-106, LC-08).
-2. **Corrigir o que hoje dá resultado errado ou perde dado:**
-   - LC-01: publicar edição pela tela apaga os PDFs;
-   - LC-02: dashboard e PDFs mostram item vencido como em dia;
-   - LC-03: cadastro de aeronave pela tela sempre falha;
-   - LC-04: importação de planilha grava números de série inventados.
-3. **Neutralizar scripts perigosos:** LC-07 e LC-99.
-4. **Decidir as regras em aberto:** permissões (LC-108) e regras de vencimento (seção 8 dos achados).
-5. **Fechar as pendências de CSP** (LC-09 a LC-11), sem afrouxar a política.
-6. **Fazer o merge na `main`** (faltam a conferência com o SILOMS, a retomada do envio de edições, a correção do botão Cancelar e a documentação), seguindo [`merge_main.md`](merge_main.md).
-
-**Decisão estratégica pendente:** a hospedagem. A [especificação de migração para Node.js](../MIGRACAO_NODEJS_ESPECIFICACAO.md) propõe trocar a VPS por hospedagem compartilhada. Não há registro de aprovação nem código iniciado. Se a opção for continuar em Python, resolva LC-05, LC-06 e LC-17 a LC-19 antes de contratar.
+**Decisão de 22/12/2026:** o sistema continua em Python. A migração para Node.js não será feita.
 
 ## 3. Como rodar
 

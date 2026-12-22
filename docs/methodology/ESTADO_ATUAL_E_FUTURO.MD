@@ -74,9 +74,7 @@ SAA29/
 3.  **Leitura de QR Code** para localizar aeronaves e equipamentos.
 4.  **Lista de afazeres do hangar:** `docs/backlog/Melhorias Futuras/implementacao_toDo_list.md`.
 5.  **Cópia do banco pela tela de configurações:** `docs/backlog/feature_gestao_banco_dados.md`.
-6.  **Migração para Node.js**, para usar hospedagem compartilhada: proposta em [`MIGRACAO_NODEJS_ESPECIFICACAO.md`](../MIGRACAO_NODEJS_ESPECIFICACAO.md), sem decisão registrada.
-
-O banco continua sendo SQLite: a troca por PostgreSQL foi descartada (RN-14).
+O sistema continua em Python: a [migração para Node.js](../MIGRACAO_NODEJS_ESPECIFICACAO.md) foi descartada em 22/12/2026. O banco continua sendo SQLite: a troca por PostgreSQL foi descartada (RN-14).
 
 ---
 

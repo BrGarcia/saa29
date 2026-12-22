@@ -18,7 +18,7 @@ A documentação do SAA29 é organizada em camadas para facilitar a consulta por
 docs/
 ├── README.md                 # 📍 [VOCÊ ESTÁ AQUI] Índice da documentação
 ├── ROADMAP.md                # 🗺️ Versões e planejamento
-├── MIGRACAO_NODEJS_ESPECIFICACAO.md # Proposta de migração, sem decisão registrada
+├── MIGRACAO_NODEJS_ESPECIFICACAO.md # Proposta descartada em 12/2026
 ├── relatorio_seguranca.md    # Auditoria de segurança de 08/2026
 │
 ├── architecture/             # 🏗️ Arquitetura
@@ -30,6 +30,7 @@ docs/
 │
 ├── backlog/                  # 📋 Trabalho aberto
 │   ├── achados_leitura_completa_2026-12.md  # ⚠️ Defeitos conhecidos (LC-01 a LC-110)
+│   ├── correcoes/            # Plano e situação das correções, por etapa
 │   ├── modulo_publicacoes/   # Publicações: especificação, situação e dívidas
 │   ├── modulo_display/       # Tela para TV e tablet (proposta)
 │   ├── modulo_whatsapp/      # Avisos por WhatsApp (estudo)

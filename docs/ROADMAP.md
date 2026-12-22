@@ -21,26 +21,13 @@ v5.0: Ecossistema Total    ░░ Visão Final (IA & Supply)
 
 *Atualizado em 22/12/2026. O ciclo de refatoração FABLE 5, que ocupava esta seção, foi concluído em agosto de 2026.*
 
-Os defeitos estão em [`backlog/achados_leitura_completa_2026-12.md`](backlog/achados_leitura_completa_2026-12.md):
+Correção dos achados LC-01 a LC-110, **por módulo e uma etapa por vez**, começando pelo core.
 
-- [ ] **1. Segurança do repositório:** trocar credenciais expostas e retirar o backup de banco versionado (LC-106, LC-08).
-- [ ] **2. Defeitos graves de uso:** publicação pela tela, status de vencimento, cadastro de aeronave e importação de planilha (LC-01 a LC-04).
-- [ ] **3. Scripts perigosos:** LC-07 e LC-99.
-- [ ] **4. Decisões de regra:** permissões por perfil (LC-108) e vencimentos (seção 8 dos achados).
-- [ ] **5. CSP:** LC-09, LC-10 e LC-11, sem afrouxar a política.
-- [ ] **6. Rastreabilidade:** LC-43, LC-44, LC-64 e LC-72.
-- [ ] **7. Integração:** levar a `development` para a `main`, conforme `methodology/merge_main.md`.
+- **Plano e etapas:** [`backlog/correcoes/ROADMAP_CORRECOES.md`](backlog/correcoes/ROADMAP_CORRECOES.md)
+- **Situação e próximo passo:** [`backlog/correcoes/NEXT_CORRECOES.md`](backlog/correcoes/NEXT_CORRECOES.md)
+- **Descrição dos defeitos:** [`backlog/achados_leitura_completa_2026-12.md`](backlog/achados_leitura_completa_2026-12.md)
 
-### Decisão estratégica pendente: hospedagem
-
-A VPS está inativa. Há dois caminhos:
-
-| Caminho | O que exige |
-|---|---|
-| Continuar em Python, com nova VPS | Resolver antes LC-05, LC-06, LC-17, LC-18 e LC-19 |
-| Migrar para Node.js em hospedagem compartilhada | Aprovar a [especificação](MIGRACAO_NODEJS_ESPECIFICACAO.md) e validar a hospedagem com o teste da Fase 0 |
-
-A escolha afeta quanto vale investir nas correções que só aparecem em produção.
+**Decisão de 22/12/2026:** o sistema continua em **Python**. A [migração para Node.js](MIGRACAO_NODEJS_ESPECIFICACAO.md) não será feita. A VPS segue inativa, e os achados de hospedagem são a etapa 12 do plano.
 
 ---
 
