@@ -70,7 +70,7 @@ python scripts/db/init_db.py
 python scripts/run_app.py
 ```
 
-O sistema abre em `http://localhost:8000`. As rotas estão em [`architecture/referencia-api.md`](architecture/referencia-api.md); a tela `/docs` só existe com `APP_DEBUG=true` e é prejudicada pela CSP do projeto.
+O sistema abre em `http://localhost:8000`. As rotas estão em [`architecture/referencia-api.md`](architecture/referencia-api.md).
 
 > ⚠️ Se já existe um `saa29_local.db` com dados, copie o arquivo antes de migrar.
 

@@ -79,8 +79,6 @@ def create_app() -> FastAPI:
     Factory da aplicação FastAPI.
     Configura middlewares, routers, exception handlers e ciclo de vida.
     """
-    settings = get_settings()
-
     app = FastAPI(
         title="SAA29 – Sistema de Gestão de Panes",
         description=(
@@ -88,8 +86,12 @@ def create_app() -> FastAPI:
             "com foco na Eletrônica da aeronave A-29."
         ),
         version="1.0.0",
-        docs_url="/docs" if settings.app_debug else None,
-        redoc_url="/redoc" if settings.app_debug else None,
+        # Telas automáticas desativadas: dependem de CDN e script inline, que a
+        # CSP proíbe. O openapi.json era público. Rotas em
+        # docs/architecture/referencia-api.md.
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
         lifespan=lifespan,
     )
 

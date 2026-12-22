@@ -92,7 +92,7 @@ A varredura de templates e JavaScript próprio **não encontrou** script inline,
 | LC-09 | 🟠 | MÉDIA | `static/js/mobile/panes_mobile.js:131` | A prévia da foto usa `blob:`, que `img-src` não autoriza: a imagem aparece quebrada. A foto é enviada normalmente. Sugestão que não afrouxa a CSP: ler o arquivo como `data:`, já permitido |
 | LC-10 | 🟠 | MÉDIA | `static/js/panes_detalhe.js:597` | `<iframe>` de anexo PDF bloqueado por `X-Frame-Options: DENY`. Já registrado em `revisor/achados_panes_iframe_pdf.md`, segue aberto |
 | LC-11 | 🔴 | MÉDIA | `app/bootstrap/main.py:117-147` | **✅ Resolvido (etapa 1):** CSP enviada em todas as respostas, inclusive 403, 400 e 500. [Registro](resolvidos/core_infra/LC-11_csp_nas_respostas_de_erro.md). *Antes:* Respostas geradas por middlewares externos saem sem CSP. Observado no 403 do CSRF; pela ordem, vale também para o 400 de host inválido e o 500 genérico |
-| LC-12 | 🔴 | BAIXA | `main.py:91-92` | `/docs` depende de CDN e script inline, ambos proibidos pela CSP; a tela tende a ficar em branco. Só existe com `APP_DEBUG=true` |
+| LC-12 | 🔴 | BAIXA | `main.py:91-92` | **✅ Resolvido (etapa 1):** `/docs`, `/redoc` e `/openapi.json` desativados. [Registro](resolvidos/core_infra/LC-12_tela_docs_desativada.md). *Antes:* `/docs` depende de CDN e script inline, ambos proibidos pela CSP; a tela tende a ficar em branco. Só existe com `APP_DEBUG=true` |
 | LC-13 | ⚪ | BAIXA | `static/sw.js`, `index.css:2` | Com o Service Worker ativo, a fonte do Google pode ser barrada por `connect-src` |
 | LC-14 | 🟠 | MÉDIA | `aeronaves.js:27`, `configuracoes.js` (prévia XLSX), `vencimentos.js`, `inventario.js`, `inspecoes.js`, `inspecao_detalhe.js` | **⏳ Em andamento (etapa 1):** `escapeHtml` passou a proteger atributos; cada tela é corrigida na sua etapa. [Registro](resolvidos/core_infra/LC-14_texto_sem_protecao_na_tela.md). *Antes:* Dados inseridos em `innerHTML` ou atributo sem `escapeHtml`. A CSP impede a execução de script, mas não a injeção de HTML |
 
@@ -315,3 +315,4 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-99 | 0 | 22/12/2026 | Script movido para `docs/legacy/scripts/`, com trava de execução | [registro](resolvidos/core_infra/LC-99_cleanup_production.md) |
 | LC-20 | 1 | 22/12/2026 | Chaves estrangeiras ligadas na suíte; nenhum erro novo na aplicação | [registro](resolvidos/core_infra/LC-20_chaves_estrangeiras_nos_testes.md) |
 | LC-11 | 1 | 22/12/2026 | CSP enviada em todas as respostas, inclusive 403, 400 e 500 | [registro](resolvidos/core_infra/LC-11_csp_nas_respostas_de_erro.md) |
+| LC-12 | 1 | 22/12/2026 | `/docs`, `/redoc` e `/openapi.json` desativados | [registro](resolvidos/core_infra/LC-12_tela_docs_desativada.md) |

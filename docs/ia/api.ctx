@@ -1,6 +1,6 @@
 # api.ctx
 # source: docs/architecture/referencia-api.md
-- Base: http://localhost:8000 (/docs only with APP_DEBUG=true; broken by CSP)
+- Base: http://localhost:8000 (/docs, /redoc and /openapi.json disabled)
 - Auth: JWT (Authorization: Bearer) or Cookie (saa29_token)
 - Endpoints:
   - /auth: login, refresh, logout, me, usuarios (CRUD, restaurar, senha própria, reset admin)

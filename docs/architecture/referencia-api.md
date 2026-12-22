@@ -8,7 +8,7 @@
 - URL local: `http://localhost:8000`
 - Autenticação: header `Authorization: Bearer <JWT>` ou cookie HttpOnly `saa29_token`, nessa ordem
 - Escritas pela interface web exigem o token CSRF no header `X-CSRF-Token`
-- `/docs` e `/redoc` só existem com `APP_DEBUG=true`. A CSP do projeto bloqueia os scripts dessa tela, que tende a aparecer em branco (achado LC-12)
+- `/docs`, `/redoc` e `/openapi.json` estão desativados, porque dependem de recursos que a CSP proíbe (LC-12)
 
 **Perfis:** Man = MANTENEDOR, Enc = ENCARREGADO, Insp = INSPETOR, Adm = ADMINISTRADOR. "Todos" significa qualquer usuário autenticado. A matriz por função está em [`RBAC.md`](RBAC.md).
 

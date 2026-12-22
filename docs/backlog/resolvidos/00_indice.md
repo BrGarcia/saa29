@@ -80,6 +80,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-94_busca_com_acento.md](core_infra/LC-94_busca_com_acento.md) — Função de busca sem acento criada; cada módulo a adota na sua etapa.
 - [LC-14_texto_sem_protecao_na_tela.md](core_infra/LC-14_texto_sem_protecao_na_tela.md) — `escapeHtml` passou a proteger atributos; cada tela é corrigida na sua etapa.
 - [LC-11_csp_nas_respostas_de_erro.md](core_infra/LC-11_csp_nas_respostas_de_erro.md) — CSP enviada em todas as respostas, inclusive 403, 400 e 500.
+- [LC-12_tela_docs_desativada.md](core_infra/LC-12_tela_docs_desativada.md) — `/docs`, `/redoc` e `/openapi.json` desativados.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)
