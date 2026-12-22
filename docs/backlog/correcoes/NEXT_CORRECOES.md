@@ -6,32 +6,31 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 0 · Preparação (não iniciada) |
-| **Branch** | `fix/etapa-00-preparacao`, a criar a partir da `development` |
-| **Resolvidos** | 0 de 110 |
-| **Testes** | 838 (835 passam, 3 pulados) |
+| **Etapa atual** | 0 · Preparação (corrigida, **aguardando validação**) |
+| **Branch** | `fix/etapa-00-preparacao` |
+| **Resolvidos** | 3 de 110 (LC-07, LC-08, LC-99). LC-106 em andamento |
+| **Testes** | 841 (838 passam, 3 pulados) |
 
 ## 2. Próximos passos
 
-- [ ] Criar a branch da etapa 0.
-- [ ] Commit próprio da Conferência com SILOMS, já implementada e ainda sem commit.
-- [ ] LC-08: retirar do versionamento o backup do banco e os arquivos `var/db.r2tmp-*`.
-- [ ] LC-07 e LC-99: remover os scripts que apagam dados.
-- [ ] LC-106: mascarar as credenciais nos cinco documentos.
-- [ ] Suíte completa, `ruff` e documentos atualizados.
+- [x] Commit próprio da Conferência com SILOMS, na `development`.
+- [x] Branch da etapa 0.
+- [x] LC-08: backup do banco e temporários fora do versionamento.
+- [x] LC-07 e LC-99: scripts movidos para `docs/legacy/scripts/`, com trava.
+- [x] LC-106: credenciais mascaradas nos cinco documentos.
+- [x] Suíte completa, `ruff` e documentos atualizados.
 - [ ] Validação do responsável: telas principais e Conferência com SILOMS.
-- [ ] Merge na `development`.
+- [ ] Merge na `development`. **Antes**, guardar fora do projeto `saa29_local.db.bak_20260512_180403`: a troca de branch e o merge apagam a cópia local desse arquivo.
+- [ ] Decisões da etapa 1 (LC-12 e LC-97), listadas no roadmap.
 
 ## 3. Depende do responsável
 
-- [ ] **LC-106:** revogar as chaves do R2 no painel da Cloudflare e criar novas.
-- [ ] **LC-106:** confirmar que nenhuma conta usa a senha que aparece nos documentos.
-- [ ] **LC-07 e LC-99:** confirmar a remoção dos dois scripts.
-- [ ] **LC-08 e LC-106:** decidir se o histórico do Git também será limpo.
-- [ ] Separar uma planilha real do SILOMS para a validação, **fora da pasta do projeto**.
+- [ ] **Etapa 0:** separar uma planilha real do SILOMS para a validação, **fora da pasta do projeto**.
+- [ ] **Etapa 11 (LC-106):** revogar as chaves do R2 e criar novas; confirmar que nenhuma conta usa as três senhas que estavam nos documentos.
+- [ ] **Etapa 11 (LC-106):** decidir se o histórico do Git será limpo. O passo a passo está em [`LC-106_credenciais_em_documentos.md`](../resolvidos/core_infra/LC-106_credenciais_em_documentos.md).
 
 ## 4. Registro das etapas
 
 | Etapa | Início | Validação | Merge | Observação |
 |:-:|:-:|:-:|:-:|---|
-| 0 | | | | |
+| 0 | 22/12/2026 | | | LC-106 termina na etapa 11 |

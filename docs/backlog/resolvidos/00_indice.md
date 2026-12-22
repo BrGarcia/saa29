@@ -71,6 +71,10 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [implementacao_mobile.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/core_infra/implementacao_mobile.md)
 - [implementacao_mobile_plano.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/core_infra/implementacao_mobile_plano.md)
 - [plano_correcao_r2_manager.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/core_infra/plano_correcao_r2_manager.md)
+- [LC-07_test_seed_refactor.md](core_infra/LC-07_test_seed_refactor.md) — script que apagava slots e P/Ns, aposentado.
+- [LC-08_backup_de_banco_versionado.md](core_infra/LC-08_backup_de_banco_versionado.md) — banco e temporários fora do versionamento.
+- [LC-99_cleanup_production.md](core_infra/LC-99_cleanup_production.md) — script que apagava panes e itens, aposentado.
+- [LC-106_credenciais_em_documentos.md](core_infra/LC-106_credenciais_em_documentos.md) — credenciais mascaradas; a troca fica para a etapa 11.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)

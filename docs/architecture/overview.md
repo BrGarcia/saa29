@@ -158,7 +158,7 @@ O banco é **SQLite por decisão definitiva** (RN-14). Trechos de documentos ant
 | Segurança | CSP estrita, CSRF, cookies HttpOnly, JWT de 15 min, limites de requisição, validação do conteúdo dos arquivos |
 | Rastreabilidade | Exclusão lógica, auditoria de dados mestres, histórico de execuções, ciência do encarregado |
 | Arquivos | Disco local ou Cloudflare R2, pela mesma interface (`StorageService`) |
-| Testes | 838 testes; banco em memória, com chaves estrangeiras desligadas (achado LC-20) |
+| Testes | 841 testes; banco em memória, com chaves estrangeiras desligadas (achado LC-20) |
 
 ## 10. Ambiente atual
 

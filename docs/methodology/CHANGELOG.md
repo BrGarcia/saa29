@@ -18,6 +18,9 @@ Commits da `development` que ainda não chegaram à `main`.
 ### Changed
 - **Inventário:** a coluna "S/N (SILOMS)" passou a se chamar "S/N (SAA29)", que é o que ela mostra.
 
+### Security
+- **Repositório:** credenciais mascaradas em documentos, backup de banco fora do versionamento e dois scripts destrutivos aposentados (LC-07, LC-08, LC-99 e parte do LC-106).
+
 ### Fixed
 - **Publicações:** o botão Cancelar volta a funcionar ao retomar um envio agendado.
 

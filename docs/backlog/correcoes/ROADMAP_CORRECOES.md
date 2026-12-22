@@ -9,7 +9,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 
 | Etapa | Módulo | Achados | Branch | Situação |
 |:-:|---|:-:|---|---|
-| 0 | Preparação | 4 | `fix/etapa-00-preparacao` | Não iniciada |
+| 0 | Preparação | 4 | `fix/etapa-00-preparacao` | Aguardando validação |
 | 1 | Core e pontos que atravessam o sistema | 16 | `fix/etapa-01-core` | Não iniciada |
 | 2 | Autenticação e usuários | 7 | `fix/etapa-02-auth` | Não iniciada |
 | 3 | Aeronaves | 5 | `fix/etapa-03-aeronaves` | Não iniciada |
@@ -75,7 +75,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 **Objetivo:** Tirar do repositório o que expõe credenciais ou pode apagar dados por engano.  
 **Registro em:** `resolvidos/core_infra/`
 
-> A Conferência com SILOMS, já implementada, entra nesta branch em commit próprio e é validada junto.
+> A Conferência com SILOMS, já na `development` em commit próprio, é validada junto com esta etapa.
 
 **Decisões do responsável:**
 
