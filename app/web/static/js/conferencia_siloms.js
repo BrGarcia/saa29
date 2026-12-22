@@ -37,6 +37,13 @@
         IGUAL: { rotulo: 'Igual', classe: 'r-igual' },
     };
     const ORDEM = Object.keys(RESULTADOS);
+    /** @type {Record<string, string>} */
+    const FILTROS = {
+        TODAS: 'Todas',
+        SN_DIFERENTE: 'SN Diferentes',
+        NAO_LOCALIZADO: 'Não localizado',
+        IGUAL: 'Igual',
+    };
 
     /** @param {string} id @returns {any} */
     const el = (id) => document.getElementById(id);
@@ -86,19 +93,29 @@
         return `${diferentes}${ausentes}, em ${c.total} posições.`;
     }
 
+    /**
+     * @param {Conferencia} c
+     * @param {string} chave
+     */
+    function filtrar(c, chave) {
+        return c.itens.filter((item) => chave === 'TODAS' || item.resultado === chave);
+    }
+
+    /** @param {number} colunas */
+    function linhaVazia(colunas) {
+        const td = celula('Nenhuma posição neste filtro.');
+        td.colSpan = colunas;
+        const tr = document.createElement('tr');
+        tr.append(td);
+        return tr;
+    }
+
     /** @param {Conferencia} c */
     function desenharFiltros(c) {
-        /** @type {[string, string, number][]} */
-        const opcoes = [
-            ['TODAS', 'Todas', c.total],
-            ['SN_DIFERENTE', 'SN Diferentes', c.sn_diferentes],
-            ['NAO_LOCALIZADO', 'Não localizado', c.nao_localizados],
-            ['IGUAL', 'Igual', c.iguais],
-        ];
-        el('conf-filtros').replaceChildren(...opcoes.map(([chave, nome, quantidade]) => {
+        el('conf-filtros').replaceChildren(...Object.entries(FILTROS).map(([chave, nome]) => {
             const botao = document.createElement('button');
             const numero = document.createElement('b');
-            numero.textContent = String(quantidade);
+            numero.textContent = String(filtrar(c, chave).length);
             botao.type = 'button';
             botao.setAttribute('aria-pressed', String(filtro === chave));
             botao.append(`${nome} `, numero);
@@ -107,6 +124,7 @@
                 el('conf-filtros').querySelectorAll('button').forEach((/** @type {HTMLButtonElement} */ b) =>
                     b.setAttribute('aria-pressed', String(b === botao)));
                 desenharTabela(c);
+                desenharLinhasDaFolha(c);
             });
             return botao;
         }));
@@ -114,8 +132,7 @@
 
     /** @param {Conferencia} c */
     function desenharTabela(c) {
-        const visiveis = c.itens
-            .filter((item) => filtro === 'TODAS' || item.resultado === filtro)
+        const visiveis = filtrar(c, filtro)
             .sort((a, b) => ORDEM.indexOf(a.resultado) - ORDEM.indexOf(b.resultado));
         el('conf-linhas').replaceChildren(...visiveis.map((item) => {
             const { rotulo, classe } = RESULTADOS[item.resultado];
@@ -141,11 +158,11 @@
             );
             return tr;
         }));
+        if (!visiveis.length) el('conf-linhas').append(linhaVazia(6));
         document.querySelector('.conf-rolagem')?.scrollTo(0, 0);
     }
 
     /**
-     * Na folha, a ordem é a do inventário, para facilitar a conferência na aeronave.
      * @param {Conferencia} c
      * @param {string} arquivo
      * @param {string} agora
@@ -156,7 +173,19 @@
         el('conf-folha-data').textContent = agora;
         el('conf-folha-autor').textContent = c.conferido_por;
         el('conf-folha-frase').textContent = resumir(c);
-        el('conf-folha-linhas').replaceChildren(...c.itens.map((item) => {
+        desenharLinhasDaFolha(c);
+    }
+
+    /**
+     * A folha leva só as posições do filtro escolhido, na ordem do inventário,
+     * para facilitar a conferência na aeronave.
+     * @param {Conferencia} c
+     */
+    function desenharLinhasDaFolha(c) {
+        const itens = filtrar(c, filtro);
+        el('conf-folha-filtro').textContent = filtro === 'TODAS'
+            ? '' : `Lista parcial: somente "${FILTROS[filtro]}" (${itens.length} de ${c.total} posições).`;
+        el('conf-folha-linhas').replaceChildren(...itens.map((item) => {
             const tr = document.createElement('tr');
             if (item.resultado === 'SN_DIFERENTE' || item.resultado === 'NAO_LOCALIZADO') tr.className = 'marcada';
             tr.append(...[
@@ -165,6 +194,7 @@
             ].map((texto) => celula(texto)));
             return tr;
         }));
+        if (!itens.length) el('conf-folha-linhas').append(linhaVazia(7));
     }
 
     /** @param {'arquivo' | 'resultado'} passo */

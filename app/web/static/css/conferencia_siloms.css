@@ -90,6 +90,7 @@
     .conf-folha-dados { display: flex; justify-content: space-between; gap: 4mm; margin-bottom: 3mm; padding: 2mm 0; border-block: 1px solid #000; }
     .conf-folha-dados dt { font-size: 7.5pt; }
     .conf-folha-dados dd { font-weight: 700; overflow-wrap: anywhere; }
+    .conf-folha-filtro { font-weight: 700; }
     .conf-folha table { width: 100%; margin-top: 2mm; border-collapse: collapse; }
     .conf-folha th, .conf-folha td { padding: 1.05mm 1.5mm; border: 1px solid #777; text-align: left; font-size: 8pt; }
     .conf-folha th { background: #e5e7eb; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

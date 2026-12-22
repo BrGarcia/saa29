@@ -29,6 +29,7 @@ A comparação usa P/N e posição, sem diferenciar maiúsculas nem espaços nas
 
 - **Nada é gravado:** nem o resultado, nem o arquivo. Para rever, carregue a planilha de novo ou guarde o PDF.
 - **Aeronave:** vale a escolhida na tela. Se o nome do arquivo tiver a matrícula de outra, a tela avisa antes de comparar.
+- **Impressão:** o PDF leva só as posições do filtro escolhido e avisa quando a lista é parcial. Para a lista completa, use "Todas". *(ajuste pedido na validação, em 22/12/2026)*
 - **Ordem:** na tela, diferenças primeiro. No papel, a ordem do inventário, com a coluna REAL em branco para a leitura da plaqueta.
 - **Limites:** arquivo de até 5 MB (50 MB descompactado) e 20 conferências por minuto por endereço.
 
