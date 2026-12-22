@@ -11,17 +11,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 Commits da `development` que ainda não chegaram à `main`.
 
 ### Added
-- **Inventário:** cadastro, edição, inativação e exclusão de slots e itens em `/configuracoes`, com justificativa e trilha em `auditoria_dados_mestres`.
-- **Inventário:** ordem de exibição dos slots e importação XLSX validada contra as posições cadastradas.
 - **Publicações:** retomada do acompanhamento do envio ao recarregar `/configuracoes`.
 - **Documentação:** leitura completa do código em `docs/backlog/achados_leitura_completa_2026-12.md` e documentos atualizados com a situação de dezembro de 2026.
 
-### Changed
-- **Banco:** `sistema` e `posicao_xlsx` obrigatórios em `slots_inventario`, com unicidade de posição e sistema.
-
 ### Fixed
 - **Publicações:** o botão Cancelar volta a funcionar ao retomar um envio agendado.
-- **Testes:** encerramento da engine nos testes, que deixava o CI travado.
 
 ---
 
@@ -34,15 +28,19 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Mobile:** instalação no celular, frota agregada e página da aeronave com quatro abas.
 - **Vencimentos:** histórico de execuções que não pode ser alterado.
 - **Segurança:** cabeçalhos adicionais, limites de requisição por rota e configuração centralizada.
+- **Inventário:** cadastro, edição, inativação e exclusão de slots e itens em `/configuracoes`, com justificativa e trilha em `auditoria_dados_mestres`.
+- **Inventário:** ordem de exibição dos slots e importação XLSX validada contra as posições cadastradas.
 
 ### Changed
 - **Configurações:** página exclusiva do administrador, por decisão de produto.
 - **Inspeções:** campos de manual e código da tarefa no catálogo.
+- **Banco:** `sistema` e `posicao_xlsx` obrigatórios em `slots_inventario`, com unicidade de posição e sistema.
 
 ### Fixed
 - Revisão FABLE 5 em todos os módulos: sessão, CSRF, status da aeronave, concorrência, exportação e consultas repetidas.
 - Calendário: erro 500 ao ordenar datas com e sem fuso.
 - Login por HTTP em ambiente sem SSL.
+- **Testes:** encerramento da engine nos testes, que deixava o CI travado.
 
 ---
 
