@@ -226,9 +226,9 @@ def test_accepts_valid_secret_key():
 #### Problema
 ```python
 # scripts/init_db.py
-admin_pass = os.getenv("DEFAULT_ADMIN_PASSWORD", "BisKP76pg3IU").strip()
+admin_pass = os.getenv("DEFAULT_ADMIN_PASSWORD", "<SENHA_REMOVIDA>").strip()
 ```
-**Impacto:** Qualquer pessoa com acesso ao repositório pode usar password padrão "BisKP76pg3IU" para fazer login como admin.
+**Impacto:** Qualquer pessoa com acesso ao repositório pode usar password padrão "<SENHA_REMOVIDA>" para fazer login como admin.
 
 #### Implementação
 

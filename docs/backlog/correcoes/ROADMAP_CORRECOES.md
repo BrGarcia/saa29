@@ -79,12 +79,13 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 
 **Decisões do responsável:**
 
-- LC-08 e LC-106: limpar também o histórico do Git? A limpeza reescreve o histórico e obriga a baixar o projeto de novo em outras máquinas. Só é útil depois de trocar as credenciais.
-- LC-07 e LC-99: apagar os dois scripts (recomendado, pois nada os utiliza) ou mantê-los com trava?
+- Trocar as chaves do R2 só na etapa 11, porque o projeto ainda não guarda dado sensível. *(decidido em 22/12/2026)*
+- Mover os dois scripts para `docs/legacy/`, em vez de apagar. *(decidido em 22/12/2026)*
+- Limpar o histórico do Git: em aberto. O passo a passo está no registro do LC-106 e só vale depois da troca das credenciais.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-106 | Trocar as chaves do R2 e confirmar que nenhuma conta usa a senha exposta (**ação do responsável**). Depois, mascarar os valores nos cinco documentos |
+| `[~]` | LC-106 | Mascarar os valores nos cinco documentos. A troca das credenciais foi levada para a etapa 11 |
 | `[ ]` | LC-08 | Retirar do versionamento o backup do banco e os dois arquivos `var/db.r2tmp-*`, mantendo as cópias locais |
 | `[ ]` | LC-07 | Remover `scripts/test_seed_refactor.py` |
 | `[ ]` | LC-99 | Remover `scripts/maintenance/cleanup_production.py` |
@@ -373,11 +374,12 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 
 ### Etapa 11 · Limpeza final
 
-**Objetivo:** Remover sobras e deixar seeds e scripts confiáveis.  
+**Objetivo:** Remover sobras, deixar seeds e scripts confiáveis e concluir a troca das credenciais.  
 **Registro em:** `resolvidos/core_infra/`
 
 | | Achado | Correção prevista |
 |:-:|---|---|
+| `[~]` | LC-106 | Trocar as chaves do R2 e as senhas expostas (**ação do responsável**) e, se aprovado, limpar o histórico do Git |
 | `[ ]` | LC-101 | Corrigir ou remover `limpar_dados_producao.py`. **Não executar até lá** |
 | `[ ]` | LC-103 | Permitir repetir os seeds sem duplicar nem sobrescrever dados |
 | `[ ]` | LC-98 | Remover restos de desenvolvimento e traduzir a mensagem em inglês |

@@ -84,7 +84,7 @@ def validate_secret_key(self):
 - **Severidade:** 🔴 CRÍTICA
 
 ```python
-admin_pass = os.getenv("DEFAULT_ADMIN_PASSWORD", "BisKP76pg3IU").strip()
+admin_pass = os.getenv("DEFAULT_ADMIN_PASSWORD", "<SENHA_REMOVIDA>").strip()
 ```
 
 **Impacto:** Se `DEFAULT_ADMIN_PASSWORD` não estiver definida, qualquer pessoa conhecendo este repositório pode fazer login como admin.  

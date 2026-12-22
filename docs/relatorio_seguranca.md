@@ -32,10 +32,10 @@
 **Evidência:** `git ls-files` confirma que este arquivo está **rastreado no repositório**.
 
 ```
-R2_ACCOUNT_ID=7fa0ed8254b8f41ec3eb2e83b5bc622f
-R2_ACCESS_KEY_ID=dce783c7c9793fbaa2b3a079606ee1ca
-R2_SECRET_ACCESS_KEY=3deb304c21438f4cbcdecfdd426b14f4fb40df53798e3618d75ae38ec1e1957a
-DEFAULT_ADMIN_PASSWORD=Admin@123
+R2_ACCOUNT_ID=<R2_ACCOUNT_ID_REMOVIDO>
+R2_ACCESS_KEY_ID=<R2_ACCESS_KEY_ID_REMOVIDO>
+R2_SECRET_ACCESS_KEY=<R2_SECRET_ACCESS_KEY_REMOVIDO>
+DEFAULT_ADMIN_PASSWORD=<SENHA_REMOVIDA>
 ```
 
 **Impacto:** Qualquer pessoa com acesso ao repositório (mesmo histórico) possui as chaves de acesso ao Cloudflare R2 e a senha do administrador. **Mesmo remover o arquivo agora não resolve** — as credenciais estão no histórico do Git.
@@ -74,7 +74,7 @@ fastapi-csrf-token   ImNjMWY1MzA3NWE4...
 **Arquivo:** `.env.example` (linha 18)
 
 ```
-DEFAULT_ADMIN_PASSWORD=BisKP76pg3IU
+DEFAULT_ADMIN_PASSWORD=<SENHA_REMOVIDA>
 ```
 
 **Impacto:** O `.env.example` está versionado (de propósito), mas contém o que aparenta ser uma **senha real**, não um placeholder. Alguém que clone o repo e copie o `.env.example` para `.env` terá acesso imediato como admin.
