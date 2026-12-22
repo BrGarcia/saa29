@@ -1,5 +1,5 @@
 // SAA29 Service Worker para PWA Mobile
-const CACHE_NAME = 'saa29-mobile-v3';
+const CACHE_NAME = 'saa29-mobile-v4';
 const ASSETS_TO_CACHE = [
   '/static/css/index.css',
   '/static/css/mobile.css',
@@ -40,12 +40,13 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/static/') || url.pathname === '/manifest.json'
   );
 
-  if (!isStaticAsset) {
-    event.respondWith(fetch(request));
-    return;
-  }
+  // O resto segue direto pelo navegador. Repassar com fetch() daqui submeteria
+  // a fonte do Google ao connect-src da CSP, que não a autoriza (LC-13).
+  if (!isStaticAsset) return;
 
+  // Rede primeiro: o cache só vale sem conexão. Com o cache primeiro, o
+  // celular mantinha telas antigas até alguém trocar CACHE_NAME (LC-96).
   event.respondWith(
-    caches.match(request).then((cachedResponse) => cachedResponse || fetch(request))
+    fetch(request).catch(() => caches.match(request).then((r) => r || Response.error()))
   );
 });

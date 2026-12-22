@@ -82,6 +82,9 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-11_csp_nas_respostas_de_erro.md](core_infra/LC-11_csp_nas_respostas_de_erro.md) — CSP enviada em todas as respostas, inclusive 403, 400 e 500.
 - [LC-12_tela_docs_desativada.md](core_infra/LC-12_tela_docs_desativada.md) — `/docs`, `/redoc` e `/openapi.json` desativados.
 - [LC-15_pagina_sem_sessao.md](core_infra/LC-15_pagina_sem_sessao.md) — Páginas de detalhe sem sessão levam ao login; a API segue com JSON 401.
+- [LC-97_alcance_do_service_worker.md](core_infra/LC-97_alcance_do_service_worker.md) — Service Worker limitado a `/m/`, com remoção do registro antigo.
+- [LC-96_cache_do_celular.md](core_infra/LC-96_cache_do_celular.md) — Cache do celular passou a ser usado só sem conexão.
+- [LC-13_fonte_com_service_worker.md](core_infra/LC-13_fonte_com_service_worker.md) — Service Worker não intermedeia mais a fonte externa.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)

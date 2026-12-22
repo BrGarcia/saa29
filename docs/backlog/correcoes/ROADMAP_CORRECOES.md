@@ -115,7 +115,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 | `[~]` | LC-14 | Padronizar a proteção de texto na tela (`escapeHtml` ou `textContent`). Cada tela é corrigida na etapa do seu módulo |
 | `[x]` | LC-11 | Enviar a CSP também nas respostas de erro geradas por middlewares |
 | `[x]` | LC-12 | Tratar a tela `/docs`, sem afrouxar a CSP |
-| `[ ]` | LC-13 | Verificar no navegador se a fonte é bloqueada; se for, servi-la localmente |
+| `[x]` | LC-13 | Verificar no navegador se a fonte é bloqueada; se for, servi-la localmente |
 | `[x]` | LC-15 | Levar para `/login` quem abre os detalhes de pane ou inspeção sem sessão |
 | `[ ]` | LC-16 | Alinhar o `.env.example` aos padrões reais e retirar o PostgreSQL |
 | `[ ]` | LC-21 | Informar a versão correta na API, a partir de um só lugar |
@@ -123,8 +123,8 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 | `[ ]` | LC-23 | Remover de `shared` a dependência de módulos e trocar `print` por log |
 | `[ ]` | LC-24 | Avaliar a troca do `python-jose` e retirar o `asyncpg` |
 | `[ ]` | LC-25 | Garantir o commit antes das tarefas de fundo e fixar a versão do FastAPI até lá |
-| `[ ]` | LC-96 | Atualizar o cache do celular a cada versão, sem depender de alteração manual |
-| `[ ]` | LC-97 | Limitar o alcance do Service Worker |
+| `[x]` | LC-96 | Atualizar o cache do celular a cada versão, sem depender de alteração manual |
+| `[x]` | LC-97 | Limitar o alcance do Service Worker |
 
 **Como validar:**
 

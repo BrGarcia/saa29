@@ -4,7 +4,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     // Registro do Service Worker para PWA
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js')
+        navigator.serviceWorker.register('/sw.js', { scope: '/m/' })
             .then(reg => console.log('SW SAA29 Registrado com sucesso:', reg.scope))
             .catch(err => console.log('Falha no registro do SW:', err));
     }

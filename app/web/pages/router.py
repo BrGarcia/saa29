@@ -44,17 +44,17 @@ async def mobile_service_worker():
     """Serve o Service Worker mobile na raiz do site (`/sw.js`, não
     `/static/sw.js`) — declarado neste router (sem prefixo), não em
     `mobile_router.py` (prefixo `/m`), porque `app_mobile.js` registra
-    `navigator.serviceWorker.register('/sw.js')` literal (achado #2,
+    `navigator.serviceWorker.register('/sw.js', { scope: '/m/' })` (achado #2,
     docs/backlog/modulo_mobile/01_especificacao_mobile.md).
 
     Sem `Depends(get_current_user)`: o SW precisa registrar mesmo antes do
-    login. O header `Service-Worker-Allowed` é o que permite um SW servido
-    fora de `/static/` controlar o escopo `/m/`.
+    login. O header `Service-Worker-Allowed` limita o alcance às telas
+    do celular (`/m/`), LC-97.
     """
     return FileResponse(
         "app/web/static/sw.js",
         media_type="text/javascript",
-        headers={"Service-Worker-Allowed": "/"},
+        headers={"Service-Worker-Allowed": "/m/"},
     )
 
 

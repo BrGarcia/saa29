@@ -316,7 +316,7 @@ async def test_pwa_service_worker_servido_na_raiz_com_scope_correto(db: AsyncSes
         response = await client.get("/sw.js")
 
     assert response.status_code == 200
-    assert response.headers.get("Service-Worker-Allowed") == "/"
+    assert response.headers.get("Service-Worker-Allowed") == "/m/"
     assert "CACHE_NAME" in response.text
 
 
@@ -496,7 +496,7 @@ async def test_mobile_csrf_meta_tag_renderiza_token_real(
 async def test_mobile_sw_js_real_servido_na_raiz(client: AsyncClient):
     response = await client.get("/sw.js")
     assert response.status_code == 200
-    assert response.headers.get("Service-Worker-Allowed") == "/"
+    assert response.headers.get("Service-Worker-Allowed") == "/m/"
 
 
 @pytest.mark.asyncio

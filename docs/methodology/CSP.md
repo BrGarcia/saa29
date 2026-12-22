@@ -133,7 +133,6 @@ Nenhuma delas permite executar script. O detalhe está em [`achados_leitura_comp
 | :--- | :--- | :--- |
 | LC-09 | A prévia da foto no mobile usa `blob:`, que `img-src` não autoriza | Ler o arquivo como `data:`, já permitido |
 | LC-10 | O anexo em PDF da pane usa `<iframe>`, barrado por `X-Frame-Options: DENY` | Usar o PDF.js em `<canvas>`, como em Publicações |
-| LC-13 | Com o Service Worker, a fonte do Google pode ser barrada por `connect-src` (a verificar) | Servir a fonte localmente |
 | LC-14 | Dados inseridos em `innerHTML` sem `escapeHtml` em algumas telas | Aplicar `escapeHtml`. A CSP barra o script, mas não o HTML injetado |
 
 > **Regra:** nenhuma pendência deve ser resolvida afrouxando a política. Em especial, `'unsafe-inline'`, `'unsafe-eval'` e `blob:` não entram em `script-src`.
