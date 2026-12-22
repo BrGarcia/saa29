@@ -502,6 +502,8 @@ async function retomarUploadEmAndamento() {
         // Modo AGENDADO: processamento só roda de madrugada. Não faz sentido
         // ligar polling (mesmo raciocínio do ramo AGUARDANDO_PROCESSAMENTO em
         // iniciarPollingUpload) — só informar que o job já está seguro.
+        // O id é necessário para o botão "Cancelar", que fica visível aqui.
+        currentUploadJobId = job.id;
         atualizarBarraUpload(job.etapa || "Upload concluído. Processamento agendado para a madrugada.", job.progresso_pct || 5);
         showToast("Há um upload de edição aguardando processamento agendado.", "info");
     } else if (job.status === "ENVIANDO") {
