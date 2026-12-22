@@ -7,8 +7,22 @@ import enum
 import uuid
 from datetime import datetime, date
 from typing import Annotated
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 from app.shared.core.enums import StatusItem
+from app.shared.core.tempo import hoje_local, para_local
+
+# Até dez/2026 a carga por planilha gravava S/N com este prefixo nas posições
+# ausentes do arquivo (LC-04). Não é número de peça e não pode voltar ao banco.
+PREFIXO_SN_FICTICIO = "XXXXXXX"
 
 
 def _normalizar_identificador(valor: str) -> str:
@@ -16,9 +30,42 @@ def _normalizar_identificador(valor: str) -> str:
     return valor.strip().upper()
 
 
+def _exigir_conteudo(valor: str) -> str:
+    if not valor:
+        raise ValueError("não pode ficar vazio")
+    return valor
+
+
+def _recusar_sn_ficticio(valor: str) -> str:
+    if valor.startswith(PREFIXO_SN_FICTICIO):
+        raise ValueError("não é um número de série real")
+    return valor
+
+
 # Fonte única de verdade da normalização de PN/SN: evita duplicatas lógicas
 # ("abc123" vs "ABC123") sem espalhar `.strip().upper()` pelos services.
-Identificador = Annotated[str, AfterValidator(_normalizar_identificador)]
+Identificador = Annotated[
+    str, AfterValidator(_normalizar_identificador), AfterValidator(_exigir_conteudo)
+]
+NumeroSerie = Annotated[Identificador, AfterValidator(_recusar_sn_ficticio)]
+# No ajuste e na carga por planilha, vazio significa "posição sem equipamento".
+NumeroSerieOuVazio = Annotated[
+    str, AfterValidator(_normalizar_identificador), AfterValidator(_recusar_sn_ficticio)
+]
+Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+# O SQLite devolve a hora em UTC sem dizer o fuso, e o navegador a leria como local.
+DataHoraLocal = Annotated[datetime, AfterValidator(para_local)]
+
+
+class _AtualizacaoParcial(BaseModel):
+    """Base dos PATCH: campo ausente não muda; nulo só limpa campo opcional."""
+
+    @field_validator("*")
+    @classmethod
+    def _recusar_nulo(cls, valor: object, info: ValidationInfo) -> object:
+        if valor is None and info.field_name not in ("descricao", "ordem_exibicao"):
+            raise ValueError("não pode ficar vazio")
+        return valor
 
 
 # ============================================================
@@ -27,12 +74,12 @@ Identificador = Annotated[str, AfterValidator(_normalizar_identificador)]
 
 class ModeloEquipamentoCreate(BaseModel):
     part_number: Identificador = Field(..., max_length=50)
-    nome_generico: str = Field(..., max_length=100)
+    nome_generico: Texto = Field(..., max_length=100)
     descricao: str | None = None
 
-class ModeloEquipamentoUpdate(BaseModel):
+class ModeloEquipamentoUpdate(_AtualizacaoParcial):
     part_number: Identificador | None = Field(None, max_length=50)
-    nome_generico: str | None = Field(None, max_length=100)
+    nome_generico: Texto | None = Field(None, max_length=100)
     descricao: str | None = None
 
 class ModeloEquipamentoOut(BaseModel):
@@ -54,26 +101,25 @@ class SlotInventarioCreate(BaseModel):
     mudança, não a nulabilidade da coluna, que corrige o bug de integração
     com o XLSX: um slot criado sem `posicao_xlsx` nascia com NULL e nunca
     casava na importação (o casamento é por `(part_number, posicao_xlsx)`
-    em xlsx_service), então a linha recebia o serial sintético
-    `XXXXXXX-{nome_posicao}`, gravado como se fosse real.
+    em xlsx_service).
     """
-    nome_posicao: str = Field(..., max_length=100)
-    sistema: str = Field(..., max_length=50)
+    nome_posicao: Texto = Field(..., max_length=100)
+    sistema: Texto = Field(..., max_length=50)
     posicao_xlsx: Identificador = Field(..., max_length=20)
     modelo_id: uuid.UUID
     descricao: str | None = Field(default=None, max_length=200)
     ordem_exibicao: int | None = None
 
 
-class SlotInventarioUpdate(BaseModel):
+class SlotInventarioUpdate(_AtualizacaoParcial):
     """Atualização parcial de slot.
 
     `ativo` não é exposto de propósito: ativar/inativar são endpoints
     dedicados, para que cada transição gere um registro de auditoria
     explícito em vez de se esconder num PATCH genérico.
     """
-    nome_posicao: str | None = Field(default=None, max_length=100)
-    sistema: str | None = Field(default=None, max_length=50)
+    nome_posicao: Texto | None = Field(default=None, max_length=100)
+    sistema: Texto | None = Field(default=None, max_length=50)
     posicao_xlsx: Identificador | None = Field(default=None, max_length=20)
     modelo_id: uuid.UUID | None = None
     descricao: str | None = Field(default=None, max_length=200)
@@ -97,12 +143,12 @@ class SlotInventarioOut(BaseModel):
 
 class ItemEquipamentoCreate(BaseModel):
     modelo_id: uuid.UUID
-    numero_serie: Identificador = Field(..., max_length=100)
+    numero_serie: NumeroSerie = Field(..., max_length=100)
     status: StatusItem = StatusItem.ATIVO
 
-class ItemEquipamentoUpdate(BaseModel):
+class ItemEquipamentoUpdate(_AtualizacaoParcial):
     """Correção de S/N ou status de um item físico."""
-    numero_serie: Identificador | None = Field(default=None, max_length=100)
+    numero_serie: NumeroSerie | None = Field(default=None, max_length=100)
     status: StatusItem | None = None
 
 
@@ -140,7 +186,7 @@ class AuditoriaOut(BaseModel):
     valores_novos: dict | None
     justificativa: str | None
     usuario_id: uuid.UUID | None
-    criado_em: datetime
+    criado_em: DataHoraLocal
 
 # ============================================================
 # Instalações
@@ -149,10 +195,10 @@ class AuditoriaOut(BaseModel):
 class InstalacaoCreate(BaseModel):
     aeronave_id: uuid.UUID
     slot_id: uuid.UUID
-    data_instalacao: date = Field(default_factory=date.today)
+    data_instalacao: date = Field(default_factory=hoje_local)
 
 class InstalacaoRemocao(BaseModel):
-    data_remocao: date = Field(default_factory=date.today)
+    data_remocao: date = Field(default_factory=hoje_local)
 
 class InstalacaoOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -190,7 +236,7 @@ class InventarioItemOut(BaseModel):
     status_item: StatusItem | None = None
     instalacao_id: uuid.UUID | None = None
     data_instalacao: date | None = None
-    data_atualizacao: datetime | None = None
+    data_atualizacao: DataHoraLocal | None = None
     usuario_trigrama: str | None = None
     aeronave_anterior: str | None = None
 
@@ -198,7 +244,7 @@ class AjusteInventarioCreate(BaseModel):
     aeronave_id: uuid.UUID
     slot_id: uuid.UUID | None = None
     equipamento_id: uuid.UUID | None = None  # DEPRECATED: compatibilidade Frontend (V1)
-    numero_serie_real: Identificador = Field(..., min_length=0)
+    numero_serie_real: NumeroSerieOuVazio = Field(..., max_length=100)
     forcar_transferencia: bool = False
 
     @model_validator(mode="after")
@@ -220,7 +266,7 @@ class AjusteInventarioCreate(BaseModel):
 class InventarioHistoricoOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
-    created_at: datetime
+    created_at: DataHoraLocal
     item_sn: str
     aeronave_matricula: str
     slot_nome: str
@@ -243,6 +289,8 @@ class XlsxPreviewItemOut(BaseModel):
     pn: str
     posicao_xlsx: str
     sn_encontrado: str | None
+    # OK, REMOVED (na planilha sem S/N) ou NOT_FOUND (fora da planilha: não é
+    # enviado na confirmação e a posição não muda).
     status: str
     status_msg: str
 
@@ -285,7 +333,7 @@ class ConferenciaSilomsOut(BaseModel):
 
 class XlsxProcessConfirmItem(BaseModel):
     slot_id: uuid.UUID
-    sn_final: str
+    sn_final: NumeroSerieOuVazio
 
 class XlsxProcessRequest(BaseModel):
     aeronave_id: uuid.UUID

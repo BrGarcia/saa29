@@ -1,3 +1,9 @@
+"""
+scripts/maintenance/force_sync_slots.py
+Regravava a posição da planilha nos slots, com P/N diferentes dos cadastrados.
+"""
+raise SystemExit("Script aposentado (LC-102): a posição na planilha é editada em Configurações, Gerenciar Slots. Mantido só como histórico.")
+
 import sqlite3
 
 def run_sync():

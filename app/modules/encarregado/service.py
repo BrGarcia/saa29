@@ -26,7 +26,7 @@ from app.modules.encarregado.schemas import (
     DarCienciaRequest,
     ListaPendentesResponse,
 )
-from app.modules.equipamentos.models import Instalacao, ItemEquipamento, ModeloEquipamento, SlotInventario
+from app.modules.equipamentos.models import REMOVIDO_POR, Instalacao, ItemEquipamento, ModeloEquipamento, SlotInventario
 from app.modules.inspecoes.models import Inspecao, InspecaoTarefa
 from app.modules.panes.models import Pane
 from app.modules.vencimentos.models import (
@@ -208,7 +208,7 @@ async def _pendentes_inventario(db: AsyncSession, cutoff: datetime, limite: int)
         .join(ItemEquipamento, Instalacao.item_id == ItemEquipamento.id)
         .join(Aeronave, Instalacao.aeronave_id == Aeronave.id)
         .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
-        .outerjoin(Usuario, Instalacao.usuario_id == Usuario.id)
+        .outerjoin(Usuario, REMOVIDO_POR == Usuario.id)
         .where(
             Instalacao.data_remocao.is_not(None),
             Instalacao.removido_em.is_not(None),

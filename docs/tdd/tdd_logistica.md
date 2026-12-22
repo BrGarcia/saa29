@@ -60,4 +60,4 @@ Documentação de testes para a gestão de materiais, rastreabilidade física e 
 - **Solução:** Instalado `python-magic-bin` no ambiente Windows.
 - **Status:** ✅ Ambiente configurado e testes passando.
 
-> **Nota de 22/12/2026:** achados abertos deste domínio: LC-02, LC-04, LC-43 a LC-59, LC-107 e LC-109, em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
+> **Nota de 22/12/2026:** achados abertos deste domínio: LC-02, LC-53 a LC-59, LC-107 e LC-109, em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).

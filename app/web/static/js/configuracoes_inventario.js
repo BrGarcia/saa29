@@ -60,7 +60,11 @@ async function carregarSlots() {
 
     tbody.innerHTML = '<tr><td colspan="7" style="padding: 1rem;">Carregando…</td></tr>';
     try {
-        slotsCache = await apiFetch(`/equipamentos/slots/${query}`);
+        // O catálogo vem junto: a coluna P/N depende dele.
+        [slotsCache, modelosCache] = await Promise.all([
+            apiFetch(`/equipamentos/slots/${query}`),
+            apiFetch('/equipamentos/'),
+        ]);
         renderizarSlots(slotsCache);
     } catch (e) {
         tbody.innerHTML = '';
@@ -126,16 +130,7 @@ function nomePn(modeloId) {
 //  Formulário de slot
 // ---------------------------------------------------------------- //
 
-async function abrirFormSlot(slotId) {
-    if (!modelosCache.length) {
-        try {
-            modelosCache = await apiFetch('/equipamentos/');
-        } catch (e) {
-            showToast(e.message || 'Erro ao carregar o catálogo de PNs.', 'error');
-            return;
-        }
-    }
-
+function abrirFormSlot(slotId) {
     const select = document.getElementById('slot-modelo-id');
     select.innerHTML = '';
     modelosCache.forEach((m) => {

@@ -11,6 +11,7 @@ from fastapi.responses import Response
 from app.modules.equipamentos import auditoria_service, conferencia_service, schemas, service
 from app.shared.core.enums import EntidadeAuditada
 from app.bootstrap.dependencies import DBSession, CurrentUser, EncarregadoOuAdmin, AdminRequired, ExecucaoPermitida
+from app.modules.auth.roles import PRIVILEGED_FUNCTIONS
 from app.shared.core.file_validators import ler_upload_com_limite
 from app.shared.core.limiter import limiter
 from app.shared.exporter import gerar_csv, gerar_xlsx
@@ -309,7 +310,8 @@ async def instalar_item(
     current_user: ExecucaoPermitida,
 ):
     instalacao = await service.instalar_item(
-        db, item_id, dados.aeronave_id, dados.slot_id, dados.data_instalacao, current_user.id
+        db, item_id, dados.aeronave_id, dados.slot_id, dados.data_instalacao, current_user.id,
+        pode_transferir=current_user.funcao in PRIVILEGED_FUNCTIONS,
     )
     return schemas.InstalacaoOut.model_validate(instalacao)
 
@@ -341,8 +343,8 @@ async def remover_item(
 async def listar_historico_inventario(
     db: DBSession, 
     _: CurrentUser,
-    limit: int = 15,
-    offset: int = 0
+    limit: int = Query(15, ge=1, le=service.LIMITE_MAXIMO_LISTAGEM),
+    offset: int = Query(0, ge=0),
 ):
     """Retorna as últimas movimentações de equipamentos com paginação."""
     return await service.listar_historico_recente(db, limit=limit, offset=offset)
@@ -415,22 +417,17 @@ async def listar_inventario(
 async def ajustar_inventario(
     dados: schemas.AjusteInventarioCreate,
     db: DBSession,
-    current_user: EncarregadoOuAdmin,
+    current_user: ExecucaoPermitida,
 ):
     """
-    Ajusta o número de série físico de um equipamento.
-    Lida com transferências e criação de novos itens.
+    Ajusta o número de série físico de um equipamento, criando o item se preciso.
+
+    O Mantenedor ajusta, mas só Encarregado e Administrador confirmam a
+    transferência de um item instalado em outra aeronave.
     """
-    from sqlalchemy.exc import IntegrityError
-    try:
-        return await service.ajustar_inventario_item(db, dados, current_user.id)
-    except IntegrityError as e:
-        if "FOREIGN KEY constraint failed" in str(e):
-            return schemas.AjusteInventarioResponse(
-                sucesso=False, 
-                mensagem="Erro de integridade: Usuário ou Aeronave não encontrados. Tente fazer logoff e login novamente."
-            )
-        raise e
+    return await service.ajustar_inventario_item(
+        db, dados, current_user.id, pode_transferir=current_user.funcao in PRIVILEGED_FUNCTIONS
+    )
 
 
 @router.post(
@@ -506,7 +503,7 @@ async def upload_inventario_xlsx_process(
     )
 
     return {
-        "sucesso": len(resultado.erros) == 0,
+        "sucesso": not resultado.erros and not resultado.detalhes,
         "total_linhas": resultado.total_linhas,
         "itens_atualizados": resultado.itens_atualizados,
         "erros": resultado.erros,

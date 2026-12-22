@@ -22,13 +22,15 @@ from sqlalchemy.orm import selectinload
 from app.modules.aeronaves.models import Aeronave
 from app.modules.auth.models import Usuario
 from app.shared.core import exceptions as domain_exc
-from app.shared.core.db_utils import escape_like
+from app.shared.core.db_utils import contem_texto
 from app.shared.core.enums import AcaoAuditoria, EntidadeAuditada, StatusItem
+from app.shared.core.tempo import hoje_local
 from app.modules.equipamentos.models import (
     ModeloEquipamento,
     SlotInventario,
     ItemEquipamento,
     Instalacao,
+    REMOVIDO_POR,
 )
 # ControleVencimento entra aqui pela mesma razão que EquipamentoControle já
 # estava: excluir um item precisa bloquear quando há vínculo, senão o DELETE
@@ -46,6 +48,7 @@ from app.modules.equipamentos.schemas import (
     AjusteInventarioResponse,
 )
 from app.modules.equipamentos import auditoria_service
+from app.modules.equipamentos.part_number import pn_equivalente
 # A criação dos controles de vencimento pertence ao domínio de vencimentos;
 # aqui apenas orquestramos a chamada (vencimentos.service não importa este módulo).
 from app.modules.vencimentos.service import criar_controles_para_item
@@ -54,6 +57,11 @@ logger = logging.getLogger(__name__)
 
 # Teto de segurança para listagens paginadas
 LIMITE_MAXIMO_LISTAGEM = 200
+
+
+def _violou_unique(exc: IntegrityError) -> bool:
+    """Distingue registro repetido das demais violações de integridade."""
+    return "UNIQUE constraint failed" in str(exc.orig)
 
 
 # ============================================================
@@ -171,7 +179,8 @@ async def atualizar_modelo(
 
     if dados.nome_generico is not None:
         modelo.nome_generico = dados.nome_generico
-    if dados.descricao is not None:
+    # Nulo enviado de propósito limpa a descrição.
+    if "descricao" in dados.model_fields_set:
         modelo.descricao = dados.descricao
 
     await db.flush()
@@ -265,9 +274,13 @@ async def criar_item_com_heranca(
     (delegado a `vencimentos.service.criar_controles_para_item`).
 
     Raises:
+        EntidadeNaoEncontradaError: `modelo_id` não corresponde a um PN cadastrado.
         ConflitoNegocioError: S/N já cadastrado para o PN — na verificação prévia
             ou na violação de `uq_item_sn_per_pn` (criação concorrente).
     """
+    if not await db.get(ModeloEquipamento, dados.modelo_id):
+        raise domain_exc.EntidadeNaoEncontradaError(f"Equipamento {dados.modelo_id} não encontrado.")
+
     # 1. Verificar se SN já existe para este PN
     if await _buscar_item_por_sn(db, dados.modelo_id, dados.numero_serie):
         raise domain_exc.ConflitoNegocioError(
@@ -285,6 +298,8 @@ async def criar_item_com_heranca(
             db.add(item)
             await db.flush()
     except IntegrityError as exc:
+        if not _violou_unique(exc):
+            raise
         logger.warning(
             "Conflito de UNIQUE ao criar S/N %s (PN %s): %s",
             dados.numero_serie, dados.modelo_id, exc.orig
@@ -380,8 +395,8 @@ async def _slot_duplicado(
 ) -> bool:
     """Há outro slot com esta chave natural (nome_posicao, sistema)?
 
-    A UNIQUE que formaliza isso no banco só chega na fatia 3; até lá a
-    verificação em Python é a única barreira.
+    O banco também impede a repetição (`uq_slot_nome_sistema`); a verificação
+    aqui existe para devolver uma mensagem clara.
     """
     stmt = select(SlotInventario.id).where(
         SlotInventario.nome_posicao == nome_posicao,
@@ -486,11 +501,10 @@ async def _buscar_slots(
     if apenas_ativos:
         stmt = stmt.where(SlotInventario.ativo.is_(True))
     if nome:
-        nome_escaped = escape_like(nome)
         stmt = stmt.join(ModeloEquipamento).where(
             or_(
-                SlotInventario.nome_posicao.ilike(f"%{nome_escaped}%", escape="\\"),
-                ModeloEquipamento.nome_generico.ilike(f"%{nome_escaped}%", escape="\\")
+                contem_texto(SlotInventario.nome_posicao, nome),
+                contem_texto(ModeloEquipamento.nome_generico, nome),
             )
         )
     res = await db.execute(stmt)
@@ -562,7 +576,7 @@ async def _mapear_ultimas_remocoes(
                 order_by=[desc(Instalacao.removido_em), desc(Instalacao.created_at)]
             ).label("rn")
         )
-        .outerjoin(Usuario, Instalacao.usuario_id == Usuario.id)
+        .outerjoin(Usuario, REMOVIDO_POR == Usuario.id)
         .where(
             Instalacao.aeronave_id == aeronave_id,
             Instalacao.data_remocao.is_not(None)
@@ -621,6 +635,8 @@ async def ajustar_inventario_item(
     db: AsyncSession,
     dados: AjusteInventarioCreate,
     usuario_id: uuid.UUID | None = None,
+    *,
+    pode_transferir: bool = True,
 ) -> AjusteInventarioResponse:
     """Sincroniza o S/N REAL com um SLOT de uma aeronave.
 
@@ -634,7 +650,11 @@ async def ajustar_inventario_item(
 
     Efeitos colaterais: pode criar o item físico (e seus controles de vencimento)
     e encerrar instalações anteriores — inclusive em outra aeronave, quando
-    `forcar_transferencia` é True.
+    `forcar_transferencia` e `pode_transferir` são True. `pode_transferir` vem
+    do perfil: o Mantenedor ajusta o S/N, mas não tira item de outra aeronave.
+
+    Raises:
+        EntidadeNaoEncontradaError: aeronave inexistente.
     """
     aeronave_id = dados.aeronave_id
     slot_id = dados.slot_id
@@ -643,23 +663,34 @@ async def ajustar_inventario_item(
     slot = await _obter_slot_com_modelo(db, slot_id)
     if not slot:
         return AjusteInventarioResponse(sucesso=False, mensagem="Slot de inventário não encontrado.")
+    await _garantir_aeronave_existe(db, aeronave_id)
 
     inst_atual = await _obter_instalacao_ativa_no_slot(db, aeronave_id, slot_id)
 
     # Caso de remoção (SN vazio)
     if not sn_real:
         if inst_atual:
-            _registrar_remocao(inst_atual)
+            _registrar_remocao(inst_atual, usuario_id)
+            # A carga por planilha pode instalar a mesma peça em outra posição
+            # logo em seguida, e a consulta de conflito lê do banco.
+            await db.flush()
             return AjusteInventarioResponse(sucesso=True, mensagem="Equipamento removido (vazio no inventário).")
         return AjusteInventarioResponse(sucesso=True, mensagem="O slot já está vazio.")
 
     if inst_atual and inst_atual.item.numero_serie == sn_real:
         return AjusteInventarioResponse(sucesso=True, mensagem="S/N já está sincronizado.")
 
+    # Depois da remoção de propósito: esvaziar uma posição inativa é permitido.
+    if not slot.ativo:
+        return AjusteInventarioResponse(
+            sucesso=False, mensagem=f"A posição {slot.nome_posicao} está inativa e não aceita instalação."
+        )
+
     item_real = await _obter_ou_criar_item_por_pn(db, slot.modelo_id, sn_real)
 
     conflito_resp = await _validar_e_resolver_conflitos(
-        db, item_real, aeronave_id, slot_id, dados.forcar_transferencia
+        db, item_real, aeronave_id, slot_id, dados.forcar_transferencia,
+        pode_transferir=pode_transferir, usuario_id=usuario_id,
     )
     if conflito_resp:
         return conflito_resp
@@ -673,6 +704,8 @@ async def ajustar_inventario_item(
         async with db.begin_nested():
             await db.flush()
     except IntegrityError as exc:
+        if not _violou_unique(exc):
+            raise
         logger.warning(
             "Conflito de instalação concorrente no slot %s da aeronave %s: %s",
             slot_id, aeronave_id, exc.orig,
@@ -694,14 +727,32 @@ async def ajustar_inventario_item(
 
 # --- Funções Auxiliares (Desacoplamento de Domínio) ---
 
-def _registrar_remocao(instalacao: Instalacao, data_remocao: date | None = None) -> None:
-    """Encerra uma instalação, gravando data e timestamp do EVENTO de remoção.
+def _registrar_remocao(
+    instalacao: Instalacao, usuario_id: uuid.UUID | None, data_remocao: date | None = None
+) -> None:
+    """Encerra uma instalação, gravando data, momento e autor da remoção.
 
     `removido_em` é dedicado ao evento — `updated_at` é mantido automaticamente
-    pelo `onupdate` do model e não serve como histórico.
+    pelo `onupdate` do model e não serve como histórico. `usuario_id` da
+    instalação não é tocado: continua sendo quem instalou.
+
+    Raises:
+        ConflitoNegocioError: item já removido, ou `data_remocao` anterior à
+            instalação. Sem `data_remocao`, vale hoje.
     """
-    instalacao.data_remocao = data_remocao or date.today()
+    if instalacao.data_remocao is not None:
+        raise domain_exc.ConflitoNegocioError(
+            f"Este item já foi removido em {instalacao.data_remocao:%d/%m/%Y}."
+        )
+    if data_remocao is None:
+        data_remocao = max(hoje_local(), instalacao.data_instalacao)
+    elif data_remocao < instalacao.data_instalacao:
+        raise domain_exc.ConflitoNegocioError(
+            f"A remoção não pode ser anterior à instalação, feita em {instalacao.data_instalacao:%d/%m/%Y}."
+        )
+    instalacao.data_remocao = data_remocao
     instalacao.removido_em = func.now()
+    instalacao.removido_por_id = usuario_id
 
 async def _obter_slot_com_modelo(db: AsyncSession, slot_id: uuid.UUID) -> SlotInventario | None:
     """Carrega um slot com o PN (modelo) já resolvido."""
@@ -746,7 +797,9 @@ async def _obter_ou_criar_item_por_pn(db: AsyncSession, modelo_id: uuid.UUID, sn
         async with db.begin_nested():
             db.add(item)
             await db.flush()
-    except IntegrityError:
+    except IntegrityError as exc:
+        if not _violou_unique(exc):
+            raise
         logger.warning(
             "Criação concorrente do S/N %s (PN %s) detectada; recuperando item existente.",
             sn, modelo_id
@@ -766,12 +819,16 @@ async def _validar_e_resolver_conflitos(
     aeronave_id: uuid.UUID,
     slot_id: uuid.UUID,
     forcar_transferencia: bool,
+    *,
+    pode_transferir: bool,
+    usuario_id: uuid.UUID | None,
 ) -> AjusteInventarioResponse | None:
     """Verifica se o item já está instalado em outro lugar.
 
     Returns:
         Resposta pedindo confirmação, quando há conflito e a transferência não
-        foi forçada. `None` quando não há conflito (ou ele já foi resolvido,
+        foi forçada, ou recusa, quando o item está em outra aeronave e o perfil
+        não pode transferi-lo. `None` quando não há conflito (ou ele já foi resolvido,
         encerrando a instalação anterior).
     """
     res = await db.execute(
@@ -780,16 +837,25 @@ async def _validar_e_resolver_conflitos(
     inst_conflito = res.scalar_one_or_none()
 
     if inst_conflito and (inst_conflito.aeronave_id != aeronave_id or inst_conflito.slot_id != slot_id):
-        if not forcar_transferencia:
-            res_acft = await db.execute(select(Aeronave.matricula).where(Aeronave.id == inst_conflito.aeronave_id))
-            matricula = res_acft.scalar_one()
+        recusada = not pode_transferir and inst_conflito.aeronave_id != aeronave_id
+        if recusada or not forcar_transferencia:
+            matricula, posicao = (await db.execute(
+                select(Aeronave.matricula, SlotInventario.nome_posicao)
+                .select_from(Instalacao)
+                .join(Aeronave, Instalacao.aeronave_id == Aeronave.id)
+                .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
+                .where(Instalacao.id == inst_conflito.id)
+            )).one()
+            mensagem = f"O item {item.numero_serie} está instalado na aeronave {matricula}, posição {posicao}."
+            if recusada:
+                mensagem += " Só o Encarregado ou o Administrador transfere, pela tela Inventário."
             return AjusteInventarioResponse(
                 sucesso=False,
-                mensagem=f"O item {item.numero_serie} está instalado na aeronave {matricula}.",
-                requer_confirmacao=True,
+                mensagem=mensagem,
+                requer_confirmacao=not recusada,
                 aeronave_conflito=matricula
             )
-        _registrar_remocao(inst_conflito)
+        _registrar_remocao(inst_conflito, usuario_id)
     return None
 
 def _efetivar_troca_no_slot(
@@ -801,9 +867,8 @@ def _efetivar_troca_no_slot(
     usuario_id: uuid.UUID | None,
 ) -> Instalacao:
     """Encerra a instalação atual do slot (se houver) e registra a nova."""
-    hoje = date.today()
     if inst_atual:
-        _registrar_remocao(inst_atual, hoje)
+        _registrar_remocao(inst_atual, usuario_id)
 
     nova_instalacao = Instalacao(
         id=uuid.uuid4(),
@@ -811,26 +876,61 @@ def _efetivar_troca_no_slot(
         aeronave_id=aeronave_id,
         slot_id=slot_id,
         usuario_id=usuario_id,
-        data_instalacao=hoje
+        data_instalacao=hoje_local()
     )
     db.add(nova_instalacao)
     return nova_instalacao
 
 
 async def instalar_item(
-    db: AsyncSession, item_id: uuid.UUID, aeronave_id: uuid.UUID, slot_id: uuid.UUID, data_instalacao: date, usuario_id: uuid.UUID
+    db: AsyncSession,
+    item_id: uuid.UUID,
+    aeronave_id: uuid.UUID,
+    slot_id: uuid.UUID,
+    data_instalacao: date,
+    usuario_id: uuid.UUID,
+    *,
+    pode_transferir: bool = True,
 ) -> Instalacao:
     """Instala um item em um slot, encerrando a instalação anterior do item.
 
     Raises:
-        ConflitoNegocioError: já existe uma instalação ativa no slot/aeronave
-            de destino (RISCO-05: corrida entre duas chamadas concorrentes).
+        EntidadeNaoEncontradaError: item, slot ou aeronave inexistente.
+        PermissaoNegadaError: item em outra aeronave e perfil sem permissão para
+            transferir.
+        ConflitoNegocioError: P/N incompatível com o slot, slot inativo, data
+            anterior à instalação que seria encerrada ou slot já ocupado
+            (inclusive por chamada concorrente, RISCO-05).
     """
+    item = (await db.execute(
+        select(ItemEquipamento).where(ItemEquipamento.id == item_id)
+        .options(selectinload(ItemEquipamento.modelo))
+    )).scalar_one_or_none()
+    if not item:
+        raise domain_exc.EntidadeNaoEncontradaError("Item não encontrado.")
+    slot = await _obter_slot_com_modelo(db, slot_id)
+    if not slot:
+        raise domain_exc.EntidadeNaoEncontradaError("Slot não encontrado.")
+    await _garantir_aeronave_existe(db, aeronave_id)
+    if not slot.ativo:
+        raise domain_exc.ConflitoNegocioError(
+            f"A posição {slot.nome_posicao} está inativa e não aceita instalação."
+        )
+    if not pn_equivalente(item.modelo.part_number, slot.modelo.part_number):
+        raise domain_exc.ConflitoNegocioError(
+            f"P/N incompatível: a posição {slot.nome_posicao} aceita {slot.modelo.part_number}, "
+            f"e o item é {item.modelo.part_number}."
+        )
+
     stmt_old = select(Instalacao).where(Instalacao.item_id == item_id, Instalacao.data_remocao.is_(None))
     res_old = await db.execute(stmt_old)
     old_inst = res_old.scalar_one_or_none()
     if old_inst:
-        _registrar_remocao(old_inst, data_instalacao)
+        if old_inst.aeronave_id != aeronave_id and not pode_transferir:
+            raise domain_exc.PermissaoNegadaError(
+                "Este item está instalado em outra aeronave. Só o Encarregado ou o Administrador transfere."
+            )
+        _registrar_remocao(old_inst, usuario_id, data_instalacao)
 
     instalacao = Instalacao(
         id=uuid.uuid4(),
@@ -848,6 +948,8 @@ async def instalar_item(
             db.add(instalacao)
             await db.flush()
     except IntegrityError as exc:
+        if not _violou_unique(exc):
+            raise
         logger.warning(
             "Conflito de instalação concorrente no slot %s da aeronave %s: %s",
             slot_id, aeronave_id, exc.orig,
@@ -862,16 +964,14 @@ async def remover_item(db: AsyncSession, instalacao_id: uuid.UUID, data_remocao:
 
     Raises:
         EntidadeNaoEncontradaError: instalação inexistente.
+        ConflitoNegocioError: item já removido ou data anterior à instalação.
     """
     result = await db.execute(select(Instalacao).where(Instalacao.id == instalacao_id))
     instalacao = result.scalar_one_or_none()
     if not instalacao:
         raise domain_exc.EntidadeNaoEncontradaError("Instalação não encontrada.")
 
-    _registrar_remocao(instalacao, data_remocao)
-    if usuario_id:
-        instalacao.usuario_id = usuario_id
-
+    _registrar_remocao(instalacao, usuario_id, data_remocao)
     await db.flush()
     return instalacao
 
@@ -910,7 +1010,7 @@ async def listar_historico_recente(db: AsyncSession, limit: int = 15, offset: in
         .join(ItemEquipamento, Instalacao.item_id == ItemEquipamento.id)
         .join(Aeronave, Instalacao.aeronave_id == Aeronave.id)
         .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
-        .outerjoin(Usuario, Instalacao.usuario_id == Usuario.id)
+        .outerjoin(Usuario, REMOVIDO_POR == Usuario.id)
         .where(Instalacao.data_remocao.is_not(None), Instalacao.removido_em.is_not(None))
     )
 
@@ -923,7 +1023,7 @@ async def listar_historico_recente(db: AsyncSession, limit: int = 15, offset: in
         query_union.c.slot_nome,
         query_union.c.usuario_trigrama,
         query_union.c.tipo_acao
-    ).order_by(desc(query_union.c.event_at)).limit(limit).offset(offset)
+    ).order_by(desc(query_union.c.event_at)).limit(min(limit, LIMITE_MAXIMO_LISTAGEM)).offset(offset)
 
     result = await db.execute(stmt_final)
     rows = result.all()
@@ -1006,9 +1106,9 @@ async def atualizar_slot(
             )
 
     for campo in ("nome_posicao", "sistema", "posicao_xlsx", "descricao", "ordem_exibicao"):
-        valor = getattr(dados, campo)
-        if valor is not None:
-            setattr(slot, campo, valor)
+        # Só o que veio no pedido: nulo em descrição ou ordem limpa o campo.
+        if campo in dados.model_fields_set:
+            setattr(slot, campo, getattr(dados, campo))
 
     await db.flush()
 
@@ -1207,7 +1307,8 @@ async def excluir_item(
     if res_controles.first():
         raise domain_exc.ConflitoNegocioError(
             "Não é possível excluir: este item tem controles de vencimento (TBV/RBA) "
-            "vinculados. Considere marcar o status como REMOVIDO."
+            "vinculados, criados junto com o número de série, e o histórico deles seria "
+            "perdido. Considere marcar o status como REMOVIDO."
         )
 
     antes = auditoria_service.snapshot(item, ["numero_serie", "modelo_id", "status"])

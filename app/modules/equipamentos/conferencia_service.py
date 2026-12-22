@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.aeronaves.models import Aeronave
 from app.modules.equipamentos import service as equip_service
 from app.modules.equipamentos.models import SlotInventario
+from app.modules.equipamentos.part_number import pn_equivalente
 from app.modules.equipamentos.schemas import (
     ConferenciaSilomsItem,
     ConferenciaSilomsOut,
@@ -26,6 +27,7 @@ from app.modules.equipamentos.schemas import (
 from app.modules.equipamentos.xlsx_service import (
     PN_FORA_DA_PLANILHA,
     ler_planilha_siloms,
+    localizar_na_planilha,
     sn_vazio,
     validar_tamanho_descompactado,
 )
@@ -39,13 +41,6 @@ ChavePlanilha = tuple[str, str]  # (P/N, posição)
 def _ler_com_validacao(conteudo: bytes) -> dict[ChavePlanilha, str | None]:
     validar_tamanho_descompactado(conteudo)
     return ler_planilha_siloms(conteudo)
-
-
-def _pn_parecido(pn_a: str, pn_b: str) -> bool:
-    """True quando só o final do P/N muda (ex.: MB211E-01 e MB211E-03)."""
-    base_a, sep_a, _ = pn_a.rpartition("-")
-    base_b, sep_b, _ = pn_b.rpartition("-")
-    return bool(sep_a and sep_b) and pn_a != pn_b and base_a == base_b
 
 
 def _descrever(chave: ChavePlanilha, sn: str | None, mostrar_pn: bool) -> str:
@@ -73,7 +68,7 @@ def _pista_nao_localizado(
         achados = "; ".join(_descrever(c, planilha[c], mostrar_pn=False) for c in mesma_peca)
         return f"Na planilha, o P/N está {achados}. No SAA29 a posição é {posicao}."
 
-    parecidas = [c for c in sobras if _pn_parecido(c[0], pn)]
+    parecidas = [c for c in sobras if pn_equivalente(c[0], pn)]
     if parecidas:
         achados = "; ".join(_descrever(c, planilha[c], mostrar_pn=True) for c in parecidas)
         return f"A planilha traz P/N parecido: {achados}."
@@ -87,22 +82,24 @@ def _comparar_linha(
     linha: InventarioItemOut,
     posicao_xlsx: str,
     planilha: dict[ChavePlanilha, str | None],
+    chaves_saa29: set[ChavePlanilha],
     sobras: list[ChavePlanilha],
 ) -> ConferenciaSilomsItem:
     """Classifica uma posição do inventário. Função pura (sem I/O)."""
     chave = (linha.part_number.strip().upper(), posicao_xlsx)
     sn_saa29 = (linha.numero_serie or "").strip().upper() or None
+    na_planilha = localizar_na_planilha(chave, planilha, chaves_saa29)
     sn_siloms = None
     detalhe = ""
 
     if chave[0] == PN_FORA_DA_PLANILHA:
         resultado = ResultadoConferencia.NAO_COMPARADO
         detalhe = "Tem controle próprio, fora da planilha."
-    elif chave not in planilha:
+    elif na_planilha is None:
         resultado = ResultadoConferencia.NAO_LOCALIZADO
         detalhe = _pista_nao_localizado(chave, planilha, sobras)
     else:
-        valor = planilha[chave]
+        valor = planilha[na_planilha]
         sn_siloms = None if sn_vazio(valor) else str(valor).strip().upper()
         if sn_saa29 == sn_siloms:
             resultado = ResultadoConferencia.IGUAL
@@ -116,6 +113,8 @@ def _comparar_linha(
                 detalhe = "Sem S/N no SILOMS."
             else:
                 detalhe = "Verificar a plaqueta na aeronave."
+        if na_planilha != chave:
+            detalhe = f"{detalhe} P/N no SILOMS: {na_planilha[0]}.".strip()
 
     return ConferenciaSilomsItem(
         sistema=linha.sistema,
@@ -168,7 +167,7 @@ async def conferir_com_siloms(
 
     chaves_saa29 = {(linha.part_number.strip().upper(), posicoes[linha.slot_id]) for linha in inventario}
     sobras = [chave for chave in planilha if chave not in chaves_saa29]
-    itens = [_comparar_linha(linha, posicoes[linha.slot_id], planilha, sobras) for linha in inventario]
+    itens = [_comparar_linha(linha, posicoes[linha.slot_id], planilha, chaves_saa29, sobras) for linha in inventario]
     totais = Counter(item.resultado for item in itens)
 
     return ConferenciaSilomsOut(

@@ -382,15 +382,18 @@ async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
         elif status_venc == "VENCENDO":
             vencendo_map[chave] = vencendo_map.get(chave, 0) + 1
 
-    # 4. Slots vazios: total de posições configuradas (frota de tipo único —
-    # slots não são filtrados por aeronave, mesma base de
-    # equipamentos.service.listar_inventario_aeronave) menos instalações
-    # ativas de cada aeronave.
-    total_slots = (await db.execute(select(func.count()).select_from(SlotInventario))).scalar_one() or 0
+    # 4. Slots vazios: posições ativas (frota de tipo único — slots não são
+    # filtrados por aeronave, mesma base de
+    # equipamentos.service.listar_inventario_aeronave) menos as ocupadas em
+    # cada aeronave. Posição inativa não conta em nenhum dos dois lados.
+    total_slots = (await db.execute(
+        select(func.count()).select_from(SlotInventario).where(SlotInventario.ativo.is_(True))
+    )).scalar_one() or 0
 
     q_instaladas = (
         select(Instalacao.aeronave_id, func.count())
-        .where(Instalacao.data_remocao.is_(None))
+        .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
+        .where(Instalacao.data_remocao.is_(None), SlotInventario.ativo.is_(True))
         .group_by(Instalacao.aeronave_id)
     )
     instaladas_map = {str(aeronave_id): total for aeronave_id, total in (await db.execute(q_instaladas)).all()}

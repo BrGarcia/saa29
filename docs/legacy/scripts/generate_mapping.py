@@ -1,3 +1,9 @@
+"""
+scripts/maintenance/generate_mapping.py
+Gerava a tabela de posições a partir de uma planilha que não está no projeto.
+"""
+raise SystemExit("Script aposentado (LC-102): a posição na planilha é editada em Configurações, Gerenciar Slots. Mantido só como histórico.")
+
 import sqlite3
 from openpyxl import load_workbook
 

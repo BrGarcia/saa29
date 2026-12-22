@@ -27,6 +27,7 @@ A comparação usa P/N e posição, sem diferenciar maiúsculas nem espaços nas
 | **Igual** | Mesmo S/N, ou sem S/N nos dois |
 | **Não comparado** | Beacon (`DK120`), que tem controle próprio. Sem filtro na tela: aparece só em "Todas" |
 
+- **P/N:** o P/N que só difere depois do último "-" vale como o mesmo equipamento: compara-se o S/N, e a linha avisa "P/N no SILOMS: MB211E-03". *(etapa 4, [LC-04](LC-04_carga_inicial_pela_planilha.md))*
 - **Nada é gravado:** nem o resultado, nem o arquivo. Para rever, carregue a planilha de novo ou guarde o PDF.
 - **Aeronave:** vale a escolhida na tela. Se o nome do arquivo tiver a matrícula de outra, a tela avisa antes de comparar.
 - **Impressão:** o PDF leva só as posições do filtro escolhido e avisa quando a lista é parcial. Para a lista completa, use "Todas". *(ajuste pedido na validação, em 22/12/2026)*
@@ -57,5 +58,5 @@ Sem migration e sem dependência nova. **CSP:** nenhum script inline, `on*=` ou 
 
 1. **Testar com uma planilha real,** entre as etapas 10 e 11 das [correções](../../correcoes/ROADMAP_CORRECOES.md), ou antes, se houver planilha. Os testes usaram planilhas montadas a partir do formato que o importador já lia.
 2. **Equipamento desinstalado:** se o SILOMS apagar a linha, em vez de deixá-la sem S/N, o item sai como "Não localizado", e não como "SN diferente".
-3. **Finais de P/N:** se aeronaves diferentes puderem usar finais diferentes (`MB211E-01` e `MB211E-03`), a regra precisará aceitá-los como equivalentes. Hoje a tela só dá a pista.
-4. **Carga inicial:** a importação em Configurações continua com o defeito LC-04, descrito em [`achados_leitura_completa_2026-12.md`](../../achados_leitura_completa_2026-12.md).
+3. **Finais de P/N:** resolvido na etapa 4. Ver a seção 3.
+4. **Carga inicial:** o defeito da importação em Configurações foi corrigido na etapa 4. Ver [LC-04](LC-04_carga_inicial_pela_planilha.md).

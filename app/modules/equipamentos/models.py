@@ -64,10 +64,8 @@ class SlotInventario(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     nome_posicao: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
-    # Obrigatórios desde a migration `slot_not_null_e_unique`. A obrigatoriedade
-    # que corrige o bug de integração do XLSX é a do schema Pydantic, entregue
-    # antes; este aperto fecha a porta dos fundos — criação via ORM, seeds e
-    # scripts, que não passam pelo schema.
+    # Obrigatórios também no banco: seeds e scripts criam slots sem passar pelo
+    # schema Pydantic.
     sistema: Mapped[str] = mapped_column(String(50), nullable=False)
     posicao_xlsx: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
     modelo_id: Mapped[uuid.UUID] = mapped_column(
@@ -75,7 +73,7 @@ class SlotInventario(Base):
     )
     descricao: Mapped[str | None] = mapped_column(String(200), nullable=True)
     # Ordem de exibição na grade de /inventario. Sem valor definido, o slot vai
-    # para o fim da lista (ver service._ordenar_inventario).
+    # para o fim da lista (ver service.listar_inventario_aeronave).
     ordem_exibicao: Mapped[int | None] = mapped_column(nullable=True)
     # Inativação em vez de exclusão física quando o slot já tem histórico:
     # apagar a linha levaria junto a rastreabilidade de toda a frota.
@@ -146,6 +144,7 @@ class Instalacao(Base):
     item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("itens_equipamento.id"), nullable=False, index=True)
     aeronave_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("aeronaves.id"), nullable=False, index=True)
     slot_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("slots_inventario.id"), nullable=False, index=True)
+    # Quem instalou. Não muda na remoção: quem removeu fica em `removido_por_id`.
     usuario_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
     data_instalacao: Mapped[date] = mapped_column(Date, nullable=False)
     data_remocao: Mapped[date | None] = mapped_column(Date, nullable=True)
@@ -156,6 +155,7 @@ class Instalacao(Base):
         nullable=True,
         comment="Data/hora em que a remoção foi registrada (histórico imutável)",
     )
+    removido_por_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
 
@@ -166,6 +166,11 @@ class Instalacao(Base):
 
     def __repr__(self) -> str:
         return f"<Instalacao item_id={self.item_id} slot_id={self.slot_id}>"
+
+
+# Autor de uma remoção, para consultas. As remoções anteriores à coluna
+# `removido_por_id` só têm `usuario_id`, onde a tela gravava quem removeu.
+REMOVIDO_POR = func.coalesce(Instalacao.removido_por_id, Instalacao.usuario_id)
 
 
 class AuditoriaDadosMestres(Base):

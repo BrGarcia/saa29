@@ -25,6 +25,9 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Aeronaves:** `DISPONIVEL` com pane aberta é respeitado no Dashboard; a inspeção trava a situação; dá para inativar em inspeção; reativar recalcula (LC-35).
 - **Frota:** o Encarregado muda a situação da aeronave, inclusive para inativar e reativar (LC-35).
 - **Aeronaves:** data de início de operação opcional. Exige `alembic upgrade head` (LC-03).
+- **Inventário:** o Mantenedor ajusta número de série; transferir de outra aeronave fica com Encarregado e Administrador (LC-108).
+- **Inventário:** P/N que só muda depois do último "-" é aceito na mesma posição (LC-04).
+- **Inventário:** quem instalou e quem removeu ficam registrados separadamente. Exige `alembic upgrade head` (LC-43).
 - **Erros de validação:** as telas mostram o campo e o motivo (LC-41).
 - **Login:** depois de entrar, volta à página que o usuário tentou abrir (LC-29).
 - **`reset_admin.py`:** pede a conta e a senha, em vez de usar o `.env` (LC-100).
@@ -45,6 +48,8 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Sessão:** sair com o acesso vencido, usar duas abas e navegar depois de 15 minutos (LC-27, LC-28, LC-29).
 - **Bloqueio:** a contagem de erros volta a zero ao fim dos 15 minutos (LC-30).
 - **Panes:** a foto é gravada antes de ser tratada (LC-25).
+- **Inventário:** a carga pela planilha não grava mais número de série inventado e lista o que não foi importado (LC-04).
+- **Inventário:** data da remoção, P/N conferido na instalação, ordem de exibição, horários, filtro e mensagens (LC-44 a LC-51, LC-93).
 - **Core:** versão da API correta e mesmo banco padrão no `run_app.py` (LC-21, LC-22).
 
 ---

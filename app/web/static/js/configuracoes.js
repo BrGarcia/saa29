@@ -1749,6 +1749,7 @@ async function carregarOpcoesCatalogoTarefas() {
             btnEnviar.disabled = false;
             btnEnviar.textContent = 'Enviar e Processar';
         }
+        if (btnCancel) btnCancel.textContent = 'Cancelar';
         previewData = null;
     }
 
@@ -1815,7 +1816,7 @@ async function carregarOpcoesCatalogoTarefas() {
                 if (resultadoDiv) {
                     resultadoDiv.innerHTML = `<div style="color: var(--status-danger);">
                         <strong>Erros encontrados:</strong><br>
-                        ${data.erros.map((/** @type {string} */ e) => `• ${e}`).join('<br>')}
+                        ${data.erros.map((/** @type {string} */ e) => `• ${escapeHtml(e)}`).join('<br>')}
                     </div>`;
                 }
                 if (btnPrevia) {
@@ -1829,11 +1830,11 @@ async function carregarOpcoesCatalogoTarefas() {
 
             // Montar relatório de prévia
             let html = `
-                <h4 style="margin: 0 0 0.75rem;">Pré-visualização — Aeronave ${data.matricula}</h4>
+                <h4 style="margin: 0 0 0.75rem;">Pré-visualização — Aeronave ${escapeHtml(data.matricula)}</h4>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 1rem; background: rgba(0,0,0,0.05); padding: 0.75rem; border-radius: 4px;">
                     <div><strong>Total Slots:</strong> ${data.total_linhas}</div>
-                    <div><strong>No XLSX:</strong> ${data.pns_encontrados}</div>
-                    <div><strong>Não no XLSX:</strong> ${data.pns_ignorados}</div>
+                    <div><strong>Na planilha:</strong> ${data.pns_encontrados}</div>
+                    <div><strong>Fora da planilha:</strong> ${data.pns_ignorados}</div>
                 </div>
                 <div style="font-size: 0.8rem; border: 1px solid var(--border-color); border-radius: 4px; overflow: hidden;">
                     <!-- Cabeçalho Fixo -->
@@ -1851,9 +1852,9 @@ async function carregarOpcoesCatalogoTarefas() {
                             <tbody>
                                 ${data.itens.map((/** @type {any} */ item) => `
                                     <tr style="border-bottom: 1px solid rgba(0,0,0,0.05);">
-                                        <td style="padding: 6px 4px; width: 40%; word-break: break-word;">${item.nome_posicao}</td>
+                                        <td style="padding: 6px 4px; width: 40%; word-break: break-word;">${escapeHtml(item.nome_posicao)}</td>
                                         <td style="padding: 6px 4px; width: 60%; word-break: break-word; color: ${item.status === 'OK' ? 'var(--status-ok)' : item.status === 'REMOVED' ? 'var(--status-warning)' : 'var(--text-secondary)'};">
-                                            ${item.status_msg}
+                                            ${escapeHtml(item.status_msg)}
                                         </td>
                                     </tr>
                                 `).join('')}
@@ -1861,16 +1862,18 @@ async function carregarOpcoesCatalogoTarefas() {
                         </table>
                     </div>
                 </div>
-                <p style="margin-top: 1rem; font-weight: 500; color: var(--primary-color);">Deseja processar e atualizar o banco de dados?</p>
+                <p style="margin-top: 1rem; font-weight: 500; color: var(--primary-color);">${data.pns_encontrados
+                    ? 'Deseja gravar no inventário? As posições fora da planilha ficam como estão.'
+                    : 'Nenhuma posição do SAA29 foi encontrada na planilha. Não há o que gravar.'}</p>
             `;
 
             if (resultadoDiv) resultadoDiv.innerHTML = html;
             if (btnPrevia) btnPrevia.style.display = 'none';
-            if (btnEnviar) btnEnviar.style.display = 'inline-block';
+            if (btnEnviar && data.pns_encontrados) btnEnviar.style.display = 'inline-block';
 
         } catch (err) {
             // @ts-ignore
-            if (resultadoDiv) resultadoDiv.innerHTML = `<p style="color: var(--status-danger);">❌ Erro: ${err.message}</p>`;
+            if (resultadoDiv) resultadoDiv.innerHTML = `<p style="color: var(--status-danger);">❌ Erro: ${escapeHtml(err.message)}</p>`;
             if (btnPrevia) {
                 btnPrevia.disabled = false;
                 btnPrevia.textContent = 'Carregar';
@@ -1894,7 +1897,8 @@ async function carregarOpcoesCatalogoTarefas() {
 
         const body = {
             aeronave_id: previewData.aeronave_id,
-            itens: previewData.itens.map((/** @type {any} */ it) => ({
+            // Fora da planilha não vai: a posição continua como está.
+            itens: previewData.itens.filter((/** @type {any} */ it) => it.status !== 'NOT_FOUND').map((/** @type {any} */ it) => ({
                 slot_id: it.slot_id,
                 sn_final: it.sn_encontrado
             })),
@@ -1907,21 +1911,33 @@ async function carregarOpcoesCatalogoTarefas() {
                 body: body,
             });
 
-            showToast(`Sucesso! ${data.itens_atualizados} itens atualizados.`, 'success');
-            
-            // Exibir resumo final
+            const pendentes = [
+                ...data.erros,
+                ...data.detalhes,
+                ...previewData.itens
+                    .filter((/** @type {any} */ it) => it.status === 'NOT_FOUND')
+                    .map((/** @type {any} */ it) => `${it.nome_posicao}: fora da planilha.`),
+            ];
+            showToast(
+                data.sucesso ? `${data.itens_atualizados} posições conferidas com a planilha.` : 'Parte da planilha não foi importada.',
+                data.sucesso ? 'success' : 'error'
+            );
+
+            // A janela fica aberta para a leitura do que não foi importado.
             if (resultadoDiv) {
                 resultadoDiv.innerHTML = `
-                    <div style="text-align: center; padding: 1rem;">
-                        <div style="color: var(--status-ok); font-size: 2rem; margin-bottom: 0.5rem;">✅</div>
-                        <h4 style="margin: 0;">Processamento Concluído</h4>
-                        <p>${data.itens_atualizados} de ${data.total_linhas} slots foram atualizados para a aeronave ${previewData.matricula}.</p>
-                    </div>
+                    <h4 style="margin: 0 0 0.5rem;">Aeronave ${escapeHtml(previewData.matricula)}</h4>
+                    <p style="margin: 0 0 0.75rem;">${data.itens_atualizados} de ${data.total_linhas} posições da planilha foram gravadas.</p>
+                    ${pendentes.length ? `
+                        <strong>Não importado (${pendentes.length}), sem alteração no inventário:</strong>
+                        <ul style="margin: 0.5rem 0 0; padding-left: 1.25rem; max-height: 180px; overflow-y: auto; font-size: 0.85rem;">
+                            ${pendentes.map((/** @type {string} */ p) => `<li>${escapeHtml(p)}</li>`).join('')}
+                        </ul>` : ''}
                 `;
             }
-            
+
             if (btnEnviar) btnEnviar.style.display = 'none';
-            setTimeout(fecharModal, 3000);
+            if (btnCancel) btnCancel.textContent = 'Fechar';
 
         } catch (err) {
             // @ts-ignore

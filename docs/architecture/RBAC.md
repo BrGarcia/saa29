@@ -52,7 +52,8 @@ Os nomes canônicos ficam em `app/modules/auth/roles.py`. O enum `TipoPapel` (`a
 | Consultar inventário, PNs, slots, itens e histórico; exportar | ✅ | ✅ | ✅ | ✅ |
 | Conferir o inventário com a planilha do SILOMS (não grava nada) | ✅ | ✅ | ✅ | ✅ |
 | Instalar e remover equipamento | ✅ | ✅ | ❌ | ✅ |
-| Ajustar número de série no inventário ² | ❌ | ✅ | ❌ | ✅ |
+| Ajustar número de série no inventário | ✅ | ✅ | ❌ | ✅ |
+| Transferir equipamento instalado em outra aeronave | ❌ | ✅ | ❌ | ✅ |
 | Importar planilha XLSX | ❌ | ✅ | ❌ | ✅ |
 | Cadastrar e alterar PNs, slots e itens; ver auditoria | ❌ | ❌ | ❌ | ✅ |
 
@@ -152,7 +153,7 @@ As rotas de `app/web/pages/` exigem sessão antes de renderizar. Só `/configura
 | Execução de vencimento | `execucoes_vencimento_historico` |
 | Prorrogação | `prorrogacoes_vencimento.registrado_por_id` |
 | Execução de tarefa de inspeção | `inspecao_tarefas.executado_por_id` |
-| Instalação e remoção | `instalacoes.usuario_id`. A remoção substitui o autor da instalação (achado LC-43) |
+| Instalação e remoção | `instalacoes.usuario_id` (quem instalou) e `instalacoes.removido_por_id` (quem removeu) |
 | Abertura de documento técnico | `publicacoes_acessos` |
 
 ## 5. Diretrizes

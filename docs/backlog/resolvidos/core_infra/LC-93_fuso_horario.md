@@ -15,7 +15,7 @@ Depois das 21h de Brasília, várias telas e cálculos já usavam o dia seguinte
 **Falta adotar nos módulos**, cada um na sua etapa:
 
 - [ ] Autenticação e efetivo (2)
-- [ ] Equipamentos (4)
+- [x] Equipamentos (4), na etapa 4. O Inventário também mostrava os horários 3 horas adiantados
 - [ ] Vencimentos e Dashboard (5)
 - [ ] Panes (6)
 - [ ] Inspeções (7)

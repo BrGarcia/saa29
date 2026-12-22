@@ -51,6 +51,18 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [enhange_gerenciar_inventario.md](modulo_inventario/enhange_gerenciar_inventario.md) — SPEC-CONF-001: gestão de equipamentos, slots e inventário. Em produção em 2026-08-31.
 - [plano_implementacao.md](modulo_inventario/plano_implementacao.md) — plano de execução da SPEC-CONF-001, com o registro do que a implementação revelou (§0.3).
 - [conferencia_siloms.md](modulo_inventario/conferencia_siloms.md) — conferência do inventário com a planilha do SILOMS, somente leitura. Na `development` em 2026-12-22.
+- [LC-04_carga_inicial_pela_planilha.md](modulo_inventario/LC-04_carga_inicial_pela_planilha.md) — Posição fora da planilha não muda, P/N com final diferente é aceito e a tela lista o que não foi importado.
+- [LC-43_quem_instalou_e_quem_removeu.md](modulo_inventario/LC-43_quem_instalou_e_quem_removeu.md) — Quem instalou e quem removeu ficam registrados separadamente.
+- [LC-44_data_da_remocao.md](modulo_inventario/LC-44_data_da_remocao.md) — Remoção anterior à instalação ou repetida é recusada, com o motivo.
+- [LC-45_ordem_de_exibicao.md](modulo_inventario/LC-45_ordem_de_exibicao.md) — Inventário respeita a ordem definida em Configurações.
+- [LC-46_mensagens_de_instalacao.md](modulo_inventario/LC-46_mensagens_de_instalacao.md) — Confere P/N e posição ativa; cada erro tem sua mensagem.
+- [LC-47_slots_vazios.md](modulo_inventario/LC-47_slots_vazios.md) — Só posições ativas entram na conta de slots vazios.
+- [LC-48_pn_na_lista_de_slots.md](modulo_inventario/LC-48_pn_na_lista_de_slots.md) — P/N aparece na lista de slots desde a primeira abertura.
+- [LC-49_exclusao_de_item.md](modulo_inventario/LC-49_exclusao_de_item.md) — Proteção mantida; a mensagem explica o motivo e o caminho.
+- [LC-50_campos_vazios_no_cadastro.md](modulo_inventario/LC-50_campos_vazios_no_cadastro.md) — Texto vazio recusado, campos opcionais podem ser limpos e histórico com teto.
+- [LC-51_filtro_e_erro_de_remocao.md](modulo_inventario/LC-51_filtro_e_erro_de_remocao.md) — Filtro faz um pedido só, sem resultado atrasado; erro de remoção mostra o motivo.
+- [LC-52_comentarios_desatualizados.md](modulo_inventario/LC-52_comentarios_desatualizados.md) — Comentários corrigidos.
+- [LC-102_scripts_de_slots.md](modulo_inventario/LC-102_scripts_de_slots.md) — Três scripts aposentados, com trava contra execução.
 
 > Os três links acima são **relativos**; os demais desta página são caminhos absolutos de uma máquina Windows (`file:///c:/Users/brgar/...`) e não abrem em outros computadores. Vale migrar os antigos quando alguém encostar neste arquivo.
 

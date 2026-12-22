@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 22/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `b4e8f1a26d73` · **38 tabelas de domínio** · 44 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `c9a2d7e45f18` · **38 tabelas de domínio** · 45 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -224,6 +224,7 @@ Histórico de instalação. Linha com `data_remocao` nula é a instalação ativ
 | `data_instalacao` | Date | NN |
 | `data_remocao` | Date | — |
 | `removido_em` | DateTime tz | — |
+| `removido_por_id` | UUID | FK→usuarios.id |
 | `created_at` | DateTime tz | NN |
 | `updated_at` | DateTime tz | — |
 
@@ -697,12 +698,12 @@ Restrições: Índice único parcial `uq_publicacoes_upload_jobs_ativo_unico`, o
 - **Herança de controles:** criar uma regra para um PN cria o controle nos itens existentes; um item novo herda as regras do seu PN.
 - **Inspeção:** a abertura une as tarefas dos tipos escolhidos, sem repetir, e copia o conteúdo para `inspecao_tarefas`. Mudanças posteriores no catálogo não alteram inspeções abertas.
 - **DPE:** data de início mais a maior duração entre os tipos aplicados, com ajuste manual permitido.
-- **Autoria da remoção:** `instalacoes.usuario_id` é sobrescrito por quem remove (achado LC-43). Não há coluna separada.
+- **Autoria da remoção:** `usuario_id` é quem instalou e `removido_por_id`, quem removeu. Nas remoções anteriores a 22/12/2026 só existe `usuario_id`, que pode ser qualquer um dos dois.
 
 ## 15. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar b4e8f1a26d73
+python -m alembic heads       # deve mostrar c9a2d7e45f18
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```
 

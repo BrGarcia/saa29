@@ -9,7 +9,7 @@
 |---|---|
 | Panes, aeronaves, efetivo, vencimentos, inspeções, calendário e dashboard | Entregues |
 | PDFs da Ordem de Inspeção e do checklist | Entregues |
-| Importação de inventário por planilha | Entregue, com defeito grave (LC-04) |
+| Importação de inventário por planilha | Entregue; falta testar com planilha real |
 | Conferência do inventário com o SILOMS | Entregue na `development`; falta testar com planilha real |
 | Mobile (`/m/`) | Entregue, sem teste em aparelho físico |
 | Pedidos | Entregue |

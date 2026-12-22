@@ -29,8 +29,10 @@
  * @property {string} [aeronave_anterior]
  */
 
-/** @type {any[]} */
-let aeronavesCache = [];
+/** Número do último pedido feito: resposta de um pedido anterior é descartada. */
+let pedidoAtual = 0;
+/** @type {number | undefined} */
+let esperaFiltro;
 
 /**
  * @returns {Promise<void>}
@@ -83,6 +85,7 @@ async function loadInventario() {
         return;
     }
 
+    const pedido = ++pedidoAtual;
     try {
         let url = `/equipamentos/inventario/${aeronaveId}`;
         if (nomeFilter) url += `?nome=${encodeURIComponent(nomeFilter)}`;
@@ -90,8 +93,10 @@ async function loadInventario() {
         /** @type {InventarioItem[]} */
         // @ts-ignore
         const data = await apiFetch(url);
+        if (pedido !== pedidoAtual) return;
         renderInventario(data);
     } catch (e) {
+        if (pedido !== pedidoAtual) return;
         if (container) container.innerHTML = `<div class="card glass-panel" style="padding: 2rem; text-align: center; color: var(--status-danger);">Erro ao carregar inventário.</div>`;
     }
 }
@@ -103,13 +108,16 @@ async function loadHistoricoRecente() {
     const container = document.getElementById('inventario-container');
     const statsDiv = document.getElementById('stats-summary');
     if(statsDiv) statsDiv.innerHTML = '';
-    
+
+    const pedido = ++pedidoAtual;
     try {
         /** @type {InventarioLog[]} */
         // @ts-ignore
         const data = await apiFetch('/equipamentos/inventario/historico');
+        if (pedido !== pedidoAtual) return;
         renderHistorico(data);
     } catch (e) {
+        if (pedido !== pedidoAtual) return;
         if(container) container.innerHTML = `<div class="card glass-panel" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Selecione uma aeronave para começar.</div>`;
     }
 }
@@ -207,9 +215,7 @@ async function ajustarInventario(equipamentoId, snReal, forcar = false) {
     const select = document.querySelector('#aeronave-select');
     if(!select || !snReal) return;
     const aeronaveId = select.value;
-    const userJson = localStorage.getItem("saa29_user");
-    const user = userJson ? JSON.parse(userJson) : null;
-    
+
     try {
         // @ts-ignore
         const response = await apiFetch(`/equipamentos/inventario/ajuste`, {
@@ -218,8 +224,7 @@ async function ajustarInventario(equipamentoId, snReal, forcar = false) {
                 aeronave_id: aeronaveId,
                 equipamento_id: equipamentoId,
                 numero_serie_real: snReal,
-                forcar_transferencia: forcar,
-                usuario_id: user ? user.id : null
+                forcar_transferencia: forcar
             }
         });
 
@@ -229,8 +234,9 @@ async function ajustarInventario(equipamentoId, snReal, forcar = false) {
             fecharModal();
             loadInventario();
         } else if (response.requer_confirmacao) {
-            abrirModal(equipamentoId, snReal, response.aeronave_conflito);
+            abrirModal(equipamentoId, snReal, response.mensagem);
         } else {
+            fecharModal();
             // @ts-ignore
             showToast(response.mensagem, "error");
         }
@@ -247,18 +253,21 @@ async function ajustarInventario(equipamentoId, snReal, forcar = false) {
 async function removerEquipamento(instalacaoId) {
     if (!instalacaoId) return;
     try {
+        // Sem data no corpo: vale o dia de hoje na unidade, definido no servidor.
         // @ts-ignore
         await apiFetch(`/equipamentos/instalacoes/${instalacaoId}/remover`, {
             method: 'PATCH',
-            body: { data_remocao: new Date().toISOString().split('T')[0] }
+            body: {}
         });
         // @ts-ignore
         showToast("Item desinstalado com sucesso.", "info");
         fecharModalRemocao();
         loadInventario();
     } catch (e) {
+        fecharModalRemocao();
+        loadInventario();
         // @ts-ignore
-        showToast("Erro ao remover equipamento.", "error");
+        showToast(e.message || "Erro ao remover equipamento.", "error");
     }
 }
 
@@ -294,21 +303,14 @@ function renderInventario(items) {
 
     const tbody = section.querySelector('#inventory-tbody');
     
-    // Sort: Primeiro por Sistema, depois por Nome
-    items.sort((a,b) => {
-        const sisA = a.sistema || 'ZZZ';
-        const sisB = b.sistema || 'ZZZ';
-        if(sisA !== sisB) return sisA.localeCompare(sisB);
-        return a.nome_posicao.localeCompare(b.nome_posicao);
-    });
-
+    // A ordem vem pronta do servidor: a definida em Configurações e, sem ela, Loc e nome.
     items.forEach(item => {
         const tr = document.createElement('tr');
         tr.style.borderBottom = "1px solid var(--border-color)";
         const inputId = `real-${item.equipamento_id}`;
         
         const snSilomsHtml = item.numero_serie ? 
-            `<span class="badge badge-sn-siloms" style="background-color: var(--status-ok); color: #fff; border: 1px solid var(--border-color); cursor: pointer; padding: 0.4rem 0.8rem; font-family: monospace;" title="Clique para desinstalar">${item.numero_serie}</span>` :
+            `<span class="badge badge-sn-siloms" style="background-color: var(--status-ok); color: #fff; border: 1px solid var(--border-color); cursor: pointer; padding: 0.4rem 0.8rem; font-family: monospace;" title="Clique para desinstalar">${escapeHtml(item.numero_serie)}</span>` :
             `<span class="badge" style="background-color: var(--status-danger); color: #fff; border: 1px solid var(--border-color); font-weight: 700; font-size: 0.7rem; padding: 0.4rem 0.6rem;">DESINSTALADO</span>`;
 
         let rastreabilidade = '<span style="color: var(--text-secondary); opacity: 0.5;">-</span>';
@@ -322,14 +324,14 @@ function renderInventario(items) {
                 const min = String(dataObj.getMinutes()).padStart(2, '0');
                 rastreabilidade = `<div style="font-size: 0.8rem; line-height: 1.2;">
                     <div style="color: var(--text-secondary);">${dia}/${mes}/${ano} ${hora}:${min}</div>
-                    <div style="font-weight: 700; color: var(--primary-color); margin-top: 2px;">${item.usuario_trigrama || 'SYS'}</div>
+                    <div style="font-weight: 700; color: var(--primary-color); margin-top: 2px;">${escapeHtml(item.usuario_trigrama || 'SYS')}</div>
                 </div>`;
             }
         }
 
         // @ts-ignore
         tr.innerHTML = `
-            <td style="padding: 0.8rem 1rem;"><span class="badge" style="background: rgba(var(--primary-rgb), 0.1); color: var(--primary-color); font-weight: 600; font-size: 0.75rem;">${item.sistema || '-'}</span></td>
+            <td style="padding: 0.8rem 1rem;"><span class="badge" style="background: rgba(var(--primary-rgb), 0.1); color: var(--primary-color); font-weight: 600; font-size: 0.75rem;">${escapeHtml(item.sistema || '-')}</span></td>
             <td style="padding: 0.8rem 1rem;"><div style="font-weight: 600;">${escapeHtml(item.nome_posicao)}</div><div style="font-size: 0.75rem; color: var(--text-secondary);">${escapeHtml(item.status_item || '') || 'NÃO INSTALADO'}</div></td>
             <td style="padding: 0.8rem 1rem; font-family: monospace; font-size: 0.9rem;">${escapeHtml(item.part_number)}</td>
             <td style="padding: 0.8rem 1rem;" class="td-sn-siloms">${snSilomsHtml}</td>
@@ -414,17 +416,16 @@ function updateStats(items) {
 /**
  * @param {string} equipamentoId
  * @param {string} snReal
- * @param {string} anvConflito
+ * @param {string} mensagem onde o item está instalado
  * @returns {void}
  */
-function abrirModal(equipamentoId, snReal, anvConflito) {
+function abrirModal(equipamentoId, snReal, mensagem) {
     const msg = document.getElementById('modal-transferencia-msg');
     const modal = document.getElementById('modal-transferencia');
     const btn = document.getElementById('btn-confirmar-transferencia');
     if(!msg || !modal || !btn) return;
 
-    // @ts-ignore
-    msg.innerHTML = `O item <strong>${escapeHtml(snReal)}</strong> consta como instalado na aeronave <strong>${escapeHtml(anvConflito)}</strong>.`;
+    msg.textContent = mensagem;
     modal.style.display = 'flex';
 
     const oldBtn = btn.cloneNode(true);
@@ -506,7 +507,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     if (filterNome) {
-        filterNome.addEventListener('input', loadInventario);
+        // Espera a digitação parar, para não fazer um pedido por letra.
+        filterNome.addEventListener('input', () => {
+            clearTimeout(esperaFiltro);
+            esperaFiltro = window.setTimeout(loadInventario, 250);
+        });
     }
 
     // Handlers para fechar modais (CSP compliant)

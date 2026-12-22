@@ -121,25 +121,44 @@ async def test_comparacao_ignora_caixa_e_espacos(db: AsyncSession):
 async def test_nao_localizado_explica_o_motivo(db: AsyncSession):
     c = Cenario(db)
     await c.posicao("OUTRA_POS", c.pn("C-01"), "TEC", "1")
-    await c.posicao("PN_PARECIDO", c.pn("D-01"), "CAD", "2")
+    await c.posicao("DUAS_VERSOES", c.pn("D-01"), "CAD", "2")
     await c.posicao("AUSENTE", c.pn("E-01"), "FC", "3")
     await c.posicao("PAR_1", c.pn("F-01"), "MF1", "4")
     await c.posicao("PAR_2", c.pn("F-01"), "MF2", "5")
 
     resultado, itens = await c.conferir(
-        (c.pn("C-01"), "CEL", "1"), (c.pn("D-03"), "CAD", "2"), (c.pn("F-01"), "MF1", "4"),
+        (c.pn("C-01"), "CEL", "1"), (c.pn("D-02"), "CAD", "2"), (c.pn("D-03"), "CAD", "2"),
+        (c.pn("F-01"), "MF1", "4"),
     )
 
-    for nome in ("OUTRA_POS", "PN_PARECIDO", "AUSENTE", "PAR_2"):
+    for nome in ("OUTRA_POS", "DUAS_VERSOES", "AUSENTE", "PAR_2"):
         assert itens[nome].resultado == R.NAO_LOCALIZADO
         assert itens[nome].sn_siloms is None
     assert "na posição CEL, S/N 1" in itens["OUTRA_POS"].detalhe
     assert "No SAA29 a posição é TEC" in itens["OUTRA_POS"].detalhe
-    assert c.pn("D-03") in itens["PN_PARECIDO"].detalhe
+    assert c.pn("D-02") in itens["DUAS_VERSOES"].detalhe and c.pn("D-03") in itens["DUAS_VERSOES"].detalhe
     assert itens["AUSENTE"].detalhe == "O P/N não aparece na planilha."
     # MF1 já casou com outra posição: não é oferecida como pista para MF2.
     assert itens["PAR_2"].detalhe == "O P/N está na planilha, mas não na posição MF2."
     assert resultado.nao_localizados >= 4
+
+
+@pytest.mark.asyncio
+async def test_final_de_pn_diferente_compara_o_sn_e_avisa(db: AsyncSession):
+    c = Cenario(db)
+    await c.posicao("DVR", c.pn("D-1-01"), "CAD", "2")
+    await c.posicao("MDP", c.pn("E-1-01"), "EL1", "5")
+    await c.posicao("OUTRO", c.pn("F-1-01"), "FC", "7")
+
+    _, itens = await c.conferir(
+        (c.pn("D-1-03"), "CAD", "2"), (c.pn("E-1-02"), "EL1", "6"), (c.pn("F-2-01"), "FC", "7"),
+    )
+
+    assert itens["DVR"].resultado == R.IGUAL
+    assert itens["DVR"].detalhe == f"P/N no SILOMS: {c.pn('D-1-03')}."
+    assert (itens["MDP"].resultado, itens["MDP"].sn_siloms) == (R.SN_DIFERENTE, "6")
+    assert c.pn("E-1-02") in itens["MDP"].detalhe
+    assert itens["OUTRO"].resultado == R.NAO_LOCALIZADO
 
 
 @pytest.mark.asyncio

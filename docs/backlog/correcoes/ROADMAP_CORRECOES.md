@@ -13,7 +13,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 1 | Core e pontos que atravessam o sistema | 16 | `fix/etapa-01-core` | **Concluída** em 22/12/2026 |
 | 2 | Autenticação e usuários | 7 | `fix/etapa-02-auth` | **Concluída** em 22/12/2026 |
 | 3 | Aeronaves | 4 | `fix/etapa-03-aeronaves` | **Concluída** em 22/12/2026 |
-| 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | Próxima: aguarda decisões |
+| 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | Corrigida em 22/12/2026, aguarda validação |
 | 5 | Vencimentos | 9 | `fix/etapa-05-vencimentos` | Não iniciada |
 | 6 | Panes | 9 | `fix/etapa-06-panes` | Não iniciada |
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | Não iniciada |
@@ -200,28 +200,30 @@ O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferi
 
 **Decisões do responsável:**
 
-- LC-04: posição fora da planilha fica vazia na carga inicial? (recomendado)
-- P/N com final diferente, como `MB211E-01` e `MB211E-03`, pode ser aceito como equivalente?
-- LC-108, parte 2: o Mantenedor pode ajustar número de série?
+- LC-04: **a posição fora da planilha não é alterada.**
+- **P/N que só muda depois do último "-" é aceito como equivalente,** sem coluna nova e sem pergunta ao usuário. O risco de duas peças com o mesmo S/N foi considerado mínimo.
+- LC-108, parte 2: **sim, o Mantenedor ajusta número de série.** Tirar um item de outra aeronave fica com o Encarregado e o Administrador.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-04 | Não gravar número de série inventado e mostrar o que não foi importado |
-| `[ ]` | LC-43 | Preservar quem instalou e registrar quem removeu |
-| `[ ]` | LC-44 | Recusar remoção anterior à instalação ou repetida |
-| `[ ]` | LC-46 | Conferir P/N compatível e slot ativo; dar mensagem própria a cada erro |
-| `[ ]` | LC-45 | Respeitar a ordem de exibição na tela do inventário |
-| `[ ]` | LC-47 | Contar só slots ativos |
-| `[ ]` | LC-48 | Mostrar o P/N na configuração desde a primeira abertura |
-| `[ ]` | LC-49 | Proteção proposital: manter a regra e só explicar o motivo na tela |
-| `[ ]` | LC-50 | Recusar texto vazio, permitir limpar campos opcionais e limitar o histórico |
-| `[ ]` | LC-51 | Descartar resposta atrasada no filtro e mostrar a causa do erro de remoção |
-| `[ ]` | LC-52 | Corrigir comentários desatualizados no código |
-| `[ ]` | LC-102 | Corrigir ou remover os três scripts de sincronização de slots |
+| `[x]` | LC-04 | Não gravar número de série inventado e mostrar o que não foi importado |
+| `[x]` | LC-43 | Preservar quem instalou e registrar quem removeu |
+| `[x]` | LC-44 | Recusar remoção anterior à instalação ou repetida |
+| `[x]` | LC-46 | Conferir P/N compatível e slot ativo; dar mensagem própria a cada erro |
+| `[x]` | LC-45 | Respeitar a ordem de exibição na tela do inventário |
+| `[x]` | LC-47 | Contar só slots ativos |
+| `[x]` | LC-48 | Mostrar o P/N na configuração desde a primeira abertura |
+| `[x]` | LC-49 | Proteção proposital: manter a regra e só explicar o motivo na tela |
+| `[x]` | LC-50 | Recusar texto vazio, permitir limpar campos opcionais e limitar o histórico |
+| `[x]` | LC-51 | Descartar resposta atrasada no filtro e mostrar a causa do erro de remoção |
+| `[x]` | LC-52 | Corrigir comentários desatualizados no código |
+| `[x]` | LC-102 | Corrigir ou remover os três scripts de sincronização de slots |
 
 **Como validar:**
 
-- Instalar, remover e transferir um item, e conferir o histórico.
+- Como Mantenedor, em Inventário: trocar um número de série e remover um item. Sem aeronave escolhida, a tela mostra o histórico: confira o trigrama e a hora.
+- Ainda como Mantenedor, digitar o S/N de um item instalado em outra aeronave: o sistema recusa. Como Encarregado, ele pede confirmação e transfere.
+- Em Configurações, Gerenciar Slots: definir a ordem de uma posição e conferir no Inventário.
 - Fazer uma carga inicial em **cópia** do banco e conferir com o SILOMS, de preferência com planilha real (seção 5).
 
 ### Etapa 5 · Vencimentos

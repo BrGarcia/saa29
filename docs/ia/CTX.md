@@ -14,7 +14,7 @@ project:
 - status: architecture_stabilized_ddd_active
 - version: 1.5.0
 - test_status: 877_collected (874 passed, 3 skipped), ruff_clean
-- db_state: active_db_preserve (alembic head b4e8f1a26d73, 44 migrations)
+- db_state: active_db_preserve (alembic head c9a2d7e45f18, 45 migrations)
 
 operational_constraints:
 - active_database_in_use: true

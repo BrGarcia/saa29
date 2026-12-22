@@ -49,6 +49,7 @@
 - **Sugestão:** incluir o campo no formulário ou torná-lo opcional no schema.
 
 ### LC-04 · Importação de inventário grava números de série inventados 🔴
+- **✅ Resolvido (22/12/2026, etapa 4):** Posição fora da planilha não muda, P/N com final diferente é aceito e a tela lista o que não foi importado. [Registro](resolvidos/modulo_inventario/LC-04_carga_inicial_pela_planilha.md).
 - **Onde:** `app/modules/equipamentos/xlsx_service.py:199`; `configuracoes.js:1908`; `equipamentos/router.py:479`
 - **O que acontece:** para cada posição ausente da planilha, a prévia cria o serial `XXXXXXX-<posição>`. A tela envia todos os itens, inclusive esses, e eles são gravados como reais.
 - **Observado:** o serial `REAL-1` instalado foi substituído por `XXXXXXX-RADZ`. Na segunda aeronave o mesmo serial conflita e a posição não é atualizada, mas a resposta diz `sucesso: true`.
@@ -148,16 +149,16 @@ Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, j
 
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
-| LC-43 | 🔴 | MÉDIA | `equipamentos/service.py:873` | A remoção troca o autor da instalação por quem removeu: perde-se quem instalou. Na remoção por ajuste ou transferência, quem removeu não é registrado |
-| LC-44 | 🔴 | MÉDIA | `equipamentos/service.py:860` | Aceita remoção com data anterior à instalação e remoção repetida |
-| LC-45 | 🟠 | MÉDIA | `inventario.js:298-302` | A tela reordena por sistema e nome, anulando `ordem_exibicao` (entregue em `071c51c`). No mobile a ordem é respeitada |
-| LC-46 | 🟠 | MÉDIA | `service.py:287,675,820,850` | Qualquer erro de integridade vira "conflito de slot ou S/N"; `instalar_item` não confere PN compatível nem slot ativo |
-| LC-47 | 🟠 | MÉDIA | `dashboard/service.py:402` | `total_slots` conta slots inativos e infla "slots vazios" no mobile |
-| LC-48 | 🟠 | BAIXA | `configuracoes_inventario.js` (`nomePn`) | A coluna P/N mostra "---" até o formulário ser aberto uma vez |
-| LC-49 | 🟠 | BAIXA | `service.py:1171` | Item de PN com controles de vencimento nunca pode ser excluído |
-| LC-50 | 🟠 | BAIXA | schemas e router | Slot, PN e S/N aceitam texto vazio; `ordem_exibicao` e `descricao` não podem ser limpos; histórico sem teto em `limit` |
-| LC-51 | 🟠 | BAIXA | `inventario.js` | Filtro sem espera nem descarte de resposta atrasada; erro de remoção esconde a causa |
-| LC-52 | 🟠 | BAIXA | `models.py:78`, `service.py:383` | Comentários citam função inexistente e etapa já entregue |
+| LC-43 | 🔴 | MÉDIA | `equipamentos/service.py:873` | **✅ Resolvido (etapa 4):** Quem instalou e quem removeu ficam registrados separadamente. [Registro](resolvidos/modulo_inventario/LC-43_quem_instalou_e_quem_removeu.md). *Antes:* A remoção troca o autor da instalação por quem removeu: perde-se quem instalou. Na remoção por ajuste ou transferência, quem removeu não é registrado |
+| LC-44 | 🔴 | MÉDIA | `equipamentos/service.py:860` | **✅ Resolvido (etapa 4):** Remoção anterior à instalação ou repetida é recusada, com o motivo. [Registro](resolvidos/modulo_inventario/LC-44_data_da_remocao.md). *Antes:* Aceita remoção com data anterior à instalação e remoção repetida |
+| LC-45 | 🟠 | MÉDIA | `inventario.js:298-302` | **✅ Resolvido (etapa 4):** Inventário respeita a ordem definida em Configurações. [Registro](resolvidos/modulo_inventario/LC-45_ordem_de_exibicao.md). *Antes:* A tela reordena por sistema e nome, anulando `ordem_exibicao` (entregue em `071c51c`). No mobile a ordem é respeitada |
+| LC-46 | 🟠 | MÉDIA | `service.py:287,675,820,850` | **✅ Resolvido (etapa 4):** Confere P/N e posição ativa; cada erro tem sua mensagem. [Registro](resolvidos/modulo_inventario/LC-46_mensagens_de_instalacao.md). *Antes:* Qualquer erro de integridade vira "conflito de slot ou S/N"; `instalar_item` não confere PN compatível nem slot ativo |
+| LC-47 | 🟠 | MÉDIA | `dashboard/service.py:402` | **✅ Resolvido (etapa 4):** Só posições ativas entram na conta de slots vazios. [Registro](resolvidos/modulo_inventario/LC-47_slots_vazios.md). *Antes:* `total_slots` conta slots inativos e infla "slots vazios" no mobile |
+| LC-48 | 🟠 | BAIXA | `configuracoes_inventario.js` (`nomePn`) | **✅ Resolvido (etapa 4):** P/N aparece na lista de slots desde a primeira abertura. [Registro](resolvidos/modulo_inventario/LC-48_pn_na_lista_de_slots.md). *Antes:* A coluna P/N mostra "---" até o formulário ser aberto uma vez |
+| LC-49 | 🟠 | BAIXA | `service.py:1171` | **✅ Resolvido (etapa 4):** Proteção mantida; a mensagem explica o motivo e o caminho. [Registro](resolvidos/modulo_inventario/LC-49_exclusao_de_item.md). *Antes:* Item de PN com controles de vencimento nunca pode ser excluído |
+| LC-50 | 🟠 | BAIXA | schemas e router | **✅ Resolvido (etapa 4):** Texto vazio recusado, campos opcionais podem ser limpos e histórico com teto. [Registro](resolvidos/modulo_inventario/LC-50_campos_vazios_no_cadastro.md). *Antes:* Slot, PN e S/N aceitam texto vazio; `ordem_exibicao` e `descricao` não podem ser limpos; histórico sem teto em `limit` |
+| LC-51 | 🟠 | BAIXA | `inventario.js` | **✅ Resolvido (etapa 4):** Filtro faz um pedido só, sem resultado atrasado; erro de remoção mostra o motivo. [Registro](resolvidos/modulo_inventario/LC-51_filtro_e_erro_de_remocao.md). *Antes:* Filtro sem espera nem descarte de resposta atrasada; erro de remoção esconde a causa |
+| LC-52 | 🟠 | BAIXA | `models.py:78`, `service.py:383` | **✅ Resolvido (etapa 4):** Comentários corrigidos. [Registro](resolvidos/modulo_inventario/LC-52_comentarios_desatualizados.md). *Antes:* Comentários citam função inexistente e etapa já entregue |
 
 ## 8. Vencimentos
 
@@ -246,7 +247,7 @@ A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publi
 | LC-99 | 🟠 | ALTA | `maintenance/cleanup_production.py` | **✅ Resolvido (etapa 0):** movido para `docs/legacy/scripts/`, com trava. [Registro](resolvidos/core_infra/LC-99_cleanup_production.md). *Antes:* Diz limpar dados "de teste", mas apaga **todas** as panes, inspeções e itens. Não execute |
 | LC-100 | 🟠 | MÉDIA | `maintenance/reset_admin.py:41-54` | **✅ Resolvido (etapa 2):** Script pede a conta e a senha, desfaz o bloqueio e encerra as sessões. [Registro](resolvidos/modulo_auth/LC-100_reset_admin.md). *Antes:* Com mais de um administrador, falha ou pode redefinir a conta errada; não limpa bloqueio nem revoga sessões |
 | LC-101 | 🟠 | MÉDIA | `maintenance/limpar_dados_producao.py` | Muda ESTOCADA para DISPONIVEL, apaga também catálogo e modelos de inspeção, e deixa arquivos órfãos |
-| LC-102 | 🟠 | MÉDIA | `sync_slots_from_md.py`, `generate_mapping.py`, `force_sync_slots.py` | Dependem de arquivos que não existem nesses caminhos, gravam nulo em coluna obrigatória e usam PNs diferentes do seed |
+| LC-102 | 🟠 | MÉDIA | `sync_slots_from_md.py`, `generate_mapping.py`, `force_sync_slots.py` | **✅ Resolvido (etapa 4):** Três scripts aposentados, com trava contra execução. [Registro](resolvidos/modulo_inventario/LC-102_scripts_de_slots.md). *Antes:* Dependem de arquivos que não existem nesses caminhos, gravam nulo em coluna obrigatória e usam PNs diferentes do seed |
 | LC-103 | 🟠 | BAIXA | seeds | `seed_panes` duplica se repetido; `seed_inventario` cria itens sem controles; `seed_calendario` sobrescreve personalizações; dois seeds confirmam no meio da transação |
 | LC-104 | 🟠 | BAIXA | `gerar_pdf_checklist_*.py` | Gravam em `docs/`, mas os PDFs estão em `docs/legacy/` |
 | LC-105 | 🟠 | BAIXA | raiz | `templates/panes/lista.html`, `scratch/`, `migration_log.txt` e `INICIO.MD` são sobras; o último descreve uma camada `repositories/` que não existe |
@@ -275,7 +276,7 @@ A matriz anterior de `docs/architecture/RBAC.md` descrevia a intenção; o códi
 | Ação | Regra documentada antes | O que a API faz |
 |---|---|---|
 | Ativar ou inativar aeronave | Inspetor pode | Só Encarregado e Administrador. **Decidido em 22/12/2026: fica assim** |
-| Ajustar número de série no inventário | Mantenedor pode | Só Encarregado e Administrador |
+| Ajustar número de série no inventário | Mantenedor pode | **Decidido em 22/12/2026: o Mantenedor pode.** Corrigido na etapa 4. Tirar item de outra aeronave continua com Encarregado e Administrador |
 | Executar tarefa do checklist | Inspetor **não** pode | Qualquer usuário autenticado |
 | Gerenciar tipos e catálogo de inspeção | Só Administrador | Encarregado e Administrador, mas a tela só abre para o Administrador |
 
@@ -346,3 +347,15 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-33 | 3 | 22/12/2026 | Formulário mostra todas as situações e só envia a que mudou | [registro](resolvidos/modulo_aeronaves/LC-33_editar_aeronave_parada.md) |
 | LC-35 | 3 | 22/12/2026 | Escolha manual respeitada, inspeção trava a situação e a reativação recalcula | [registro](resolvidos/modulo_aeronaves/LC-35_situacao_da_aeronave.md) |
 | LC-41 | 3 | 22/12/2026 | A API diz qual campo está vazio, e a tela mostra o motivo | [registro](resolvidos/modulo_aeronaves/LC-41_mensagem_campo_vazio.md) |
+| LC-04 | 4 | 22/12/2026 | Posição fora da planilha não muda, P/N com final diferente é aceito e a tela lista o que não foi importado | [registro](resolvidos/modulo_inventario/LC-04_carga_inicial_pela_planilha.md) |
+| LC-43 | 4 | 22/12/2026 | Quem instalou e quem removeu ficam registrados separadamente | [registro](resolvidos/modulo_inventario/LC-43_quem_instalou_e_quem_removeu.md) |
+| LC-44 | 4 | 22/12/2026 | Remoção anterior à instalação ou repetida é recusada, com o motivo | [registro](resolvidos/modulo_inventario/LC-44_data_da_remocao.md) |
+| LC-45 | 4 | 22/12/2026 | Inventário respeita a ordem definida em Configurações | [registro](resolvidos/modulo_inventario/LC-45_ordem_de_exibicao.md) |
+| LC-46 | 4 | 22/12/2026 | Confere P/N e posição ativa; cada erro tem sua mensagem | [registro](resolvidos/modulo_inventario/LC-46_mensagens_de_instalacao.md) |
+| LC-47 | 4 | 22/12/2026 | Só posições ativas entram na conta de slots vazios | [registro](resolvidos/modulo_inventario/LC-47_slots_vazios.md) |
+| LC-48 | 4 | 22/12/2026 | P/N aparece na lista de slots desde a primeira abertura | [registro](resolvidos/modulo_inventario/LC-48_pn_na_lista_de_slots.md) |
+| LC-49 | 4 | 22/12/2026 | Proteção mantida; a mensagem explica o motivo e o caminho | [registro](resolvidos/modulo_inventario/LC-49_exclusao_de_item.md) |
+| LC-50 | 4 | 22/12/2026 | Texto vazio recusado, campos opcionais podem ser limpos e histórico com teto | [registro](resolvidos/modulo_inventario/LC-50_campos_vazios_no_cadastro.md) |
+| LC-51 | 4 | 22/12/2026 | Filtro faz um pedido só, sem resultado atrasado; erro de remoção mostra o motivo | [registro](resolvidos/modulo_inventario/LC-51_filtro_e_erro_de_remocao.md) |
+| LC-52 | 4 | 22/12/2026 | Comentários corrigidos | [registro](resolvidos/modulo_inventario/LC-52_comentarios_desatualizados.md) |
+| LC-102 | 4 | 22/12/2026 | Três scripts aposentados, com trava contra execução | [registro](resolvidos/modulo_inventario/LC-102_scripts_de_slots.md) |

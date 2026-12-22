@@ -89,17 +89,16 @@ Encarregado e Administrador atribuem a qualquer militar; o Mantenedor, só a si 
 ### 4.2 Instalar e remover
 
 1. A instalação recebe item, aeronave, **slot** e data.
-2. Só pode haver uma instalação ativa por item e por posição. A anterior do mesmo item é encerrada.
-3. A remoção registra a data e encerra a instalação.
+2. O P/N do item precisa ser compatível com o da posição, que deve estar ativa. São compatíveis os P/N iguais ou que só diferem depois do último "-".
+3. Só pode haver uma instalação ativa por item e por posição. A anterior do mesmo item é encerrada.
+4. A remoção registra a data e quem removeu, sem apagar quem instalou. É recusada se for anterior à instalação ou repetida.
 
 O `status` do item não muda em nenhuma das operações, o que deixa vazia a lista de itens disponíveis no celular (LC-109).
-
-A remoção sobrescreve o autor da instalação (LC-43) e aceita data anterior a ela (LC-44).
 
 ### 4.3 Ajuste
 
 1. Recebe aeronave, slot e número de série real.
-2. Se o item estiver em outra aeronave, exige confirmação da transferência.
+2. Se o item estiver em outra posição, exige confirmação. Se estiver em outra aeronave, só o Encarregado e o Administrador podem confirmar.
 3. Encerra a instalação anterior e cria a nova.
 
 ### 4.4 Importação por planilha
@@ -107,7 +106,7 @@ A remoção sobrescreve o autor da instalação (LC-43) e aceita data anterior a
 1. `preview` lê o XLSX, compara com os slots e devolve a prévia com um token válido por 15 minutos.
 2. `process` aplica as posições daquela prévia.
 
-Posições ausentes da planilha recebem número de série fictício, que é gravado se confirmado (LC-04).
+Posições ausentes da planilha não são alteradas. A carga troca equipamentos de posição dentro da aeronave, mas não tira nada de outra. No fim, a tela lista o que não foi importado.
 
 ## 5. Vencimentos
 

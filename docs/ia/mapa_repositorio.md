@@ -78,7 +78,7 @@ scripts:
 - backup_r2.py: r2_backup
 - db/init_db.py: bootstrap_admin_frota
 - seed/seed.py: single_seed_entrypoint (calls seed_*.py)
-- maintenance/: r2_manager, reset_admin, sanear_identificadores_equipamentos, force_sync_slots, sync_slots_from_md, generate_mapping, limpar_dados_producao
+- maintenance/: r2_manager, reset_admin, sanear_identificadores_equipamentos, limpar_dados_producao
 - publicacoes/: indexar, publicar, merge_data, zipar_disco
 - gerar_pdf_checklist_delineamento.py, gerar_pdf_checklist_liberacao_eexd.py
 - DANGER: maintenance/limpar_dados_producao.py (LC-101)

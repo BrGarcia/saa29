@@ -1,3 +1,9 @@
+"""
+scripts/maintenance/sync_slots_from_md.py
+Copiava para os slots as posições escritas em um documento que mudou de lugar.
+"""
+raise SystemExit("Script aposentado (LC-102): a posição na planilha é editada em Configurações, Gerenciar Slots. Mantido só como histórico.")
+
 import sqlite3
 
 def update_slots():
