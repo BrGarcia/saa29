@@ -86,7 +86,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 | | Achado | Correção prevista |
 |:-:|---|---|
 | `[~]` | LC-106 | Mascarar os valores nos cinco documentos. A troca das credenciais foi levada para a etapa 11 |
-| `[ ]` | LC-08 | Retirar do versionamento o backup do banco e os dois arquivos `var/db.r2tmp-*`, mantendo as cópias locais |
+| `[x]` | LC-08 | Retirar do versionamento o backup do banco e os dois arquivos `var/db.r2tmp-*`, mantendo as cópias locais |
 | `[ ]` | LC-07 | Remover `scripts/test_seed_refactor.py` |
 | `[ ]` | LC-99 | Remover `scripts/maintenance/cleanup_production.py` |
 

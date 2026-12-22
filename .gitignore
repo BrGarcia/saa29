@@ -62,6 +62,9 @@ var/logs/
 var/db
 # WAL/SHM do SQLite — criados enquanto a aplicação roda; `var/db` sozinho não os pega.
 var/db-*
+var/db.*
+*.db-shm
+*.db-wal
 var/uploads/
 var/tmp/
 

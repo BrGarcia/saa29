@@ -73,6 +73,7 @@
 - **⚠️ Não execute este script.** Sugestão: removê-lo ou forçar um banco temporário.
 
 ### LC-08 · Backup de banco com usuários versionado no Git 🔴
+- **✅ Resolvido (22/12/2026, etapa 0):** arquivos fora do versionamento, `.gitignore` ampliado e teste de proteção. [Registro](resolvidos/core_infra/LC-08_backup_de_banco_versionado.md).
 - **Onde:** `saa29_local.db.bak_20260512_180403`, na raiz
 - **O que acontece:** o `.gitignore` cobre `*.bak_*`, mas o arquivo foi versionado antes dessa regra. Contém 5 usuários com hash de senha.
 - **Também versionados sem necessidade:** `var/db.r2tmp-shm` e `var/db.r2tmp-wal`.
@@ -308,4 +309,4 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 
 | ID | Etapa | Data | Solução | Registro |
 |---|:-:|---|---|---|
-| *(nenhuma ainda)* | | | | |
+| LC-08 | 0 | 22/12/2026 | Banco e temporários fora do versionamento; teste impede que voltem | [registro](resolvidos/core_infra/LC-08_backup_de_banco_versionado.md) |
