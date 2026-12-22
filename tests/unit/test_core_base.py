@@ -6,9 +6,11 @@ from datetime import date, datetime, timezone
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy import literal, select
 
 from app.bootstrap.config import Settings
 from app.shared.core import tempo
+from app.shared.core.db_utils import contem_texto
 
 
 # --- LC-93: fuso ---------------------------------------------------------- #
@@ -29,3 +31,33 @@ def test_para_local_le_data_sem_fuso_como_utc():
 def test_fuso_invalido_impede_a_partida():
     with pytest.raises(ValidationError, match="APP_TIMEZONE"):
         Settings(app_secret_key="x" * 40, app_timezone="Brasil/Lugar_Nenhum")  # noqa: S106
+
+
+# --- LC-94: busca sem acento ---------------------------------------------- #
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("texto", "termo", "esperado"), [
+    ("Painel ELÉTRICO", "elétrico", True),
+    ("Painel elétrico", "ELETRICO", True),
+    ("Inspeção", "inspecao", True),
+    ("Desgaste de 50%", "50%", True),
+    ("Desgaste de 500 h", "50%", False),
+    (None, "x", None),
+])
+async def test_busca_ignora_acento_e_maiusculas(db, texto, termo, esperado):
+    resultado = (await db.execute(select(contem_texto(literal(texto), termo)))).scalar_one()
+    assert resultado == esperado
+
+
+@pytest.mark.asyncio
+async def test_aplicacao_registra_a_busca_sem_acento(tmp_path):
+    """A engine da aplicação é outra: confere que ela também publica a função."""
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+    from app.bootstrap.database import _register_sqlite_pragmas
+
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'b.db'}")
+    _register_sqlite_pragmas(engine)
+    async with engine.connect() as conexao:
+        assert (await conexao.execute(select(contem_texto(literal("Ação"), "ACAO")))).scalar_one()
+    await engine.dispose()

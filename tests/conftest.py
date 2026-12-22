@@ -36,6 +36,7 @@ from app.bootstrap.database import Base, dispose_engine
 from app.bootstrap.dependencies import get_db, get_current_user
 from app.modules.auth.models import Usuario
 from app.modules.auth.security import hash_senha, criar_token
+from app.shared.core.db_utils import registrar_funcoes_sqlite
 from app.shared.middleware.csrf import TESTING_CSRF_BYPASS_SECRET
 
 # --- Engine de testes (SQLite in-memory) ---
@@ -54,6 +55,7 @@ def _enable_sqlite_pragmas(dbapi_connection, connection_record):
     cursor.execute("PRAGMA journal_mode=WAL")
     cursor.execute("PRAGMA synchronous=NORMAL")
     cursor.close()
+    registrar_funcoes_sqlite(dbapi_connection)
     # Desliga o begin/commit implícito do driver pysqlite/aiosqlite: sem isto,
     # SAVEPOINT (`Session.begin_nested()`, usado por
     # `calendario.service.create_event_type` e — a partir da correção do
