@@ -88,7 +88,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 | `[~]` | LC-106 | Mascarar os valores nos cinco documentos. A troca das credenciais foi levada para a etapa 11 |
 | `[x]` | LC-08 | Retirar do versionamento o backup do banco e os dois arquivos `var/db.r2tmp-*`, mantendo as cópias locais |
 | `[x]` | LC-07 | Mover `scripts/test_seed_refactor.py` para `docs/legacy/scripts/`, com trava |
-| `[ ]` | LC-99 | Remover `scripts/maintenance/cleanup_production.py` |
+| `[x]` | LC-99 | Mover `scripts/maintenance/cleanup_production.py` para `docs/legacy/scripts/`, com trava |
 
 **Como validar:**
 
@@ -414,7 +414,6 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 
 | Achado | Até a etapa | Cuidado |
 |---|:-:|---|
-| LC-07, LC-99 | 0 | Não executar os dois scripts |
 | LC-04 | 4 | Não fazer a carga inicial pela planilha |
 | LC-02 | 5 | Conferir vencimentos pela tela de Vencimentos, e não pelo painel nem pela Ordem de Inspeção impressa |
 | LC-01 | 10 | Não publicar edições pela tela; usar a linha de comando com o acervo na pasta definitiva |

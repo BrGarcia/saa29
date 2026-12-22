@@ -2,6 +2,8 @@
 scripts/maintenance/cleanup_production.py
 Script para remover dados de seed injetados acidentalmente em produção.
 """
+raise SystemExit("Script aposentado (LC-99): apagava todas as panes, inspeções e itens. Mantido só como histórico.")
+
 import asyncio
 import sys
 from pathlib import Path

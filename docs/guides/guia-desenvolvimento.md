@@ -51,7 +51,6 @@ python scripts/run_app.py
 | `scripts/start.sh` | Entrada do contêiner. Não é usado em `localhost` |
 
 > ⚠️ **Não execute sobre o banco em uso:**
-> - `scripts/maintenance/cleanup_production.py`: apaga todas as panes, inspeções e itens (LC-99);
 > - `scripts/maintenance/limpar_dados_producao.py`: apaga também catálogos de inspeção (LC-101);
 > - `sync_slots_from_md.py`, `generate_mapping.py` e `force_sync_slots.py`: desatualizados (LC-102).
 

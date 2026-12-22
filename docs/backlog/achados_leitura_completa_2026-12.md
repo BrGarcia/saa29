@@ -242,7 +242,7 @@ A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publi
 
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
-| LC-99 | 🟠 | ALTA | `maintenance/cleanup_production.py` | Diz limpar dados "de teste", mas apaga **todas** as panes, inspeções e itens. Não execute |
+| LC-99 | 🟠 | ALTA | `maintenance/cleanup_production.py` | **✅ Resolvido (etapa 0):** movido para `docs/legacy/scripts/`, com trava. [Registro](resolvidos/core_infra/LC-99_cleanup_production.md). *Antes:* Diz limpar dados "de teste", mas apaga **todas** as panes, inspeções e itens. Não execute |
 | LC-100 | 🟠 | MÉDIA | `maintenance/reset_admin.py:41-54` | Com mais de um administrador, falha ou pode redefinir a conta errada; não limpa bloqueio nem revoga sessões |
 | LC-101 | 🟠 | MÉDIA | `maintenance/limpar_dados_producao.py` | Muda ESTOCADA para DISPONIVEL, apaga também catálogo e modelos de inspeção, e deixa arquivos órfãos |
 | LC-102 | 🟠 | MÉDIA | `sync_slots_from_md.py`, `generate_mapping.py`, `force_sync_slots.py` | Dependem de arquivos que não existem nesses caminhos, gravam nulo em coluna obrigatória e usam PNs diferentes do seed |
@@ -312,3 +312,4 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 |---|:-:|---|---|---|
 | LC-08 | 0 | 22/12/2026 | Banco e temporários fora do versionamento; teste impede que voltem | [registro](resolvidos/core_infra/LC-08_backup_de_banco_versionado.md) |
 | LC-07 | 0 | 22/12/2026 | Script movido para `docs/legacy/scripts/`, com trava de execução | [registro](resolvidos/core_infra/LC-07_test_seed_refactor.md) |
+| LC-99 | 0 | 22/12/2026 | Script movido para `docs/legacy/scripts/`, com trava de execução | [registro](resolvidos/core_infra/LC-99_cleanup_production.md) |
