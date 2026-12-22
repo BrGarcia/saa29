@@ -117,7 +117,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 | `[x]` | LC-12 | Tratar a tela `/docs`, sem afrouxar a CSP |
 | `[x]` | LC-13 | Verificar no navegador se a fonte é bloqueada; se for, servi-la localmente |
 | `[x]` | LC-15 | Levar para `/login` quem abre os detalhes de pane ou inspeção sem sessão |
-| `[ ]` | LC-16 | Alinhar o `.env.example` aos padrões reais e retirar o PostgreSQL |
+| `[x]` | LC-16 | Alinhar o `.env.example` aos padrões reais e retirar o PostgreSQL |
 | `[ ]` | LC-21 | Informar a versão correta na API, a partir de um só lugar |
 | `[ ]` | LC-22 | Usar o mesmo banco padrão em `run_app.py` e na aplicação |
 | `[ ]` | LC-23 | Remover de `shared` a dependência de módulos e trocar `print` por log |

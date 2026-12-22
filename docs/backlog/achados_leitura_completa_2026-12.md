@@ -103,7 +103,7 @@ A varredura de templates e JavaScript próprio **não encontrou** script inline,
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
 | LC-15 | 🔴 | MÉDIA | rotas `/panes/{id}/detalhes` e `/inspecoes/{id}/detalhes` | **✅ Resolvido (etapa 1):** Páginas de detalhe sem sessão levam ao login; a API segue com JSON 401. [Registro](resolvidos/core_infra/LC-15_pagina_sem_sessao.md). *Antes:* Sem sessão, mostram JSON 401 em vez de ir para `/login`; as demais páginas redirecionam |
-| LC-16 | 🟠 | MÉDIA | `.env.example:11,30,37,38` | Sugere sessão de 480 min (padrão 15), upload de 10 MB (padrão 0,5), pasta `uploads` (padrão `var/uploads`) e PostgreSQL, que a RN-14 proíbe |
+| LC-16 | 🟠 | MÉDIA | `.env.example:11,30,37,38` | **✅ Resolvido (etapa 1):** Modelo de configuração igual aos padrões reais, com teste. [Registro](resolvidos/core_infra/LC-16_env_example.md). *Antes:* Sugere sessão de 480 min (padrão 15), upload de 10 MB (padrão 0,5), pasta `uploads` (padrão `var/uploads`) e PostgreSQL, que a RN-14 proíbe |
 | LC-17 | 🟠 | MÉDIA 🌐 | `scripts/start.sh:5,18` | `APP_ENV` recebe padrão `production` sem `export`; `pip install` a cada partida |
 | LC-18 | ⚪ | MÉDIA 🌐 | limitador e auditoria | Atrás de proxy, o IP gravado e limitado pode ser o do proxy; a contagem é por worker, em memória |
 | LC-19 | ⚪ | MÉDIA 🌐 | `tasks.py:205-250` | Tarefas de fundo rodam em cada worker; o job noturno de publicações pode disparar duas vezes |
@@ -320,3 +320,4 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-97 | 1 | 22/12/2026 | Service Worker limitado a `/m/`, com remoção do registro antigo | [registro](resolvidos/core_infra/LC-97_alcance_do_service_worker.md) |
 | LC-96 | 1 | 22/12/2026 | Cache do celular passou a ser usado só sem conexão | [registro](resolvidos/core_infra/LC-96_cache_do_celular.md) |
 | LC-13 | 1 | 22/12/2026 | Service Worker não intermedeia mais a fonte externa | [registro](resolvidos/core_infra/LC-13_fonte_com_service_worker.md) |
+| LC-16 | 1 | 22/12/2026 | Modelo de configuração igual aos padrões reais, com teste | [registro](resolvidos/core_infra/LC-16_env_example.md) |

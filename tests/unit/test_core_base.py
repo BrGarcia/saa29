@@ -5,6 +5,7 @@ Bases comuns do sistema: fuso, busca sem acento, erros, versão e configuração
 from datetime import date, datetime, timezone
 
 import pytest
+from dotenv import dotenv_values
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 from sqlalchemy import literal, select
@@ -118,3 +119,16 @@ async def test_sem_sessao_pagina_redireciona_e_api_responde_401(client, url, esp
     assert resposta.status_code == esperado
     if esperado == 307:
         assert resposta.headers["location"] == "/login"
+
+
+# --- LC-16: .env.example igual aos padrões reais --------------------------- #
+
+def test_env_example_segue_os_padroes_da_aplicacao():
+    exemplo = dotenv_values(".env.example")
+    campos = Settings.model_fields
+    assert [k for k in exemplo if k.lower() not in campos] == []
+    for chave in (
+        "DATABASE_URL", "APP_TIMEZONE", "JWT_ALGORITHM", "JWT_EXPIRE_MINUTES",
+        "UPLOAD_DIR", "MAX_UPLOAD_SIZE_MB", "STORAGE_BACKEND", "AUTH_LOGIN_RATE_LIMIT",
+    ):
+        assert exemplo[chave] == str(campos[chave.lower()].default), chave
