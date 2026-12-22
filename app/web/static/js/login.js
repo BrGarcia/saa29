@@ -78,8 +78,7 @@ async function handleLogin(e) {
         if (!response.ok) {
             const data = await response.json().catch(() => ({}));
             let msg = 'Credenciais inválidas ou erro no servidor.';
-            if (response.status === 401) msg = "Login ou senha incorretos.";
-            else if (data.detail) {
+            if (data.detail) {
                 msg = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
             }
             if (response.status === 429) {

@@ -8,7 +8,7 @@ import pytest
 import uuid
 from sqlalchemy import delete
 from app.modules.auth.models import Usuario
-from app.modules.auth.security import criar_token
+from app.modules.auth.security import criar_token_de_acesso
 from app.modules.auth.roles import ADMINISTRADOR
 from app.modules.publicacoes.models import PublicacoesUploadJob
 from app.shared.core.enums import StatusUploadJob
@@ -28,7 +28,7 @@ async def test_iniciar_upload_edicao_retorna_201_sucesso(client, db):
     db.add(u)
     await db.commit()
 
-    token = criar_token(dados={"sub": u.username})
+    token = criar_token_de_acesso(u)
     headers = {"Authorization": f"Bearer {token}"}
 
     payload = {
@@ -60,7 +60,7 @@ async def test_upload_parte_local_dev_put_e_post_sucesso(client, db):
     db.add(u)
     await db.commit()
 
-    token = criar_token(dados={"sub": u.username})
+    token = criar_token_de_acesso(u)
     headers = {"Authorization": f"Bearer {token}"}
     upload_id = uuid.uuid4().hex
 
@@ -118,7 +118,7 @@ async def test_listar_upload_jobs_apenas_ativos_retorna_job_ativo(client, db):
     db.add(job_ativo)
     await db.commit()
 
-    token = criar_token(dados={"sub": u.username})
+    token = criar_token_de_acesso(u)
     headers = {"Authorization": f"Bearer {token}"}
 
     res = await client.get("/publicacoes/api/edicoes/uploads?apenas_ativos=true&limit=1", headers=headers)
@@ -181,7 +181,7 @@ async def test_listar_upload_jobs_apenas_ativos_omite_job_concluido_mais_recente
     db.add(job_concluido)
     await db.commit()
 
-    token = criar_token(dados={"sub": u.username})
+    token = criar_token_de_acesso(u)
     headers = {"Authorization": f"Bearer {token}"}
 
     res = await client.get("/publicacoes/api/edicoes/uploads?apenas_ativos=true&limit=1", headers=headers)

@@ -5,10 +5,17 @@ Schemas Pydantic v2 para autenticação e gestão de usuários.
 
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.shared.core.enums import TipoPapel
+
+
+# Exatamente 3 letras, gravadas em maiúsculas (LC-31).
+Trigrama = Annotated[
+    str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z]{3}$")
+]
 
 
 # ============================================================
@@ -22,7 +29,7 @@ class UsuarioCreate(BaseModel):
     especialidade: str | None = Field(default=None, max_length=50)
     funcao: TipoPapel = Field(..., description="ADMINISTRADOR | ENCARREGADO | MANTENEDOR")
     ramal: str | None = Field(default=None, max_length=20)
-    trigrama: str | None = Field(default=None, max_length=3)
+    trigrama: Trigrama | None = None
     username: str = Field(..., min_length=3, max_length=50)
     password: str = Field(..., min_length=6)
 
@@ -34,7 +41,7 @@ class UsuarioUpdate(BaseModel):
     especialidade: str | None = Field(default=None, max_length=50)
     funcao: TipoPapel | None = None
     ramal: str | None = Field(default=None, max_length=20)
-    trigrama: str | None = Field(default=None, max_length=3)
+    trigrama: Trigrama | None = None
 
 
 class SenhaUpdate(BaseModel):

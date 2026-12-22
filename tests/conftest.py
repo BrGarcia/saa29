@@ -35,7 +35,7 @@ from app.bootstrap.main import app
 from app.bootstrap.database import Base, dispose_engine
 from app.bootstrap.dependencies import get_db, get_current_user
 from app.modules.auth.models import Usuario
-from app.modules.auth.security import hash_senha, criar_token
+from app.modules.auth.security import hash_senha, criar_token_de_acesso
 from app.shared.core.db_utils import registrar_funcoes_sqlite
 from app.shared.middleware.csrf import TESTING_CSRF_BYPASS_SECRET
 
@@ -372,7 +372,7 @@ async def usuario_e_token(
     await db.flush()
 
     # Gerar token JWT
-    token = criar_token(dados={"sub": usuario.username})
+    token = criar_token_de_acesso(usuario)
 
     return {
         "usuario": usuario,
@@ -437,7 +437,7 @@ async def usuario_mantenedor_e_token(
     db.add(usuario)
     await db.flush()
 
-    token = criar_token(dados={"sub": usuario.username})
+    token = criar_token_de_acesso(usuario)
     return {
         "usuario": usuario,
         "token": token,
@@ -463,7 +463,7 @@ async def usuario_encarregado_e_token(
     db.add(usuario)
     await db.flush()
 
-    token = criar_token(dados={"sub": usuario.username})
+    token = criar_token_de_acesso(usuario)
     return {
         "usuario": usuario,
         "token": token,

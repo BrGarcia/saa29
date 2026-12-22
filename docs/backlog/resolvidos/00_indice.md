@@ -2,6 +2,8 @@
 - [LC-27_sair_com_sessao_vencida.md](modulo_auth/LC-27_sair_com_sessao_vencida.md) — Sair funciona com a sessão vencida e cancela a renovação.
 - [LC-28_duas_abas_renovando.md](modulo_auth/LC-28_duas_abas_renovando.md) — Reenvio em até 30 s não encerra as sessões; depois disso, segue tratado como roubo.
 - [LC-29_renovar_ao_navegar.md](modulo_auth/LC-29_renovar_ao_navegar.md) — Login renova a sessão e volta à página pedida.
+- [LC-30_bloqueio_por_tentativas.md](modulo_auth/LC-30_bloqueio_por_tentativas.md) — Contagem zera ao fim do bloqueio e a mensagem não revela a conta.
+- [LC-31_troca_de_senha_e_trigrama.md](modulo_auth/LC-31_troca_de_senha_e_trigrama.md) — Trocar a senha encerra o acesso na hora; trigrama com 3 letras.
 
 Este diretório contém a documentação histórica, relatórios de auditoria e especificações de bugs/features resolvidos no projeto **SAA29**, agrupados por módulo.
 

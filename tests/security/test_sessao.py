@@ -1,4 +1,4 @@
-"""Sessão: sair, renovar e voltar à página (LC-27, LC-28 e LC-29)."""
+"""Sessão, bloqueio e senha (LC-27 a LC-31)."""
 
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -6,11 +6,15 @@ from datetime import datetime, timedelta, timezone
 import jwt
 import pytest
 import pytest_asyncio
+from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.bootstrap.config import get_settings
+from app.modules.auth import service
 from app.modules.auth.models import TokenBlacklist, TokenRefresh, Usuario
+from app.modules.auth.schemas import UsuarioUpdate
 from app.modules.auth.security import decodificar_token, hash_senha
+from app.shared.core.limiter import limiter
 
 SENHA = "senha-de-teste"
 
@@ -28,7 +32,7 @@ async def sessao(client, db):
     assert resposta.status_code == 200, resposta.text
     client.cookies.clear()
     return {
-        "usuario": usuario,
+        "usuario": usuario, "id": usuario.id,
         "acesso": resposta.cookies["saa29_token"],
         "renovacao": resposta.cookies["saa29_refresh_token"],
     }
@@ -38,10 +42,9 @@ def _cookie(**valores) -> dict[str, str]:
     return {"Cookie": "; ".join(f"{k}={v}" for k, v in valores.items())}
 
 
-async def _ativos(db, usuario) -> int:
-    await db.flush()  # a sessão de teste não grava sozinha entre pedidos
+async def _ativos(db, usuario_id) -> int:
     linhas = await db.execute(
-        select(TokenRefresh).where(TokenRefresh.usuario_id == usuario.id, TokenRefresh.revogado_em.is_(None))
+        select(TokenRefresh).where(TokenRefresh.usuario_id == usuario_id, TokenRefresh.revogado_em.is_(None))
     )
     return len(linhas.scalars().all())
 
@@ -62,7 +65,7 @@ async def test_sair_com_acesso_vencido_revoga_a_renovacao(client, db, sessao, ac
     assert resposta.status_code == 204
     apagados = " ".join(resposta.headers.get_list("set-cookie"))
     assert 'saa29_token=""' in apagados and 'saa29_refresh_token=""' in apagados
-    assert await _ativos(db, sessao["usuario"]) == 0
+    assert await _ativos(db, sessao["id"]) == 0
 
 
 @pytest.mark.asyncio
@@ -80,14 +83,66 @@ async def test_segunda_aba_nao_derruba_a_sessao(client, db, sessao):
     cabecalho = _cookie(saa29_refresh_token=sessao["renovacao"])
     primeira = await client.post("/auth/refresh", headers=cabecalho)
     assert primeira.status_code == 200
+    await db.commit()  # a aplicação grava ao fim de cada pedido; a sessão de teste, não
     client.cookies.clear()
     segunda = await client.post("/auth/refresh", headers=cabecalho)
     assert segunda.status_code == 409
     assert "saa29_token" not in segunda.cookies
-    assert await _ativos(db, sessao["usuario"]) == 1
+    assert await _ativos(db, sessao["id"]) == 1
 
 
 @pytest.mark.asyncio
 async def test_login_recebe_a_pagina_pedida(client):
     resposta = await client.get("/publicacoes/viewer/abc?pagina=3&q=a b", headers={"Accept": "text/html"})
     assert resposta.headers["location"] == "/login?voltar=/publicacoes/viewer/abc%3Fpagina%3D3%26q%3Da%2520b"
+
+
+# --- LC-30: bloqueio por tentativas ---------------------------------------- #
+
+async def _entrar(client, username, senha):
+    return await client.post("/auth/login", data={"username": username, "password": senha})
+
+
+@pytest.mark.asyncio
+async def test_bloqueio_nao_revela_a_conta_e_recomeca_do_zero(client, db, sessao, monkeypatch):
+    monkeypatch.setattr(limiter, "enabled", False)
+    usuario = sessao["usuario"]
+    for _ in range(5):
+        errada = await _entrar(client, usuario.username, "errada")
+    assert usuario.locked_until is not None
+
+    bloqueada = await _entrar(client, usuario.username, SENHA)
+    inexistente = await _entrar(client, "ninguem", "errada")
+    for resposta in (bloqueada, inexistente):
+        assert (resposta.status_code, resposta.json()) == (401, errada.json())
+
+    # Cumprido o bloqueio, um erro sozinho não bloqueia de novo.
+    usuario.locked_until = datetime.now(timezone.utc) - timedelta(seconds=1)
+    await _entrar(client, usuario.username, "errada")
+    assert (usuario.failed_login_attempts, usuario.locked_until) == (1, None)
+    assert (await _entrar(client, usuario.username, SENHA)).status_code == 200
+
+
+# --- LC-31: troca de senha e trigrama -------------------------------------- #
+
+@pytest.mark.asyncio
+async def test_trocar_a_senha_invalida_o_acesso_na_hora(client, db, sessao):
+    usuario = sessao["usuario"]
+    usuario.failed_login_attempts, usuario.locked_until = 5, datetime.now(timezone.utc) + timedelta(minutes=9)
+    cabecalho = {"Authorization": f"Bearer {sessao['acesso']}"}
+    assert (await client.get("/auth/me", headers=cabecalho)).status_code == 200
+    await service.admin_resetar_senha(db, usuario.id, "senha-nova-123")
+    await db.commit()
+    assert (await client.get("/auth/me", headers=cabecalho)).status_code == 401
+    await db.refresh(usuario)
+    assert (usuario.failed_login_attempts, usuario.locked_until) == (0, None)
+    assert (await _entrar(client, usuario.username, "senha-nova-123")).status_code == 200
+
+
+@pytest.mark.parametrize(("valor", "gravado"), [("jfs", "JFS"), (None, None), ("AB", ""), ("A1B", ""), ("", "")])
+def test_trigrama_tem_tres_letras(valor, gravado):
+    if gravado == "":
+        with pytest.raises(ValidationError):
+            UsuarioUpdate(trigrama=valor)
+    else:
+        assert UsuarioUpdate(trigrama=valor).trigrama == gravado

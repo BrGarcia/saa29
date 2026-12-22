@@ -18,7 +18,7 @@ from app.bootstrap.dependencies import (
 )
 from app.modules.auth import schemas, service
 from app.modules.auth.models import TokenBlacklist, TokenRefresh, Usuario
-from app.modules.auth.security import criar_token, criar_refresh_token, decodificar_token
+from app.modules.auth.security import criar_token_de_acesso, criar_refresh_token, decodificar_token
 from app.shared.core.limiter import limiter
 
 logger = logging.getLogger(__name__)
@@ -73,12 +73,12 @@ async def login(
         await db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciais inválidas.",
+            detail="Login ou senha incorretos. Após 5 erros seguidos, aguarde 15 minutos.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
     # Criar access token (15 min)
-    access_token = criar_token(dados={"sub": usuario.username})
+    access_token = criar_token_de_acesso(usuario)
     
     # Criar refresh token (settings.refresh_token_expire_days)
     settings = get_settings()
@@ -252,7 +252,7 @@ async def refresh_access_token(
             )
         
         # Gerar novo access token
-        new_access_token = criar_token(dados={"sub": usuario.username})
+        new_access_token = criar_token_de_acesso(usuario)
         
         # Gerar novo refresh token (token rotation)
         settings = get_settings()

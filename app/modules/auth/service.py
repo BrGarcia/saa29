@@ -60,17 +60,18 @@ async def autenticar_usuario(
     # resto da aplicação, inclusive no middleware de CSRF).
     _is_dev = get_settings().app_env == "development"
 
-    if not _is_dev:
-        # Verificar se a conta está bloqueada
-        agora = datetime.now(timezone.utc)
-        if usuario.locked_until and usuario.locked_until.tzinfo is None:
-            usuario.locked_until = usuario.locked_until.replace(tzinfo=timezone.utc)
-
-        if usuario.locked_until and agora < usuario.locked_until:
-            minutos_restantes = int((usuario.locked_until - agora).total_seconds() / 60)
-            raise domain_exc.ContaBloqueadaError(
-                f"Conta temporariamente bloqueada após múltiplas tentativas falhas. Tente novamente em {max(1, minutos_restantes)} minutos."
-            )
+    if not _is_dev and usuario.locked_until is not None:
+        bloqueio = usuario.locked_until
+        if bloqueio.tzinfo is None:
+            bloqueio = bloqueio.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) < bloqueio:
+            # Mesma resposta e mesmo tempo da senha errada: dizer "bloqueada"
+            # revelaria que a conta existe (LC-30).
+            await asyncio.to_thread(verificar_senha, senha, _DUMMY_HASH)
+            return None
+        # Bloqueio cumprido: a contagem recomeça do zero.
+        usuario.locked_until = None
+        usuario.failed_login_attempts = 0
 
     # Validar senha (threadpool — ver comentário acima sobre RISCO-05)
     if not await asyncio.to_thread(verificar_senha, senha, usuario.senha_hash):
@@ -109,7 +110,7 @@ async def criar_usuario(
         especialidade=dados.especialidade,
         funcao=dados.funcao,
         ramal=dados.ramal,
-        trigrama=dados.trigrama.upper() if dados.trigrama else None,
+        trigrama=dados.trigrama,
         username=username_lower,
         senha_hash=await asyncio.to_thread(hash_senha, dados.password),
     )
@@ -186,8 +187,6 @@ async def atualizar_usuario(
         for campo, valor in dados.model_dump(exclude_unset=True).items()
         if campo in CAMPOS_EDITAVEIS
     }
-    if updates.get("trigrama"):
-        updates["trigrama"] = updates["trigrama"].upper()
 
     # BUG-03: trocar a função do último administrador ativo para outro papel
     # contornava a proteção do AUD-17 (que só existia em excluir_usuario).
@@ -223,19 +222,22 @@ async def atualizar_usuario(
     return usuario
 
 
-async def _revogar_refresh_tokens_ativos(db: AsyncSession, usuario_id: uuid.UUID) -> None:
-    """Revoga todos os refresh tokens ainda ativos do usuário (BUG-02).
+async def definir_senha(db: AsyncSession, usuario: Usuario, nova_senha: str) -> None:
+    """Grava a senha nova, desfaz o bloqueio por tentativas e encerra as sessões.
 
-    Trocar/resetar a senha precisa encerrar as sessões já emitidas — senão
-    um refresh token vazado continua válido e renovável por até
-    `settings.refresh_token_expire_days` dias mesmo depois da senha trocada,
-    o que derrota o propósito de um reset de senha em resposta a incidente.
+    O access token deixa de valer sozinho, porque leva a impressão da senha com
+    que foi emitido (`security.impressao_senha`). O refresh token é revogado
+    aqui: sem isso, um token vazado seguiria renovável por dias (BUG-02).
     """
+    usuario.senha_hash = await asyncio.to_thread(hash_senha, nova_senha)
+    usuario.failed_login_attempts = 0
+    usuario.locked_until = None
     await db.execute(
         update(TokenRefresh)
-        .where(TokenRefresh.usuario_id == usuario_id, TokenRefresh.revogado_em.is_(None))
+        .where(TokenRefresh.usuario_id == usuario.id, TokenRefresh.revogado_em.is_(None))
         .values(revogado_em=datetime.now(timezone.utc))
     )
+    await db.flush()
 
 
 async def alterar_senha(
@@ -249,9 +251,7 @@ async def alterar_senha(
     """
     if not await asyncio.to_thread(verificar_senha, senha_atual, usuario.senha_hash):
         raise domain_exc.ConflitoNegocioError("Senha atual incorreta.")
-    usuario.senha_hash = await asyncio.to_thread(hash_senha, nova_senha)
-    await _revogar_refresh_tokens_ativos(db, usuario.id)
-    await db.flush()
+    await definir_senha(db, usuario, nova_senha)
 
 async def admin_resetar_senha(
     db: AsyncSession,
@@ -266,9 +266,7 @@ async def admin_resetar_senha(
     if not usuario:
         raise domain_exc.EntidadeNaoEncontradaError("Usuário não encontrado.")
 
-    usuario.senha_hash = await asyncio.to_thread(hash_senha, nova_senha)
-    await _revogar_refresh_tokens_ativos(db, usuario.id)
-    await db.flush()
+    await definir_senha(db, usuario, nova_senha)
 
 
 async def excluir_usuario(
@@ -366,7 +364,7 @@ async def garantir_usuarios_essenciais(db: AsyncSession) -> None:
             # para o cenário legítimo de restore de banco após backup do R2.
             if settings.admin_password_reset:
                 if not await asyncio.to_thread(verificar_senha, admin_pass, admin.senha_hash):
-                    admin.senha_hash = await asyncio.to_thread(hash_senha, admin_pass)
+                    await definir_senha(db, admin, admin_pass)
                     logger.warning(
                         "ADMIN_PASSWORD_RESET ativo: senha do admin (%s) redefinida para o valor do .env.",
                         admin_user,

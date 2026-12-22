@@ -122,8 +122,8 @@ A varredura de templates e JavaScript próprio **não encontrou** script inline,
 | LC-27 | 🔴 | MÉDIA | `auth/router.py:315-317` | **✅ Resolvido (etapa 2):** Sair funciona com a sessão vencida e cancela a renovação. [Registro](resolvidos/modulo_auth/LC-27_sair_com_sessao_vencida.md). *Antes:* Sair com a sessão de 15 min vencida dá 401: os cookies ficam e o refresh token de 7 dias não é revogado |
 | LC-28 | 🟠 | MÉDIA | `app.js:116-153` | **✅ Resolvido (etapa 2):** Reenvio em até 30 s não encerra as sessões; depois disso, segue tratado como roubo. [Registro](resolvidos/modulo_auth/LC-28_duas_abas_renovando.md). *Antes:* Duas abas renovando juntas: a segunda é tratada como reuso e derruba todas as sessões do usuário |
 | LC-29 | 🟠 | MÉDIA | `app.js` e páginas | **✅ Resolvido (etapa 2):** Login renova a sessão e volta à página pedida. [Registro](resolvidos/modulo_auth/LC-29_renovar_ao_navegar.md). *Antes:* A renovação silenciosa só ocorre em chamadas de API; navegar após 15 min leva ao login |
-| LC-30 | 🟠 | BAIXA | `auth/service.py:65-89` | Passado o bloqueio, o contador não zera e uma única falha bloqueia de novo; a mensagem revela que a conta existe |
-| LC-31 | 🟠 | BAIXA | `auth/service.py`, schemas | Trocar a senha não invalida o access token vigente (até 15 min); `observacao` sem limite no schema; trigrama aceita menos de 3 letras |
+| LC-30 | 🟠 | BAIXA | `auth/service.py:65-89` | **✅ Resolvido (etapa 2):** Contagem zera ao fim do bloqueio e a mensagem não revela a conta. [Registro](resolvidos/modulo_auth/LC-30_bloqueio_por_tentativas.md). *Antes:* Passado o bloqueio, o contador não zera e uma única falha bloqueia de novo; a mensagem revela que a conta existe |
+| LC-31 | 🟠 | BAIXA | `auth/service.py`, schemas | **✅ Resolvido (etapa 2):** Trocar a senha encerra o acesso na hora; trigrama com 3 letras. [Registro](resolvidos/modulo_auth/LC-31_troca_de_senha_e_trigrama.md). *Antes:* Trocar a senha não invalida o access token vigente (até 15 min); `observacao` sem limite no schema; trigrama aceita menos de 3 letras |
 
 Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, já marcados como corrigidos no revisor.
 
@@ -329,3 +329,5 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-27 | 2 | 22/12/2026 | Sair funciona com a sessão vencida e cancela a renovação | [registro](resolvidos/modulo_auth/LC-27_sair_com_sessao_vencida.md) |
 | LC-28 | 2 | 22/12/2026 | Reenvio em até 30 s não encerra as sessões; depois disso, segue tratado como roubo | [registro](resolvidos/modulo_auth/LC-28_duas_abas_renovando.md) |
 | LC-29 | 2 | 22/12/2026 | Login renova a sessão e volta à página pedida | [registro](resolvidos/modulo_auth/LC-29_renovar_ao_navegar.md) |
+| LC-30 | 2 | 22/12/2026 | Contagem zera ao fim do bloqueio e a mensagem não revela a conta | [registro](resolvidos/modulo_auth/LC-30_bloqueio_por_tentativas.md) |
+| LC-31 | 2 | 22/12/2026 | Trocar a senha encerra o acesso na hora; trigrama com 3 letras | [registro](resolvidos/modulo_auth/LC-31_troca_de_senha_e_trigrama.md) |

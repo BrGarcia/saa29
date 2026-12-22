@@ -12,6 +12,7 @@ import jwt
 from passlib.context import CryptContext
 
 from app.bootstrap.config import get_settings
+from app.modules.auth.models import Usuario
 
 settings = get_settings()
 
@@ -61,6 +62,17 @@ def criar_token(dados: dict) -> str:
         "type": "access"
     })
     return jwt.encode(payload, settings.app_secret_key, algorithm=settings.jwt_algorithm)
+
+
+def impressao_senha(senha_hash: str) -> str:
+    """Impressão curta da senha atual, gravada no access token. Quando a senha
+    muda, a impressão muda e os tokens antigos deixam de valer (LC-31)."""
+    return hashlib.sha256(senha_hash.encode("utf-8")).hexdigest()[:16]
+
+
+def criar_token_de_acesso(usuario: Usuario) -> str:
+    """Access token da sessão de um usuário."""
+    return criar_token({"sub": usuario.username, "pwd": impressao_senha(usuario.senha_hash)})
 
 
 def criar_refresh_token(usuario_id: str | uuid.UUID) -> tuple[str, uuid.UUID]:

@@ -351,6 +351,10 @@ async function salvarNovaSenha(e) {
         // @ts-ignore
         showToast('Senha alterada com sucesso!', 'success');
         closeResetarSenha();
+        // Trocar a senha encerra as sessões da conta, inclusive esta.
+        const atual = JSON.parse(localStorage.getItem("saa29_user") || '{}');
+        // @ts-ignore
+        if (atual.id === id) clearAuth();
     } catch(err) {
         // @ts-ignore
         showToast(err.message, "error");

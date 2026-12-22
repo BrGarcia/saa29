@@ -27,7 +27,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.auth.models import Usuario
-from app.modules.auth.security import hash_senha, criar_token
+from app.modules.auth.security import hash_senha, criar_token_de_acesso
 
 
 # ================================================================== #
@@ -324,7 +324,7 @@ class TestGestaoUsuarios:
         await db.flush()
         
         # Token manual - USANDO O USERNAME (conforme router.py cria_token(dados={"sub": usuario.username}))
-        token = criar_token({"sub": u_man.username})
+        token = criar_token_de_acesso(u_man)
         headers = {"Authorization": f"Bearer {token}"}
         
         payload = {"nome": "Invasor", "posto": "Sgt", "funcao": "ADMINISTRADOR", "username": "hack", "password": "123", "ramal": "0"}
