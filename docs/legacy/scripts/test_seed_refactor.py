@@ -3,6 +3,8 @@ Test script for the new seed isolation refactor.
 It creates an isolated session, clears the target tables (slots and modelos),
 and runs the two new seed files sequentially to verify success.
 """
+raise SystemExit("Script aposentado (LC-07): apagava slots e P/Ns do banco em uso. Mantido só como histórico.")
+
 import asyncio
 import sys
 import os

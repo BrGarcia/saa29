@@ -67,6 +67,7 @@
 - **Impacto:** com 2 workers reciclados a cada 1000 requisições, ou com `reload=True` no desenvolvimento, um envio de vários GB pode cair no meio.
 
 ### LC-07 · `test_seed_refactor.py` apaga dados do banco configurado 🔴
+- **✅ Resolvido (22/12/2026, etapa 0):** script movido para `docs/legacy/scripts/`, com trava de execução. [Registro](resolvidos/core_infra/LC-07_test_seed_refactor.md).
 - **Onde:** `scripts/test_seed_refactor.py`
 - **O que acontece:** apesar do nome, não é teste isolado. Apaga `slots_inventario` e `modelos_equipamento`, confirma a transação e só depois tenta recriar.
 - **Observado, em cópia do banco local:** as duas tabelas foram de 33 e 26 linhas para zero, o seed falhou em seguida por import ausente e restaram 1455 referências órfãs.
@@ -310,3 +311,4 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | ID | Etapa | Data | Solução | Registro |
 |---|:-:|---|---|---|
 | LC-08 | 0 | 22/12/2026 | Banco e temporários fora do versionamento; teste impede que voltem | [registro](resolvidos/core_infra/LC-08_backup_de_banco_versionado.md) |
+| LC-07 | 0 | 22/12/2026 | Script movido para `docs/legacy/scripts/`, com trava de execução | [registro](resolvidos/core_infra/LC-07_test_seed_refactor.md) |
