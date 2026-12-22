@@ -1,4 +1,4 @@
-# Roadmap das correções (LC-01 a LC-110)
+# Roadmap das correções (LC-01 a LC-111)
 
 > **Criado em:** 22/12/2026 · **Problemas descritos em:** [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md)
 > **Situação e próximo passo:** [`NEXT_CORRECOES.md`](NEXT_CORRECOES.md)
@@ -42,7 +42,7 @@ São 110 achados nas etapas. O **LC-108** (permissões por perfil) é decidido e
 5. **Validação do responsável**, com o roteiro "Como validar" da etapa.
 6. **Merge na `development`** só depois da validação. O merge na `main` é outro passo e exige confirmação do backup manual do banco ([`merge_main.md`](../../methodology/merge_main.md)).
 
-**Regras fixas:** respeitar `docs/methodology`, sobretudo a [CSP](../../methodology/CSP.md); testar gravações em cópia do banco, nunca no banco real; problema novo encontrado no caminho vira achado novo (LC-111 em diante), sem ampliar a etapa em silêncio.
+**Regras fixas:** respeitar `docs/methodology`, sobretudo a [CSP](../../methodology/CSP.md); testar gravações em cópia do banco, nunca no banco real; problema novo encontrado no caminho vira achado novo (LC-112 em diante), sem ampliar a etapa em silêncio.
 
 ### 2.1 Arquivo de cada achado
 
