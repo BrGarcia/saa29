@@ -102,7 +102,7 @@ A varredura de templates e JavaScript próprio **não encontrou** script inline,
 
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
-| LC-15 | 🔴 | MÉDIA | rotas `/panes/{id}/detalhes` e `/inspecoes/{id}/detalhes` | Sem sessão, mostram JSON 401 em vez de ir para `/login`; as demais páginas redirecionam |
+| LC-15 | 🔴 | MÉDIA | rotas `/panes/{id}/detalhes` e `/inspecoes/{id}/detalhes` | **✅ Resolvido (etapa 1):** Páginas de detalhe sem sessão levam ao login; a API segue com JSON 401. [Registro](resolvidos/core_infra/LC-15_pagina_sem_sessao.md). *Antes:* Sem sessão, mostram JSON 401 em vez de ir para `/login`; as demais páginas redirecionam |
 | LC-16 | 🟠 | MÉDIA | `.env.example:11,30,37,38` | Sugere sessão de 480 min (padrão 15), upload de 10 MB (padrão 0,5), pasta `uploads` (padrão `var/uploads`) e PostgreSQL, que a RN-14 proíbe |
 | LC-17 | 🟠 | MÉDIA 🌐 | `scripts/start.sh:5,18` | `APP_ENV` recebe padrão `production` sem `export`; `pip install` a cada partida |
 | LC-18 | ⚪ | MÉDIA 🌐 | limitador e auditoria | Atrás de proxy, o IP gravado e limitado pode ser o do proxy; a contagem é por worker, em memória |
@@ -316,3 +316,4 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-20 | 1 | 22/12/2026 | Chaves estrangeiras ligadas na suíte; nenhum erro novo na aplicação | [registro](resolvidos/core_infra/LC-20_chaves_estrangeiras_nos_testes.md) |
 | LC-11 | 1 | 22/12/2026 | CSP enviada em todas as respostas, inclusive 403, 400 e 500 | [registro](resolvidos/core_infra/LC-11_csp_nas_respostas_de_erro.md) |
 | LC-12 | 1 | 22/12/2026 | `/docs`, `/redoc` e `/openapi.json` desativados | [registro](resolvidos/core_infra/LC-12_tela_docs_desativada.md) |
+| LC-15 | 1 | 22/12/2026 | Páginas de detalhe sem sessão levam ao login; a API segue com JSON 401 | [registro](resolvidos/core_infra/LC-15_pagina_sem_sessao.md) |
