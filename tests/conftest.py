@@ -50,6 +50,7 @@ test_engine = create_async_engine(
 @event.listens_for(test_engine.sync_engine, "connect")
 def _enable_sqlite_pragmas(dbapi_connection, connection_record):
     cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
     cursor.execute("PRAGMA journal_mode=WAL")
     cursor.execute("PRAGMA synchronous=NORMAL")
     cursor.close()
@@ -318,6 +319,22 @@ async def usuario_no_banco(db: AsyncSession, dados_usuario_valido: dict) -> Usua
     db.add(usuario)
     await db.flush()
     return usuario
+
+
+@pytest_asyncio.fixture
+async def usuario_id(db: AsyncSession) -> uuid.UUID:
+    """ID de um usuário gravado no banco, para chamar serviços que registram autoria.
+
+    As chaves estrangeiras estão ligadas na suíte: um `uuid.uuid4()` solto
+    falha aqui, como falharia na aplicação.
+    """
+    usuario = Usuario(
+        nome="Autor de Teste", posto="Sgt", especialidade="ELT", funcao="MANTENEDOR",
+        username=f"autor_{uuid.uuid4().hex[:8]}", senha_hash="nao-usada-para-login",  # noqa: S106
+    )
+    db.add(usuario)
+    await db.flush()
+    return usuario.id
 
 
 @pytest_asyncio.fixture

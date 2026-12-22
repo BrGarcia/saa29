@@ -129,7 +129,7 @@ async def test_previa_xlsx_aeronave_nao_encontrada_nao_gera_token(db: AsyncSessi
 # ------------------------------------------------------------------ #
 
 @pytest.mark.asyncio
-async def test_confirmacao_com_token_valido_sucede(db: AsyncSession):
+async def test_confirmacao_com_token_valido_sucede(db: AsyncSession, usuario_id: uuid.UUID):
     matricula = f"CF-{uuid.uuid4().hex[:6]}"
     aeronave = await _criar_aeronave(db, matricula)
     modelo = await _criar_modelo(db, f"PN-{uuid.uuid4().hex[:8]}")
@@ -137,7 +137,6 @@ async def test_confirmacao_com_token_valido_sucede(db: AsyncSession):
     xlsx_bytes = _montar_xlsx_bytes([(None, modelo.part_number, None, None, "POS1", "SN-REAL-02")])
 
     previa = await xlsx_service.obter_previa_xlsx_inventario(db, xlsx_bytes, f"{matricula}.xlsx")
-    usuario_id = uuid.uuid4()
 
     resultado = await xlsx_service.processar_confirmacao_xlsx(
         db, aeronave.id,

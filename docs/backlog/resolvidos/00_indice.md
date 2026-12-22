@@ -75,6 +75,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-08_backup_de_banco_versionado.md](core_infra/LC-08_backup_de_banco_versionado.md) — banco e temporários fora do versionamento.
 - [LC-99_cleanup_production.md](core_infra/LC-99_cleanup_production.md) — script que apagava panes e itens, aposentado.
 - [LC-106_credenciais_em_documentos.md](core_infra/LC-106_credenciais_em_documentos.md) — credenciais mascaradas; a troca fica para a etapa 11.
+- [LC-20_chaves_estrangeiras_nos_testes.md](core_infra/LC-20_chaves_estrangeiras_nos_testes.md) — Chaves estrangeiras ligadas na suíte; nenhum erro novo na aplicação.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)

@@ -147,7 +147,7 @@ async def test_mesmo_slot_aceita_instalacoes_ativas_em_aeronaves_diferentes(db: 
 
 
 @pytest.mark.asyncio
-async def test_instalar_item_concorrente_no_mesmo_slot_levanta_conflito_de_dominio(db: AsyncSession):
+async def test_instalar_item_concorrente_no_mesmo_slot_levanta_conflito_de_dominio(db: AsyncSession, usuario_id: uuid.UUID):
     """Simula a corrida real do RISCO-05: duas chamadas de `instalar_item`
     para o mesmo slot/aeronave sem que a primeira instalação tenha sido
     encerrada entre elas (ex.: duas requisições concorrentes que leram
@@ -162,7 +162,6 @@ async def test_instalar_item_concorrente_no_mesmo_slot_levanta_conflito_de_domin
     aeronave = await _criar_aeronave(db, f"RC-{uuid.uuid4().hex[:6]}")
     item1 = await _criar_item(db, modelo.id, f"SN-A-{uuid.uuid4().hex[:8]}")
     item2 = await _criar_item(db, modelo.id, f"SN-B-{uuid.uuid4().hex[:8]}")
-    usuario_id = uuid.uuid4()
 
     await service.instalar_item(db, item1.id, aeronave.id, slot.id, date.today(), usuario_id)
 

@@ -18,6 +18,7 @@ from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bootstrap.database import get_engine
+from app.modules.auth.models import Usuario
 from app.modules.equipamentos.models import ItemEquipamento, ModeloEquipamento
 from app.modules.inspecoes import schemas as insp_schemas
 from app.modules.inspecoes import service as insp_service
@@ -483,12 +484,11 @@ async def _criar_venc_executavel(db: AsyncSession, periodicidade: int = 12) -> C
 
 
 @pytest.mark.asyncio
-async def test_registrar_execucao_rejeita_data_anterior_a_ultima_execucao(db: AsyncSession):
+async def test_registrar_execucao_rejeita_data_anterior_a_ultima_execucao(db: AsyncSession, usuario_id: uuid.UUID):
     """Achado adicional (achados_vencimentos.md, seção 'Em registrar_execucao'):
     sem essa checagem, uma data anterior à última execução registrada causava
     um retrocesso silencioso do último serviço realizado."""
     venc = await _criar_venc_executavel(db)
-    usuario_id = uuid.uuid4()
 
     await venc_service.registrar_execucao(db, venc.id, date(2026, 6, 1), usuario_id)
 
@@ -497,13 +497,12 @@ async def test_registrar_execucao_rejeita_data_anterior_a_ultima_execucao(db: As
 
 
 @pytest.mark.asyncio
-async def test_registrar_execucao_grava_historico_imutavel_com_observacao(db: AsyncSession):
+async def test_registrar_execucao_grava_historico_imutavel_com_observacao(db: AsyncSession, usuario_id: uuid.UUID):
     """Achado adicional: antes, `registrar_execucao` sobrescrevia
     `data_ultima_exec` sem deixar rastro da execução anterior, e o campo
     `observacao` do schema era aceito pela API mas nunca persistido em
     lugar nenhum."""
     venc = await _criar_venc_executavel(db, periodicidade=6)
-    usuario_id = uuid.uuid4()
 
     await venc_service.registrar_execucao(db, venc.id, date(2026, 1, 1), usuario_id, observacao="Primeira execução")
     await venc_service.registrar_execucao(db, venc.id, date(2026, 3, 1), usuario_id, observacao="Segunda execução")
@@ -533,19 +532,24 @@ async def test_check_constraint_bloqueia_periodicidade_nao_positiva(db: AsyncSes
 
 
 @pytest.mark.asyncio
-async def test_associar_controle_registra_alterado_por_id(db: AsyncSession):
+async def test_associar_controle_registra_alterado_por_id(db: AsyncSession, usuario_id: uuid.UUID):
     """Achado adicional: `EquipamentoControle` não tinha trilha de quem
     alterou a periodicidade — relevante para auditoria regulatória."""
     modelo = await _criar_modelo(db, f"PN-{uuid.uuid4().hex[:8]}")
     tipo = TipoControle(id=uuid.uuid4(), nome=f"TC-{uuid.uuid4().hex[:6]}")
     db.add(tipo)
     await db.flush()
-    usuario_id = uuid.uuid4()
 
     assoc = await venc_service.associar_controle_a_equipamento(db, modelo.id, tipo.id, 12, usuario_id)
     assert assoc.alterado_por_id == usuario_id
     assert assoc.created_at is not None
 
-    outro_usuario_id = uuid.uuid4()
+    outro = Usuario(
+        nome="Outro", posto="Sgt", funcao="MANTENEDOR",
+        username=f"outro_{uuid.uuid4().hex[:8]}", senha_hash="nao-usada",  # noqa: S106
+    )
+    db.add(outro)
+    await db.flush()
+    outro_usuario_id = outro.id
     assoc2 = await venc_service.associar_controle_a_equipamento(db, modelo.id, tipo.id, 24, outro_usuario_id)
     assert assoc2.alterado_por_id == outro_usuario_id

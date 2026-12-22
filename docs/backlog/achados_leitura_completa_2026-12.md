@@ -107,7 +107,7 @@ A varredura de templates e JavaScript próprio **não encontrou** script inline,
 | LC-17 | 🟠 | MÉDIA 🌐 | `scripts/start.sh:5,18` | `APP_ENV` recebe padrão `production` sem `export`; `pip install` a cada partida |
 | LC-18 | ⚪ | MÉDIA 🌐 | limitador e auditoria | Atrás de proxy, o IP gravado e limitado pode ser o do proxy; a contagem é por worker, em memória |
 | LC-19 | ⚪ | MÉDIA 🌐 | `tasks.py:205-250` | Tarefas de fundo rodam em cada worker; o job noturno de publicações pode disparar duas vezes |
-| LC-20 | 🟠 | MÉDIA | `tests/conftest.py` | A suíte não liga `PRAGMA foreign_keys`, como a aplicação faz. Por isso não pega erros como o LC-32 |
+| LC-20 | 🟠 | MÉDIA | `tests/conftest.py` | **✅ Resolvido (etapa 1):** Chaves estrangeiras ligadas na suíte; nenhum erro novo na aplicação. [Registro](resolvidos/core_infra/LC-20_chaves_estrangeiras_nos_testes.md). *Antes:* A suíte não liga `PRAGMA foreign_keys`, como a aplicação faz. Por isso não pega erros como o LC-32 |
 | LC-21 | 🟠 | BAIXA | `main.py:90` | API informa versão 1.0.0; o projeto está na 1.5.0 |
 | LC-22 | 🟠 | BAIXA | `scripts/run_app.py:16` | Banco padrão (`./var/db`) difere do da aplicação (`./saa29_local.db`) |
 | LC-23 | 🟠 | BAIXA | `shared/core/helpers.py:8-9`, `bootstrap/seed.py:32,44` | `shared` importa módulos de domínio; uso de `print` |
@@ -313,3 +313,4 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-08 | 0 | 22/12/2026 | Banco e temporários fora do versionamento; teste impede que voltem | [registro](resolvidos/core_infra/LC-08_backup_de_banco_versionado.md) |
 | LC-07 | 0 | 22/12/2026 | Script movido para `docs/legacy/scripts/`, com trava de execução | [registro](resolvidos/core_infra/LC-07_test_seed_refactor.md) |
 | LC-99 | 0 | 22/12/2026 | Script movido para `docs/legacy/scripts/`, com trava de execução | [registro](resolvidos/core_infra/LC-99_cleanup_production.md) |
+| LC-20 | 1 | 22/12/2026 | Chaves estrangeiras ligadas na suíte; nenhum erro novo na aplicação | [registro](resolvidos/core_infra/LC-20_chaves_estrangeiras_nos_testes.md) |
