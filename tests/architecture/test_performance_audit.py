@@ -52,7 +52,7 @@ async def test_n_plus_one_inventario(client: AsyncClient, db: AsyncSession, usua
         if "SELECT" in statement.upper() and "PRAGMA" not in statement.upper():
             query_count += 1
 
-    engine = db.bind.engine
+    engine = db.bind.sync_engine
     event.listen(engine, "before_cursor_execute", before_cursor_execute)
 
     try:

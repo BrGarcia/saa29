@@ -38,7 +38,7 @@ async def criar_aeronave(client: AsyncClient, headers: dict, dados: dict) -> dic
     dados_copy["matricula"] = f"ANV-{uuid.uuid4().hex[:8].upper()}"
     resp = await client.post(AERONAVES_URL, json=dados_copy, headers=headers)
     if resp.status_code != 201:
-        pytest.skip(f"Erro ao criar aeronave no helper (status {resp.status_code})")
+        pytest.fail(f"Erro ao criar aeronave no helper (status {resp.status_code})")
     return resp.json()
 
 
@@ -51,7 +51,7 @@ async def criar_pane(client: AsyncClient, headers: dict, aeronave_id: str, **kwa
     }
     resp = await client.post(PANES_URL, json=payload, headers=headers)
     if resp.status_code != 201:
-        pytest.skip(f"Endpoint de panes não implementado (status {resp.status_code})")
+        pytest.fail(f"Endpoint de panes não implementado (status {resp.status_code})")
     return resp.json()
 
 
@@ -87,7 +87,7 @@ class TestCriarPane:
         ENTÃO retornar 404 Not Found (RN-01).
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         payload = {
             "aeronave_id": str(uuid.uuid4()),  # UUID aleatório, nunca cadastrado
@@ -165,7 +165,7 @@ class TestCriarPane:
             - aeronave_id correto
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         headers = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
@@ -197,7 +197,7 @@ class TestCriarPane:
         ENTÃO descrição = "AGUARDANDO EDICAO" (RN-05).
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         headers = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
@@ -208,7 +208,7 @@ class TestCriarPane:
         if response.status_code == 201:
             assert response.json()["descricao"] == "AGUARDANDO EDICAO"
         else:
-            pytest.skip("Endpoint de criação ainda não implementado")
+            pytest.fail("Endpoint de criação ainda não implementado")
 
     @pytest.mark.asyncio
     async def test_criar_pane_com_responsavel_encarregado(
@@ -248,7 +248,7 @@ class TestCriarPane:
         ENTÃO retornar 422 Unprocessable Entity (validação Pydantic).
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         response = await client.post(
             PANES_URL,
@@ -283,7 +283,7 @@ class TestListarPanes:
         ENTÃO retornar lista com status 200.
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         headers = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
@@ -308,7 +308,7 @@ class TestListarPanes:
         ENTÃO retornar apenas panes com status ABERTA (RF-06).
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         headers = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
@@ -331,7 +331,7 @@ class TestListarPanes:
         ENTÃO retornar 422 Unprocessable Entity.
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         response = await client.get(
             PANES_URL,
@@ -353,7 +353,7 @@ class TestListarPanes:
         ENTÃO retornar apenas panes que contêm 'VUHF' na descrição (RF-06).
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         headers = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
@@ -420,7 +420,7 @@ class TestConcluirPane:
             - status HTTP 200
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         headers = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
@@ -449,7 +449,7 @@ class TestConcluirPane:
         ENTÃO retornar 409 Conflict.
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         headers = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
@@ -479,7 +479,7 @@ class TestConcluirPane:
         ENTÃO retornar 404 Not Found.
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         response = await client.post(
             f"{PANES_URL}{uuid.uuid4()}/concluir",
@@ -508,7 +508,7 @@ class TestTransicoesStatus:
         ENTÃO rejeitar com 409 Conflict (RN-03: pane resolvida não pode ser editada).
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         headers = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
@@ -538,7 +538,7 @@ class TestTransicoesStatus:
         ENTÃO rejeitar com 409 Conflict (RN-03).
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         headers = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
@@ -573,7 +573,7 @@ class TestUploadAnexo:
         ENTÃO retornar 422 Unprocessable Entity.
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         headers = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
@@ -600,7 +600,7 @@ class TestUploadAnexo:
         ENTÃO retornar 201 com dados do anexo.
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         headers = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
@@ -637,7 +637,7 @@ class TestUploadAnexo:
         ENTÃO retornar 201 com dados do anexo (fallback funciona).
         """
         if usuario_e_token["token"] == "TOKEN_NAO_IMPLEMENTADO":
-            pytest.skip("Auth ainda não implementada (Dia 4)")
+            pytest.fail("Auth ainda não implementada (Dia 4)")
 
         headers = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)

@@ -181,10 +181,18 @@ async def criar_tabelas():
 
 @pytest_asyncio.fixture
 async def db() -> AsyncSession:
-    """Sessão de banco com rollback automático após cada teste."""
-    async with TestSessionLocal() as session:
-        yield session
-        await session.rollback()
+    """Sessão de banco desfeita por inteiro após cada teste.
+
+    A sessão roda dentro de uma transação externa: um `commit()` feito pela
+    aplicação fecha só um savepoint, e o rollback final desfaz tudo. Sem isso,
+    rotas que gravam explicitamente deixavam dados para o teste seguinte.
+    """
+    async with test_engine.connect() as conexao:
+        transacao = await conexao.begin()
+        async with TestSessionLocal(bind=conexao, join_transaction_mode="create_savepoint") as session:
+            yield session
+        if transacao.is_active:
+            await transacao.rollback()
 
 
 @pytest_asyncio.fixture
