@@ -126,4 +126,6 @@ class TestRefreshTokenRotation:
             REFRESH_URL,
             headers={CSRF_HEADER: csrf_token, "Cookie": f"saa29_refresh_token={refresh_token_original}"},
         )
-        assert replay_response.status_code == 401
+        # Logo após a rotação pode ser só outra aba: não renova, mas não derruba (LC-28).
+        assert replay_response.status_code == 409
+        assert "saa29_token" not in replay_response.cookies

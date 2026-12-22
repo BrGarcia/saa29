@@ -123,7 +123,7 @@ async def test_sem_sessao_pagina_redireciona_e_api_responde_401(client, url, esp
     resposta = await client.get(url, headers={"Accept": "text/html"})
     assert resposta.status_code == esperado
     if esperado == 307:
-        assert resposta.headers["location"] == "/login"
+        assert resposta.headers["location"] == f"/login?voltar={url}"
 
 
 # --- LC-16: .env.example igual aos padrões reais --------------------------- #

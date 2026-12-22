@@ -4,6 +4,8 @@ Exceções de domínio tipadas e centralização do tratamento de erros (SRP).
 """
 
 import logging
+from urllib.parse import quote
+
 from fastapi import FastAPI, Request, HTTPException, status
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.exception_handlers import http_exception_handler
@@ -93,7 +95,13 @@ def setup_exception_handlers(app: FastAPI, api_prefixes: list[str] | None = None
             # Se for navegação via browser (HTML) e não for API, redireciona pro login
             if "text/html" in accept and not is_api and path != "/login":
                 logger.warning("[Auth Redirect] Redirecionando %s para /login (Erro %s)", path, exc.status_code)
-                return RedirectResponse(url="/login")
+                # 401: a tela de login tenta renovar a sessão e volta para cá
+                # (LC-29). 403 não volta: o acesso seguiria negado.
+                destino = "/login"
+                if exc.status_code == 401 and request.method == "GET":
+                    origem = path + (f"?{request.url.query}" if request.url.query else "")
+                    destino += f"?voltar={quote(origem, safe='/')}"
+                return RedirectResponse(url=destino)
 
         # Fallback para o handler padrão do FastAPI
         return await http_exception_handler(request, exc)

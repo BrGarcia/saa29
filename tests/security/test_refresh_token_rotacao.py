@@ -10,7 +10,7 @@ import uuid
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.models import TokenRefresh, Usuario
@@ -98,6 +98,13 @@ async def test_reuso_de_refresh_token_revogado_persiste_revogacao_da_familia(
     )
     assert refresh_response.status_code == 200
     csrf_token = refresh_response.headers.get(CSRF_HEADER) or csrf_token
+
+    # Passada a tolerância para abas simultâneas (LC-28), é reuso de verdade.
+    await db.execute(
+        update(TokenRefresh)
+        .where(TokenRefresh.jti == decodificar_token(refresh_token_original)["jti"])
+        .values(revogado_em=datetime.now(timezone.utc) - timedelta(seconds=31))
+    )
 
     # 2a chamada: reusa o token JÁ revogado -> deve disparar a detecção de
     # reuso e revogar toda a família (incluindo `outro_token`).

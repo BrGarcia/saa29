@@ -147,9 +147,9 @@ Respondidas em 22/12/2026.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-27 | Permitir sair com a sessão vencida, apagando os cookies e revogando a renovação |
-| `[ ]` | LC-28 | Evitar que duas abas renovando juntas derrubem as sessões do usuário |
-| `[ ]` | LC-29 | Renovar a sessão também ao navegar entre páginas |
+| `[x]` | LC-27 | Permitir sair com a sessão vencida, apagando os cookies e revogando a renovação |
+| `[x]` | LC-28 | Evitar que duas abas renovando juntas derrubem as sessões do usuário |
+| `[x]` | LC-29 | Renovar a sessão também ao navegar entre páginas |
 | `[ ]` | LC-30 | Zerar o contador ao fim do bloqueio e não revelar se a conta existe |
 | `[ ]` | LC-31 | Invalidar o acesso atual ao trocar a senha; limitar `observacao` e exigir trigrama de 3 letras |
 | `[ ]` | LC-100 | Fazer o `reset_admin.py` pedir a conta, limpar o bloqueio e revogar as sessões |

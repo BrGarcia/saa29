@@ -1,4 +1,7 @@
 # Índice de Documentos Resolvidos (`docs/backlog/resolvidos/`)
+- [LC-27_sair_com_sessao_vencida.md](modulo_auth/LC-27_sair_com_sessao_vencida.md) — Sair funciona com a sessão vencida e cancela a renovação.
+- [LC-28_duas_abas_renovando.md](modulo_auth/LC-28_duas_abas_renovando.md) — Reenvio em até 30 s não encerra as sessões; depois disso, segue tratado como roubo.
+- [LC-29_renovar_ao_navegar.md](modulo_auth/LC-29_renovar_ao_navegar.md) — Login renova a sessão e volta à página pedida.
 
 Este diretório contém a documentação histórica, relatórios de auditoria e especificações de bugs/features resolvidos no projeto **SAA29**, agrupados por módulo.
 

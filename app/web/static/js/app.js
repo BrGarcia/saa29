@@ -115,6 +115,46 @@ function updateThemeIcon(theme) {
 /** @type {Promise<boolean> | null} */
 let refreshPromise = null;
 
+/** @returns {string} Token CSRF desta página. */
+function lerCsrf() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
+}
+
+/**
+ * Guarda na página o token CSRF que o servidor acabou de emitir.
+ * @param {Response} response
+ * @returns {void}
+ */
+function sincronizarCsrf(response) {
+    const novo = response.headers.get("X-CSRF-Token");
+    if (novo) document.querySelector('meta[name="csrf-token"]')?.setAttribute("content", novo);
+}
+
+/**
+ * POST das rotas de sessão (renovar e sair). O cookie CSRF é comum a todas as
+ * abas, mas cada página guarda o seu token: quando outra aba o troca, o daqui
+ * fica velho e o servidor responde 403. Nesse caso, busca um novo e repete.
+ * @param {string} url
+ * @returns {Promise<Response>}
+ */
+async function postSessao(url) {
+    const enviar = () => fetch(url, {
+        method: "POST",
+        headers: { "X-CSRF-Token": lerCsrf() },
+        credentials: "same-origin",
+    });
+    let res = await enviar();
+    if (res.status === 403) {
+        sincronizarCsrf(await fetch("/auth/me", {
+            headers: { "X-CSRF-Token": lerCsrf() || "renovar" },
+            credentials: "same-origin",
+        }));
+        res = await enviar();
+    }
+    sincronizarCsrf(res);
+    return res;
+}
+
 /**
  * Tenta renovar a sessão via POST /auth/refresh (rotação de refresh token,
  * regrava os cookies HttpOnly `saa29_token`/`saa29_refresh_token`).
@@ -127,21 +167,12 @@ async function tentarRefresh() {
     if (!refreshPromise) {
         refreshPromise = (async () => {
             try {
-                const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-                /** @type {Record<string, string>} */
-                const headers = {};
-                if (csrfMeta) {
-                    headers["X-CSRF-Token"] = csrfMeta.getAttribute("content") || "";
-                }
-                const res = await fetch("/auth/refresh", {
-                    method: "POST",
-                    headers,
-                    credentials: "same-origin",
-                });
-                const novoToken = res.headers.get("X-CSRF-Token");
-                if (novoToken) {
-                    const meta = document.querySelector('meta[name="csrf-token"]');
-                    if (meta) meta.setAttribute("content", novoToken);
+                const res = await postSessao("/auth/refresh");
+                if (res.status === 409) {
+                    // Outra aba do navegador renovou agora há pouco. Os cookies
+                    // são os mesmos: basta esperar a resposta dela chegar.
+                    await new Promise((resolve) => setTimeout(resolve, 700));
+                    return true;
                 }
                 return res.ok;
             } catch (e) {
@@ -154,6 +185,17 @@ async function tentarRefresh() {
 }
 
 /**
+ * Dados do usuário da sessão, renovando-a se o acesso tiver vencido.
+ * @returns {Promise<any | null>} null se não houver sessão.
+ */
+async function obterSessao() {
+    const consultar = () => fetch("/auth/me", { credentials: "same-origin" });
+    let res = await consultar();
+    if (res.status === 401 && await tentarRefresh()) res = await consultar();
+    return res.ok ? res.json() : null;
+}
+
+/**
  * Limpa a sessão local do usuário e redireciona para a tela de login.
  * @returns {Promise<void>}
  */
@@ -163,18 +205,7 @@ async function clearAuth() {
     
     // 2. Tenta notificar o servidor (opcional para o cliente, mas bom para segurança)
     try {
-        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-        /** @type {Record<string, string>} */
-        const headers = { "Content-Type": "application/json" };
-        if (csrfMeta) {
-            headers["X-CSRF-Token"] = csrfMeta.getAttribute("content") || "";
-        }
-
-        await fetch("/auth/logout", {
-            method: "POST",
-            headers: headers,
-            credentials: 'same-origin'
-        });
+        await postSessao("/auth/logout");
     } catch(e) {
         console.warn("Falha ao invalidar sessão no servidor:", e);
     }
@@ -241,11 +272,7 @@ async function apiFetch(endpoint, options = {}) {
         const response = await fetch(endpoint, { ...options, headers });
         
         // Sincroniza o Token CSRF se o servidor enviar um novo no header
-        const newToken = response.headers.get("X-CSRF-Token");
-        if (newToken) {
-            const meta = document.querySelector('meta[name="csrf-token"]');
-            if (meta) meta.setAttribute("content", newToken);
-        }
+        sincronizarCsrf(response);
 
         if (response.status === 401) {
             // Antes de expulsar o usuário, tenta renovar a sessão silenciosamente
