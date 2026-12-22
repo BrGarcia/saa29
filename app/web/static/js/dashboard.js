@@ -67,10 +67,12 @@
 
 document.addEventListener('DOMContentLoaded', async () => {
     console.log("Dashboard inicializado.");
+    carregarEfetivo();
     await carregarDashboard();
 
     // Auto-refresh a cada 5 minutos
     setInterval(carregarDashboard, 5 * 60 * 1000);
+    setInterval(carregarEfetivo, 5 * 60 * 1000);
 
     // Event Listeners para navegação e ações
     configurarEventos();
@@ -118,6 +120,7 @@ function configurarEventos() {
     document.getElementById('stat-panes-abertas')?.addEventListener('click', () => window.location.href = '/panes');
     document.getElementById('stat-panes-resolvidas')?.addEventListener('click', () => window.location.href = '/panes');
     document.getElementById('card-vencimentos')?.addEventListener('click', () => window.location.href = '/vencimentos');
+    document.getElementById('card-efetivo')?.addEventListener('click', () => window.location.href = '/efetivo');
     document.getElementById('card-frota')?.addEventListener('click', () => window.location.href = '/frota');
 }
 
@@ -272,6 +275,50 @@ function renderFrota(data) {
 }
 
 /**
+ * Cartão "Efetivo hoje": todos os militares ativos, com os indisponíveis primeiro.
+ * @returns {Promise<void>}
+ */
+async function carregarEfetivo() {
+    const lista = document.getElementById('efetivo-lista');
+    const total = document.getElementById('efetivo-total');
+    if (!lista || !total) return;
+
+    try {
+        // @ts-ignore
+        const [usuarios] = await Promise.all([apiFetch('/auth/usuarios'), carregarIndisponiveis()]);
+        // @ts-ignore
+        const militares = usuarios.map((u) => ({ ...u, ...situacaoHoje(u) }));
+        // A API já devolve em ordem alfabética, que a ordenação preserva.
+        // @ts-ignore
+        militares.sort((a, b) => Number(b.indisponivel) - Number(a.indisponivel));
+
+        // @ts-ignore
+        lista.replaceChildren(...militares.map((m) => {
+            const li = document.createElement('li');
+            const nome = document.createElement('span');
+            nome.textContent = `${m.posto} ${m.nome}`;
+            const situacao = document.createElement('span');
+            situacao.className = m.indisponivel ? 'efetivo-situacao indisponivel' : 'efetivo-situacao';
+            situacao.textContent = m.texto;
+            li.append(nome, situacao);
+            return li;
+        }));
+
+        // @ts-ignore
+        const disponiveis = militares.filter((m) => !m.indisponivel).length;
+        // @ts-ignore
+        total.textContent = veTodasIndisponibilidades() ? `${disponiveis} de ${militares.length} disponíveis` : '';
+    } catch (error) {
+        console.error("Erro ao carregar efetivo:", error);
+        const li = document.createElement('li');
+        li.className = 'loading-placeholder';
+        li.textContent = 'Erro ao carregar o efetivo.';
+        lista.replaceChildren(li);
+        total.textContent = '';
+    }
+}
+
+/**
  * Utilitários de Formatação
  */
 
@@ -409,7 +456,6 @@ async function renderCalendarView() {
             eventosDia.forEach(e => {
                 const titleParts = [];
                 if (e.owner_trigram) titleParts.push(`[${e.owner_trigram}]`);
-                if (e.icon) titleParts.push(e.icon);
                 titleParts.push(e.title || 'Evento');
                 
                 const chipText = titleParts.join(' ');

@@ -10,6 +10,8 @@ Decisão do responsável, em 22/12/2026: lançar **só no Calendário** e mostra
 
 - **Todo evento de um militar no Calendário conta como indisponibilidade.** Não há opção para configurar.
 - A tela Efetivo ganhou a coluna **Situação hoje**: "Disponível" ou "Indisponível: Férias até 10/01".
+- O Dashboard ganhou a caixa **Efetivo hoje**, ao lado do Calendário, com todos os militares ativos, a situação de cada um e o total de disponíveis. Os indisponíveis vêm primeiro. Um clique abre a tela Efetivo, que antes só tinha acesso por Configurações, exclusiva do Administrador.
+- A regra fica em um só arquivo, `situacao_efetivo.js`, usado pelas duas telas.
 - Eventos particulares, como consulta, só aparecem para o próprio militar, o Encarregado e o Administrador. Os demais veem "—", e não "Disponível", para não receber uma informação errada.
 - A API antiga, o módulo `app/modules/efetivo` e a tabela `indisponibilidades` foram removidos. A migration para, sem apagar nada, se encontrar algum registro real.
 

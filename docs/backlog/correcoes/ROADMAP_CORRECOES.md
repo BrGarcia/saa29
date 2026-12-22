@@ -157,7 +157,7 @@ Respondidas em 22/12/2026.
 
 **Como validar:**
 
-- Lançar férias para um militar no Calendário e conferir a coluna "Situação hoje" na tela Efetivo.
+- Lançar férias para um militar no Calendário e conferir a caixa "Efetivo hoje" no Dashboard e a coluna "Situação hoje" na tela Efetivo.
 - Redefinir a senha de um usuário: a sessão aberta dele deve cair.
 - Abrir uma página sem sessão e entrar: o sistema deve voltar a ela.
 - Usar duas abas por mais de 15 minutos. Exige `JWT_EXPIRE_MINUTES=15` no `.env`.

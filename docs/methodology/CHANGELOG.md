@@ -21,6 +21,7 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Mobile:** o Service Worker vale só para `/m/`, busca primeiro no servidor e não barra mais a fonte (LC-13, LC-96, LC-97).
 - **Configuração:** nova variável `APP_TIMEZONE` e `.env.example` igual aos padrões reais (LC-16, LC-93).
 - **Efetivo:** coluna "Situação hoje", com os indisponíveis segundo o Calendário (LC-110).
+- **Dashboard:** caixa "Efetivo hoje", ao lado do Calendário (LC-110).
 - **Login:** depois de entrar, volta à página que o usuário tentou abrir (LC-29).
 - **`reset_admin.py`:** pede a conta e a senha, em vez de usar o `.env` (LC-100).
 

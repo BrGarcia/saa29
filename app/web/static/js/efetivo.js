@@ -18,45 +18,17 @@ let usuariosCache = [];
 let isAdmin = false;
 
 /**
- * Indisponíveis hoje, segundo o Calendário; null se a consulta falhou.
- * @type {Map<string, {motivo: string, ate: string}> | null}
- */
-let indisponiveis = null;
-
-/**
- * @returns {Promise<void>}
- */
-async function carregarIndisponiveis() {
-    indisponiveis = null;
-    // @ts-ignore
-    const lista = await apiFetch("/api/v1/calendario/indisponiveis");
-    // @ts-ignore
-    indisponiveis = new Map(lista.map((i) => [i.usuario_id, i]));
-}
-
-/**
  * Preenche a coluna "Situação hoje".
  * @param {HTMLElement} td
  * @param {EfetivoUsuario} u
  * @returns {void}
  */
 function preencherSituacao(td, u) {
-    const ausencia = indisponiveis?.get(u.id);
-    if (ausencia) {
-        // @ts-ignore
-        const hoje = ausencia.ate === hojeLocalIso();
-        const [, mes, dia] = ausencia.ate.split("-");
-        td.textContent = `Indisponível: ${ausencia.motivo} ${hoje ? "(hoje)" : `até ${dia}/${mes}`}`;
-        td.style.color = "var(--status-danger)";
-        td.style.fontWeight = "600";
-        return;
-    }
-    // Quem não vê eventos particulares não recebe "Disponível": a pessoa pode
-    // estar em um deles.
     // @ts-ignore
-    const veTudo = window.hasPermission("ENCARREGADO");
-    td.textContent = indisponiveis && veTudo && u.ativo ? "Disponível" : "—";
-    td.style.color = "var(--text-secondary)";
+    const { texto, indisponivel } = situacaoHoje(u);
+    td.textContent = indisponivel ? `Indisponível: ${texto}` : texto;
+    td.style.color = indisponivel ? "var(--status-danger)" : "var(--text-secondary)";
+    if (indisponivel) td.style.fontWeight = "600";
 }
 
 /**
@@ -74,6 +46,7 @@ async function loadEfetivo(forceRefresh = false) {
         try {
             // @ts-ignore
             usuariosCache = await apiFetch(`/auth/usuarios?inativos=${incluirInativos}`);
+            // @ts-ignore
             await carregarIndisponiveis();
         } catch(e) {
             console.error(e);

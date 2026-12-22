@@ -148,7 +148,7 @@
         </div>
     </div>
 
-    <!-- LINHA ADICIONAL: Calendário (Largura Total) -->
+    <!-- LINHA ADICIONAL: Calendário / Efetivo -->
     <div class="dashboard-calendar-row">
         <div class="glass-panel dashboard-card card-calendario" id="card-calendario"
             aria-label="Visualização do Calendário Semanal">
@@ -166,6 +166,22 @@
                 <div id="mini-calendar-grid" class="calendar-grid">
                     <div class="skeleton list-item-skeleton" style="grid-column: 1 / -1;"></div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Card: Efetivo -->
+        <div class="glass-panel dashboard-card clickable" id="card-efetivo" aria-label="Ver efetivo">
+            <div class="card-header">
+                <div class="header-info">
+                    <span class="card-icon" aria-hidden="true">👥</span>
+                    <h3 class="card-label">Efetivo hoje</h3>
+                </div>
+                <span class="efetivo-total" id="efetivo-total"></span>
+            </div>
+            <div class="card-body">
+                <ul class="efetivo-lista" id="efetivo-lista">
+                    <li class="skeleton list-item-skeleton"></li>
+                </ul>
             </div>
         </div>
     </div>
@@ -246,7 +262,46 @@
     }
 
     .dashboard-calendar-row {
-        width: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        gap: 1.5rem;
+    }
+
+    .efetivo-total {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+    }
+
+    .efetivo-lista {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        max-height: 260px;
+        overflow-y: auto;
+    }
+
+    .efetivo-lista li {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.5rem 0.25rem;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 0.875rem;
+    }
+
+    .efetivo-lista li:last-child {
+        border-bottom: 0;
+    }
+
+    .efetivo-situacao {
+        color: var(--text-secondary);
+        text-align: right;
+        flex-shrink: 0;
+    }
+
+    .efetivo-situacao.indisponivel {
+        color: var(--status-danger);
+        font-weight: 600;
     }
 
     @media (max-width: 1200px) {
@@ -256,6 +311,10 @@
 
         .dashboard-bottom-grid {
             grid-template-columns: 1fr;
+        }
+
+        .dashboard-calendar-row {
+            grid-template-columns: minmax(0, 1fr);
         }
     }
 
@@ -622,7 +681,7 @@
 
     .calendar-grid {
         display: grid;
-        grid-template-columns: repeat(7, 1fr);
+        grid-template-columns: repeat(7, minmax(0, 1fr));
         gap: 0.25rem;
         text-align: center;
     }
@@ -674,5 +733,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/situacao_efetivo.js"></script>
 <script src="/static/js/dashboard.js"></script>
 {% endblock %}
