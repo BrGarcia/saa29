@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 2 · Autenticação e usuários (corrigida, aguardando validação) |
-| **Branch** | `fix/etapa-02-auth`, só nesta máquina |
+| **Etapa atual** | 3 · Aeronaves (aguardando decisões) |
+| **Branch** | `fix/etapa-03-aeronaves`, a criar a partir da `development` |
 | **Resolvidos** | 22 de 111. Em andamento: LC-14, LC-93, LC-94 (cada módulo adota na sua etapa), LC-106 e LC-110 (falta o aviso nas panes, etapa 6) |
 | **Testes** | 877 (874 passam, 3 pulados sem o acervo de manuais) |
 
 ## 2. Próximos passos
 
 - [x] Decisão, correções e fechamento técnico da etapa 2.
-- [ ] Validação da etapa 2 pelo responsável, pelo roteiro do [roadmap](ROADMAP_CORRECOES.md).
-- [ ] Merge na `development`.
+- [x] Validação da etapa 2 pelo responsável, pelo roteiro do [roadmap](ROADMAP_CORRECOES.md).
+- [x] Merge na `development`.
 - [ ] Etapa 3, Aeronaves. As decisões necessárias estão no roadmap.
 
 ## 3. Depende do responsável
@@ -30,4 +30,4 @@
 |:-:|:-:|:-:|:-:|---|
 | 0 | 22/12/2026 | 22/12/2026 | 22/12/2026 | LC-07, LC-08 e LC-99 resolvidos; LC-106 termina na etapa 11. Conferência com SILOMS validada com planilha simulada |
 | 1 | 22/12/2026 | 22/12/2026 | 22/12/2026 | 13 achados resolvidos. LC-14, LC-93 e LC-94 com a base pronta. Achados só do celular foram para a etapa 13 |
-| 2 | 22/12/2026 | | | LC-27 a LC-31 e LC-100 resolvidos. LC-110 termina na etapa 6 |
+| 2 | 22/12/2026 | 22/12/2026 | 22/12/2026 | LC-27 a LC-31 e LC-100 resolvidos. LC-110 termina na etapa 6 |
