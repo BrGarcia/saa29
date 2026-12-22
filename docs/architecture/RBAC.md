@@ -51,6 +51,7 @@ Os nomes canônicos ficam em `app/modules/auth/roles.py`. O enum `TipoPapel` (`a
 | Função | Man | Enc | Insp | Adm |
 |---|:--:|:--:|:--:|:--:|
 | Consultar inventário, PNs, slots, itens e histórico; exportar | ✅ | ✅ | ✅ | ✅ |
+| Conferir o inventário com a planilha do SILOMS (não grava nada) | ✅ | ✅ | ✅ | ✅ |
 | Instalar e remover equipamento | ✅ | ✅ | ❌ | ✅ |
 | Ajustar número de série no inventário ² | ❌ | ✅ | ❌ | ✅ |
 | Importar planilha XLSX | ❌ | ✅ | ❌ | ✅ |

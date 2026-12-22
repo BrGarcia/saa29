@@ -4,7 +4,7 @@ Este diretório centraliza a documentação de todos os testes do sistema, organ
 
 ## 1. Situação geral
 
-> Atualizado em 22/12/2026. A suíte tem **824 testes**: 821 passam e 3 são pulados quando falta o acervo de manuais. A cobertura percentual não foi medida nesta revisão.
+> Atualizado em 22/12/2026. A suíte tem **838 testes**: 835 passam e 3 são pulados quando falta o acervo de manuais. A cobertura percentual não foi medida nesta revisão.
 
 | Domínio | Documento | Arquivos principais |
 | :--- | :--- | :--- |

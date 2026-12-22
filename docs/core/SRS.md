@@ -68,6 +68,7 @@ Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RB
 ### 3.6 Requisitos incorporados até a versão 1.5.0
 
 - RF-38: importar inventário por planilha XLSX, com prévia e confirmação. *(LC-04)*
+- RF-38a: conferir o inventário de uma aeronave com a planilha do SILOMS, sem gravar nada, com impressão.
 - RF-39: registrar alterações de PNs, slots e itens em trilha de auditoria.
 - RF-40: prorrogar vencimento com documento e motivo, e manter histórico de execuções.
 - RF-41: abrir inspeção com um ou mais tipos, gerando as tarefas do catálogo.

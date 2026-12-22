@@ -3,6 +3,7 @@ app/modules/equipamentos/schemas.py
 Schemas Pydantic v2 para Modelos, Slots, Itens e Inventário.
 """
 
+import enum
 import uuid
 from datetime import datetime, date
 from typing import Annotated
@@ -256,6 +257,31 @@ class XlsxPreviewOut(BaseModel):
     # RISCO-02 (achados_equipamentos.md): vincula esta prévia à confirmação —
     # o cliente deve reenviar este valor em XlsxProcessRequest.preview_token.
     preview_token: str | None = None
+
+class ResultadoConferencia(str, enum.Enum):
+    """Resultado de uma posição na conferência com a planilha do SILOMS."""
+    SN_DIFERENTE = "SN_DIFERENTE"      # inclui S/N ausente em um dos lados
+    NAO_LOCALIZADO = "NAO_LOCALIZADO"  # P/N + posição ausentes da planilha
+    NAO_COMPARADO = "NAO_COMPARADO"    # controle próprio, fora da planilha
+    IGUAL = "IGUAL"
+
+class ConferenciaSilomsItem(BaseModel):
+    sistema: str | None
+    nome_posicao: str
+    part_number: str
+    sn_saa29: str | None
+    sn_siloms: str | None
+    resultado: ResultadoConferencia
+    detalhe: str
+
+class ConferenciaSilomsOut(BaseModel):
+    matricula: str
+    conferido_por: str
+    total: int
+    sn_diferentes: int
+    nao_localizados: int
+    iguais: int
+    itens: list[ConferenciaSilomsItem]
 
 class XlsxProcessConfirmItem(BaseModel):
     slot_id: uuid.UUID

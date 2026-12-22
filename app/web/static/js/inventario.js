@@ -281,7 +281,7 @@ function renderInventario(items) {
                         <th style="padding: 1rem; width: 6%;">Loc</th>
                         <th style="padding: 1rem; width: 14%;">Slot</th>
                         <th style="padding: 1rem; width: 12%;">P/N</th>
-                        <th style="padding: 1rem; width: 14%;">S/N (SILOMS)</th>
+                        <th style="padding: 1rem; width: 14%;">S/N (SAA29)</th>
                         <th style="padding: 1rem; width: 16%;">Atualização/Trigrama</th>
                         <th style="padding: 1rem; width: 22%;">S/N (REAL)</th>
                         <th style="padding: 1rem; width: 12%;">Anv Ant.</th>

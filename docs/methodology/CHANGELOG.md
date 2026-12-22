@@ -11,8 +11,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 Commits da `development` que ainda não chegaram à `main`.
 
 ### Added
+- **Inventário:** conferência com a planilha do SILOMS, somente leitura, com impressão em PDF.
 - **Publicações:** retomada do acompanhamento do envio ao recarregar `/configuracoes`.
 - **Documentação:** leitura completa do código em `docs/backlog/achados_leitura_completa_2026-12.md` e documentos atualizados com a situação de dezembro de 2026.
+
+### Changed
+- **Inventário:** a coluna "S/N (SILOMS)" passou a se chamar "S/N (SAA29)", que é o que ela mostra.
 
 ### Fixed
 - **Publicações:** o botão Cancelar volta a funcionar ao retomar um envio agendado.

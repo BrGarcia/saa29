@@ -13,7 +13,7 @@ project:
 - domain: panes_aeronaves_inventario_a29_publicacoes_pedidos
 - status: architecture_stabilized_ddd_active
 - version: 1.5.0
-- test_status: 824_collected (821 passed, 3 skipped), ruff_clean
+- test_status: 838_collected (835 passed, 3 skipped), ruff_clean
 - db_state: active_db_preserve (alembic head c40c48254161, 42 migrations)
 
 operational_constraints:
@@ -112,7 +112,7 @@ current_focus:
 - top_priority: LC-106, LC-01, LC-02, LC-03, LC-04
 - csp: zero_inline_scripts_confirmed; pending LC-09..LC-14; never_relax_policy
 - pending_user_decisions: rbac_divergences (LC-108), vencimentos_rules, hosting_or_nodejs_migration
-- branch_state: development ahead of origin/main only by upload resume, cancel fix and docs (always compare with origin/main); merge requires manual db backup confirmation
+- branch_state: development ahead of origin/main only by siloms inventory check, upload resume, cancel fix and docs (always compare with origin/main); merge requires manual db backup confirmation
 - next: docs/methodology/NEXT.md
 
 known_behaviors:

@@ -37,8 +37,9 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [implementacao_refactor_slot_posicao.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_inventario/implementacao_refactor_slot_posicao.md)
 - [enhange_gerenciar_inventario.md](modulo_inventario/enhange_gerenciar_inventario.md) — SPEC-CONF-001: gestão de equipamentos, slots e inventário. Em produção em 2026-08-31.
 - [plano_implementacao.md](modulo_inventario/plano_implementacao.md) — plano de execução da SPEC-CONF-001, com o registro do que a implementação revelou (§0.3).
+- [conferencia_siloms.md](modulo_inventario/conferencia_siloms.md) — conferência do inventário com a planilha do SILOMS, somente leitura. Na `development` em 2026-12-22.
 
-> Os dois links acima são **relativos**; os demais desta página são caminhos absolutos de uma máquina Windows (`file:///c:/Users/brgar/...`) e não abrem em outros computadores. Vale migrar os antigos quando alguém encostar neste arquivo.
+> Os três links acima são **relativos**; os demais desta página são caminhos absolutos de uma máquina Windows (`file:///c:/Users/brgar/...`) e não abrem em outros computadores. Vale migrar os antigos quando alguém encostar neste arquivo.
 
 ### 4.1. `modulo_pedidos/` (Central de Pedidos — Reposição/Substituição de Equipamentos)
 - [feature_controle_pedidos.md](modulo_pedidos/feature_controle_pedidos.md) — especificação v2.0, módulo desacoplado de INVENTÁRIO/VENCIMENTOS. Em produção desde 2026-08-31.

@@ -35,6 +35,8 @@ Uma "pane" é qualquer discrepância encontrada.
 ### 📦 Inventário
 Mostra qual equipamento (S/N) está em cada posição da aeronave, com instalação, remoção e histórico. Faça a instalação pelo computador: no celular, a lista de itens disponíveis ainda aparece vazia.
 
+**Conferir com SILOMS:** escolha a aeronave e a planilha baixada do SILOMS para ver as diferenças entre os dois sistemas. Nada é alterado, e a tabela pode ser impressa para a conferência na aeronave.
+
 ### ⏳ Vencimentos
 Prazos de calibração e teste de cada equipamento. O aviso começa 30 dias antes. Se o prazo precisar de extensão, o Encarregado ou o Inspetor registra a prorrogação com o número do documento.
 

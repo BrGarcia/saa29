@@ -5,12 +5,14 @@ Endpoints de gestão de equipamentos, itens e inventário.
 
 import uuid
 
-from fastapi import APIRouter, HTTPException, Request, status, UploadFile, File, Query
+from fastapi import APIRouter, HTTPException, Request, status, UploadFile, File, Form, Query
 from fastapi.responses import Response
 
-from app.modules.equipamentos import auditoria_service, schemas, service
+from app.modules.equipamentos import auditoria_service, conferencia_service, schemas, service
 from app.shared.core.enums import EntidadeAuditada
 from app.bootstrap.dependencies import DBSession, CurrentUser, EncarregadoOuAdmin, AdminRequired, ExecucaoPermitida
+from app.shared.core.file_validators import ler_upload_com_limite
+from app.shared.core.limiter import limiter
 from app.shared.exporter import gerar_csv, gerar_xlsx
 
 router = APIRouter()
@@ -432,6 +434,35 @@ async def ajustar_inventario(
 
 
 @router.post(
+    "/inventario/conferencia-siloms",
+    response_model=schemas.ConferenciaSilomsOut,
+    summary="Conferir o inventário com a planilha do SILOMS (somente leitura)",
+)
+@limiter.limit("20/minute")
+async def conferir_inventario_com_siloms(
+    request: Request,
+    db: DBSession,
+    current_user: CurrentUser,
+    aeronave_id: uuid.UUID = Form(...),
+    file: UploadFile = File(...),
+):
+    """Compara a planilha com o inventário da aeronave escolhida.
+
+    Aberta a qualquer usuário autenticado porque não altera o banco nem guarda
+    o arquivo. A aeronave vem da escolha do usuário, não do nome do arquivo.
+    """
+    if not file.filename or not file.filename.lower().endswith(".xlsx"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="O arquivo deve ser do tipo .xlsx"
+        )
+    conteudo = await ler_upload_com_limite(file, max_bytes=5 * 1024 * 1024)
+    return await conferencia_service.conferir_com_siloms(
+        db, aeronave_id, conteudo, conferido_por=current_user.trigrama or current_user.username
+    )
+
+
+@router.post(
     "/inventario/upload-xlsx/preview",
     response_model=schemas.XlsxPreviewOut,
     summary="Obter prévia do inventário via XLSX",
@@ -451,7 +482,6 @@ async def upload_inventario_xlsx_preview(
             detail="O arquivo deve ser do tipo .xlsx"
         )
 
-    from app.shared.core.file_validators import ler_upload_com_limite
     content = await ler_upload_com_limite(file, max_bytes=5 * 1024 * 1024)
 
     from app.modules.equipamentos.xlsx_service import obter_previa_xlsx_inventario

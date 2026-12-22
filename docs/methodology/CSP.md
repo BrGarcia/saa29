@@ -115,7 +115,7 @@ A adoção estrita das **Regras 1 e 2** acima resolve definitivamente os atritos
 | `panes/detalhe.html` | ✅ com pendência | `data-pane-id`. O anexo em PDF ainda usa `<iframe>` (ver §4.1) |
 | `aeronaves.html` | ✅ | API |
 | `efetivo.html` | ✅ | API |
-| `inventario.html` | ✅ | API |
+| `inventario.html` | ✅ | API. Script separado para a conferência com o SILOMS |
 | `vencimentos.html` | ✅ | API |
 | `inspecoes/lista.html`, `inspecoes/detalhe.html` | ✅ | API e `data-*` |
 | `calendario.html` | ✅ | API |

@@ -103,6 +103,7 @@ Base: `/equipamentos`
 | GET | `/equipamentos/inventario/export` | Todos | Exportar relatório de inventário de aeronave (CSV/XLSX) |
 | GET | `/equipamentos/inventario/{aeronave_id}` | Todos | Listar inventário da aeronave |
 | POST | `/equipamentos/inventario/ajuste` | Enc, Adm | Ajustar (sincronizar) S/N de uma aeronave/equipamento |
+| POST | `/equipamentos/inventario/conferencia-siloms` | Todos | Conferir o inventário com a planilha do SILOMS (somente leitura) |
 | POST | `/equipamentos/inventario/upload-xlsx/preview` | Enc, Adm | Obter prévia do inventário via XLSX |
 | POST | `/equipamentos/inventario/upload-xlsx/process` | Enc, Adm | Processar e persistir inventário via XLSX |
 

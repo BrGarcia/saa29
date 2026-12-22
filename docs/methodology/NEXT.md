@@ -10,6 +10,7 @@
 | Panes, aeronaves, efetivo, vencimentos, inspeções, calendário e dashboard | Entregues |
 | PDFs da Ordem de Inspeção e do checklist | Entregues |
 | Importação de inventário por planilha | Entregue, com defeito grave (LC-04) |
+| Conferência do inventário com o SILOMS | Entregue na `development`; falta testar com planilha real |
 | Mobile (`/m/`) | Entregue, sem teste em aparelho físico |
 | Pedidos | Entregue |
 | Ciência do encarregado | Entregue |
@@ -17,7 +18,7 @@
 | Gestão de slots e itens com auditoria | Entregue |
 | Tela para TV e tablet, WhatsApp, scanner de QR Code | Não iniciados |
 
-**Qualidade:** 824 testes (821 passam, 3 pulados), `ruff` limpo, 42 migrations em cadeia linear. A leitura completa do código, em dezembro de 2026, encontrou defeitos que a suíte não pega.
+**Qualidade:** 838 testes (835 passam, 3 pulados), `ruff` limpo, 42 migrations em cadeia linear. A leitura completa do código, em dezembro de 2026, encontrou defeitos que a suíte não pega.
 
 ## 2. Próximas tarefas
 
@@ -32,7 +33,7 @@ Os códigos LC estão em [`achados_leitura_completa_2026-12.md`](../backlog/acha
 3. **Neutralizar scripts perigosos:** LC-07 e LC-99.
 4. **Decidir as regras em aberto:** permissões (LC-108) e regras de vencimento (seção 8 dos achados).
 5. **Fechar as pendências de CSP** (LC-09 a LC-11), sem afrouxar a política.
-6. **Fazer o merge na `main`** (falta a retomada do envio de edições, a correção do botão Cancelar e a documentação), seguindo [`merge_main.md`](merge_main.md).
+6. **Fazer o merge na `main`** (faltam a conferência com o SILOMS, a retomada do envio de edições, a correção do botão Cancelar e a documentação), seguindo [`merge_main.md`](merge_main.md).
 
 **Decisão estratégica pendente:** a hospedagem. A [especificação de migração para Node.js](../MIGRACAO_NODEJS_ESPECIFICACAO.md) propõe trocar a VPS por hospedagem compartilhada. Não há registro de aprovação nem código iniciado. Se a opção for continuar em Python, resolva LC-05, LC-06 e LC-17 a LC-19 antes de contratar.
 

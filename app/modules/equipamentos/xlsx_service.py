@@ -5,6 +5,7 @@ Serviço de processamento de inventário via arquivo XLSX.
 import logging
 import os
 import uuid
+import zipfile
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from dataclasses import dataclass, field
@@ -31,6 +32,51 @@ logger = logging.getLogger(__name__)
 # noqa S105: discriminador de tipo do token, nao o segredo que o assina.
 _PREVIEW_TOKEN_TYPE = "xlsx_inventario_preview"  # noqa: S105
 _PREVIEW_TOKEN_TTL_MINUTES = 15
+
+# Beacon: tem controle específico e não costuma vir na planilha do SILOMS.
+PN_FORA_DA_PLANILHA = "DK120"
+
+# Um .xlsx é um ZIP: 5 MB enviados podem virar gigabytes em memória. A planilha
+# real tem algumas centenas de linhas, muito abaixo deste teto.
+_MAX_DESCOMPACTADO = 50 * 1024 * 1024
+
+
+def validar_tamanho_descompactado(conteudo: bytes) -> None:
+    """Rejeita o arquivo antes de abri-lo se ele se expandir além do teto.
+
+    Raises:
+        zipfile.BadZipFile: o conteúdo não é um .xlsx.
+        ValueError: tamanho descompactado acima do limite.
+    """
+    with zipfile.ZipFile(BytesIO(conteudo)) as arquivo:
+        if sum(parte.file_size for parte in arquivo.infolist()) > _MAX_DESCOMPACTADO:
+            raise ValueError("Planilha grande demais depois de descompactada.")
+
+
+def ler_planilha_siloms(conteudo: bytes) -> dict[tuple[str, str], str | None]:
+    """Lê a planilha de inventário do SILOMS: {(P/N, posição): S/N}.
+
+    Colunas usadas, a partir da linha 2: B (P/N), E (posição) e F (S/N).
+    """
+    wb = load_workbook(filename=BytesIO(conteudo), data_only=True)
+    try:
+        dados: dict[tuple[str, str], str | None] = {}
+        for row in wb.active.iter_rows(min_row=2, values_only=True):
+            if len(row) < 6:
+                continue
+            pn = str(row[1]).strip().upper() if row[1] else None
+            posicao = str(row[4]).strip().upper() if row[4] else ""
+            sn = str(row[5]).strip() if row[5] else None
+            if pn:
+                dados[(pn, posicao)] = sn
+        return dados
+    finally:
+        wb.close()
+
+
+def sn_vazio(sn: str | None) -> bool:
+    """True para as formas de "sem número de série" usadas na planilha."""
+    return not sn or sn.lower() in ("none", "", "-")
 
 
 def _gerar_preview_token(aeronave_id: uuid.UUID, slot_ids: list[uuid.UUID]) -> str:
@@ -147,19 +193,7 @@ async def obter_previa_xlsx_inventario(
 
     # 4. Ler o XLSX
     try:
-        wb = load_workbook(filename=BytesIO(file_content), data_only=True)
-        ws = wb.active
-
-        xlsx_data: dict[tuple[str, str], str] = {} # (PN, POS) -> SN
-        for row in ws.iter_rows(min_row=2, values_only=True):
-            if len(row) < 6:
-                continue
-            pn_xlsx = str(row[1]).strip().upper() if row[1] else None
-            pos_xlsx = str(row[4]).strip().upper() if row[4] else ""
-            sn_xlsx = str(row[5]).strip() if row[5] else None
-
-            if pn_xlsx:
-                xlsx_data[(pn_xlsx, pos_xlsx)] = sn_xlsx
+        xlsx_data = ler_planilha_siloms(file_content)
     except Exception as e:
         logger.exception("Erro ao ler arquivo XLSX de prévia (matrícula %s)", nome_base)
         resultado.erros.append(f"Erro ao ler arquivo XLSX: {str(e)}")
@@ -170,7 +204,7 @@ async def obter_previa_xlsx_inventario(
         pn_sistema = modelo.part_number.upper()
         
         # Exceção: Beacon DK120 não costuma vir no XLSX e não deve ser alterado via carga automática
-        if pn_sistema == "DK120":
+        if pn_sistema == PN_FORA_DA_PLANILHA:
             continue
 
         resultado.total_linhas += 1
@@ -186,7 +220,7 @@ async def obter_previa_xlsx_inventario(
             sn_xlsx = xlsx_data[chave]
             resultado.pns_encontrados += 1
             
-            if not sn_xlsx or sn_xlsx.lower() in ("none", "", "-"):
+            if sn_vazio(sn_xlsx):
                 sn_final = ""
                 status = "REMOVED"
                 status_msg = "∅ Removido (vazio no XLSX)"
@@ -209,9 +243,6 @@ async def obter_previa_xlsx_inventario(
             status=status,
             status_msg=status_msg
         ))
-
-    if hasattr(wb, 'close'):
-        wb.close()
 
     resultado.preview_token = _gerar_preview_token(
         aeronave.id, [item.slot_id for item in resultado.itens]
