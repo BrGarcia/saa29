@@ -93,7 +93,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 **Como validar:**
 
 - Entrar no sistema e abrir as telas principais.
-- Testar a **Conferência com SILOMS** com uma planilha real.
+- Testar a janela da **Conferência com SILOMS** com uma planilha simulada. O teste com planilha real ficou para depois (seção 5).
 
 ### Etapa 1 · Core e pontos que atravessam o sistema
 
@@ -213,7 +213,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 **Como validar:**
 
 - Instalar, remover e transferir um item, e conferir o histórico.
-- Fazer uma carga inicial em **cópia** do banco e conferir com o SILOMS.
+- Fazer uma carga inicial em **cópia** do banco e conferir com o SILOMS, de preferência com planilha real (seção 5).
 - Instalar um item pelo celular.
 
 ### Etapa 5 · Vencimentos
@@ -418,3 +418,15 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 | LC-02 | 5 | Conferir vencimentos pela tela de Vencimentos, e não pelo painel nem pela Ordem de Inspeção impressa |
 | LC-01 | 10 | Não publicar edições pela tela; usar a linha de comando com o acervo na pasta definitiva |
 | LC-101 | 11 | Não executar `limpar_dados_producao.py` |
+
+## 5. Verificação em aberto: planilha real do SILOMS
+
+**Prazo:** depois da etapa 10 e antes da etapa 11. Se a planilha chegar antes, vale antecipar para a **etapa 4**, que trata da carga inicial. Decidido em 22/12/2026, porque não havia planilha disponível.
+
+- [ ] Os P/N e os códigos de posição da planilha batem com os do SAA29 (poucas linhas em "Não localizado").
+- [ ] Os números de série exibidos são iguais aos da planilha.
+- [ ] Equipamento desinstalado: a linha some da planilha ou fica sem S/N?
+- [ ] Existem P/Ns com finais diferentes entre aeronaves?
+- [ ] A carga inicial em cópia do banco grava só o que está na planilha.
+
+Até essa verificação, a carga inicial **não** deve ser feita no banco definitivo.

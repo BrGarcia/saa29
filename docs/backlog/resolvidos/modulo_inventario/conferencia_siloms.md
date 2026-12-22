@@ -54,7 +54,7 @@ Sem migration e sem dependência nova. **CSP:** nenhum script inline, `on*=` ou 
 
 ## 6. Em aberto
 
-1. **Testar com uma planilha real.** Os testes usaram planilhas montadas a partir do formato que o importador já lia.
+1. **Testar com uma planilha real,** entre as etapas 10 e 11 das [correções](../../correcoes/ROADMAP_CORRECOES.md), ou antes, se houver planilha. Os testes usaram planilhas montadas a partir do formato que o importador já lia.
 2. **Equipamento desinstalado:** se o SILOMS apagar a linha, em vez de deixá-la sem S/N, o item sai como "Não localizado", e não como "SN diferente".
 3. **Finais de P/N:** se aeronaves diferentes puderem usar finais diferentes (`MB211E-01` e `MB211E-03`), a regra precisará aceitá-los como equivalentes. Hoje a tela só dá a pista.
 4. **Carga inicial:** a importação em Configurações continua com o defeito LC-04, descrito em [`achados_leitura_completa_2026-12.md`](../../achados_leitura_completa_2026-12.md).
