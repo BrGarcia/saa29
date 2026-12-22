@@ -7,7 +7,9 @@ O recurso que permite instalar o SAA29 no celular era registrado para o site int
 
 ## Solução
 - O registro passou a valer só para `/m/`, por decisão do responsável.
-- `app.js` remove o registro antigo dos navegadores que já o tinham.
+- Nos navegadores que já tinham o registro antigo, ele se atualiza e se remove sozinho.
+
+A primeira tentativa, de remover o registro pelo `app.js`, falhou no teste: o registro antigo entregava o `app.js` velho, do próprio cache, e o código novo nunca rodava. Por isso a remoção fica no próprio `sw.js`.
 
 ## Verificação
-Conferido no Chrome: o registro antigo é removido ao abrir uma tela do computador, e o novo controla só `/m/`.
+Conferido no Chrome, instalando a versão antiga e depois subindo a nova no mesmo endereço: o registro antigo sai sozinho, as telas do computador ficam livres e o novo controla só `/m/`.

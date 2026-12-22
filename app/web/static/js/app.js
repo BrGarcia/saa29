@@ -356,15 +356,3 @@ document.addEventListener("DOMContentLoaded", () => {
         logoutBtn.addEventListener("click", clearAuth);
     }
 });
-
-// 5. Service Worker antigo
-// Até a versão 1.5 ele era registrado para o site inteiro e controlava também
-// as telas do computador. Agora vale só para /m/; aqui sai o que ficou nos
-// navegadores (LC-97).
-if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations()
-        .then((registros) => registros
-            .filter((registro) => new URL(registro.scope).pathname === '/')
-            .forEach((registro) => registro.unregister()))
-        .catch(() => { /* navegador sem permissão para service worker */ });
-}

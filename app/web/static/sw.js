@@ -29,7 +29,16 @@ self.addEventListener('activate', (event) => {
       keys
         .filter((key) => key.startsWith('saa29-mobile-') && key !== CACHE_NAME)
         .map((key) => caches.delete(key))
-    )).then(() => self.clients.claim())
+    )).then(() => {
+      // Até a versão 1.5 o registro valia para o site inteiro e controlava
+      // também o computador. O navegador atualiza esse registro antigo para
+      // este arquivo, que então se remove. Não dá para fazer isso no app.js:
+      // o registro antigo entregava o app.js velho, do próprio cache (LC-97).
+      if (new URL(self.registration.scope).pathname === '/') {
+        return self.registration.unregister();
+      }
+      return self.clients.claim();
+    })
   );
 });
 

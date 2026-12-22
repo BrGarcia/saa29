@@ -48,13 +48,14 @@ async def mobile_service_worker():
     docs/backlog/modulo_mobile/01_especificacao_mobile.md).
 
     Sem `Depends(get_current_user)`: o SW precisa registrar mesmo antes do
-    login. O header `Service-Worker-Allowed` limita o alcance às telas
-    do celular (`/m/`), LC-97.
+    login. O alcance (`/m/`) é pedido no registro. O header continua
+    em `/` porque, com um valor menor, o navegador recusaria atualizar os
+    registros antigos, feitos para o site inteiro (LC-97).
     """
     return FileResponse(
         "app/web/static/sw.js",
         media_type="text/javascript",
-        headers={"Service-Worker-Allowed": "/m/"},
+        headers={"Service-Worker-Allowed": "/"},
     )
 
 
