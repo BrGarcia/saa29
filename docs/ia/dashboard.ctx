@@ -27,7 +27,6 @@ modules = [
   "app/modules/vencimentos",
   "app/modules/inspecoes",
   "app/modules/equipamentos",
-  "app/modules/efetivo",
 ]
 
 # New module to create

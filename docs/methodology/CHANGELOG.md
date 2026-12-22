@@ -20,15 +20,25 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Tokens de sessão:** `python-jose` trocada por `PyJWT`. As sessões abertas continuam valendo. É preciso rodar `pip install -r requirements-dev.txt` (LC-24).
 - **Mobile:** o Service Worker vale só para `/m/`, busca primeiro no servidor e não barra mais a fonte (LC-13, LC-96, LC-97).
 - **Configuração:** nova variável `APP_TIMEZONE` e `.env.example` igual aos padrões reais (LC-16, LC-93).
+- **Efetivo:** coluna "Situação hoje", com os indisponíveis segundo o Calendário (LC-110).
+- **Login:** depois de entrar, volta à página que o usuário tentou abrir (LC-29).
+- **`reset_admin.py`:** pede a conta e a senha, em vez de usar o `.env` (LC-100).
+
+### Removed
+- **API `/efetivo/`** e tabela `indisponibilidades`, que não tinham tela. Exige `alembic upgrade head` (LC-110).
 
 ### Security
 - **Repositório:** credenciais mascaradas em documentos, backup de banco fora do versionamento e dois scripts destrutivos aposentados (LC-07, LC-08, LC-99 e parte do LC-106).
 - **CSP** enviada também nas respostas de erro (LC-11).
 - **`/docs`, `/redoc` e `/openapi.json`** desativados (LC-12).
+- **Senha:** trocar a senha encerra na hora os acessos abertos (LC-31).
+- **Login:** a mensagem não revela mais se a conta existe (LC-30).
 
 ### Fixed
 - **Publicações:** o botão Cancelar volta a funcionar ao retomar um envio agendado.
 - **Sessão:** detalhes de pane e de inspeção, sem sessão, levam ao login (LC-15).
+- **Sessão:** sair com o acesso vencido, usar duas abas e navegar depois de 15 minutos (LC-27, LC-28, LC-29).
+- **Bloqueio:** a contagem de erros volta a zero ao fim dos 15 minutos (LC-30).
 - **Panes:** a foto é gravada antes de ser tratada (LC-25).
 - **Core:** versão da API correta e mesmo banco padrão no `run_app.py` (LC-21, LC-22).
 

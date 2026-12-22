@@ -25,7 +25,6 @@ from app.bootstrap.database import get_session_factory, get_engine, Base
 
 # Importar TODOS os modelos para o SQLAlchemy Registry (SEC-02/COR-01)
 import app.modules.auth.models         # noqa: F401
-import app.modules.efetivo.models      # noqa: F401
 import app.modules.aeronaves.models    # noqa: F401
 import app.modules.equipamentos.models # noqa: F401
 import app.modules.vencimentos.models  # noqa: F401

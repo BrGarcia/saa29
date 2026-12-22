@@ -19,7 +19,6 @@ import app.modules.equipamentos.models
 import app.modules.vencimentos.models
 import app.modules.aeronaves.models
 import app.modules.panes.models
-import app.modules.efetivo.models
 import app.modules.calendario.models
 import app.modules.publicacoes.models
 import app.modules.pedidos.models
@@ -33,7 +32,6 @@ from app.shared.core.limiter import limiter
 
 # --- Routers ---
 from app.modules.auth.router import router as auth_router
-from app.modules.efetivo.router import router as efetivo_router
 from app.modules.aeronaves.router import router as aeronaves_router
 from app.modules.equipamentos.router import router as equipamentos_router
 from app.modules.vencimentos.router import router as vencimentos_router
@@ -58,7 +56,7 @@ logger = logging.getLogger(__name__)
 # /<modulo> dos demais, e ficou de fora da cópia que existia em
 # exceptions.py.
 API_PREFIXES = [
-    "/auth/", "/efetivo/", "/aeronaves/", "/equipamentos/", "/vencimentos/",
+    "/auth/", "/aeronaves/", "/equipamentos/", "/vencimentos/",
     "/panes/", "/inspecoes/", "/api/v1/calendario/", "/dashboard/",
     # ATENÇÃO: "/publicacoes/api/", NUNCA "/publicacoes/". O módulo serve
     # páginas HTML no mesmo prefixo (/publicacoes, /publicacoes/viewer/...);
@@ -161,7 +159,6 @@ def _register_middlewares(app: FastAPI) -> None:
 def _register_routers(app: FastAPI) -> None:
     """Registra todos os routers de domínio na aplicação."""
     app.include_router(auth_router,         prefix="/auth",         tags=["Autenticação"])
-    app.include_router(efetivo_router,      prefix="/efetivo",      tags=["Efetivo"])
     app.include_router(aeronaves_router,    prefix="/aeronaves",    tags=["Aeronaves"])
     app.include_router(equipamentos_router, prefix="/equipamentos", tags=["Equipamentos"])
     app.include_router(vencimentos_router,  prefix="/vencimentos",  tags=["Vencimentos"])

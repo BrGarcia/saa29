@@ -18,6 +18,48 @@ let usuariosCache = [];
 let isAdmin = false;
 
 /**
+ * Indisponíveis hoje, segundo o Calendário; null se a consulta falhou.
+ * @type {Map<string, {motivo: string, ate: string}> | null}
+ */
+let indisponiveis = null;
+
+/**
+ * @returns {Promise<void>}
+ */
+async function carregarIndisponiveis() {
+    indisponiveis = null;
+    // @ts-ignore
+    const lista = await apiFetch("/api/v1/calendario/indisponiveis");
+    // @ts-ignore
+    indisponiveis = new Map(lista.map((i) => [i.usuario_id, i]));
+}
+
+/**
+ * Preenche a coluna "Situação hoje".
+ * @param {HTMLElement} td
+ * @param {EfetivoUsuario} u
+ * @returns {void}
+ */
+function preencherSituacao(td, u) {
+    const ausencia = indisponiveis?.get(u.id);
+    if (ausencia) {
+        // @ts-ignore
+        const hoje = ausencia.ate === hojeLocalIso();
+        const [, mes, dia] = ausencia.ate.split("-");
+        td.textContent = `Indisponível: ${ausencia.motivo} ${hoje ? "(hoje)" : `até ${dia}/${mes}`}`;
+        td.style.color = "var(--status-danger)";
+        td.style.fontWeight = "600";
+        return;
+    }
+    // Quem não vê eventos particulares não recebe "Disponível": a pessoa pode
+    // estar em um deles.
+    // @ts-ignore
+    const veTudo = window.hasPermission("ENCARREGADO");
+    td.textContent = indisponiveis && veTudo && u.ativo ? "Disponível" : "—";
+    td.style.color = "var(--text-secondary)";
+}
+
+/**
  * @param {boolean} forceRefresh
  * @returns {Promise<void>}
  */
@@ -32,6 +74,7 @@ async function loadEfetivo(forceRefresh = false) {
         try {
             // @ts-ignore
             usuariosCache = await apiFetch(`/auth/usuarios?inativos=${incluirInativos}`);
+            await carregarIndisponiveis();
         } catch(e) {
             console.error(e);
         }
@@ -52,7 +95,7 @@ async function loadEfetivo(forceRefresh = false) {
 
     body.innerHTML = '';
     if(filtered.length === 0) {
-        body.innerHTML = `<tr><td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Sem registros encontrados.</td></tr>`;
+        body.innerHTML = `<tr><td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Sem registros encontrados.</td></tr>`;
         return;
     }
 
@@ -75,11 +118,16 @@ async function loadEfetivo(forceRefresh = false) {
             <td style="padding: 1rem; font-weight: 500;">${escapeHtml(u.posto)} ${escapeHtml(u.nome)} ${u.trigrama ? `<span style="font-size:0.75rem; font-family:monospace; background:var(--bg-tertiary); padding:0.1rem 0.4rem; border-radius:4px; margin-left:0.25rem;">${escapeHtml(u.trigrama)}</span>` : ''}</td>
             <td style="padding: 1rem; font-family: monospace;">${escapeHtml(u.username)}</td>
             <td style="padding: 1rem;"><span style="color: var(${roleColor}); font-weight: 600; font-size: 0.85rem;">${escapeHtml(u.funcao)}</span></td>
+            <td class="td-situacao" style="padding: 1rem; font-size: 0.85rem;"></td>
             <td style="padding: 1rem; color: var(--text-secondary);">${escapeHtml(u.ramal) || '-'}</td>
             <td style="padding: 0.75rem;">
                 <div class="td-acoes" style="display: flex; gap: 0.4rem; align-items: center;"></div>
             </td>
         `;
+
+        /** @type {HTMLElement | null} */
+        const tdSituacao = tr.querySelector('.td-situacao');
+        if (tdSituacao) preencherSituacao(tdSituacao, u);
 
         const tdAcoes = tr.querySelector('.td-acoes');
         if(isAdmin && tdAcoes) {

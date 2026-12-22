@@ -11,7 +11,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 |:-:|---|:-:|---|---|
 | 0 | Preparação | 4 | `fix/etapa-00-preparacao` | **Concluída** em 22/12/2026 |
 | 1 | Core e pontos que atravessam o sistema | 16 | `fix/etapa-01-core` | **Concluída** em 22/12/2026 |
-| 2 | Autenticação e usuários | 7 | `fix/etapa-02-auth` | Próxima: aguarda decisão |
+| 2 | Autenticação e usuários | 7 | `fix/etapa-02-auth` | Corrigida em 22/12/2026, aguarda validação |
 | 3 | Aeronaves | 4 | `fix/etapa-03-aeronaves` | Não iniciada |
 | 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | Não iniciada |
 | 5 | Vencimentos | 8 | `fix/etapa-05-vencimentos` | Não iniciada |
@@ -143,7 +143,7 @@ Respondidas em 22/12/2026.
 
 **Decisões do responsável:**
 
-- LC-110: férias e dispensas ficam só no Calendário, ou o efetivo ganha tela própria?
+- LC-110: férias, serviço e consultas são lançados **só no Calendário**, e a tela Efetivo mostra quem está indisponível hoje. Respondida em 22/12/2026.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
@@ -153,13 +153,16 @@ Respondidas em 22/12/2026.
 | `[x]` | LC-30 | Zerar o contador ao fim do bloqueio e não revelar se a conta existe |
 | `[x]` | LC-31 | Invalidar o acesso atual ao trocar a senha; limitar `observacao` e exigir trigrama de 3 letras |
 | `[x]` | LC-100 | Fazer o `reset_admin.py` pedir a conta, limpar o bloqueio e revogar as sessões |
-| `[ ]` | LC-110 | Aplicar a decisão sobre as indisponibilidades |
+| `[~]` | LC-110 | Aplicar a decisão sobre as indisponibilidades |
 
 **Como validar:**
 
-- Entrar em duas abas, esperar mais de 15 minutos e continuar usando.
-- Sair após a sessão vencer.
-- Trocar uma senha e errar a senha até o bloqueio.
+- Lançar férias para um militar no Calendário e conferir a coluna "Situação hoje" na tela Efetivo.
+- Redefinir a senha de um usuário: a sessão aberta dele deve cair.
+- Abrir uma página sem sessão e entrar: o sistema deve voltar a ela.
+- Usar duas abas por mais de 15 minutos. Exige `JWT_EXPIRE_MINUTES=15` no `.env`.
+
+O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferido por teste automático.
 
 ### Etapa 3 · Aeronaves
 
@@ -257,6 +260,7 @@ Respondidas em 22/12/2026.
 |:-:|---|---|
 | `[ ]` | LC-32 | Responder com mensagem clara quando o sistema ATA não existir |
 | `[ ]` | LC-34 | Aplicar a mesma regra de atribuição na criação e na edição, só para usuários ativos |
+| `[ ]` | LC-110 | Avisar que o militar está indisponível ao escolher o responsável, sem bloquear (parte final) |
 | `[ ]` | LC-36 | Exportar com o horário de Brasília |
 | `[ ]` | LC-37 | Paginar a lista de panes. A de inspeções é corrigida na etapa 7 |
 | `[ ]` | LC-10 | Exibir o anexo em PDF sem `<iframe>` |

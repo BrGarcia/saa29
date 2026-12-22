@@ -546,3 +546,42 @@ async def test_get_events_ordena_datetimes_mistas_sem_typeerror(db: AsyncSession
     )
     assert len(eventos) >= 2
 
+
+# --- LC-110: indisponíveis hoje -------------------------------------------- #
+
+async def _evento(db, dono, tipo, inicio, fim, **extra):
+    db.add(CalendarEvent(
+        owner_user_id=dono.id, created_by_user_id=dono.id, event_type_id=tipo.id,
+        start_date=inicio, end_date=fim, **extra,
+    ))
+    await db.flush()
+
+
+@pytest.mark.asyncio
+async def test_indisponiveis_hoje(db: AsyncSession):
+    from app.shared.core.tempo import hoje_local, inicio_do_dia_utc
+
+    hoje = hoje_local()
+    inicio, fim = inicio_do_dia_utc(hoje), inicio_do_dia_utc(hoje + timedelta(days=1))
+    minuto, dia = timedelta(minutes=1), timedelta(days=1)
+    publico = await criar_tipo_evento(db, name="Ferias")
+    particular = await criar_tipo_evento(db, visibility_type="private", name="Consulta")
+    chefe = await criar_usuario_teste(db, funcao="ENCARREGADO")
+    ferias, consulta, dois, ontem, amanha, excluido = [await criar_usuario_teste(db) for _ in range(6)]
+
+    await _evento(db, ferias, publico, inicio - 3 * dia, inicio + 5 * dia)
+    await _evento(db, consulta, particular, fim - 2 * minuto, fim - minuto)      # 23h58 no fuso da unidade
+    await _evento(db, dois, publico, inicio, inicio + 9 * dia)
+    await _evento(db, dois, publico, inicio, inicio + minuto)
+    await _evento(db, ontem, publico, inicio - dia, inicio - minuto)
+    await _evento(db, amanha, publico, fim, fim + dia)
+    await _evento(db, excluido, publico, inicio, fim, deleted_at=inicio)
+
+    async def vistos_por(usuario):
+        return {i.usuario_id: i.ate for i in await service.listar_indisponiveis_hoje(db, usuario)}
+
+    todos = {ferias.id: hoje + 5 * dia, consulta.id: hoje, dois.id: hoje + 9 * dia}
+    assert await vistos_por(chefe) == todos
+    assert await vistos_por(consulta) == todos  # o próprio militar vê o seu
+    todos.pop(consulta.id)
+    assert await vistos_por(ferias) == todos

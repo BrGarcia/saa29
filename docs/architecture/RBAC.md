@@ -21,8 +21,7 @@ Os nomes canônicos ficam em `app/modules/auth/roles.py`. O enum `TipoPapel` (`a
 | Função | Man | Enc | Insp | Adm |
 |---|:--:|:--:|:--:|:--:|
 | Entrar, sair e trocar a própria senha | ✅ | ✅ | ✅ | ✅ |
-| Consultar efetivo e indisponibilidades | ✅ | ✅ | ✅ | ✅ |
-| Registrar ou remover indisponibilidade | ❌ | ✅ | ❌ | ✅ |
+| Consultar efetivo e indisponibilidades (lançadas no Calendário) | ✅ | ✅ | ✅ | ✅ |
 | Criar, editar, desativar e reativar usuários; redefinir senha | ❌ | ❌ | ❌ | ✅ |
 | Abrir a página Configurações | ❌ | ❌ | ❌ | ✅ |
 

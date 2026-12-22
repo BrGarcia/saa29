@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import and_, select
 from sqlalchemy.exc import IntegrityError
@@ -18,6 +18,7 @@ from app.modules.auth.roles import ADMIN_FUNCTIONS, PRIVILEGED_FUNCTIONS
 from app.modules.calendario.models import CalendarEvent, EventType
 from app.modules.calendario import schemas
 from app.shared.core import exceptions as domain_exc
+from app.shared.core.tempo import hoje_local, inicio_do_dia_utc, para_local
 
 logger = logging.getLogger(__name__)
 
@@ -136,6 +137,38 @@ async def _get_calendar_events(
         )
 
     return [format_event_for_user(event, current_user) for event in events]
+
+
+async def listar_indisponiveis_hoje(
+    db: AsyncSession, current_user: Usuario
+) -> list[schemas.IndisponibilidadeOut]:
+    """Militares com evento no Calendário hoje. Todo evento de um militar conta
+    como indisponibilidade (LC-110).
+
+    Eventos particulares de terceiros não aparecem para quem não é Encarregado
+    nem Administrador, como já acontece no Calendário. Com mais de um evento no
+    dia, vale o que termina por último.
+    """
+    hoje = hoje_local()
+    resultado = await db.execute(
+        select(CalendarEvent)
+        .where(
+            CalendarEvent.start_date < inicio_do_dia_utc(hoje + timedelta(days=1)),
+            CalendarEvent.end_date >= inicio_do_dia_utc(hoje),
+            CalendarEvent.deleted_at.is_(None),
+        )
+        .order_by(CalendarEvent.end_date)
+    )
+    por_usuario = {
+        evento.owner_user_id: schemas.IndisponibilidadeOut(
+            usuario_id=evento.owner_user_id,
+            motivo=evento.event_type.name,
+            ate=para_local(evento.end_date).date(),
+        )
+        for evento in resultado.scalars()
+        if not _should_censor(evento, current_user)
+    }
+    return list(por_usuario.values())
 
 
 async def _get_inspection_events(

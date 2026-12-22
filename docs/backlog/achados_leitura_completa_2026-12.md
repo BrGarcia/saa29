@@ -288,6 +288,7 @@ O terceiro ponto é o mais sensível, porque a separação entre quem executa e 
 - **Sugestão:** considerar em estoque o item sem instalação ativa, como o módulo do encarregado já faz, ou atualizar o status nas duas operações.
 
 ### LC-110 · Indisponibilidades do efetivo sem tela 🟠
+- **⏳ Em andamento (22/12/2026, etapa 2):** Indisponibilidades só no Calendário, visíveis na tela Efetivo; falta o aviso nas panes. [Registro](resolvidos/modulo_auth/LC-110_indisponibilidades_no_calendario.md).
 - **Onde:** rotas de `/efetivo`; nenhum arquivo de `app/web` as utiliza.
 - **Impacto:** BAIXA. O controle existe só pela API, e a tabela está vazia no banco local. Na prática, férias e dispensas são lançadas no Calendário.
 - **Sugestão:** decidir se o Calendário substitui esse recurso ou se falta criar a tela.

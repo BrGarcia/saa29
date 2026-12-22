@@ -1,6 +1,6 @@
 # Guia de Testes - SAA29
 
-> **Sincronizado com a suíte em 22/12/2026:** 872 testes, dos quais 869 passam e 3 são pulados sem o acervo de manuais.
+> **Sincronizado com a suíte em 22/12/2026:** 877 testes, dos quais 874 passam e 3 são pulados sem o acervo de manuais.
 
 ## 1. Filosofia
 

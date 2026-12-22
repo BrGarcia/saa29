@@ -22,7 +22,6 @@ from app.bootstrap.database import get_session_factory
 
 # Importar TODOS os modelos para resolução do SQLAlchemy
 import app.modules.auth.models         # noqa: F401
-import app.modules.efetivo.models      # noqa: F401
 import app.modules.aeronaves.models    # noqa: F401
 import app.modules.equipamentos.models # noqa: F401
 import app.modules.vencimentos.models  # noqa: F401

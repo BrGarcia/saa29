@@ -7,7 +7,7 @@ import asyncio
 import logging
 import os
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -401,25 +401,6 @@ async def garantir_usuarios_essenciais(db: AsyncSession) -> None:
                 db.add(u)
                 await db.flush()
 
-                # Opcionalmente, inicializar indisponibilidade para o mantenedor em dev
-                if user == "mantenedor":
-                    from app.modules.efetivo.models import Indisponibilidade
-                    from app.shared.core.enums import TipoIndisponibilidade
-                    logger.info("Adicionando indisponibilidade de teste para %s.", user)
-                    # Atalho consciente: grava direto via ORM, contornando
-                    # efetivo.service.registrar_indisponibilidade (e suas validações
-                    # de sobreposição de período e data_fim >= data_inicio) — aceitável
-                    # aqui porque é dado de seed fixo e controlado, não input de usuário.
-                    indisp = Indisponibilidade(
-                        usuario_id=u.id,
-                        tipo=TipoIndisponibilidade.FERIAS.value,
-                        data_inicio=date.today() + timedelta(days=1),
-                        data_fim=date.today() + timedelta(days=15),
-                        observacao="Férias programadas (Seed Automático)"
-                    )
-                    db.add(indisp)
-
-                    await db.flush()
 
 async def limpar_tokens_expirados(db: AsyncSession) -> None:
     agora = datetime.now(timezone.utc)

@@ -43,21 +43,13 @@ Base: `/auth`
 
 - O login recebe `application/x-www-form-urlencoded` (`username`, `password`), devolve o access token e o refresh token e grava os cookies HttpOnly `saa29_token` (15 min) e `saa29_refresh_token` (7 dias).
 - Limites: login conforme `AUTH_LOGIN_RATE_LIMIT` (padrão 5/min), renovação 20/min, troca da própria senha 5/min.
-- Conta com falhas repetidas é bloqueada temporariamente (429). Em `APP_ENV=development` o bloqueio fica desligado.
-- O refresh token é rotacionado a cada uso. O reuso de um token já trocado revoga todas as sessões do usuário.
+- Cinco senhas erradas seguidas bloqueiam a conta por 15 minutos. A resposta é o mesmo 401 da senha errada, para não revelar que a conta existe. Em `APP_ENV=development` o bloqueio fica desligado.
+- O refresh token é rotacionado a cada uso. O reuso de um token já trocado revoga todas as sessões do usuário; nos primeiros 30 segundos responde só 409, porque pode ser outra aba.
+- Trocar ou redefinir a senha invalida na hora os access tokens emitidos com a anterior.
 
 ## 3. Efetivo (indisponibilidades)
 
-Base: `/efetivo`
-
-| Método | Rota | Permissão | Descrição |
-|---|---|---|---|
-| POST | `/efetivo/` | Enc, Adm | Registrar indisponibilidade |
-| GET | `/efetivo/ativas` | Todos | Listar indisponibilidades ativas |
-| GET | `/efetivo/usuario/{usuario_id}` | Todos | Listar indisponibilidades de um usuário |
-| DELETE | `/efetivo/{indisp_id}` | Enc, Adm | Remover indisponibilidade |
-
-- Tipos: `FERIAS`, `DISPENSA`, `FOLGA`, `SERVIÇO`, `OUTRO` e `PARTICULAR`. No tipo `PARTICULAR`, a API nunca devolve a `observacao`.
+Lançadas no Calendário. Consulta: `GET /api/v1/calendario/indisponiveis`.
 
 ## 4. Aeronaves
 
@@ -204,6 +196,7 @@ Base: `/api/v1/calendario`
 | POST | `/api/v1/calendario/tipos` | Adm | Criar tipo de evento |
 | PUT | `/api/v1/calendario/tipos/{type_id}` | Adm | Atualizar tipo de evento |
 | DELETE | `/api/v1/calendario/tipos/{type_id}` | Adm | Excluir tipo de evento |
+| GET | `/api/v1/calendario/indisponiveis` | Todos | Militares indisponíveis hoje (oculta eventos particulares de terceiros para Man e Insp) |
 | GET | `/api/v1/calendario/eventos` | Todos | Listar eventos do período (censura eventos privados; agrega DPE) |
 | POST | `/api/v1/calendario/eventos` | Todos | Criar evento |
 | PUT | `/api/v1/calendario/eventos/{event_id}` | Todos | Atualizar evento (dono, Enc ou Adm) |

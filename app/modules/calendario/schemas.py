@@ -5,7 +5,7 @@ Schemas Pydantic do modulo de calendario.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -96,6 +96,13 @@ class CalendarEventOut(BaseModel):
     notes: str | None
     created_at: datetime
     updated_at: datetime | None
+
+
+class IndisponibilidadeOut(BaseModel):
+    """Militar fora da manutenção hoje, segundo o Calendário."""
+    usuario_id: uuid.UUID
+    motivo: str
+    ate: date
 
 
 class CalendarEventPayload(BaseModel):

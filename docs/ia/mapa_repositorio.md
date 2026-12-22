@@ -15,7 +15,6 @@ root:
 app:
 - bootstrap/: config,database,dependencies,create_app,tasks,events
 - modules/auth/: auth_users_jwt_refresh_blacklist
-- modules/efetivo/: availability_absences_scales
 - modules/aeronaves/: aircraft_crud_status
 - modules/panes/: pane_flow_attachments_responsaveis_export
 - modules/equipamentos/: catalog_slots_physical_items_inventory_xlsx_import_audit_export

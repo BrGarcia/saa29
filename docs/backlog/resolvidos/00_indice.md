@@ -1,10 +1,4 @@
 # Índice de Documentos Resolvidos (`docs/backlog/resolvidos/`)
-- [LC-27_sair_com_sessao_vencida.md](modulo_auth/LC-27_sair_com_sessao_vencida.md) — Sair funciona com a sessão vencida e cancela a renovação.
-- [LC-28_duas_abas_renovando.md](modulo_auth/LC-28_duas_abas_renovando.md) — Reenvio em até 30 s não encerra as sessões; depois disso, segue tratado como roubo.
-- [LC-29_renovar_ao_navegar.md](modulo_auth/LC-29_renovar_ao_navegar.md) — Login renova a sessão e volta à página pedida.
-- [LC-30_bloqueio_por_tentativas.md](modulo_auth/LC-30_bloqueio_por_tentativas.md) — Contagem zera ao fim do bloqueio e a mensagem não revela a conta.
-- [LC-31_troca_de_senha_e_trigrama.md](modulo_auth/LC-31_troca_de_senha_e_trigrama.md) — Trocar a senha encerra o acesso na hora; trigrama com 3 letras.
-- [LC-100_reset_admin.md](modulo_auth/LC-100_reset_admin.md) — Script pede a conta e a senha, desfaz o bloqueio e encerra as sessões.
 
 Este diretório contém a documentação histórica, relatórios de auditoria e especificações de bugs/features resolvidos no projeto **SAA29**, agrupados por módulo.
 
@@ -13,6 +7,13 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 ## 📂 Estrutura de Pastas por Módulo
 
 ### 1. `modulo_auth/` (Autenticação, Sessão e RBAC)
+- [LC-27_sair_com_sessao_vencida.md](modulo_auth/LC-27_sair_com_sessao_vencida.md) — Sair funciona com a sessão vencida e cancela a renovação.
+- [LC-28_duas_abas_renovando.md](modulo_auth/LC-28_duas_abas_renovando.md) — Reenvio em até 30 s não encerra as sessões; depois disso, segue tratado como roubo.
+- [LC-29_renovar_ao_navegar.md](modulo_auth/LC-29_renovar_ao_navegar.md) — Login renova a sessão e volta à página pedida.
+- [LC-30_bloqueio_por_tentativas.md](modulo_auth/LC-30_bloqueio_por_tentativas.md) — Contagem zera ao fim do bloqueio e a mensagem não revela a conta.
+- [LC-31_troca_de_senha_e_trigrama.md](modulo_auth/LC-31_troca_de_senha_e_trigrama.md) — Trocar a senha encerra o acesso na hora; trigrama com 3 letras.
+- [LC-100_reset_admin.md](modulo_auth/LC-100_reset_admin.md) — Script pede a conta e a senha, desfaz o bloqueio e encerra as sessões.
+- [LC-110_indisponibilidades_no_calendario.md](modulo_auth/LC-110_indisponibilidades_no_calendario.md) — Indisponibilidades só no Calendário, visíveis na tela Efetivo; falta o aviso nas panes.
 - [badge_encarregado.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_auth/badge_encarregado.md)
 - [bug_login_csrf_producao.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_auth/bug_login_csrf_producao.md)
 - [feature_encarregado_alteracoes_pendentes.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_auth/feature_encarregado_alteracoes_pendentes.md)

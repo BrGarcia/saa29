@@ -56,7 +56,6 @@ from app.bootstrap.database import get_session_factory
 import app.modules.aeronaves.models     # noqa: F401
 import app.modules.auth.models          # noqa: F401
 import app.modules.calendario.models    # noqa: F401
-import app.modules.efetivo.models       # noqa: F401
 import app.modules.equipamentos.models  # noqa: F401
 import app.modules.inspecoes.models     # noqa: F401
 import app.modules.panes.models         # noqa: F401

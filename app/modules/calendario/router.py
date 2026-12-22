@@ -66,6 +66,12 @@ async def deletar_tipo_evento(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
+@router.get("/indisponiveis", response_model=list[schemas.IndisponibilidadeOut])
+async def listar_indisponiveis(db: DBSession, usuario_atual: CurrentUser) -> list[schemas.IndisponibilidadeOut]:
+    """Militares indisponíveis hoje, segundo o Calendário."""
+    return await service.listar_indisponiveis_hoje(db, usuario_atual)
+
+
 @router.get("/eventos", response_model=list[schemas.CalendarEventPayload])
 async def listar_eventos(
     db: DBSession,

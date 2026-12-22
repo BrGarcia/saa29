@@ -1,7 +1,6 @@
 # MODEL_DB_SUMMARY
-Atualizado em 22/12/2026. Detalhe em `docs/architecture/Database.md` (39 tabelas, SQLite).
+Atualizado em 22/12/2026. Detalhe em `docs/architecture/Database.md` (38 tabelas, SQLite).
 - Auth: `usuarios`, `token_blacklist`, `token_refresh`.
-- Efetivo: `indisponibilidades`.
 - Aeronaves: `aeronaves`.
 - Panes: `sistemas_ata`, `panes`, `anexos`, `pane_responsaveis`.
 - Equipamentos: `modelos_equipamento`, `slots_inventario`, `itens_equipamento`, `instalacoes`, `auditoria_dados_mestres`.

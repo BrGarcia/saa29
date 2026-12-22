@@ -1,7 +1,6 @@
 # db.ctx
-# source: docs/architecture/Database.md | 39 tables | head c40c48254161 | sqlite only
+# source: docs/architecture/Database.md | 38 tables | head a7d3e9c15b42 | sqlite only
 - Auth: usuarios (PK id, UNIQUE username, trigrama, funcao), token_blacklist, token_refresh
-- Efetivo: indisponibilidades (FK usuario_id, tipo, datas, observacao)
 - Aeronaves: aeronaves (PK id, UNIQUE serial_number, matricula, status, horas_voo_total, data_inicio_operacao)
 - Equipamentos: modelos_equipamento (PN), slots_inventario (nome_posicao+sistema UNIQUE, posicao_xlsx, ordem_exibicao, ativo, FK modelo_id), itens_equipamento (SN, status), instalacoes (active = data_remocao NULL), auditoria_dados_mestres (before/after)
 - Vencimentos: tipos_controle, equipamento_controles (PN x controle, periodicidade_meses), controle_vencimentos (status column is stale, LC-02), execucoes_vencimento_historico (append_only), prorrogacoes_vencimento

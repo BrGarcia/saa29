@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 22/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `c40c48254161` · **39 tabelas de domínio** · 42 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `a7d3e9c15b42` · **38 tabelas de domínio** · 43 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -20,7 +20,6 @@
 | Domínio | Módulo | Tabelas |
 |---|---|---|
 | Autenticação | `app/modules/auth` | `usuarios`, `token_blacklist`, `token_refresh` |
-| Efetivo | `app/modules/efetivo` | `indisponibilidades` |
 | Aeronaves | `app/modules/aeronaves` | `aeronaves` |
 | Panes | `app/modules/panes` | `sistemas_ata`, `panes`, `anexos`, `pane_responsaveis` |
 | Equipamentos | `app/modules/equipamentos` | `modelos_equipamento`, `slots_inventario`, `itens_equipamento`, `instalacoes`, `auditoria_dados_mestres` |
@@ -80,19 +79,7 @@ Refresh tokens emitidos, para rotação e revogação.
 
 ## 4. Efetivo
 
-### 4.1 `indisponibilidades`
-
-Afastamentos do efetivo.
-
-| Coluna | Tipo | Restrições |
-|---|---|---|
-| `id` | UUID | PK |
-| `usuario_id` | UUID | FK→usuarios.id(CASCADE) · NN |
-| `tipo` | String(50) | NN |
-| `data_inicio` | Date | NN |
-| `data_fim` | Date | NN |
-| `observacao` | String(500) | — |
-| `created_at` | DateTime tz | NN |
+Sem tabela própria. As indisponibilidades vêm dos eventos do Calendário (seção 10.2); a tabela `indisponibilidades` foi removida no LC-110.
 
 ## 5. Aeronaves
 
@@ -715,7 +702,7 @@ Restrições: Índice único parcial `uq_publicacoes_upload_jobs_ativo_unico`, o
 ## 15. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar c40c48254161
+python -m alembic heads       # deve mostrar a7d3e9c15b42
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```
 

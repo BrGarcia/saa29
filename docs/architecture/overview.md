@@ -42,7 +42,7 @@ app/
     ├── pages/          # Rotas HTML do desktop e do mobile (/m/)
     ├── templates/      # Jinja2
     └── static/         # CSS, JS, PDF.js e Service Worker
-migrations/             # Alembic: 42 revisões, head c40c48254161
+migrations/             # Alembic: 43 revisões, head a7d3e9c15b42
 scripts/                # Banco, carga inicial, manutenção, publicações e PDFs
 tests/                  # Unidade, integração, segurança e arquitetura
 var/                    # Uploads, acervo e índices gerados (fora do Git)
@@ -53,7 +53,6 @@ var/                    # Uploads, acervo e índices gerados (fora do Git)
 | Módulo | Prefixo | Responsabilidade |
 |---|---|---|
 | `auth` | `/auth` | Usuários, JWT, renovação e bloqueio de conta |
-| `efetivo` | `/efetivo` | Indisponibilidades do pessoal |
 | `aeronaves` | `/aeronaves` | Cadastro e status da frota |
 | `panes` | `/panes` | Ciclo das panes, anexos e responsáveis |
 | `equipamentos` | `/equipamentos` | PNs, slots, itens, instalações, importação XLSX e auditoria |
@@ -158,7 +157,7 @@ O banco é **SQLite por decisão definitiva** (RN-14). Trechos de documentos ant
 | Segurança | CSP estrita, CSRF, cookies HttpOnly, JWT de 15 min, limites de requisição, validação do conteúdo dos arquivos |
 | Rastreabilidade | Exclusão lógica, auditoria de dados mestres, histórico de execuções, ciência do encarregado |
 | Arquivos | Disco local ou Cloudflare R2, pela mesma interface (`StorageService`) |
-| Testes | 872 testes; banco em memória, com chaves estrangeiras ligadas e cada teste desfeito por inteiro |
+| Testes | 877 testes; banco em memória, com chaves estrangeiras ligadas e cada teste desfeito por inteiro |
 
 ## 10. Ambiente atual
 

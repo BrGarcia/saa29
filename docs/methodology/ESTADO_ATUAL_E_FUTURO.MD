@@ -54,14 +54,14 @@ SAA29/
 │   ├── bootstrap/     # Configuração, banco, inicialização e tarefas de fundo
 │   ├── modules/       # Regras de negócio, um diretório por assunto
 │   │   ├── aeronaves/     auth/        calendario/   dashboard/
-│   │   ├── efetivo/       encarregado/ equipamentos/ inspecoes/
-│   │   └── panes/         pedidos/     publicacoes/  vencimentos/
+│   │   ├── encarregado/   equipamentos/ inspecoes/   panes/
+│   │   └── pedidos/       publicacoes/  vencimentos/
 │   ├── shared/        # Segurança, arquivos, exportação e utilitários
 │   └── web/           # Páginas, CSS e JavaScript (desktop e mobile)
 ├── docs/              # Documentação
 ├── migrations/        # Histórico da estrutura do banco
 ├── scripts/           # Carga inicial, manutenção e publicações
-├── tests/             # 872 testes automatizados
+├── tests/             # 877 testes automatizados
 └── var/               # Arquivos enviados e acervo (fora do Git)
 ```
 

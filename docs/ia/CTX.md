@@ -13,8 +13,8 @@ project:
 - domain: panes_aeronaves_inventario_a29_publicacoes_pedidos
 - status: architecture_stabilized_ddd_active
 - version: 1.5.0
-- test_status: 872_collected (869 passed, 3 skipped), ruff_clean
-- db_state: active_db_preserve (alembic head c40c48254161, 42 migrations)
+- test_status: 877_collected (874 passed, 3 skipped), ruff_clean
+- db_state: active_db_preserve (alembic head a7d3e9c15b42, 43 migrations)
 
 operational_constraints:
 - active_database_in_use: true
@@ -49,7 +49,7 @@ entrypoints:
 
 domains:
 - auth: usuarios, token_blacklist, token_refresh
-- efetivo: indisponibilidades (FERIAS, DISPENSA, FOLGA, SERVIÇO, OUTRO, PARTICULAR)
+- efetivo: no_module; unavailability = calendar_events of the day (GET /api/v1/calendario/indisponiveis)
 - aeronaves: cadastro, status (DISPONIVEL, INDISPONIVEL, ESTOCADA, INATIVA, INSPEÇÃO), toggle_status
 - panes: pane (FK sistema_ata_id), sistemas_ata (Lookup), anexo, responsavel, soft_delete, restore, export_csv_xlsx
 - equipamentos: modelo (PN), slot (ordem_exibicao, ativo), item (SN), instalacao, inventario, import_xlsx (preview_token 15min), auditoria_dados_mestres, export_csv_xlsx
