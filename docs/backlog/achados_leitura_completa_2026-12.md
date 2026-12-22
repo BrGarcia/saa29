@@ -94,7 +94,7 @@ A varredura de templates e JavaScript próprio **não encontrou** script inline,
 | LC-11 | 🔴 | MÉDIA | `app/bootstrap/main.py:117-147` | Respostas geradas por middlewares externos saem sem CSP. Observado no 403 do CSRF; pela ordem, vale também para o 400 de host inválido e o 500 genérico |
 | LC-12 | 🔴 | BAIXA | `main.py:91-92` | `/docs` depende de CDN e script inline, ambos proibidos pela CSP; a tela tende a ficar em branco. Só existe com `APP_DEBUG=true` |
 | LC-13 | ⚪ | BAIXA | `static/sw.js`, `index.css:2` | Com o Service Worker ativo, a fonte do Google pode ser barrada por `connect-src` |
-| LC-14 | 🟠 | MÉDIA | `aeronaves.js:27`, `configuracoes.js` (prévia XLSX), `vencimentos.js`, `inventario.js`, `inspecoes.js`, `inspecao_detalhe.js` | Dados inseridos em `innerHTML` ou atributo sem `escapeHtml`. A CSP impede a execução de script, mas não a injeção de HTML |
+| LC-14 | 🟠 | MÉDIA | `aeronaves.js:27`, `configuracoes.js` (prévia XLSX), `vencimentos.js`, `inventario.js`, `inspecoes.js`, `inspecao_detalhe.js` | **⏳ Em andamento (etapa 1):** `escapeHtml` passou a proteger atributos; cada tela é corrigida na sua etapa. [Registro](resolvidos/core_infra/LC-14_texto_sem_protecao_na_tela.md). *Antes:* Dados inseridos em `innerHTML` ou atributo sem `escapeHtml`. A CSP impede a execução de script, mas não a injeção de HTML |
 
 ---
 

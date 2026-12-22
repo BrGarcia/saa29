@@ -292,8 +292,12 @@ async function apiFetch(endpoint, options = {}) {
 
 // 3. Utilitários Globais (SEC-04)
 /**
- * Sanitiza texto contra ataques XSS de forma segura.
- * 
+ * Prepara um texto para entrar em HTML montado como string, tanto entre tags
+ * quanto dentro de atributo (`title="${escapeHtml(x)}"`). Por isso troca também
+ * as aspas, que o `innerHTML` do navegador deixa passar.
+ *
+ * Prefira `textContent` e `createElement`, que dispensam esta função.
+ *
  * @param {string | null | undefined} text - O texto que necessita de sanitização
  * @returns {string} O texto sanitizado em formato seguro para inserção no HTML
  */
@@ -301,7 +305,7 @@ function escapeHtml(text) {
     if (text === null || text === undefined) return "";
     const div = document.createElement('div');
     div.textContent = String(text);
-    return div.innerHTML;
+    return div.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
 // 4. Sistema de Toasts Visuais Premium
