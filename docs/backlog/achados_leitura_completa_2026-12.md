@@ -293,6 +293,14 @@ O terceiro ponto é o mais sensível, porque a separação entre quem executa e 
 - **Impacto:** BAIXA. O controle existe só pela API, e a tabela está vazia no banco local. Na prática, férias e dispensas são lançadas no Calendário.
 - **Sugestão:** decidir se o Calendário substitui esse recurso ou se falta criar a tela.
 
+### LC-111 · Execução com data retroativa é recusada 🟠
+- **Origem:** pedido do responsável em 22/12/2026, na validação da etapa 2. Não veio da leitura do código.
+- **Onde:** `vencimentos/service.py`, `registrar_execucao`; janela "Registrar Execução" em `vencimentos.html` e `vencimentos.js`.
+- **Necessidade:** o prazo da bateria conta da fabricação, e não da instalação. Uma bateria de 5 anos fabricada em ago/2024 é lançada com a data de 31/08/2024, mesmo que instalada em 22/12/2026.
+- **Situação:** o sistema recusa data anterior à última execução do mesmo controle. A trava foi proposital, contra erro de digitação (`achados_vencimentos.md`). Atrapalha ao corrigir uma data errada ou ao instalar bateria mais antiga que o último lançamento.
+- **Impacto:** MÉDIA. Até a correção, lançar direto a data da bateria, e não a da instalação.
+- **Sugestão:** trocar a recusa por confirmação, com o novo vencimento à vista e motivo obrigatório. O histórico já guarda quem lançou e o dia real. Só o controle escolhido muda.
+
 ---
 
 ## 16. Ordem das correções

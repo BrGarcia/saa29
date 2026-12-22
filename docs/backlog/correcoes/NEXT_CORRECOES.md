@@ -8,7 +8,7 @@
 |---|---|
 | **Etapa atual** | 2 · Autenticação e usuários (corrigida, aguardando validação) |
 | **Branch** | `fix/etapa-02-auth`, só nesta máquina |
-| **Resolvidos** | 22 de 110. Em andamento: LC-14, LC-93, LC-94 (cada módulo adota na sua etapa), LC-106 e LC-110 (falta o aviso nas panes, etapa 6) |
+| **Resolvidos** | 22 de 111. Em andamento: LC-14, LC-93, LC-94 (cada módulo adota na sua etapa), LC-106 e LC-110 (falta o aviso nas panes, etapa 6) |
 | **Testes** | 877 (874 passam, 3 pulados sem o acervo de manuais) |
 
 ## 2. Próximos passos
