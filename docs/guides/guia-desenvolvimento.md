@@ -45,7 +45,7 @@ python scripts/run_app.py
 | `scripts/db/init_db.py` | Cria administrador, frota e tipos de evento |
 | `scripts/seed/seed.py` | Entrada única da carga inicial; chama os `seed_*.py` |
 | `scripts/maintenance/r2_manager.py` | Backup e restauração do banco no R2 |
-| `scripts/maintenance/reset_admin.py` | Redefine a senha do administrador (ver LC-100) |
+| `scripts/maintenance/reset_admin.py` | Redefine a senha do administrador indicado, desfaz o bloqueio e encerra as sessões |
 | `scripts/maintenance/sanear_identificadores_equipamentos.py` | Normaliza identificadores de equipamentos |
 | `scripts/publicacoes/{indexar,publicar,merge_data,zipar_disco}.py` | Acervo técnico: ver [`operacao_publicacoes.md`](operacao_publicacoes.md) |
 | `scripts/start.sh` | Entrada do contêiner. Não é usado em `localhost` |

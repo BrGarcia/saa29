@@ -146,3 +146,30 @@ def test_trigrama_tem_tres_letras(valor, gravado):
             UsuarioUpdate(trigrama=valor)
     else:
         assert UsuarioUpdate(trigrama=valor).trigrama == gravado
+
+
+# --- LC-100: script de emergência ------------------------------------------ #
+
+@pytest.mark.asyncio
+async def test_reset_admin_altera_so_a_conta_indicada(db, sessao):
+    from scripts.maintenance.reset_admin import redefinir
+
+    usuario = sessao["usuario"]
+    outro = Usuario(
+        nome="Outro Admin", posto="Cap", funcao="ADMINISTRADOR",
+        username=f"outro_{uuid.uuid4().hex[:8]}", senha_hash=hash_senha(SENHA),
+    )
+    db.add(outro)
+    await db.flush()
+    hash_do_outro = outro.senha_hash
+
+    for login, senha in ((usuario.username, "senha-nova-123"), ("ninguem", "senha-nova-123"), (outro.username, "123")):
+        with pytest.raises(ValueError):
+            await redefinir(db, login, senha)  # mantenedor, inexistente e senha curta
+
+    usuario.funcao, usuario.locked_until = "ADMINISTRADOR", datetime.now(timezone.utc) + timedelta(minutes=9)
+    await db.flush()
+    await redefinir(db, usuario.username.upper(), "senha-nova-123")
+    assert usuario.locked_until is None
+    assert await _ativos(db, usuario.id) == 0
+    assert outro.senha_hash == hash_do_outro

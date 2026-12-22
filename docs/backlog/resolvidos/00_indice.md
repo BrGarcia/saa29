@@ -4,6 +4,7 @@
 - [LC-29_renovar_ao_navegar.md](modulo_auth/LC-29_renovar_ao_navegar.md) — Login renova a sessão e volta à página pedida.
 - [LC-30_bloqueio_por_tentativas.md](modulo_auth/LC-30_bloqueio_por_tentativas.md) — Contagem zera ao fim do bloqueio e a mensagem não revela a conta.
 - [LC-31_troca_de_senha_e_trigrama.md](modulo_auth/LC-31_troca_de_senha_e_trigrama.md) — Trocar a senha encerra o acesso na hora; trigrama com 3 letras.
+- [LC-100_reset_admin.md](modulo_auth/LC-100_reset_admin.md) — Script pede a conta e a senha, desfaz o bloqueio e encerra as sessões.
 
 Este diretório contém a documentação histórica, relatórios de auditoria e especificações de bugs/features resolvidos no projeto **SAA29**, agrupados por módulo.
 

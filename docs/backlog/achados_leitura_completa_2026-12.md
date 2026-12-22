@@ -243,7 +243,7 @@ A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publi
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
 | LC-99 | 🟠 | ALTA | `maintenance/cleanup_production.py` | **✅ Resolvido (etapa 0):** movido para `docs/legacy/scripts/`, com trava. [Registro](resolvidos/core_infra/LC-99_cleanup_production.md). *Antes:* Diz limpar dados "de teste", mas apaga **todas** as panes, inspeções e itens. Não execute |
-| LC-100 | 🟠 | MÉDIA | `maintenance/reset_admin.py:41-54` | Com mais de um administrador, falha ou pode redefinir a conta errada; não limpa bloqueio nem revoga sessões |
+| LC-100 | 🟠 | MÉDIA | `maintenance/reset_admin.py:41-54` | **✅ Resolvido (etapa 2):** Script pede a conta e a senha, desfaz o bloqueio e encerra as sessões. [Registro](resolvidos/modulo_auth/LC-100_reset_admin.md). *Antes:* Com mais de um administrador, falha ou pode redefinir a conta errada; não limpa bloqueio nem revoga sessões |
 | LC-101 | 🟠 | MÉDIA | `maintenance/limpar_dados_producao.py` | Muda ESTOCADA para DISPONIVEL, apaga também catálogo e modelos de inspeção, e deixa arquivos órfãos |
 | LC-102 | 🟠 | MÉDIA | `sync_slots_from_md.py`, `generate_mapping.py`, `force_sync_slots.py` | Dependem de arquivos que não existem nesses caminhos, gravam nulo em coluna obrigatória e usam PNs diferentes do seed |
 | LC-103 | 🟠 | BAIXA | seeds | `seed_panes` duplica se repetido; `seed_inventario` cria itens sem controles; `seed_calendario` sobrescreve personalizações; dois seeds confirmam no meio da transação |
@@ -331,3 +331,4 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-29 | 2 | 22/12/2026 | Login renova a sessão e volta à página pedida | [registro](resolvidos/modulo_auth/LC-29_renovar_ao_navegar.md) |
 | LC-30 | 2 | 22/12/2026 | Contagem zera ao fim do bloqueio e a mensagem não revela a conta | [registro](resolvidos/modulo_auth/LC-30_bloqueio_por_tentativas.md) |
 | LC-31 | 2 | 22/12/2026 | Trocar a senha encerra o acesso na hora; trigrama com 3 letras | [registro](resolvidos/modulo_auth/LC-31_troca_de_senha_e_trigrama.md) |
+| LC-100 | 2 | 22/12/2026 | Script pede a conta e a senha, desfaz o bloqueio e encerra as sessões | [registro](resolvidos/modulo_auth/LC-100_reset_admin.md) |
