@@ -84,6 +84,22 @@ async def atualizar_aeronave(
     return schemas.AeronaveOut.model_validate(aeronave)
 
 
+@router.patch(
+    "/{aeronave_id}/status",
+    response_model=schemas.AeronaveOut,
+    summary="Mudar a situação da aeronave",
+    description="Inclui inativar e reativar. Com inspeção ativa, só é possível inativar.",
+)
+async def alterar_status(
+    aeronave_id: uuid.UUID,
+    dados: schemas.AeronaveStatusUpdate,
+    db: DBSession,
+    _: EncarregadoOuAdmin,
+) -> schemas.AeronaveOut:
+    aeronave = await service.alterar_status(db, aeronave_id, dados.status)
+    return schemas.AeronaveOut.model_validate(aeronave)
+
+
 @router.post(
     "/{aeronave_id}/toggle-status",
     response_model=schemas.AeronaveOut,

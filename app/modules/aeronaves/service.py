@@ -171,13 +171,44 @@ async def _validar_status_manual(
         )
     if StatusAeronave.INATIVA in (novo_status, aeronave.status):
         raise domain_exc.ConflitoNegocioError(
-            "Para inativar ou reativar a aeronave, use Alterar Status, em Configurações."
+            "Para inativar ou reativar a aeronave, use a mudança de situação."
         )
     _, tem_inspecao = await buscar_pendencias(db, aeronave.id)
     if tem_inspecao:
         raise domain_exc.ConflitoNegocioError(
             "Aeronave em inspeção ativa. Conclua a inspeção ou inative a aeronave."
         )
+
+
+async def alterar_status(
+    db: AsyncSession, aeronave_id: uuid.UUID, novo_status: StatusAeronave
+) -> Aeronave:
+    """Muda a situação da aeronave, incluindo inativar e reativar (RN-15).
+
+    Ao reativar, vale a situação escolhida, exceto se houver inspeção ativa: aí a
+    aeronave volta em INSPEÇÃO.
+
+    Raises:
+        EntidadeNaoEncontradaError: aeronave inexistente.
+        ConflitoNegocioError: situação que não pode ser escolhida à mão.
+    """
+    aeronave = await buscar_aeronave(db, aeronave_id)
+    if not aeronave:
+        raise domain_exc.EntidadeNaoEncontradaError("Aeronave não encontrada.")
+    if novo_status == aeronave.status:
+        return aeronave
+
+    if novo_status == StatusAeronave.INATIVA:
+        return await alternar_status_aeronave(db, aeronave_id)
+    if aeronave.status == StatusAeronave.INATIVA and novo_status != StatusAeronave.INSPECAO:
+        await alternar_status_aeronave(db, aeronave_id)
+        if aeronave.status in (StatusAeronave.INSPECAO, novo_status):
+            return aeronave
+
+    await _validar_status_manual(db, aeronave, novo_status)
+    aeronave.status = novo_status
+    await db.flush()
+    return aeronave
 
 
 async def atualizar_aeronave(

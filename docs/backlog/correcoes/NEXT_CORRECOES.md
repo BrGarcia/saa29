@@ -9,7 +9,7 @@
 | **Etapa atual** | 3 · Aeronaves (corrigida, aguardando validação) |
 | **Branch** | `fix/etapa-03-aeronaves`, só nesta máquina |
 | **Resolvidos** | 26 de 111. Em andamento: LC-14, LC-93, LC-94 (cada módulo adota na sua etapa), LC-106 e LC-110 (falta o aviso nas panes, etapa 6) |
-| **Testes** | 899 (896 passam, 3 pulados sem o acervo de manuais) |
+| **Testes** | 906 (903 passam, 3 pulados sem o acervo de manuais) |
 
 ## 2. Próximos passos
 
@@ -17,7 +17,7 @@
 - [x] Validação da etapa 2 pelo responsável, pelo roteiro do [roadmap](ROADMAP_CORRECOES.md).
 - [x] Merge na `development`.
 - [x] Decisões, correções e fechamento técnico da etapa 3.
-- [ ] Validação da etapa 3 pelo responsável, pelo roteiro do [roadmap](ROADMAP_CORRECOES.md).
+- [ ] Validação da etapa 3 pelo responsável. Testado e aprovado, exceto o acesso do Encarregado, incluído depois.
 - [ ] Merge na `development`.
 
 ## 3. Depende do responsável

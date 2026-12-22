@@ -5,7 +5,7 @@
 - Endpoints:
   - /auth: login, refresh, logout, me, usuarios (CRUD, restaurar, senha própria, reset admin)
   - /efetivo: POST /, GET /ativas, GET /usuario/{id}, DELETE /{id}
-  - /aeronaves: list, create (data_inicio_operacao optional), detail, update, toggle-status (INATIVA <-> recalculated)
+  - /aeronaves: list, create (data_inicio_operacao optional), detail, update, status (PATCH, ENC/ADM), toggle-status (INATIVA <-> recalculated)
   - /panes: create, list, detail, update, concluir, anexos (CRUD), responsaveis (Add/Rem), restore, sistemas (Lookup List), export (GET CSV/XLSX)
   - /equipamentos: PN CRUD (/), slots (/slots, ocupacao, remover, inativar, reativar), itens (/itens, instalar, remover, excluir), auditoria, inventario (/{aeronave_id}, historico, ajuste, export, conferencia-siloms (read-only), upload-xlsx/preview, upload-xlsx/process)
   - /vencimentos: tipos-controle, regras por PN, matriz, itens/{id}, {id}/executar, {id}/prorrogar (POST, DELETE), {id}/historico

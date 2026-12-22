@@ -11,7 +11,7 @@ from app.modules.aeronaves import service
 from app.modules.aeronaves.models import Aeronave
 from app.modules.aeronaves.schemas import AeronaveCreate, AeronaveUpdate
 from app.modules.auth.models import Usuario
-from app.modules.auth.security import hash_senha
+from app.modules.auth.security import criar_token_de_acesso, hash_senha
 from app.modules.inspecoes.models import Inspecao
 from app.modules.panes import service as panes
 from app.modules.panes.schemas import PaneCreate
@@ -183,3 +183,53 @@ async def test_reativar_recalcula(
     await db.flush()
     await service.alternar_status_aeronave(db, aeronave.id)
     assert (await service.alternar_status_aeronave(db, aeronave.id)).status == esperado
+
+
+# --- Mudança de situação pelo Encarregado ---
+
+@pytest.mark.asyncio
+async def test_alterar_status_inativa_e_reativa(db: AsyncSession, aeronave: Aeronave, usuario: Usuario):
+    async def mudar(status: S) -> S:
+        return (await service.alterar_status(db, aeronave.id, status)).status
+
+    assert await mudar(S.INATIVA) == S.INATIVA
+    assert await mudar(S.INATIVA) == S.INATIVA, "repetir não reativa"
+    assert await mudar(S.ESTOCADA) == S.ESTOCADA
+
+    await _abrir_pane(db, aeronave, usuario)
+    await mudar(S.INATIVA)
+    assert await mudar(S.DISPONIVEL) == S.DISPONIVEL, "a escolha explícita vale"
+
+    await _abrir_inspecao(db, aeronave, usuario)
+    with pytest.raises(domain_exc.ConflitoNegocioError):
+        await mudar(S.DISPONIVEL)
+    assert await mudar(S.INATIVA) == S.INATIVA
+    assert await mudar(S.DISPONIVEL) == S.INSPECAO
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("atual", [S.DISPONIVEL, S.INATIVA])
+async def test_inspecao_nao_e_escolhida_a_mao(db: AsyncSession, aeronave: Aeronave, atual: S):
+    aeronave.status = atual
+    await db.flush()
+    with pytest.raises(domain_exc.ConflitoNegocioError):
+        await service.alterar_status(db, aeronave.id, S.INSPECAO)
+    assert aeronave.status == atual
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("funcao, situacao, edicao", [
+    ("ADMINISTRADOR", 200, 200), ("ENCARREGADO", 200, 403), ("INSPETOR", 403, 403), ("MANTENEDOR", 403, 403),
+])
+async def test_quem_muda_a_situacao(
+    client: AsyncClient, db: AsyncSession, aeronave: Aeronave, usuario: Usuario,
+    funcao: str, situacao: int, edicao: int,
+):
+    usuario.funcao = funcao
+    await db.commit()
+    headers = {"Authorization": f"Bearer {criar_token_de_acesso(usuario)}"}
+    url = f"/aeronaves/{aeronave.id}"
+    r = await client.patch(f"{url}/status", json={"status": "INDISPONIVEL"}, headers=headers)
+    assert r.status_code == situacao, r.text
+    r = await client.put(url, json={"modelo": "A-29B"}, headers=headers)
+    assert r.status_code == edicao, r.text

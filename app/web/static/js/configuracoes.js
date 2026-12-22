@@ -309,23 +309,10 @@ async function alterarStatusAeronave(e) {
             return;
         }
 
-        const alterar = () => apiFetch(`/aeronaves/${aeronaveId}`, {
-            method: "PUT",
+        const aeronave = await apiFetch(`/aeronaves/${aeronaveId}/status`, {
+            method: "PATCH",
             body: { status: novoStatus }
         });
-        const alternar = () => apiFetch(`/aeronaves/${aeronaveId}/toggle-status`, { method: "POST" });
-
-        let aeronave;
-        if (novoStatus === 'INATIVA') {
-            aeronave = await alternar();
-        } else if (statusAtual === 'INATIVA') {
-            // A reativação recalcula a situação; a escolhida só se aplica se
-            // não houver inspeção ativa.
-            aeronave = await alternar();
-            if (aeronave.status !== novoStatus && aeronave.status !== 'INSPEÇÃO') aeronave = await alterar();
-        } else {
-            aeronave = await alterar();
-        }
 
         if (aeronave.status === novoStatus) {
             showToast(`Status da aeronave ${matricula} alterado para ${novoStatus}!`, "success");

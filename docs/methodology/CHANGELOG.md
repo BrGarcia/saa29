@@ -23,6 +23,7 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Efetivo:** coluna "Situação hoje", com os indisponíveis segundo o Calendário (LC-110).
 - **Dashboard:** caixa "Efetivo hoje", ao lado do Calendário (LC-110).
 - **Aeronaves:** `DISPONIVEL` com pane aberta é respeitado no Dashboard; a inspeção trava a situação; dá para inativar em inspeção; reativar recalcula (LC-35).
+- **Frota:** o Encarregado muda a situação da aeronave, inclusive para inativar e reativar (LC-35).
 - **Aeronaves:** data de início de operação opcional. Exige `alembic upgrade head` (LC-03).
 - **Erros de validação:** as telas mostram o campo e o motivo (LC-41).
 - **Login:** depois de entrar, volta à página que o usuário tentou abrir (LC-29).

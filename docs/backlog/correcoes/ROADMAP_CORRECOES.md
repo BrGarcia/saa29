@@ -174,7 +174,7 @@ O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferi
 - LC-03: **opcional e fora do formulário.** A data é irrelevante para o uso prático.
 - LC-35: **a situação pode ser escolhida à mão, mesmo com pane aberta.** Em inspeção, não: só encerrando a inspeção ou inativando a aeronave.
 - LC-108, parte 1: **não.** O Inspetor não ativa nem inativa aeronave, para evitar mudança acidental.
-- *Em aberto:* o Encarregado também deve poder mudar a situação? Hoje só o Administrador tem as telas, embora a API permita ao Encarregado inativar e reativar.
+- LC-35: **o Encarregado também muda a situação**, inclusive para inativar e reativar.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
@@ -188,7 +188,8 @@ O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferi
 - Em Configurações, cadastrar uma aeronave de teste. Em Frota, editar o número de série dela.
 - Em Configurações, "Alterar Status": estocar, inativar e reativar a aeronave de teste.
 - Em Frota, mudar para `DISPONIVEL` uma aeronave com pane aberta e conferir no Dashboard. Abrir outra pane nela: volta a `INDISPONIVEL`.
-- Em Frota, editar uma aeronave em inspeção: o campo de situação fica travado.
+- Em Frota, editar uma aeronave em inspeção: a única mudança liberada é `INATIVA`.
+- Entrar como Encarregado e mudar uma situação em Frota: matrícula e número de série ficam travados.
 
 ### Etapa 4 · Equipamentos e inventário
 

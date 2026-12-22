@@ -61,10 +61,12 @@ Base: `/aeronaves`
 | POST | `/aeronaves/` | Adm | Cadastrar aeronave |
 | GET | `/aeronaves/{aeronave_id}` | Todos | Detalhar aeronave |
 | PUT | `/aeronaves/{aeronave_id}` | Adm | Atualizar aeronave |
+| PATCH | `/aeronaves/{aeronave_id}/status` | Enc, Adm | Mudar a situação da aeronave, inclusive inativar e reativar |
 | POST | `/aeronaves/{aeronave_id}/toggle-status` | Enc, Adm | Alternar status operacional da aeronave |
 
 - `data_inicio_operacao` é opcional e só informativa.
 - `PUT` com `status`: `409` se houver inspeção ativa, ou se a situação atual ou a nova for `INATIVA`.
+- `PATCH .../status`: ao reativar, vale a situação pedida, exceto com inspeção ativa, quando volta em `INSPEÇÃO`. As telas usam esta rota.
 - `toggle-status` não tem corpo: inativa a aeronave, mesmo em inspeção, ou a reativa com a situação recalculada.
 
 ## 5. Equipamentos e inventário

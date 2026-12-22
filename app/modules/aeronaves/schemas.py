@@ -48,6 +48,11 @@ class AeronaveUpdate(BaseModel):
         return valor
 
 
+class AeronaveStatusUpdate(BaseModel):
+    """Payload para mudar só a situação da aeronave."""
+    status: StatusAeronave
+
+
 class AeronaveOut(BaseModel):
     """Representação pública de uma aeronave."""
     model_config = ConfigDict(from_attributes=True)

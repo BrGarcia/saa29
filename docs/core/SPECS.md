@@ -45,7 +45,7 @@ Registra o access token na blacklist, revoga a sessão e apaga os cookies. Respo
 | Inativar | `INATIVA`. A inspeção ativa continua aberta |
 | Reativar | Recalculado: `INSPEÇÃO` com inspeção ativa; `ESTOCADA` se já era; `INDISPONIVEL` com pane aberta ou se já era; senão, `DISPONIVEL` |
 
-Aeronave `INATIVA` não recebe pane nem inspeção.
+Aeronave `INATIVA` não recebe pane nem inspeção. A escolha manual, a inativação e a reativação cabem ao Encarregado e ao Administrador. Quem reativa pelas telas escolhe a situação, que só não vale com inspeção ativa.
 
 ## 3. Panes
 
