@@ -27,7 +27,7 @@
 
 - [ ] **Etapa 0:** separar uma planilha real do SILOMS para a validação, **fora da pasta do projeto**.
 - [ ] **Etapa 11 (LC-106):** revogar as chaves do R2 e criar novas; confirmar que nenhuma conta usa as três senhas que estavam nos documentos.
-- [ ] **Etapa 11 (LC-106):** decidir se o histórico do Git será limpo. O passo a passo está em [`LC-106_credenciais_em_documentos.md`](../resolvidos/core_infra/LC-106_credenciais_em_documentos.md).
+- [ ] **Antes do lançamento final (LC-106):** limpar o histórico do Git, mantido até lá por segurança. O passo a passo está em [`LC-106_credenciais_em_documentos.md`](../resolvidos/core_infra/LC-106_credenciais_em_documentos.md).
 
 ## 4. Registro das etapas
 

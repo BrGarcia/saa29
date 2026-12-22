@@ -81,7 +81,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 
 - Trocar as chaves do R2 só na etapa 11, porque o projeto ainda não guarda dado sensível. *(decidido em 22/12/2026)*
 - Mover os dois scripts para `docs/legacy/`, em vez de apagar. *(decidido em 22/12/2026)*
-- Limpar o histórico do Git: em aberto. O passo a passo está no registro do LC-106 e só vale depois da troca das credenciais.
+- Manter o histórico do Git por enquanto, por segurança, e limpá-lo só antes do lançamento final. *(decidido em 22/12/2026)*
 
 | | Achado | Correção prevista |
 |:-:|---|---|
@@ -379,7 +379,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[~]` | LC-106 | Trocar as chaves do R2 e as senhas expostas (**ação do responsável**) e, se aprovado, limpar o histórico do Git |
+| `[~]` | LC-106 | Trocar as chaves do R2 e as senhas expostas (**ação do responsável**). A limpeza do histórico do Git fica para antes do lançamento final |
 | `[ ]` | LC-101 | Corrigir ou remover `limpar_dados_producao.py`. **Não executar até lá** |
 | `[ ]` | LC-103 | Permitir repetir os seeds sem duplicar nem sobrescrever dados |
 | `[ ]` | LC-98 | Remover restos de desenvolvimento e traduzir a mensagem em inglês |

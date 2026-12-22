@@ -14,7 +14,8 @@ Os mesmos valores continuam no histórico do Git, inclusive em arquivos que já 
 
 1. Revogar as chaves do R2 e criar novas.
 2. Confirmar que nenhuma conta usa as senhas expostas.
-3. Limpar o histórico do Git, se o responsável aprovar (abaixo).
+
+**Antes do lançamento final:** limpar o histórico do Git (abaixo). Até lá ele é mantido, por segurança, por decisão do responsável em 22/12/2026.
 
 ### Limpeza do histórico do Git
 Fazer **depois** de trocar as credenciais e com todas as branches já mescladas. A limpeza não substitui a troca: quem já copiou o repositório continua com os valores.
