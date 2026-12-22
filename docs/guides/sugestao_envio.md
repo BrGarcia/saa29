@@ -1,5 +1,7 @@
 # Sugestão — Envio de Atualizações das Publicações pela Web
 
+> **Nota de 22/12/2026:** proposta **implementada**, exceto a etapa que move os arquivos extraídos para o acervo definitivo. A falta dela é o defeito LC-01 de [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
+
 > Proposta de fluxo para o envio de atualizações do acervo de publicações,
 > consolidando [docs\guides\envio_publicacoes_zip.md](envio_publicacoes_zip.md) (por que
 > não existe upload `.zip` via HTTP hoje) e

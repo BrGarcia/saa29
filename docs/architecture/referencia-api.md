@@ -1,743 +1,331 @@
-# Referencia da API - SAA29
+# Referência da API — SAA29
 
-Documento sincronizado com o codigo-fonte em 22/04/2026.
-Base para os endpoints: `app/modules/*/router.py` e `app/bootstrap/main.py`.
+> **Sincronizado com o código em 22/12/2026** (branch `development`). As tabelas foram extraídas das rotas registradas em `app/bootstrap/main.py`, com a permissão efetiva de cada uma.
+> Falhas conhecidas da API estão em [`../backlog/achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
 
-## 1. Visao Geral
+## 1. Visão geral
 
-- Base URL local: `http://localhost:8000`
-- Documentacao interativa: `http://localhost:8000/docs`
-- Autenticacao principal: `Authorization: Bearer <JWT>`
-- Autenticacao para web: cookie HttpOnly `saa29_token`
+- URL local: `http://localhost:8000`
+- Autenticação: header `Authorization: Bearer <JWT>` ou cookie HttpOnly `saa29_token`, nessa ordem
+- Escritas pela interface web exigem o token CSRF no header `X-CSRF-Token`
+- `/docs` e `/redoc` só existem com `APP_DEBUG=true`. A CSP do projeto bloqueia os scripts dessa tela, que tende a aparecer em branco (achado LC-12)
 
-O `get_token_from_request()` tenta primeiro o header `Authorization` e depois o cookie `saa29_token`, entao a mesma API funciona bem para Swagger e para a interface web.
+**Perfis:** Man = MANTENEDOR, Enc = ENCARREGADO, Insp = INSPETOR, Adm = ADMINISTRADOR. "Todos" significa qualquer usuário autenticado. A matriz por função está em [`RBAC.md`](RBAC.md).
 
-## 2. Autenticacao e RBAC
-
-### Perfis
-
-- `ADMINISTRADOR`
-- `ENCARREGADO`
-- `MANTENEDOR`
-
-### Regras gerais
-
-- Endpoints protegidos exigem JWT valido.
-- Logout invalida o token atual via blacklist.
-- Login retorna access token e refresh token.
-- O refresh token e rotacionado quando usado.
-
-### Códigos de resposta comuns
-
-| Codigo | Significado |
+| Código | Significado |
 |---|---|
-| `200` | OK |
-| `201` | Criado |
-| `204` | Sem conteudo |
-| `401` | Nao autenticado ou token invalido |
-| `403` | Sem permissao |
-| `404` | Nao encontrado |
-| `409` | Conflito de regra de negocio |
-| `422` | Validacao Pydantic |
+| `200` / `201` / `204` | Sucesso / criado / sem conteúdo |
+| `400` | Requisição inválida |
+| `401` | Não autenticado ou token inválido |
+| `403` | Sem permissão ou falha de CSRF |
+| `404` | Não encontrado |
+| `409` | Conflito com regra de negócio |
+| `422` | Dados fora do schema |
+| `429` | Limite de requisições ou conta bloqueada |
 
----
-
-## 3. Auth
+## 2. Autenticação e usuários
 
 Base: `/auth`
 
-### `POST /auth/login`
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| POST | `/auth/login` | Público | Login de usuário |
+| POST | `/auth/refresh` | Público | Refresh access token |
+| POST | `/auth/logout` | Todos | Logout de usuário |
+| GET | `/auth/me` | Todos | Dados do usuário autenticado |
+| POST | `/auth/usuarios` | Adm | Criar novo usuário no efetivo |
+| GET | `/auth/usuarios` | Todos | Listar efetivo |
+| PUT | `/auth/usuarios/senha` | Todos | Alterar senha do usuário autenticado |
+| PUT | `/auth/usuarios/{usuario_id}/senha` | Adm | Redefinir senha de um usuário (Admin) |
+| PUT | `/auth/usuarios/{usuario_id}` | Adm | Atualizar dados de um usuário (Admin) |
+| DELETE | `/auth/usuarios/{usuario_id}` | Adm | Desativar usuário do efetivo (Admin) |
+| POST | `/auth/usuarios/{usuario_id}/restaurar` | Adm | Reativar usuário do efetivo (Admin) |
 
-Autentica o usuario e retorna:
+- O login recebe `application/x-www-form-urlencoded` (`username`, `password`), devolve o access token e o refresh token e grava os cookies HttpOnly `saa29_token` (15 min) e `saa29_refresh_token` (7 dias).
+- Limites: login conforme `AUTH_LOGIN_RATE_LIMIT` (padrão 5/min), renovação 20/min, troca da própria senha 5/min.
+- Conta com falhas repetidas é bloqueada temporariamente (429). Em `APP_ENV=development` o bloqueio fica desligado.
+- O refresh token é rotacionado a cada uso. O reuso de um token já trocado revoga todas as sessões do usuário.
 
-- `access_token`
-- `refresh_token`
-- `usuario`
+## 3. Efetivo (indisponibilidades)
 
-Request: `application/x-www-form-urlencoded`
+Base: `/efetivo`
 
-```text
-username=joao.silva
-password=senha123
-```
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| POST | `/efetivo/` | Enc, Adm | Registrar indisponibilidade |
+| GET | `/efetivo/ativas` | Todos | Listar indisponibilidades ativas |
+| GET | `/efetivo/usuario/{usuario_id}` | Todos | Listar indisponibilidades de um usuário |
+| DELETE | `/efetivo/{indisp_id}` | Enc, Adm | Remover indisponibilidade |
 
-Response `200`:
-
-```json
-{
-  "access_token": "eyJ...",
-  "refresh_token": "eyJ...",
-  "token_type": "bearer",
-  "usuario": {
-    "id": "uuid",
-    "nome": "Ten Joao Silva",
-    "posto": "Ten",
-    "especialidade": null,
-    "funcao": "ENCARREGADO",
-    "ramal": null,
-    "trigrama": "JOS",
-    "username": "joao.silva",
-    "ativo": true,
-    "created_at": "2026-04-22T05:00:00Z"
-  }
-}
-```
-
-Observacoes:
-
-- O access token tambem e gravado no cookie `saa29_token`.
-- O refresh token tem validade de 7 dias.
-- Contas com falhas repetidas podem ser bloqueadas temporariamente.
-
-### `POST /auth/refresh`
-
-Gera novo access token a partir de um refresh token valido.
-
-Request body (`RefreshTokenRequest`):
-
-```json
-{
-  "refresh_token": "eyJ..."
-}
-```
-
-Response `200`: mesmo formato do login.
-
-### `POST /auth/logout`
-
-Invalida a sessao atual.
-
-- remove o cookie `saa29_token`;
-- registra o `jti` do token em `token_blacklist`.
-
-Response `204`.
-
-### `GET /auth/me`
-
-Retorna os dados do usuario autenticado.
-
-Response `200`:
-
-- `UsuarioOut`
-
-### `POST /auth/usuarios`
-
-Cria um novo usuario.
-
-Permissao: `ADMINISTRADOR`
-
-Request body (`UsuarioCreate`):
-
-```json
-{
-  "nome": "Ten Joao Silva",
-  "posto": "Ten",
-  "especialidade": "Eletronica",
-  "funcao": "ENCARREGADO",
-  "ramal": "1234",
-  "trigrama": "JOS",
-  "username": "joao.silva",
-  "password": "senha123"
-}
-```
-
-Response `201`: `UsuarioOut`
-
-### `GET /auth/usuarios`
-
-Lista usuarios.
-
-Permissao: usuario autenticado.
-
-Query params:
-
-- `inativos` (`bool`, default `false`)
-
-Response `200`: `list[UsuarioOut]`
-
-### `PUT /auth/usuarios/senha`
-
-Altera a senha do usuario autenticado.
-
-Request body (`SenhaUpdate`):
-
-```json
-{
-  "senha_atual": "senha123",
-  "nova_senha": "nova_senha123"
-}
-```
-
-Response `204`.
-
-### `PUT /auth/usuarios/{usuario_id}`
-
-Atualiza dados cadastrais de um usuario.
-
-Permissao: `ADMINISTRADOR`
-
-Request body (`UsuarioUpdate`):
-
-```json
-{
-  "nome": "Ten Joao Silva",
-  "posto": "Cap",
-  "especialidade": "Eletronica",
-  "funcao": "ENCARREGADO",
-  "ramal": "1234",
-  "trigrama": "JOS"
-}
-```
-
-Response `200`: `UsuarioOut`
-
-### `DELETE /auth/usuarios/{usuario_id}`
-
-Desativa um usuario do efetivo.
-
-Permissao: `ADMINISTRADOR`
-
-Response `204`.
-
-### `POST /auth/usuarios/{usuario_id}/restaurar`
-
-Reativa um usuario desativado.
-
-Permissao: `ADMINISTRADOR`
-
-Response `200`: `UsuarioOut`
-
----
+- Tipos: `FERIAS`, `DISPENSA`, `FOLGA`, `SERVIÇO`, `OUTRO` e `PARTICULAR`. No tipo `PARTICULAR`, a API nunca devolve a `observacao`.
 
 ## 4. Aeronaves
 
 Base: `/aeronaves`
 
-### `GET /aeronaves/`
-
-Lista aeronaves.
-
-Permissao: usuario autenticado.
-
-Query params:
-
-- `skip` (`int`, default `0`)
-- `limit` (`int`, default `100`)
-- `incluir_inativas` (`bool`, default `false`)
-
-Response `200`: `list[AeronaveListItem]`
-
-### `POST /aeronaves/`
-
-Cadastra uma aeronave.
-
-Permissao: `ADMINISTRADOR`
-
-Request body (`AeronaveCreate`):
-
-```json
-{
-  "part_number": "A-29",
-  "serial_number": "SN-0001",
-  "matricula": "5916",
-  "modelo": "A-29",
-  "status": "OPERACIONAL"
-}
-```
-
-Response `201`: `AeronaveOut`
-
-### `GET /aeronaves/{aeronave_id}`
-
-Detalha uma aeronave.
-
-Permissao: usuario autenticado.
-
-Response `200`: `AeronaveOut`
-
-### `PUT /aeronaves/{aeronave_id}`
-
-Atualiza dados da aeronave.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Request body (`AeronaveUpdate`):
-
-```json
-{
-  "part_number": "A-29",
-  "serial_number": "SN-0001",
-  "matricula": "5916",
-  "modelo": "A-29",
-  "status": "INDISPONIVEL"
-}
-```
-
-Response `200`: `AeronaveOut`
-
-### `POST /aeronaves/{aeronave_id}/toggle-status`
-
-Alterna o status operacional da aeronave.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Response `200`: `AeronaveOut`
-
----
-
-## 5. Panes
-
-Base: `/panes`
-
-### `POST /panes/`
-
-Registra uma nova pane.
-
-Permissao: usuario autenticado.
-
-Request body (`PaneCreate`):
-
-```json
-{
-  "aeronave_id": "uuid-da-aeronave",
-  "sistema_subsistema": "COMUNICACAO / VUHF",
-  "descricao": "Radio nao transmite",
-  "mantenedor_responsavel_id": "uuid-opcional"
-}
-```
-
-Observacao:
-
-- o status inicial e sempre `ABERTA`, definido no service.
-
-Response `201`: `PaneOut`
-
-### `GET /panes/`
-
-Lista panes com filtros.
-
-Permissao: usuario autenticado.
-
-Query params:
-
-- `texto` (`str`, opcional)
-- `status` (`StatusPane`, opcional)
-- `aeronave_id` (`UUID`, opcional)
-- `data_inicio` (`datetime`, opcional)
-- `data_fim` (`datetime`, opcional)
-- `excluidas` (`bool`, default `false`)
-- `skip` (`int`, default `0`)
-- `limit` (`int`, default `100`)
-
-Response `200`: `list[PaneListItem]`
-
-### `GET /panes/{pane_id}`
-
-Detalha uma pane com anexos e responsaveis.
-
-Permissao: usuario autenticado.
-
-Response `200`: `PaneOut`
-
-### `PUT /panes/{pane_id}`
-
-Edita uma pane.
-
-Permissao:
-
-- para `descricao` e `sistema_subsistema`: `ENCARREGADO` ou `ADMINISTRADOR`
-- para campos gerais: usuario autenticado, sujeito as regras do service
-
-Request body (`PaneUpdate`):
-
-```json
-{
-  "sistema_subsistema": "COMUNICACAO / VUHF",
-  "descricao": "Nova descricao",
-  "comentarios": "Observacao interna",
-  "status": "RESOLVIDA"
-}
-```
-
-Response `200`: `PaneOut`
-
-### `POST /panes/{pane_id}/concluir`
-
-Conclui a pane e preenche `data_conclusao`.
-
-Permissao: usuario autenticado.
-
-Request body (`PaneConcluir`):
-
-```json
-{
-  "observacao_conclusao": "Pane corrigida em teste operacional"
-}
-```
-
-Response `200`: `PaneOut`
-
-### `POST /panes/{pane_id}/anexos`
-
-Upload de anexo.
-
-Permissao: usuario autenticado.
-
-Request: `multipart/form-data`
-
-- campo `arquivo` (`UploadFile`)
-
-Tipos aceitos:
-
-- imagem
-- documento
-
-Response `201`: `AnexoOut`
-
-### `GET /panes/{pane_id}/anexos`
-
-Lista anexos da pane.
-
-Permissao: usuario autenticado.
-
-Response `200`: `list[AnexoOut]`
-
-### `DELETE /panes/{pane_id}/anexos/{anexo_id}`
-
-Remove um anexo da pane.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Response `204`.
-
-### `GET /panes/{pane_id}/anexos/{anexo_id}/download`
-
-Baixa ou redireciona para o arquivo do anexo.
-
-Permissao: usuario autenticado.
-
-Resposta:
-
-- `FileResponse` para arquivo local
-- `RedirectResponse` para URL remota
-
-### `POST /panes/{pane_id}/responsaveis`
-
-Adiciona responsavel a pane.
-
-Regra de acesso:
-
-- `ENCARREGADO` e `ADMINISTRADOR` podem atribuir qualquer usuario;
-- `MANTENEDOR` so pode assumir a propria responsabilidade.
-
-Request body (`AdicionarResponsavel`):
-
-```json
-{
-  "usuario_id": "uuid",
-  "papel": "MANTENEDOR"
-}
-```
-
-Response `201`: `ResponsavelOut`
-
-### `DELETE /panes/{pane_id}`
-
-Soft delete da pane.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Response `204`.
-
-### `POST /panes/{pane_id}/restaurar`
-
-Restaura uma pane removida logicamente.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Response `200`: `PaneOut`
-
----
-
-## 6. Equipamentos
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/aeronaves/` | Todos | Listar aeronaves |
+| POST | `/aeronaves/` | Adm | Cadastrar aeronave |
+| GET | `/aeronaves/{aeronave_id}` | Todos | Detalhar aeronave |
+| PUT | `/aeronaves/{aeronave_id}` | Adm | Atualizar aeronave |
+| POST | `/aeronaves/{aeronave_id}/toggle-status` | Enc, Adm | Alternar status operacional da aeronave |
+
+- `data_inicio_operacao` é **obrigatória** no cadastro.
+- `toggle-status` não tem corpo: alterna entre `INATIVA` e o status anterior, guardado em `status_anterior_inativacao`.
+
+## 5. Equipamentos e inventário
 
 Base: `/equipamentos`
 
-### `GET /equipamentos/tipos-controle`
-
-Lista tipos de controle.
-
-Permissao: usuario autenticado.
-
-Response `200`: `list[TipoControleOut]`
-
-### `POST /equipamentos/tipos-controle`
-
-Cria um tipo de controle.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Request body (`TipoControleCreate`):
-
-```json
-{
-  "nome": "TBV",
-  "descricao": "Teste basico de vencimento",
-  "periodicidade_meses": 6
-}
-```
-
-Response `201`: `TipoControleOut`
-
-### `GET /equipamentos/`
-
-Lista modelos de equipamento.
-
-Permissao: usuario autenticado.
-
-Response `200`: `list[ModeloEquipamentoOut]`
-
-### `POST /equipamentos/`
-
-Cria um modelo de equipamento.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Request body (`ModeloEquipamentoCreate`):
-
-```json
-{
-  "part_number": "MA902B-02",
-  "nome_generico": "MDP",
-  "descricao": "Modulo de piloto"
-}
-```
-
-Response `201`: `ModeloEquipamentoOut`
-
-### `GET /equipamentos/{equipamento_id}`
-
-Detalha um modelo de equipamento.
-
-Permissao: usuario autenticado.
-
-Response `200`: `ModeloEquipamentoOut`
-
-### `POST /equipamentos/{equipamento_id}/controles/{tipo_controle_id}`
-
-Associa um tipo de controle ao modelo e propaga o controle para os itens existentes.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Response `201`.
-
-### `GET /equipamentos/slots/`
-
-Lista slots configurados.
-
-Permissao: usuario autenticado.
-
-Response `200`: `list[SlotInventarioOut]`
-
-### `POST /equipamentos/slots/`
-
-Cria um slot de inventario.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Request body (`SlotInventarioCreate`):
-
-```json
-{
-  "nome_posicao": "MDP1",
-  "sistema": "CEI",
-  "modelo_id": "uuid"
-}
-```
-
-Response `201`: `SlotInventarioOut`
-
-### `GET /equipamentos/itens/`
-
-Lista itens de equipamento.
-
-Permissao: usuario autenticado.
-
-Query params:
-
-- `equipamento_id` (`UUID`, opcional)
-
-Response `200`: `list[ItemEquipamentoOut]`
-
-### `POST /equipamentos/itens/`
-
-Cria um item fisico.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Request body (`ItemEquipamentoCreate`):
-
-```json
-{
-  "modelo_id": "uuid",
-  "numero_serie": "SN-123456",
-  "status": "ATIVO"
-}
-```
-
-Response `201`: `ItemEquipamentoOut`
-
-### `GET /equipamentos/itens/{item_id}/controles`
-
-Lista os controles de vencimento de um item.
-
-Permissao: usuario autenticado.
-
-Response `200`: `list[ControleVencimentoOut]`
-
-### `POST /equipamentos/itens/{item_id}/instalar`
-
-Instala um item em uma aeronave.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Request body (`InstalacaoCreate`):
-
-```json
-{
-  "aeronave_id": "uuid",
-  "data_instalacao": "2026-04-22"
-}
-```
-
-Response `201`: `InstalacaoOut`
-
-### `PATCH /equipamentos/instalacoes/{instalacao_id}/remover`
-
-Registra a remocao de um item.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Request body (`InstalacaoRemocao`):
-
-```json
-{
-  "data_remocao": "2026-04-22"
-}
-```
-
-Response `200`: `InstalacaoOut`
-
-### `PATCH /equipamentos/vencimentos/{vencimento_id}/executar`
-
-Registra a execucao de um controle de vencimento.
-
-Permissao: `ENCARREGADO` ou `ADMINISTRADOR`
-
-Request body (`ControleVencimentoUpdate`):
-
-```json
-{
-  "data_ultima_exec": "2026-04-22",
-  "observacao": "Executado em inspeção de rotina"
-}
-```
-
-Observacao:
-
-- o schema aceita `observacao`, mas o service atual usa apenas `data_ultima_exec`.
-
-Response `200`: `ControleVencimentoOut`
-
-### `GET /equipamentos/inventario/historico`
-
-Lista as movimentacoes recentes de inventario.
-
-Permissao: usuario autenticado.
-
-Query params:
-
-- `limit` (`int`, default `15`)
-- `offset` (`int`, default `0`)
-
-Response `200`: `list[InventarioHistoricoOut]`
-
-### `GET /equipamentos/inventario/{aeronave_id}`
-
-Lista o inventario atual de uma aeronave.
-
-Permissao: usuario autenticado.
-
-Query params:
-
-- `nome` (`str`, opcional)
-
-Response `200`: `list[InventarioItemOut]`
-
-### `POST /equipamentos/inventario/ajuste`
-
-Sincroniza o numero de serie real de um slot.
-
-Permissao: usuario autenticado.
-
-Request body (`AjusteInventarioCreate`):
-
-```json
-{
-  "aeronave_id": "uuid",
-  "slot_id": "uuid-opcional",
-  "equipamento_id": "uuid-opcional",
-  "numero_serie_real": "SN-ABC-001",
-  "forcar_transferencia": false,
-  "usuario_id": "uuid-opcional"
-}
-```
-
-Response `200`: `AjusteInventarioResponse`
-
----
-
----
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/equipamentos/` | Todos | Listar equipamentos |
+| POST | `/equipamentos/` | Adm | Cadastrar equipamento |
+| GET | `/equipamentos/auditoria` | Adm | Consultar trilha de auditoria de dados mestres |
+| GET | `/equipamentos/{equipamento_id}` | Todos | Detalhar equipamento (PN) |
+| PATCH | `/equipamentos/{equipamento_id}` | Adm | Atualizar equipamento |
+| DELETE | `/equipamentos/{equipamento_id}` | Adm | Excluir equipamento |
+| GET | `/equipamentos/slots/` | Todos | Listar todos os slots configurados |
+| POST | `/equipamentos/slots/` | Adm | Configurar novo slot/posição |
+| PATCH | `/equipamentos/slots/{slot_id}` | Adm | Atualizar slot |
+| POST | `/equipamentos/slots/{slot_id}/remover` | Adm | Excluir slot (exige justificativa) |
+| POST | `/equipamentos/slots/{slot_id}/inativar` | Adm | Inativar slot |
+| POST | `/equipamentos/slots/{slot_id}/reativar` | Adm | Reativar slot |
+| GET | `/equipamentos/slots/{slot_id}/ocupacao` | Adm | Aeronaves que ocupam o slot |
+| GET | `/equipamentos/itens/` | Todos | Listar itens |
+| POST | `/equipamentos/itens/` | Adm | Cadastrar item (herda controles do equipamento) |
+| PATCH | `/equipamentos/itens/{item_id}` | Adm | Atualizar item |
+| POST | `/equipamentos/itens/{item_id}/excluir` | Adm | Excluir item do cadastro (exige justificativa) |
+| POST | `/equipamentos/itens/{item_id}/instalar` | Man, Enc, Adm | Instalar item em aeronave |
+| PATCH | `/equipamentos/instalacoes/{instalacao_id}/remover` | Man, Enc, Adm | Registrar remoção de item |
+| GET | `/equipamentos/inventario/historico` | Todos | Listar últimas alterações no inventário |
+| GET | `/equipamentos/inventario/export` | Todos | Exportar relatório de inventário de aeronave (CSV/XLSX) |
+| GET | `/equipamentos/inventario/{aeronave_id}` | Todos | Listar inventário da aeronave |
+| POST | `/equipamentos/inventario/ajuste` | Enc, Adm | Ajustar (sincronizar) S/N de uma aeronave/equipamento |
+| POST | `/equipamentos/inventario/upload-xlsx/preview` | Enc, Adm | Obter prévia do inventário via XLSX |
+| POST | `/equipamentos/inventario/upload-xlsx/process` | Enc, Adm | Processar e persistir inventário via XLSX |
+
+- As exclusões de slot e de item usam `POST` porque exigem justificativa no corpo.
+- Toda alteração de slot, PN e item grava uma linha em `auditoria_dados_mestres`.
+- A importação XLSX tem duas etapas: `preview` devolve um `preview_token` assinado (15 min) e `process` só aceita as posições daquela prévia.
+
+## 6. Vencimentos
+
+Base: `/vencimentos`
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/vencimentos/tipos-controle` | Todos | Listar tipos de controle |
+| POST | `/vencimentos/tipos-controle` | Adm | Criar tipo de controle |
+| PUT | `/vencimentos/tipos-controle/{tipo_id}` | Adm | Atualizar tipo de controle |
+| GET | `/vencimentos/regras` | Todos | Listar todas as regras de periodicidade por equipamento |
+| POST | `/vencimentos/regras` | Adm | Associar tipo de controle a equipamento com periodicidade |
+| DELETE | `/vencimentos/regras/{modelo_id}/{tipo_controle_id}` | Adm | Remover regra de periodicidade |
+| GET | `/vencimentos/itens/{item_id}` | Todos | Listar controles de um item |
+| PATCH | `/vencimentos/{vencimento_id}/executar` | Man, Enc, Adm | Registrar execução de controle de vencimento |
+| GET | `/vencimentos/{vencimento_id}/historico` | Todos | Histórico imutável de execuções de um controle de vencimento |
+| POST | `/vencimentos/{vencimento_id}/prorrogar` | Enc, Insp, Adm | Conceder prorrogação de prazo (Engenharia) |
+| DELETE | `/vencimentos/{vencimento_id}/prorrogar` | Enc, Insp, Adm | Cancelar prorrogação ativa |
+| GET | `/vencimentos/matriz` | Todos | Visão matricial de vencimentos (Frota x Slot x Controle) |
+
+- A matriz calcula o status na leitura: `VENCENDO` a partir de 30 dias do vencimento.
+- Registrar uma execução desativa a prorrogação ativa e grava o histórico, que não é alterado depois.
+
+## 7. Panes
+
+Base: `/panes`
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/panes/sistemas` | Todos | Listar Sistemas ATA ativos |
+| POST | `/panes/` | Todos | Registrar nova pane |
+| GET | `/panes/` | Todos | Listar panes |
+| GET | `/panes/export` | Todos | Exportar relatório de panes (CSV/XLSX) |
+| GET | `/panes/{pane_id}` | Todos | Detalhar pane |
+| PUT | `/panes/{pane_id}` | Todos | Editar pane |
+| POST | `/panes/{pane_id}/concluir` | Todos | Concluir pane |
+| POST | `/panes/{pane_id}/anexos` | Todos | Upload de anexo com processamento em background |
+| GET | `/panes/{pane_id}/anexos` | Todos | Listar anexos da pane |
+| DELETE | `/panes/{pane_id}/anexos/{anexo_id}` | Enc, Adm | Remover anexo da pane |
+| GET | `/panes/{pane_id}/anexos/{anexo_id}/download` | Todos | Baixar anexo autenticado |
+| POST | `/panes/{pane_id}/responsaveis` | Man, Enc, Adm | Adicionar responsável à pane |
+| DELETE | `/panes/{pane_id}` | Enc, Adm | Soft delete de pane |
+| POST | `/panes/{pane_id}/restaurar` | Enc, Adm | Restaurar pane excluída |
+
+- `PUT /panes/{pane_id}`: `descricao` e `sistema_ata_id` só podem ser alterados por Enc, Insp e Adm. `status` não é aceito; use `concluir`.
+- O mantenedor só pode atribuir responsabilidade a si mesmo.
+- Exportação limitada a 10/min. O sistema afetado é informado por `sistema_ata_id`, da lista `GET /panes/sistemas`.
 
 ## 8. Inspeções
 
 Base: `/inspecoes`
 
-### `GET /inspecoes`
-Lista todas as inspeções cadastradas com suporte a filtros (`aeronave_id`, `status`).
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/inspecoes/tipos` | Todos | Listar tipos de inspeção |
+| POST | `/inspecoes/tipos` | Enc, Adm | Criar tipo de inspeção |
+| PATCH | `/inspecoes/tipos/{tipo_id}` | Enc, Adm | Atualizar tipo de inspeção (parcial) |
+| PUT | `/inspecoes/tipos/{tipo_id}` | Enc, Adm | Atualizar tipo de inspeção |
+| DELETE | `/inspecoes/tipos/{tipo_id}` | Enc, Adm | Desativar tipo de inspeção |
+| GET | `/inspecoes/tarefas-catalogo` | Todos | Listar tarefas do catálogo |
+| POST | `/inspecoes/tarefas-catalogo` | Enc, Adm | Criar tarefa no catálogo |
+| PUT | `/inspecoes/tarefas-catalogo/{tarefa_id}` | Enc, Adm | Atualizar tarefa no catálogo |
+| DELETE | `/inspecoes/tarefas-catalogo/{tarefa_id}` | Enc, Adm | Desativar tarefa no catálogo |
+| GET | `/inspecoes/tipos/{tipo_id}/tarefas` | Todos | Listar tarefas template de um tipo |
+| POST | `/inspecoes/tipos/{tipo_id}/tarefas` | Enc, Adm | Adicionar tarefa template |
+| PUT | `/inspecoes/tarefas-template/{tarefa_id}` | Enc, Adm | Atualizar tarefa template |
+| DELETE | `/inspecoes/tarefas-template/{tarefa_id}` | Enc, Adm | Remover tarefa template |
+| PATCH | `/inspecoes/tipos/{tipo_id}/tarefas/reordenar` | Enc, Adm | Reordenar tarefas template |
+| PUT | `/inspecoes/tarefas/{tarefa_id}` | Todos | Atualizar tarefa de inspeção |
+| GET | `/inspecoes/` | Todos | Listar inspeções |
+| GET | `/inspecoes/export` | Todos | Exportar relatório de inspeções (CSV/XLSX) |
+| GET | `/inspecoes/{inspecao_id}/pdf` | Todos | Gerar PDF da Ordem de Inspeção (OS) |
+| GET | `/inspecoes/{inspecao_id}/checklist` | Todos | Gerar PDF do Checklist da Inspeção |
+| GET | `/inspecoes/{inspecao_id}` | Todos | Detalhar inspeção |
+| POST | `/inspecoes/` | Enc, Insp, Adm | Abrir inspeção |
+| PUT | `/inspecoes/{inspecao_id}` | Enc, Insp, Adm | Atualizar observações da inspeção |
+| POST | `/inspecoes/{inspecao_id}/concluir` | Enc, Insp, Adm | Concluir inspeção |
+| POST | `/inspecoes/{inspecao_id}/cancelar` | Enc, Insp, Adm | Cancelar inspeção |
+| GET | `/inspecoes/{inspecao_id}/tarefas` | Todos | Listar tarefas de uma inspeção |
+| POST | `/inspecoes/{inspecao_id}/tarefas` | Todos | Adicionar tarefa avulsa a inspeção |
 
-### `POST /inspecoes`
-Abre uma nova inspeção para uma aeronave com um ou mais tipos de inspeção aplicados.
-Permissão: `ENCARREGADO` ou `ADMINISTRADOR`.
+- Não existe exclusão física: tipos e tarefas do catálogo são desativados.
+- `PUT /inspecoes/tarefas/{tarefa_id}` atualiza a execução; a primeira tarefa resolvida leva a inspeção a `EM_ANDAMENTO`.
 
-### `GET /inspecoes/{id}`
-Detalha uma inspeção específica, retornando tarefas, aeronave e auditoria.
+## 9. Calendário
 
-### `GET /inspecoes/{id}/pdf`
-Gera o PDF formatado da **Ordem de Serviço (OS)** da inspeção (A4 Retrato) contendo cabeçalho, checklist com tarefas, vencimentos controlados e matriz de inventário completo.
-Retorna: `application/pdf` (Header `Content-Disposition: attachment`).
+Base: `/api/v1/calendario`
 
-### `GET /inspecoes/{id}/checklist`
-Gera o PDF formatado do **Checklist de Delineamento** da inspeção (A4 Retrato) alinhado ao padrão `docs/CHECKLIST Delineamento A-29.pdf`, pré-preenchendo cabeçalho da aeronave/inspeção, checklist de tarefas, tabela de Vencimentos e Calibrações Controladas da Aeronave, inspeção visual, checks dos sistemas (1P/2P) e bloco de visto do inspetor.
-Retorna: `application/pdf` (Header `Content-Disposition: attachment`).
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/api/v1/calendario/tipos` | Todos | Listar tipos de evento |
+| POST | `/api/v1/calendario/tipos` | Adm | Criar tipo de evento |
+| PUT | `/api/v1/calendario/tipos/{type_id}` | Adm | Atualizar tipo de evento |
+| DELETE | `/api/v1/calendario/tipos/{type_id}` | Adm | Excluir tipo de evento |
+| GET | `/api/v1/calendario/eventos` | Todos | Listar eventos do período (censura eventos privados; agrega DPE) |
+| POST | `/api/v1/calendario/eventos` | Todos | Criar evento |
+| PUT | `/api/v1/calendario/eventos/{event_id}` | Todos | Atualizar evento (dono, Enc ou Adm) |
+| DELETE | `/api/v1/calendario/eventos/{event_id}` | Adm | Excluir evento (exclusão lógica) |
 
-### `GET /inspecoes/export`
-Exporta o relatório consolidado de inspeções nos formatos CSV ou XLSX (`?formato=csv` ou `?formato=xlsx`).
+- Eventos privados de terceiros chegam censurados para quem não é Enc nem Adm.
 
----
+## 10. Dashboard
 
-## 9. Enums Principais
+Base: `/dashboard`
 
-- `StatusPane`: `ABERTA`, `RESOLVIDA`
-- `StatusAeronave`: `OPERACIONAL`, `INDISPONIVEL`, `INATIVA`
-- `StatusItem`: `ATIVO`, `ESTOQUE`, `REMOVIDO`
-- `StatusVencimento`: `OK`, `VENCENDO`, `VENCIDO`
-- `OrigemControle`: `PADRAO`, `ESPECIFICO`
-- `TipoPapel`: `MANTENEDOR`, `INSPETOR`, `ENCARREGADO`, `ADMINISTRADOR`
-- `TipoAnexo`: `IMAGEM`, `DOCUMENTO`
-- `StatusInspecao`: `ABERTA`, `EM_ANDAMENTO`, `CONCLUIDA`, `CANCELADA`
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/dashboard/resumo` | Todos | Resumo do Dashboard Central |
+| GET | `/dashboard/frota` | Todos | Frota agregada para o mobile |
 
-## 10. Observacao Final
+- `/dashboard/frota` alimenta a tela inicial do mobile em uma única chamada.
 
-Esta página documenta a API ativa e sincronizada do projeto SAA29. Todos os módulos (`auth`, `aeronaves`, `panes`, `equipamentos`, `vencimentos`, `inspecoes`, `calendario`, `dashboard`) estão totalmente registrados e integrados.
+## 11. Publicações
 
+Base: `/publicacoes`
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/publicacoes/api/busca` | Todos | Busca full-text no acervo de manuais |
+| GET | `/publicacoes/api/fim` | Todos | Mensagem de falha (CAS) → procedimento do FIM |
+| GET | `/publicacoes/api/fim/por-ata/{ata_codigo}` | Todos | Procedimentos do FIM para um código ATA |
+| GET | `/publicacoes/api/status` | Todos | Estado do índice e do catálogo |
+| GET | `/publicacoes/api/documentos/{doc_id}` | Todos | Metadados de um documento, para o cabeçalho do viewer |
+| GET | `/publicacoes/api/manuais` | Todos | Manuais da edição vigente, para o índice do acervo |
+| GET | `/publicacoes/api/manuais/{codigo}/capitulos` | Todos | Capítulos de um manual da edição vigente |
+| GET | `/publicacoes/api/manuais/{codigo}/documentos` | Todos | Documentos de um manual da edição vigente (opcionalmente por capítulo) |
+| GET | `/publicacoes/api/catalogo/busca` | Todos | Busca por NOME e CAMINHO no catálogo (não por conteúdo) |
+| GET | `/publicacoes/doc/{doc_id}/pdf` | Todos | Entrega o PDF de um documento do acervo |
+| GET | `/publicacoes/api/edicoes` | Adm | Edições do acervo, com estado do índice de cada uma |
+| GET | `/publicacoes/api/edicoes/{edicao_id}/relatorio` | Adm | Relatório de diff gravado na publicação |
+| POST | `/publicacoes/api/edicoes/{edicao_id}/ativar` | Adm | Tornar esta a edição vigente (reverter = ativar a anterior) |
+| POST | `/publicacoes/api/edicoes/{edicao_id}/arquivar` | Adm | Arquivar edição (libera os artefatos de disco para descarte) |
+| DELETE | `/publicacoes/api/edicoes/{edicao_id}` | Adm | Excluir edição em definitivo (linha + auditoria + snapshot + índice) |
+| GET | `/publicacoes/api/duplicacao` | Adm | Sobreposição por hash entre a edição vigente e a anterior |
+| GET | `/publicacoes/api/avulsas` | Todos | Busca de publicações avulsas por metadados |
+| GET | `/publicacoes/api/avulsas/{avulsa_id}` | Todos | Detalhe de uma publicação avulsa |
+| POST | `/publicacoes/api/avulsas` | Enc, Insp, Adm | Cadastrar publicação avulsa |
+| PATCH | `/publicacoes/api/avulsas/{avulsa_id}` | Enc, Insp, Adm | Corrigir metadados ou transicionar vigência |
+| DELETE | `/publicacoes/api/avulsas/{avulsa_id}` | Adm | Excluir publicação avulsa (soft delete) |
+| POST | `/publicacoes/api/avulsas/{avulsa_id}/anexos` | Enc, Insp, Adm | Upload de anexo (PDF/imagem escaneada) |
+| GET | `/publicacoes/avulsas/{avulsa_id}/anexo/{anexo_id}` | Todos | Entrega o anexo de uma publicação avulsa |
+| GET | `/publicacoes/api/favoritos` | Todos | Favoritos do usuário logado |
+| POST | `/publicacoes/api/favoritos` | Todos | Favoritar um documento do acervo A ou uma publicação avulsa |
+| DELETE | `/publicacoes/api/favoritos/{favorito_id}` | Todos | Remover favorito |
+| GET | `/publicacoes/api/ferramentas/{nome_arquivo}` | Insp, Adm | Baixar script auxiliar (ex.: zipar disco inteiro antes do envio) |
+| POST | `/publicacoes/api/edicoes/uploads` | Insp, Adm | Iniciar upload de nova edição (.zip) |
+| POST | `/publicacoes/api/edicoes/uploads/{job_id}/partes` | Insp, Adm | Obter URL pré-assinada para upload da parte N |
+| POST | `/publicacoes/api/edicoes/uploads/local-parte` | Insp, Adm | Endpoint dev local para upload de partes (LocalStorageService) |
+| PUT | `/publicacoes/api/edicoes/uploads/local-parte` | Insp, Adm | Endpoint dev local para upload de partes (LocalStorageService) |
+| POST | `/publicacoes/api/edicoes/uploads/{job_id}/concluir` | Insp, Adm | Concluir upload das partes e iniciar processamento em segundo plano |
+| POST | `/publicacoes/api/edicoes/uploads/{job_id}/cancelar` | Insp, Adm | Cancelar upload/processamento de edição |
+| GET | `/publicacoes/api/edicoes/uploads/{job_id}` | Insp, Adm | Consultar status de um job de upload |
+| GET | `/publicacoes/api/edicoes/uploads` | Insp, Adm | Listar últimos jobs de upload |
+
+- Limites: busca 30/min, busca no catálogo 60/min, anexo de avulsa 10/min, início de envio 5/hora.
+- Só pode haver um envio de edição ativo por vez. O modo padrão é `AGENDADO` (processa no horário noturno); o outro é `IMEDIATO`.
+- `local-parte` só tem uso com `STORAGE_BACKEND=local`; com R2, o navegador envia cada parte direto ao bucket.
+- Reverter uma edição é ativar a anterior.
+
+## 12. Pedidos
+
+Base: `/pedidos`
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/pedidos/` | Todos | Listar pedidos |
+| GET | `/pedidos/resumo` | Todos | Contadores de resumo (cards) |
+| GET | `/pedidos/export` | Todos | Exportar relatório de pedidos (CSV/XLSX) |
+| POST | `/pedidos/` | Enc, Insp, Adm | Criar novo pedido |
+| GET | `/pedidos/{pedido_id}` | Todos | Detalhar pedido |
+| PUT | `/pedidos/{pedido_id}` | Enc, Insp, Adm | Editar pedido (somente PENDENTE) |
+| POST | `/pedidos/{pedido_id}/atender` | Enc, Insp, Adm | Marcar pedido como ATENDIDO |
+| POST | `/pedidos/{pedido_id}/cancelar` | Enc, Insp, Adm | Marcar pedido como CANCELADO |
+| DELETE | `/pedidos/{pedido_id}` | Enc, Insp, Adm | Soft delete de pedido |
+| POST | `/pedidos/{pedido_id}/restaurar` | Enc, Insp, Adm | Restaurar pedido excluído |
+
+- `numero_pedido` é digitado pelo usuário e único; repetição devolve 409.
+- `EMERGENCIA` exige `numero_emergencia`. Cancelar exige motivo. Só pedidos `PENDENTE` podem ser editados, atendidos ou cancelados.
+- A lista devolve o total no cabeçalho `X-Total-Count`. Exportação limitada a 10/min.
+
+## 13. Encarregado (ciência de alterações)
+
+Base: `/api/v1/encarregado`
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/api/v1/encarregado/pendentes` | Todos | Listar alterações pendentes de ciência, agrupadas por categoria |
+| POST | `/api/v1/encarregado/ciencia` | Enc, Adm | Registrar ciência de um item (idempotente) |
+| DELETE | `/api/v1/encarregado/ciencia/{ciencia_id}` | Enc, Adm | Desfazer uma ciência já registrada |
+
+- Mostra eventos dos últimos 90 dias, até 100 por categoria. A ciência vale para todos os usuários e pode ser desfeita.
+
+## 14. Páginas HTML
+
+Todas exigem sessão, exceto `/login`, `/sw.js` e `/`, que redireciona para `/dashboard`. `/configuracoes` é exclusiva do administrador.
+
+**Desktop:** `/`, `/dashboard`, `/login`, `/sw.js`, `/panes`, `/panes/{pane_id}/detalhes`, `/frota`, `/efetivo`, `/inventario`, `/inspecoes`, `/inspecoes/{id}/detalhes`, `/vencimentos`, `/pedidos`, `/encarregado`, `/calendario`, `/publicacoes`, `/publicacoes/viewer/{doc_id}`, `/publicacoes/avulsas`, `/publicacoes/manuais/{codigo}`, `/publicacoes/manuais/{codigo}/{capitulo}`, `/configuracoes`
+
+**Mobile:** `/m/`, `/m/aeronave/{aeronave_id}`, `/m/pane/nova`, `/m/pane/{pane_id}`, `/m/inspecao/{inspecao_id}`, `/m/publicacoes`
+
+## 15. Enums
+
+| Enum | Valores |
+|---|---|
+| `StatusAeronave` | `DISPONIVEL`, `INDISPONIVEL`, `INSPEÇÃO`, `ESTOCADA`, `INATIVA` (`OPERACIONAL` é legado) |
+| `StatusPane` | `ABERTA`, `RESOLVIDA` |
+| `TipoAnexo` | `IMAGEM`, `DOCUMENTO` |
+| `StatusItem` | `ATIVO`, `ESTOQUE`, `REMOVIDO` |
+| `StatusVencimento` | `OK`, `VENCENDO`, `VENCIDO`, `PRORROGADO` |
+| `OrigemControle` | `PADRAO`, `ESPECIFICO` |
+| `StatusInspecao` | `ABERTA`, `EM_ANDAMENTO`, `CONCLUIDA`, `CANCELADA` |
+| `StatusTarefaInspecao` | `PENDENTE`, `CONCLUIDA`, `N/A` |
+| `StatusPedido` / `TipoPedido` | `PENDENTE`, `ATENDIDO`, `CANCELADO` / `NORMAL`, `EMERGENCIA` |
+| `StatusEdicao` | `AGUARDANDO_ATIVACAO`, `VIGENTE`, `ANTERIOR`, `ARQUIVADA` |
+| `OrigemManual` | `MANUTENCAO`, `OPERACIONAL` |
+| `TipoPublicacao` | `BO`, `BS`, `NPO`, `BT`, `OUTRO` |
+| `StatusPublicacaoAvulsa` | `VIGENTE`, `CANCELADO`, `SUBSTITUIDO` |
+| `StatusUploadJob` | `ENVIANDO`, `AGUARDANDO_PROCESSAMENTO`, `PROCESSANDO`, `CONCLUIDO`, `FALHOU`, `CANCELADO` |
+| `CategoriaCiencia` | `PANES`, `INSPECAO`, `INVENTARIO`, `VENCIMENTOS` |
+| `EventoCiencia` | `CONCLUSAO`, `EXECUCAO`, `INSTALACAO`, `REMOCAO`, `PRORROGACAO` |

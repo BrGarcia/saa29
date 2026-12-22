@@ -2,11 +2,17 @@
 
 Este documento descreve o uso atual do Cloudflare R2 no SAA29.
 
+> **Nota de 22/12/2026:** revisado contra o código. O ambiente local usa `STORAGE_BACKEND=local`.
+>
+> ⚠️ **Não use a restauração automática até corrigir o LC-05.** `scripts/start.sh` troca o banco local pelo do R2 a
+> cada partida, sem comparar versões, e o backup é dado como feito mesmo se falhar. Dados recentes podem se perder.
+
 ## 1. O que o R2 cobre hoje
 
 - armazenamento opcional de anexos;
 - backup e restore do banco SQLite;
-- URLs pre-assinadas para download de arquivos.
+- URLs pre-assinadas para download de arquivos;
+- envio de edições do acervo em partes, direto do navegador, e snapshots das edições.
 
 ## 2. Componentes Envolvidos
 
@@ -28,9 +34,9 @@ python scripts/maintenance/r2_manager.py backup
 python scripts/maintenance/r2_manager.py restore
 ```
 
-### `app/bootstrap/main.py`
+### `app/bootstrap/events.py` e `tasks.py`
 
-Quando `STORAGE_BACKEND=r2` e `R2_BUCKET_NAME` estao configurados, o bootstrap pode acionar o fluxo de backup orientado a eventos no shutdown.
+Com `STORAGE_BACKEND=r2` e `R2_BUCKET_NAME` configurados, cada alteração no banco agenda um backup para 120 s após a última atividade. No encerramento, o backup pendente é enviado.
 
 ## 3. Variaveis de Ambiente
 
@@ -68,7 +74,7 @@ Observacoes:
 
 O storage valida:
 
-- extensoes permitidas: `.jpg`, `.jpeg`, `.png`, `.pdf`, `.doc`, `.docx`;
+- extensoes permitidas: `.jpg`, `.jpeg`, `.png`, `.heic`, `.heif`, `.pdf` (fonte única: `app/shared/core/file_validators.py`);
 - nomes com `..`, `/` ou `\` sao rejeitados por seguranca.
 
 ## 6. Backup do Banco
@@ -82,14 +88,13 @@ Fluxo:
 
 Observacao:
 
-- esse fluxo e voltado para SQLite. Se voce migrar para PostgreSQL, nao use esse script como backup principal do banco.
+- em VPS, o disco é a fonte de verdade e o R2 é a cópia externa, conforme [`merge_main.md`](../methodology/merge_main.md).
 
 ## 7. Uso Recomendado
 
 - desenvolvimento local: `STORAGE_BACKEND=local`;
 - ambiente com anexos remotos: `STORAGE_BACKEND=r2`;
-- banco SQLite em volume: combine R2 com persistencia local do arquivo do banco;
-- producao com Postgres: revise a estrategia de backup separadamente.
+- banco SQLite em volume: combine R2 com persistencia local do arquivo do banco.
 
 ## 8. Checklist de Implantacao
 

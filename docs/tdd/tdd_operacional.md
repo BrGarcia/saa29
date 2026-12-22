@@ -9,7 +9,7 @@ Documentação de testes para o ciclo de vida operacional da frota e manutençã
 ### 1.1 Gestão de Aeronaves
 | ID | Teste | Resultado Esperado | Status |
 | :--- | :--- | :--- | :--- |
-| CT-O01 | Cadastro de Aeronave | Criar registro com status OPERACIONAL. | ✅ |
+| CT-O01 | Cadastro de Aeronave | Criar registro com status DISPONIVEL. | ✅ |
 | CT-O02 | Matrícula Duplicada | Lançar erro 409 Conflict. | ✅ |
 | CT-O03 | Inativação de Aeronave | Mudar status para INATIVA (Toggle). | ✅ |
 | CT-O04 | Listar Aeronaves | Filtrar inativas por padrão. | ✅ |
@@ -18,11 +18,11 @@ Documentação de testes para o ciclo de vida operacional da frota e manutençã
 | ID | Teste | Resultado Esperado | Status |
 | :--- | :--- | :--- | :--- |
 | CT-O05 | Abertura de Pane | Nova pane associada à aeronave com status ABERTA. | ✅ |
-| CT-O06 | Registro de Correção | Pane passa para status CORRIGIDA. | ✅ |
-| CT-O07 | Fechamento de Pane | Apenas ENCARREGADO/ADMIN pode fechar. | ✅ |
+| CT-O06 | Conclusão de Pane | Pane passa para RESOLVIDA, com data e autor. | ✅ |
+| CT-O07 | Fechamento de Pane | Qualquer usuário autenticado pode concluir. | ✅ |
 | CT-O08 | Histórico de Panes | Listar panes por período e aeronave. | ✅ |
 
 ---
 
 ## 2. Falhas Identificadas / Dívida Técnica
-- **Ajuste de Status:** Verificar se a lógica de toggle de status em aeronaves é idempotente.
+- Achados abertos em 12/2026: LC-03 e LC-32 a LC-42, em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).

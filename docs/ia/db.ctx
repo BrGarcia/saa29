@@ -1,11 +1,13 @@
 # db.ctx
+# source: docs/architecture/Database.md | 39 tables | head c40c48254161 | sqlite only
 - Auth: usuarios (PK id, UNIQUE username, trigrama, funcao), token_blacklist, token_refresh
-- Efetivo: indisponibilidades (FK usuario_id, tipo, datas)
+- Efetivo: indisponibilidades (FK usuario_id, tipo, datas, observacao)
 - Aeronaves: aeronaves (PK id, UNIQUE serial_number, matricula, status, horas_voo_total, data_inicio_operacao)
-- Equipamentos (Fisico): modelos_equipamento (PN), slots_inventario (posicao, FK modelo_id), itens_equipamento (SN, status), instalacoes (item_id, aeronave_id, slot_id)
-- Vencimentos (Temporal): tipos_controle (nome), equipamento_controles (template PN x Controle), controle_vencimentos (item_id, tipo_id, vencimento, status), prorrogacoes_vencimento
+- Equipamentos: modelos_equipamento (PN), slots_inventario (nome_posicao+sistema UNIQUE, posicao_xlsx, ordem_exibicao, ativo, FK modelo_id), itens_equipamento (SN, status), instalacoes (active = data_remocao NULL), auditoria_dados_mestres (before/after)
+- Vencimentos: tipos_controle, equipamento_controles (PN x controle, periodicidade_meses), controle_vencimentos (status column is stale, LC-02), execucoes_vencimento_historico (append_only), prorrogacoes_vencimento
+- Encarregado: encarregado_ciencias (categoria, evento, registro_id without FK)
 - Panes: panes (aeronave_id, FK sistema_ata_id, status ABERTA/RESOLVIDA, ativo), sistemas_ata (Lookup: codigo, descricao), anexos (pane_id), pane_responsaveis
 - Inspecoes: tipos_inspecao (codigo), tarefas_catalogo (titulo, sistema), tarefas_template (Tipo x Catalogo), inspecoes (aeronave_id, status), inspecao_evento_tipos, inspecao_tarefas (snapshot + status)
 - Calendario: event_types (name, visibility_type public/private, color, private_color, icon, active), calendar_events (owner_user_id, created_by_user_id, event_type_id, start_date, end_date, notes, deleted_at, deleted_by_user_id)
-- Publicacoes: manuais_edicoes (rotulo, status), manuais_documentos (UUID v5, manual, capitulo, titulo, hash_sha256, ata_codigo), manuais_fim_map (mensagem, procedimento), publicacoes_avulsas (tipo, numero, ano, titulo, ementa, status, anexo_key), publicacoes_favoritos (usuario_id, documento_id), publicacoes_upload_jobs (rotulo, status, file_key, upload_id_r2, tamanho_declarado, processo_pid), publicacoes_acessos (auditoria). FTS5 index: catalog.<rotulo>.db.
+- Publicacoes: manuais_edicoes (one VIGENTE), manuais (edicao, codigo, origem), manuais_documentos, manuais_fim_map, publicacoes_acessos, publicacoes_avulsas, publicacao_avulsa_anexos, publicacao_avulsa_aeronaves, publicacoes_favoritos (documento OR avulsa), publicacoes_upload_jobs (one active). FTS5 index outside alembic: catalog.<rotulo>.db
 - Pedidos: pedidos (UNIQUE numero_pedido informado manualmente pelo usuário — número emitido no sistema interno da FAB, FK aeronave_id RESTRICT, part_number/nomenclatura texto livre — sem FK para equipamentos, tipo_pedido NORMAL/EMERGENCIA, numero_emergencia, quantidade, status PENDENTE/ATENDIDO/CANCELADO, FK solicitante_id/atendido_por_id/cancelado_por_id -> usuarios, ativo soft_delete). Standalone: nenhuma FK para tabelas de equipamentos/vencimentos.

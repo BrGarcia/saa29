@@ -48,17 +48,17 @@
 
 | Prática | Implementação |
 |---------|--------------|
-| Senhas | Hashing bcrypt via `passlib` (Min. 6 caracteres para testes) |
+| Senhas | bcrypt via `passlib`, com pré-hash SHA-256. Mínimo de 6 caracteres |
 | Tokens (JWT) | Assinado com HS256 + 15 min de expiração |
-| Refresh Token | Persistido em banco e entregue via Cookie HttpOnly / Secure / SameSite=Lax |
-| CSP | `script-src 'self'` (Sem `'unsafe-inline'`) |
+| Refresh Token | Persistido em banco, trocado a cada uso e entregue em cookie HttpOnly / SameSite=Lax. O reuso revoga todas as sessões |
+| CSP | `script-src 'self'`, sem scripts inline. Regras e pendências em [`CSP.md`](../methodology/CSP.md) |
 | XSS | Sanitização via `escapeHtml()` no JS e Jinja2 autoescaping |
 | CSRF | Middleware com token em cookie e header. Bypass bloqueado em produção. |
-| SQL Injection | Parameterized queries (SQLAlchemy) + `_escape_like` em filtros textuais |
+| SQL Injection | Parameterized queries (SQLAlchemy) + `escape_like` em filtros textuais |
 | Validação | Pydantic v2 com tipagem estrita e validação de MIME/Tamanho de arquivos |
-| RBAC (Backend) | Validação de `Depends(require_role)` em todos os endpoints de API e rotas HTML |
+| RBAC (Backend) | Dependência de autenticação ou perfil em cada rota. Matriz em [`RBAC.md`](../architecture/RBAC.md) |
 | Credenciais | Variáveis de ambiente via `.env` (nunca no código) |
-| Cookies | Flags `secure` e `httponly` dinâmicas conforme ambiente (`settings.app_env`) |
+| Cookies | `HttpOnly` sempre. `Secure` só com `FORCE_SECURE_COOKIES=true`, obrigatório quando houver HTTPS |
 | Manutenção | Rotina automatizada no lifespan para limpeza de tokens expirados |
 
 ---
@@ -67,9 +67,19 @@
 
 Diferente de SPAs tradicionais que protegem rotas apenas no client-side, o SAA29 implementa proteção de interface no backend:
 
-1. **Validação de Sessão em Rotas HTML:** Todas as rotas em `app/web/pages/router.py` exigem autenticação via `Depends(get_current_user)`.
-2. **RBAC Síncrono:** Páginas administrativas (Ex: `/configuracoes`, `/efetivo`) validam o papel do usuário no momento da requisição do template. Se o usuário não possuir o privilégio, o servidor nega o HTML, impedindo a visualização da estrutura da página mesmo com scripts desativados.
+1. **Validação de Sessão em Rotas HTML:** As rotas de `app/web/pages/` exigem autenticação, exceto `/login`, `/` e `/sw.js`.
+2. **RBAC Síncrono:** A página `/configuracoes` valida o perfil de Administrador no momento da requisição do template. Se o usuário não possuir o privilégio, o servidor nega o HTML, impedindo a visualização da estrutura da página mesmo com scripts desativados.
 3. **Cookies Seguros:** O `access_token` e o `refresh_token` são trafegados via cookies protegidos, minimizando o risco de roubo de tokens via XSS em comparação ao `localStorage`.
+
+---
+
+## Pendências conhecidas (22/12/2026)
+
+- **Credenciais expostas** em documentos versionados e no histórico do Git: LC-106 e LC-08. A troca das chaves do R2 continua pendente.
+- **CSP:** LC-09 a LC-14.
+- **Demais achados:** [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
+
+Nunca escreva o valor de uma credencial em relatório, documento, commit ou conversa. Cite só o nome da variável.
 
 ---
 

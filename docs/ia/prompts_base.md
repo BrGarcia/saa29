@@ -1,7 +1,7 @@
 # prompt_templates
 
 prompt_project_context:
-> Use docs/ia first for low-token context. If any conflict exists, prefer docs/README.md, docs/architecture/, docs/core/, docs/guides/, docs/backlog/ and docs/SECURITY.md.
+> Use docs/ia first for low-token context. If any conflict exists, prefer docs/README.md, docs/architecture/, docs/core/, docs/guides/, docs/backlog/ and docs/guides/SECURITY.md.
 
 prompt_file_summary:
 > Summarize the file in max 5 lines using keys: role, inputs, outputs, deps, risks.

@@ -1,5 +1,7 @@
 # Migracao: SQLite para PostgreSQL
 
+> **Nota de 22/12/2026:** **sem vigência.** O SQLite é o banco definitivo do projeto (RN-14 em [`rules.ctx`](../ia/rules.ctx)). Guia mantido só como registro histórico; não o execute.
+
 Este guia descreve o que precisa mudar se voce quiser rodar o SAA29 com PostgreSQL em vez de SQLite.
 
 ## 1. Status Atual

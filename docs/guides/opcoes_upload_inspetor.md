@@ -1,5 +1,7 @@
 # Guia — Opções de Upload Autônomo de Publicações (Role INSPETOR)
 
+> **Nota de 22/12/2026:** a **Opção 1 foi adotada** e implementada, com processamento em processo separado. Documento mantido como registro da decisão. O funcionamento real está em [`envio_publicacoes_zip.md`](envio_publicacoes_zip.md). Menções a PostgreSQL não valem mais (RN-14).
+
 > Este guia documenta as alternativas de arquitetura para permitir que usuários com a role **`INSPETOR`** (perfil operacional/negócio, sem conhecimento técnico ou de linha de comando) realizem o envio e a atualização do acervo de publicações diretamente pela interface Web do SAA29, preservando a stack atual do projeto.
 
 ---
@@ -102,6 +104,6 @@ A **Opção 1 (Presigned URL para o Cloudflare R2 + Job de Segundo Plano na Fast
 
 ## 5. Referências
 
-- [envio_publicacoes_zip.md](file:///c:/Users/brgar/Projetos/SAA29/docs/guides/envio_publicacoes_zip.md) — Motivações arquiteturais de limites de upload e fluxo CLI original.
-- [operacao_publicacoes.md](file:///c:/Users/brgar/Projetos/SAA29/docs/guides/operacao_publicacoes.md) — Runbook operacional completo do módulo de publicações.
-- [opus_plano_de_incorporacao.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/modulo_publicacoes/opus_plano_de_incorporacao.md) — Parecer arquitetural do acervo de publicações (§5.11 e §8.3).
+- [envio_publicacoes_zip.md](envio_publicacoes_zip.md) — Motivações arquiteturais de limites de upload e fluxo CLI original.
+- [operacao_publicacoes.md](operacao_publicacoes.md) — Runbook operacional completo do módulo de publicações.
+- [opus_plano_de_incorporacao.md](../backlog/modulo_publicacoes/opus_plano_de_incorporacao.md) — Parecer arquitetural do acervo de publicações (§5.11 e §8.3).

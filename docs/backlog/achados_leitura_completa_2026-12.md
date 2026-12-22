@@ -1,0 +1,308 @@
+# Achados da leitura completa do código (dezembro de 2026)
+
+> **Data:** 22/12/2026 · **Base:** branch `development`, commit `d38b1da`
+> **Regra desta leitura:** nada foi corrigido. Este documento só sinaliza; cada correção merece PR própria.
+> **Ambiente:** VPS e hospedagem inativas. Os itens que só aparecem em produção estão marcados com 🌐.
+
+## 1. Como ler
+
+| Marca | Significado |
+|---|---|
+| 🔴 **Reproduzido** | O defeito foi executado em cópia isolada do projeto e o resultado foi observado |
+| 🟠 **Lido** | Confirmado pela leitura do código, sem execução |
+| ⚪ **A verificar** | Hipótese plausível que depende de navegador, contêiner ou decisão de regra |
+
+**Severidade:** ALTA = perda de dado, função principal indisponível ou informação de segurança de voo errada. MÉDIA = resultado errado com contorno possível. BAIXA = acabamento, texto ou caso raro.
+
+**O que foi lido:** todo o Python de `app/` e `scripts/`, os seeds, o `migrations/env.py` e todo o JavaScript próprio, desktop e mobile. Nos templates, a leitura cobriu a estrutura, os formulários e os scripts; o CSS e o conteúdo de cada migration foram apenas inspecionados.
+
+**Estado geral:** a suíte tem 824 testes (821 passam, 3 são pulados) e o `ruff` está limpo. Nenhum dos achados abaixo é pego pela suíte atual.
+
+---
+
+## 2. Prioridade ALTA
+
+### LC-01 · Publicar uma edição pela tela apaga os PDFs publicados 🔴
+- **Onde:** `scripts/publicacoes/publicar.py:630` (`shutil.rmtree(staging_dir)`), com `scripts/publicacoes/indexar.py:418`
+- **O que acontece:** o ZIP é extraído em `var/publicacoes/staging/<job>/Manuais/`, a indexação grava esse caminho em `Manual.path` e, no final, o script apaga a pasta. O job termina como CONCLUÍDO.
+- **Observado:** publicação de um ZIP de teste retornou código 0, com 4 documentos no catálogo e nenhum arquivo no disco.
+- **Impacto:** a edição pode ser ativada e a busca funciona, mas abrir qualquer documento dá 404.
+- **Origem:** a etapa "Promover o staging ao acervo definitivo" está prevista em `docs/guides/sugestao_envio.md`, e não foi implementada.
+- **Sugestão:** mover o conteúdo para `PUBLICACOES_ACERVO_DIR/Manuais/<rotulo>/` antes de indexar e só então limpar o staging.
+- **Até corrigir:** publicar pela linha de comando, com o acervo já na pasta definitiva. O acervo local atual (`19maio26`) usa esse caminho e não é afetado.
+
+### LC-02 · Status de vencimento desatualizado no dashboard e nos PDFs 🔴
+- **Onde:** `app/modules/dashboard/service.py:108-123`; `app/modules/inspecoes/pdf_service.py:379` e `:736`
+- **O que acontece:** esses três pontos usam a coluna `status` gravada, que só muda quando alguém registra uma execução. A matriz de vencimentos e a tela mobile calculam pela data e estão certas.
+- **Observado:** um controle vencido há 500 dias aparece como `ok=1, vencido=0` no resumo.
+- **Impacto:** a Ordem de Inspeção impressa pode declarar em dia um item vencido.
+- **Também:** o dashboard conta itens fora de aeronave, e o contador "prorrogado" é sempre 0, pois esse status nunca é gravado.
+- **Sugestão:** usar `calcular_status_vencimento` e a prorrogação ativa, como já faz `get_frota_agregada`.
+
+### LC-03 · Cadastro de aeronave pela tela sempre falha 🔴
+- **Onde:** `app/web/static/js/configuracoes.js` (`criarAeronave`), `aeronaves.js`; schema em `app/modules/aeronaves/schemas.py`
+- **O que acontece:** a API exige `data_inicio_operacao`, que o formulário não tem nem envia.
+- **Observado:** resposta 422, "Field required".
+- **Sugestão:** incluir o campo no formulário ou torná-lo opcional no schema.
+
+### LC-04 · Importação de inventário grava números de série inventados 🔴
+- **Onde:** `app/modules/equipamentos/xlsx_service.py:199`; `configuracoes.js:1908`; `equipamentos/router.py:479`
+- **O que acontece:** para cada posição ausente da planilha, a prévia cria o serial `XXXXXXX-<posição>`. A tela envia todos os itens, inclusive esses, e eles são gravados como reais.
+- **Observado:** o serial `REAL-1` instalado foi substituído por `XXXXXXX-RADZ`. Na segunda aeronave o mesmo serial conflita e a posição não é atualizada, mas a resposta diz `sucesso: true`.
+- **Impacto:** perda de rastreabilidade do componente. No banco local atual não há nenhum serial desse tipo.
+- **Sugestão:** não enviar linhas `NOT_FOUND`, recusar o prefixo no servidor e mostrar `detalhes` na tela.
+
+### LC-05 · Restauração do R2 pode sobrescrever dados mais novos 🌐 🟠
+- **Onde:** `scripts/start.sh:23`; `scripts/maintenance/r2_manager.py:96-136`; `app/bootstrap/tasks.py:58-59`; `app/bootstrap/events.py:37`
+- **O que acontece:** a cada partida o banco local é trocado pelo do R2 sem comparar data nem versão. Além disso, o backup é dado como feito mesmo quando falha, e cada requisição, inclusive de leitura, reinicia a espera de 120 s.
+- **Impacto:** com uso contínuo ou falha no envio, reiniciar o contêiner volta o banco no tempo.
+- **Contradição:** `docs/methodology/merge_main.md` define que, em VPS, o disco é a fonte de verdade e o R2 é backup.
+- **Sugestão:** restaurar só quando não houver banco local. **Resolver antes de reativar qualquer hospedagem.**
+
+### LC-06 · Iniciar um worker derruba uploads em andamento 🟠
+- **Onde:** `app/bootstrap/tasks.py:170-183` (`recuperar_jobs_upload_interrompidos`)
+- **O que acontece:** a rotina roda na partida de **cada** worker e marca todo job `ENVIANDO` como falho, abortando o envio.
+- **Impacto:** com 2 workers reciclados a cada 1000 requisições, ou com `reload=True` no desenvolvimento, um envio de vários GB pode cair no meio.
+
+### LC-07 · `test_seed_refactor.py` apaga dados do banco configurado 🔴
+- **Onde:** `scripts/test_seed_refactor.py`
+- **O que acontece:** apesar do nome, não é teste isolado. Apaga `slots_inventario` e `modelos_equipamento`, confirma a transação e só depois tenta recriar.
+- **Observado, em cópia do banco local:** as duas tabelas foram de 33 e 26 linhas para zero, o seed falhou em seguida por import ausente e restaram 1455 referências órfãs.
+- **⚠️ Não execute este script.** Sugestão: removê-lo ou forçar um banco temporário.
+
+### LC-08 · Backup de banco com usuários versionado no Git 🔴
+- **Onde:** `saa29_local.db.bak_20260512_180403`, na raiz
+- **O que acontece:** o `.gitignore` cobre `*.bak_*`, mas o arquivo foi versionado antes dessa regra. Contém 5 usuários com hash de senha.
+- **Também versionados sem necessidade:** `var/db.r2tmp-shm` e `var/db.r2tmp-wal`.
+- **Relacionado:** ver LC-106, sobre credenciais escritas em documentos.
+- **Sugestão:** tirar do versionamento, avaliar limpeza do histórico e trocar as senhas e chaves envolvidas.
+
+---
+
+## 3. Conformidade com a CSP
+
+A varredura de templates e JavaScript próprio **não encontrou** script inline, atributo `on*=`, `javascript:`, `eval` nem `document.write`. A regra central de `docs/methodology/CSP.md` está respeitada. Restam estes pontos:
+
+| ID | Marca | Sev. | Onde | Problema |
+|---|---|---|---|---|
+| LC-09 | 🟠 | MÉDIA | `static/js/mobile/panes_mobile.js:131` | A prévia da foto usa `blob:`, que `img-src` não autoriza: a imagem aparece quebrada. A foto é enviada normalmente. Sugestão que não afrouxa a CSP: ler o arquivo como `data:`, já permitido |
+| LC-10 | 🟠 | MÉDIA | `static/js/panes_detalhe.js:597` | `<iframe>` de anexo PDF bloqueado por `X-Frame-Options: DENY`. Já registrado em `revisor/achados_panes_iframe_pdf.md`, segue aberto |
+| LC-11 | 🔴 | MÉDIA | `app/bootstrap/main.py:117-147` | Respostas geradas por middlewares externos saem sem CSP. Observado no 403 do CSRF; pela ordem, vale também para o 400 de host inválido e o 500 genérico |
+| LC-12 | 🔴 | BAIXA | `main.py:91-92` | `/docs` depende de CDN e script inline, ambos proibidos pela CSP; a tela tende a ficar em branco. Só existe com `APP_DEBUG=true` |
+| LC-13 | ⚪ | BAIXA | `static/sw.js`, `index.css:2` | Com o Service Worker ativo, a fonte do Google pode ser barrada por `connect-src` |
+| LC-14 | 🟠 | MÉDIA | `aeronaves.js:27`, `configuracoes.js` (prévia XLSX), `vencimentos.js`, `inventario.js`, `inspecoes.js`, `inspecao_detalhe.js` | Dados inseridos em `innerHTML` ou atributo sem `escapeHtml`. A CSP impede a execução de script, mas não a injeção de HTML |
+
+---
+
+## 4. Fundação e infraestrutura
+
+| ID | Marca | Sev. | Onde | Problema |
+|---|---|---|---|---|
+| LC-15 | 🔴 | MÉDIA | rotas `/panes/{id}/detalhes` e `/inspecoes/{id}/detalhes` | Sem sessão, mostram JSON 401 em vez de ir para `/login`; as demais páginas redirecionam |
+| LC-16 | 🟠 | MÉDIA | `.env.example:11,30,37,38` | Sugere sessão de 480 min (padrão 15), upload de 10 MB (padrão 0,5), pasta `uploads` (padrão `var/uploads`) e PostgreSQL, que a RN-14 proíbe |
+| LC-17 | 🟠 | MÉDIA 🌐 | `scripts/start.sh:5,18` | `APP_ENV` recebe padrão `production` sem `export`; `pip install` a cada partida |
+| LC-18 | ⚪ | MÉDIA 🌐 | limitador e auditoria | Atrás de proxy, o IP gravado e limitado pode ser o do proxy; a contagem é por worker, em memória |
+| LC-19 | ⚪ | MÉDIA 🌐 | `tasks.py:205-250` | Tarefas de fundo rodam em cada worker; o job noturno de publicações pode disparar duas vezes |
+| LC-20 | 🟠 | MÉDIA | `tests/conftest.py` | A suíte não liga `PRAGMA foreign_keys`, como a aplicação faz. Por isso não pega erros como o LC-32 |
+| LC-21 | 🟠 | BAIXA | `main.py:90` | API informa versão 1.0.0; o projeto está na 1.5.0 |
+| LC-22 | 🟠 | BAIXA | `scripts/run_app.py:16` | Banco padrão (`./var/db`) difere do da aplicação (`./saa29_local.db`) |
+| LC-23 | 🟠 | BAIXA | `shared/core/helpers.py:8-9`, `bootstrap/seed.py:32,44` | `shared` importa módulos de domínio; uso de `print` |
+| LC-24 | ⚪ | MÉDIA | `requirements.txt` | `python-jose` 3.3.0 tem CVEs conhecidos; `asyncpg` instalado apesar da RN-14 |
+| LC-25 | ⚪ | MÉDIA | `get_db` | Ao atualizar o FastAPI para 0.118+, a ordem entre commit e tarefas de fundo muda e o processamento de imagem pode não achar o registro |
+| LC-26 | 🟠 | BAIXA | `shared/core/storage.py:122-145` | No modo local, `upload_id` vira nome de pasta sem validação, a lista de partes é ignorada e cada parte é lida inteira em memória. Exige inspetor ou administrador |
+
+## 5. Autenticação e efetivo
+
+| ID | Marca | Sev. | Onde | Problema |
+|---|---|---|---|---|
+| LC-27 | 🔴 | MÉDIA | `auth/router.py:315-317` | Sair com a sessão de 15 min vencida dá 401: os cookies ficam e o refresh token de 7 dias não é revogado |
+| LC-28 | 🟠 | MÉDIA | `app.js:116-153` | Duas abas renovando juntas: a segunda é tratada como reuso e derruba todas as sessões do usuário |
+| LC-29 | 🟠 | MÉDIA | `app.js` e páginas | A renovação silenciosa só ocorre em chamadas de API; navegar após 15 min leva ao login |
+| LC-30 | 🟠 | BAIXA | `auth/service.py:65-89` | Passado o bloqueio, o contador não zera e uma única falha bloqueia de novo; a mensagem revela que a conta existe |
+| LC-31 | 🟠 | BAIXA | `auth/service.py`, schemas | Trocar a senha não invalida o access token vigente (até 15 min); `observacao` sem limite no schema; trigrama aceita menos de 3 letras |
+
+Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, já marcados como corrigidos no revisor.
+
+## 6. Panes e aeronaves
+
+| ID | Marca | Sev. | Onde | Problema |
+|---|---|---|---|---|
+| LC-32 | 🔴 | MÉDIA | `panes/service.py:211,452` | Sistema ATA inexistente gera erro 500 em vez de 404 ou 422 |
+| LC-33 | 🔴 | MÉDIA | `aeronaves.html:56-58`, `aeronaves.js:98` | Editar aeronave ESTOCADA ou INATIVA envia status vazio e dá 422 |
+| LC-34 | 🟠 | MÉDIA | `panes/service.py:169` | Ao criar uma pane, qualquer perfil pode atribuí-la a terceiros, o que a rota `POST /panes/{id}/responsaveis` (`panes/router.py:427-432`) proíbe ao mantenedor. Não verifica se o usuário está ativo |
+| LC-35 | 🟠 | MÉDIA | `aeronaves/service.py:52-93,145` | A reativação não recalcula o status por panes e inspeções; a edição aceita status manual contra a RN-15 |
+| LC-36 | 🟠 | MÉDIA | `panes/router.py:142-143` | Exportação com horários em UTC, 3 h adiantados |
+| LC-37 | 🟠 | MÉDIA | `panes_lista.js:32`, `inspecoes.js` | A lista para em 50 registros, sem paginação nem aviso |
+| LC-38 | 🟠 | BAIXA | `dashboard.js:113` | "Registrar pane" abre `/panes?action=new`, mas a página ignora o parâmetro e só mostra a lista |
+| LC-39 | 🟠 | BAIXA | `panes/service.py` (edição) | Não é possível remover o sistema ATA de uma pane |
+| LC-40 | 🟠 | BAIXA | `panes/schemas.py:95,154` | `papel` é obrigatório, mas ignorado |
+| LC-41 | 🟠 | BAIXA | `aeronaves/service.py:197` | Campo obrigatório nulo gera a mensagem falsa "já cadastrados" |
+| LC-42 | 🟠 | BAIXA | `panes`, `publicacoes` | Comentários citam PostgreSQL como destino, contra a RN-14 |
+
+## 7. Equipamentos e inventário
+
+| ID | Marca | Sev. | Onde | Problema |
+|---|---|---|---|---|
+| LC-43 | 🔴 | MÉDIA | `equipamentos/service.py:873` | A remoção troca o autor da instalação por quem removeu: perde-se quem instalou. Na remoção por ajuste ou transferência, quem removeu não é registrado |
+| LC-44 | 🔴 | MÉDIA | `equipamentos/service.py:860` | Aceita remoção com data anterior à instalação e remoção repetida |
+| LC-45 | 🟠 | MÉDIA | `inventario.js:298-302` | A tela reordena por sistema e nome, anulando `ordem_exibicao` (entregue em `071c51c`). No mobile a ordem é respeitada |
+| LC-46 | 🟠 | MÉDIA | `service.py:287,675,820,850` | Qualquer erro de integridade vira "conflito de slot ou S/N"; `instalar_item` não confere PN compatível nem slot ativo |
+| LC-47 | 🟠 | MÉDIA | `dashboard/service.py:402` | `total_slots` conta slots inativos e infla "slots vazios" no mobile |
+| LC-48 | 🟠 | BAIXA | `configuracoes_inventario.js` (`nomePn`) | A coluna P/N mostra "---" até o formulário ser aberto uma vez |
+| LC-49 | 🟠 | BAIXA | `service.py:1171` | Item de PN com controles de vencimento nunca pode ser excluído |
+| LC-50 | 🟠 | BAIXA | schemas e router | Slot, PN e S/N aceitam texto vazio; `ordem_exibicao` e `descricao` não podem ser limpos; histórico sem teto em `limit` |
+| LC-51 | 🟠 | BAIXA | `inventario.js` | Filtro sem espera nem descarte de resposta atrasada; erro de remoção esconde a causa |
+| LC-52 | 🟠 | BAIXA | `models.py:78`, `service.py:383` | Comentários citam função inexistente e etapa já entregue |
+
+## 8. Vencimentos
+
+| ID | Marca | Sev. | Onde | Problema |
+|---|---|---|---|---|
+| LC-53 | 🟠 | MÉDIA | `vencimentos/service.py:399-401` | Slot inativado continua na matriz e deixa a aeronave "INCOMPLETA" |
+| LC-54 | 🟠 | MÉDIA | `service.py:386` | Dois PNs com o mesmo nome genérico se sobrescrevem na matriz |
+| LC-55 | 🟠 | MÉDIA | `schemas.py:144-146` | Prorrogação aceita zero ou número negativo de dias |
+| LC-56 | 🟠 | MÉDIA | `vencimentos_mobile.js` | Item prorrogado mostra a data original, não a nova |
+| LC-57 | 🟠 | MÉDIA | `seed_vencimentos.py` | A regra do MDP aponta para o PN `MA902B-02`; o seed de modelos cria `MA902B-01`, e a regra nunca nasce |
+| LC-58 | 🟠 | BAIXA | `service.py:262,358,58` | Regra não pode ser removida depois que há item; consulta por item ignora prorrogação; nome do tipo sem limpeza de espaços |
+| LC-59 | 🟠 | BAIXA | `router.py:180` | `/matriz` sem `response_model`; `MatrizVencimentosOut` sem uso |
+
+**Decisões de regra para você:** a segunda prorrogação deve partir da data original ou da já prorrogada? Aeronave só com itens prorrogados deve aparecer como OK? Mudar a periodicidade deve rever prorrogações ativas?
+
+## 9. Inspeções e PDFs
+
+| ID | Marca | Sev. | Onde | Problema |
+|---|---|---|---|---|
+| LC-60 | 🔴 | MÉDIA | `pdf_service.py:247,294,302` | Texto digitado entra no PDF sem escape. Uma tag mal fechada, como `<b>`, impede gerar a Ordem de Inspeção (erro 500), e `<img src>` faz o servidor tentar abrir o arquivo indicado. Um `<` isolado funciona. Os mesmos textos não afetaram o Checklist |
+| LC-61 | 🟠 | MÉDIA | `inspecoes/router.py:298`, `service.py:36,392` | A exportação pede 1000 linhas, mas o serviço corta em 200, sem aviso |
+| LC-62 | 🟠 | MÉDIA | `service.py:444` | A abertura inclui tarefa de catálogo desativada; tipo sem tarefas entra sem aviso |
+| LC-63 | 🟠 | MÉDIA | conclusão e cancelamento | Aeronave ESTOCADA volta como DISPONIVEL |
+| LC-64 | 🟠 | MÉDIA | `service.py:769,663-677` | O cancelamento não registra autor nem data; qualquer usuário pode lançar tarefa em nome de outro, sem registro de quem lançou |
+| LC-65 | 🟠 | BAIXA | `pdf_service.py:297,304` | Trigrama ausente imprime "None"; datas em UTC; inventário sem ordem definida |
+| LC-66 | 🟠 | BAIXA | `inspecoes.js` (DPE) | O aviso "Sem duração cadastrada" vai para um campo de data, que o descarta: o usuário não o vê |
+| LC-67 | 🟠 | BAIXA | `inspecao_detalhe.js` | A confirmação promete retorno a DISPONIVEL, mas a RN-15 é quem decide |
+| LC-68 | 🟠 | BAIXA | `templates/inspecoes.html` | Template antigo "EM IMPLEMENTAÇÃO", sem rota; a página real é `inspecoes/lista.html` |
+
+## 10. Calendário
+
+| ID | Marca | Sev. | Onde | Problema |
+|---|---|---|---|---|
+| LC-69 | 🟠 | MÉDIA | `calendario/service.py` | Atualizar evento com data nula ou sem fuso gera erro 500 |
+| LC-70 | 🟠 | BAIXA | `calendario.js` | Dias vizinhos do mês vêm vazios; só 4 eventos por dia, sem indicar que há mais; a visão anual ignora evento que atravessa um mês inteiro; salvar e excluir sem tratamento de erro |
+| LC-71 | 🟠 | BAIXA | `calendario.html`, `base.html`, `calendario/service.py`, seed | Textos sem acento ("Calendario", "Inspecoes", "Proximo", "Mes", "Ferias") e caracteres corrompidos |
+
+## 11. Encarregado e pedidos
+
+| ID | Marca | Sev. | Onde | Problema |
+|---|---|---|---|---|
+| LC-72 | 🔴 | MÉDIA | `encarregado/service.py:170` | Troca feita no mesmo dia mostra "— → SN novo", sem o serial que saiu. No dia seguinte funciona |
+| LC-73 | 🟠 | MÉDIA | `encarregado/service.py` | Acima de 100 itens por categoria, corta sem aviso; itens somem após 90 dias mesmo sem ciência |
+| LC-74 | 🟠 | BAIXA | `encarregado/service.py` | `dar_ciencia` não confere se o registro existe nem se o evento combina com a categoria |
+| LC-75 | 🟠 | BAIXA | `pedidos` | Aceita campos só com espaços e aeronave INATIVA; `observacao` não pode ser limpa; exclusão e restauração sem autor; datas em UTC |
+| LC-76 | 🟠 | BAIXA | `pedidos.js` (`atualizarTudo`) | Se a lista chegar antes do resumo, a paginação usa o total antigo |
+
+## 12. Publicações
+
+| ID | Marca | Sev. | Onde | Problema |
+|---|---|---|---|---|
+| LC-77 | 🟠 | MÉDIA | `publicar.py` | Falha no inventário, na indexação ou no snapshot encerra o processo e deixa o job em PROCESSANDO para sempre, sem mensagem |
+| LC-78 | 🔴 | MÉDIA | `publicar.py`, `models.py` | `snapshot_key` e `hash_sha256` nunca são gravados; excluir a edição não apaga o snapshot |
+| LC-79 | 🟠 | MÉDIA | `publicacoes/service.py:391-401` | Edição ARQUIVADA não pode ser reativada; a mensagem manda republicar, mas republicar devolve a mesma linha arquivada |
+| LC-80 | 🟠 | MÉDIA | `service.py:1302` | A limpeza derruba envio ativo há mais de 60 min quando outro usuário inicia um novo, pois o envio de partes não atualiza `updated_at` |
+| LC-81 | 🔴 | MÉDIA | `router.py:464` | Cada pedido parcial do mesmo PDF grava uma linha de acesso (3 pedidos, 3 linhas). Como o PDF.js lê em partes, a auditoria pode ficar inflada |
+| LC-82 | 🟠 | MÉDIA | `router.py:544-576`, `service.py:252-254` | A exclusão apaga arquivos antes do commit; excluir a VIGENTE faz a busca cair no índice legado |
+| LC-83 | 🟠 | MÉDIA | cancelamento | Cancelar em PROCESSANDO encerra o PID gravado sem conferir se ainda é o processo certo; não limpa ZIP nem staging |
+| LC-84 | 🟠 | MÉDIA | `configuracoes_publicacoes.js` | Envio ativo em outra aba aparece como "Envio interrompido"; ETag ausente vira valor inventado e a conclusão falha com erro obscuro |
+| LC-85 | 🟠 | MÉDIA | avulsas | Aeronave inexistente ou repetida dá 500; `aplicabilidade` nunca é exibida nem editável; aceita substituir por si mesma; permite vários anexos principais |
+| LC-86 | 🟠 | BAIXA | `search.py:183` | Índice corrompido gera 500 |
+| LC-87 | 🟠 | BAIXA | `router.py:995-1014` | `local-parte` não confere job nem status |
+| LC-88 | 🟠 | BAIXA | `publicacoes_explorador.js` | Abrir documento pela busca deixa a trilha e a árvore no lugar errado; ordenar não atualiza a árvore |
+| LC-89 | 🟠 | BAIXA | `service.py:1001` | Resultados do FIM por ATA param em 20, sem aviso |
+| LC-90 | ⚪ | BAIXA | `publicacoes_viewer.js` | Clique durante o desenho da página é descartado |
+| LC-91 | 🟠 | BAIXA | `indexar.py`, `merge_data.py`, `catalog.py` | Índice gravado antes da transação do banco; relatório de mesclagem dentro do acervo vira "manual"; nome `FIM1741` fixo |
+| LC-92 | 🟠 | BAIXA | `mobile/publicacoes.html` | Os links de manual levam a páginas do layout desktop |
+
+A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publicacoes/divergencia_schema_upload_jobs.md`.
+
+## 13. Pontos que atravessam o sistema
+
+| ID | Marca | Sev. | Problema |
+|---|---|---|---|
+| LC-93 | 🟠 | MÉDIA | **Fuso horário.** Datas padrão em UTC em `vencimentos.js`, `inventario.js` e `inspecoes.js`: após as 21h de Brasília, a tela sugere o dia seguinte. O mobile está correto. No servidor, o ano do código da pane, "resolvidas no mês" e `data_pedido` também usam UTC. Relacionado ao RISCO-06 do revisor, aberto |
+| LC-94 | 🟠 | MÉDIA | **Busca com acento.** No SQLite, `ilike` e `lower` só tratam letras sem acento: "ELÉTRICO" não encontra "elétrico" |
+| LC-95 | 🟠 | MÉDIA | **Frota mobile.** Aeronave ESTOCADA é contada como "Disponível" (`frota_mobile.js`) |
+| LC-96 | 🟠 | MÉDIA | **Cache do PWA.** `sw.js` usa cache primeiro, com versão manual `v3`, não incrementada nas últimas mudanças: o celular pode manter telas antigas |
+| LC-97 | 🟠 | BAIXA | **Alcance do Service Worker.** Registrado sem `scope`, controla também o desktop |
+| LC-98 | 🟠 | BAIXA | **Restos de desenvolvimento.** `console.log` em `removerRegra`, mensagem em inglês "Part Number updated successfully!", ouvinte acumulado em `openModalEditarTipo` |
+
+## 14. Scripts e arquivos
+
+| ID | Marca | Sev. | Onde | Problema |
+|---|---|---|---|---|
+| LC-99 | 🟠 | ALTA | `maintenance/cleanup_production.py` | Diz limpar dados "de teste", mas apaga **todas** as panes, inspeções e itens. Não execute |
+| LC-100 | 🟠 | MÉDIA | `maintenance/reset_admin.py:41-54` | Com mais de um administrador, falha ou pode redefinir a conta errada; não limpa bloqueio nem revoga sessões |
+| LC-101 | 🟠 | MÉDIA | `maintenance/limpar_dados_producao.py` | Muda ESTOCADA para DISPONIVEL, apaga também catálogo e modelos de inspeção, e deixa arquivos órfãos |
+| LC-102 | 🟠 | MÉDIA | `sync_slots_from_md.py`, `generate_mapping.py`, `force_sync_slots.py` | Dependem de arquivos que não existem nesses caminhos, gravam nulo em coluna obrigatória e usam PNs diferentes do seed |
+| LC-103 | 🟠 | BAIXA | seeds | `seed_panes` duplica se repetido; `seed_inventario` cria itens sem controles; `seed_calendario` sobrescreve personalizações; dois seeds confirmam no meio da transação |
+| LC-104 | 🟠 | BAIXA | `gerar_pdf_checklist_*.py` | Gravam em `docs/`, mas os PDFs estão em `docs/legacy/` |
+| LC-105 | 🟠 | BAIXA | raiz | `templates/panes/lista.html`, `scratch/`, `migration_log.txt` e `INICIO.MD` são sobras; o último descreve uma camada `repositories/` que não existe |
+
+---
+
+## 15. Complementos da revisão dos documentos
+
+### LC-106 · Credenciais em texto claro dentro de documentos versionados 🔴
+- **Onde:** `docs/relatorio_seguranca.md` (SEC-01 e SEC-03) e quatro arquivos antigos: `docs/legacy/IMPLEMENTATION_PLAN.md` e, em `docs/legacy/auditorias_antigas/`, `PROGRESS_2026_04_20.md`, `RELATORIO_COMPLETO.MD` e `relatorio_completo_implementacao.md`.
+- **O que acontece:** o relatório que denuncia o vazamento reproduz os valores: identificador e chaves do Cloudflare R2 e uma senha de administrador. A senha também aparece nos arquivos antigos.
+- **Situação:** o próprio checklist mantém desmarcadas a troca das chaves do R2 e a limpeza do histórico do Git.
+- **Severidade:** ALTA. Mascarar o texto não basta, porque os valores continuam no histórico.
+- **Sugestão, nesta ordem:** revogar as chaves no painel da Cloudflare; confirmar que nenhuma conta usa aquela senha; mascarar os valores nos cinco arquivos; por fim, avaliar a limpeza do histórico.
+- Os valores não foram copiados para este documento, e os arquivos não foram alterados.
+
+### LC-107 · Tela de vencimentos não reconhece posição sem equipamento 🟠
+- **Onde:** `app/modules/vencimentos/service.py:478` devolve `DESINSTALADO`; `app/web/static/js/vencimentos.js:208, 292, 297, 357, 507` procura `FALTANTE`.
+- **Impacto:** MÉDIA. No desktop, a posição vazia conta como "pendente", o contador de incompletos fica sempre em 0 e o texto "NÃO INSTALADO" nunca aparece. O mobile usa o nome certo.
+- **Sugestão:** adotar um só nome nos dois lados.
+
+### LC-108 · Permissões da API diferentes da matriz de RBAC, decisão pendente 🟠
+A matriz anterior de `docs/architecture/RBAC.md` descrevia a intenção; o código faz outra coisa em quatro pontos. O documento agora mostra o comportamento real.
+
+| Ação | Regra documentada antes | O que a API faz |
+|---|---|---|
+| Ativar ou inativar aeronave | Inspetor pode | Só Encarregado e Administrador |
+| Ajustar número de série no inventário | Mantenedor pode | Só Encarregado e Administrador |
+| Executar tarefa do checklist | Inspetor **não** pode | Qualquer usuário autenticado |
+| Gerenciar tipos e catálogo de inspeção | Só Administrador | Encarregado e Administrador, mas a tela só abre para o Administrador |
+
+O terceiro ponto é o mais sensível, porque a separação entre quem executa e quem fiscaliza é um princípio declarado do sistema.
+
+### LC-109 · Não é possível instalar equipamento pelo celular 🟠
+- **Onde:** `app/modules/equipamentos/service.py:820-877`; `app/web/static/js/mobile/inventario_mobile.js:133`
+- **O que acontece:** a tela do celular só oferece itens com status `ESTOQUE`, mas instalar e remover nunca mudam o status do item. Um item retirado continua `ATIVO`.
+- **Observado no banco local, em leitura:** os 726 itens estão `ATIVO`; nenhum está em `ESTOQUE`. A lista fica sempre vazia.
+- **Impacto:** MÉDIA. A tela orienta a pedir cadastro de um número de série que já existe. No desktop, o ajuste de inventário funciona.
+- **Sugestão:** considerar em estoque o item sem instalação ativa, como o módulo do encarregado já faz, ou atualizar o status nas duas operações.
+
+### LC-110 · Indisponibilidades do efetivo sem tela 🟠
+- **Onde:** rotas de `/efetivo`; nenhum arquivo de `app/web` as utiliza.
+- **Impacto:** BAIXA. O controle existe só pela API, e a tabela está vazia no banco local. Na prática, férias e dispensas são lançadas no Calendário.
+- **Sugestão:** decidir se o Calendário substitui esse recurso ou se falta criar a tela.
+
+---
+
+## 16. Ordem sugerida
+
+1. **Antes de usar as telas afetadas:** LC-01, LC-02, LC-03 e LC-04.
+2. **Segurança do repositório:** LC-106 e LC-08.
+3. **Remover riscos de perda acidental:** LC-07 e LC-99.
+4. **Antes de contratar hospedagem:** LC-05, LC-06, LC-17, LC-18 e LC-19.
+5. **CSP:** LC-09, LC-10 e LC-11, sem afrouxar a política.
+6. **Rastreabilidade:** LC-43, LC-44, LC-64 e LC-72.
+7. **Decisões suas, sem código:** LC-108, LC-110 e as regras de vencimento da seção 8.
+
+Vale corrigir o LC-20 cedo: ligar as chaves estrangeiras nos testes tende a revelar outros problemas.
+
+## 17. O que esta leitura não cobriu
+
+- Nada foi testado em navegador real nem em celular.
+- Não houve acesso a R2, contêiner ou VPS.
+- O CSS e as 42 migrations foram inspecionados, não revisados linha a linha. A cadeia completa foi aplicada do zero em banco vazio, sem erro.

@@ -1,17 +1,16 @@
 # Guia de Desenvolvimento - SAA29
 
-Documento sincronizado com o codigo-fonte em 22/04/2026.
+> **Sincronizado com o código em 22/12/2026.** Defeitos conhecidos: [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
 
 ## 1. Ambiente de Desenvolvimento
 
 ### Requisitos
 
-- Python 3.12+
+- Python 3.12 (versão do CI) ou superior
 - Git 2.x
-- SQLite como banco padrao local
-- PostgreSQL 16+ apenas se voce for testar migracao manual
+- SQLite, já incluído no Python
 
-### Setup rapido
+### Setup rápido
 
 ```bash
 git clone <repo>
@@ -21,73 +20,66 @@ python -m venv .venv
 # Windows
 .venv\Scripts\activate
 
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 copy .env.example .env
 
-# Cria o schema no banco configurado em DATABASE_URL
+# Cria ou atualiza o schema do banco apontado por DATABASE_URL
 python -m alembic upgrade head
 
-# Bootstrap inicial: admin e frota padrao
+# Administrador, frota padrão e tipos de evento
 python scripts/db/init_db.py
 
-# Seed de desenvolvimento
-python scripts/db/seed.py
+# Carga de catálogos. Somente em banco novo ou cópia descartável
+python scripts/seed/seed.py
 
-# Sementes auxiliares de dominio
-python scripts/seed_equipamentos.py
-python scripts/seed_30_panes.py
-
-# Executa a aplicacao
+# Executa a aplicação em http://localhost:8000
 python scripts/run_app.py
 ```
 
-## 2. Scripts Reais do Repositorio
+## 2. Scripts do repositório
 
-Os entry points atualmente usados no repositorio sao:
+| Script | Uso |
+|---|---|
+| `scripts/run_app.py` | Sobe a aplicação local |
+| `scripts/init_local.py` | Prepara o ambiente local |
+| `scripts/db/init_db.py` | Cria administrador, frota e tipos de evento |
+| `scripts/seed/seed.py` | Entrada única da carga inicial; chama os `seed_*.py` |
+| `scripts/maintenance/r2_manager.py` | Backup e restauração do banco no R2 |
+| `scripts/maintenance/reset_admin.py` | Redefine a senha do administrador (ver LC-100) |
+| `scripts/maintenance/sanear_identificadores_equipamentos.py` | Normaliza identificadores de equipamentos |
+| `scripts/publicacoes/{indexar,publicar,merge_data,zipar_disco}.py` | Acervo técnico: ver [`operacao_publicacoes.md`](operacao_publicacoes.md) |
+| `scripts/start.sh` | Entrada do contêiner. Não é usado em `localhost` |
 
-- `scripts/run_app.py` para subir a aplicacao com Uvicorn.
-- `scripts/db/init_db.py` para bootstrap de admin e frota padrao.
-- `scripts/db/seed.py` para dados de desenvolvimento.
-- `scripts/seed_equipamentos.py` para catalogo, slots e itens de teste.
-- `scripts/seed_30_panes.py` para panes de exemplo.
-- `scripts/maintenance/r2_manager.py` para backup e restore do banco SQLite via R2.
-- `scripts/maintenance/reset_admin.py` para reset de senha do administrador.
-
-Observacao:
-
-- o arquivo `scripts/start.sh` ainda existe no repositorio, mas ha referencias legadas nele. Para desenvolvimento local, prefira os comandos acima.
+> ⚠️ **Não execute sobre o banco em uso:**
+> - `scripts/test_seed_refactor.py`: apaga slots e PNs do banco configurado (LC-07);
+> - `scripts/maintenance/cleanup_production.py`: apaga todas as panes, inspeções e itens (LC-99);
+> - `scripts/maintenance/limpar_dados_producao.py`: apaga também catálogos de inspeção (LC-101);
+> - `sync_slots_from_md.py`, `generate_mapping.py` e `force_sync_slots.py`: desatualizados (LC-102).
 
 ## 3. Banco de Dados
 
-### Padrao atual
+### Configuração
 
 - `DATABASE_URL=sqlite+aiosqlite:///./saa29_local.db`
-- `app/bootstrap/database.py` cria a engine async e habilita `PRAGMA foreign_keys=ON`, `journal_mode=WAL` e `synchronous=NORMAL` para SQLite.
+- `app/bootstrap/database.py` cria a engine assíncrona e liga `foreign_keys=ON`, `journal_mode=WAL`, `synchronous=NORMAL` e `busy_timeout=15000`.
+- O SQLite é definitivo (RN-14). Não adicione suporte a outro banco.
 
-### Regra operacional atual
+### Regra operacional
 
-- O banco atual ja esta em uso e deve ser preservado.
-- As panes ja cadastradas precisam permanecer intactas durante a fase de ajuste fino.
-- Nao recrie, resete, trunque nem rode seed sobre a base ativa.
-- Qualquer mudanca de schema ou dados exige backup previo do banco original.
-- Quando houver risco, teste a mudanca primeiro em uma copia do banco.
+- O banco local está em uso e deve ser preservado, com todas as panes.
+- Não recrie, resete, trunque nem rode seed sobre ele.
+- Mudança de schema ou de dados exige backup prévio e teste em uma cópia.
 
-### Quando usar PostgreSQL
+### Manutenção básica
 
-- apenas para testes de migracao ou ambiente externo;
-- requer `asyncpg` instalado no ambiente;
-- exige que `DATABASE_URL` use o formato `postgresql+asyncpg://...`.
-
-### Manutencao basica
-
-- backup local: copie `saa29_local.db`;
+- backup local: pare a aplicação e copie `saa29_local.db`, junto com `-wal` e `-shm`, se existirem;
 - inspeção: use `sqlite3 saa29_local.db` ou DBeaver/DB Browser for SQLite;
 - migracoes: sempre revise o arquivo gerado em `migrations/versions/` antes de aplicar.
 
 ### Cuidados obrigatorios na base ativa
 
 - Antes de aplicar migracao ou ajuste manual na base ativa, crie uma copia preservada do arquivo original.
-- `scripts/db/seed.py`, `scripts/seed_equipamentos.py` e `scripts/seed_30_panes.py` devem ser usados apenas em banco descartavel ou copia de trabalho.
+- `scripts/seed/seed.py` deve ser usado apenas em banco descartável ou cópia de trabalho.
 - Se a mudanca tocar dados existentes, valide primeiro em uma copia do banco e registre o plano de retorno.
 
 ## 4. Estrutura de um modulo
@@ -120,7 +112,7 @@ Responsabilidades:
 
 ## 6. Bootstrap e Variaveis de Ambiente
 
-O projeto carrega configuracao por `app/bootstrap/config.py`.
+O projeto carrega a configuração pelo pacote `app/bootstrap/config/` (`__init__.py` para a aplicação e `image.py` para imagens).
 
 Variaveis relevantes do `.env.example`:
 
@@ -132,6 +124,10 @@ Variaveis relevantes do `.env.example`:
 - `DEFAULT_ADMIN_PASSWORD`
 - `JWT_ALGORITHM`
 - `JWT_EXPIRE_MINUTES`
+- `AUTH_LOGIN_RATE_LIMIT`
+- `FORCE_SECURE_COOKIES`
+- `ENABLE_DEV_SEEDS`, `ENABLE_TEST_USERS`
+- `PUBLICACOES_*` (acervo, índice, limites e retenção)
 - `UPLOAD_DIR`
 - `MAX_UPLOAD_SIZE_MB`
 - `STORAGE_BACKEND`
@@ -149,10 +145,9 @@ Observacoes:
 
 ## 7. Deploy Local e Producao
 
-> **Status da hospedagem (04/08/2026):** o projeto **nao tem provedor contratado**. O Railway
-> encerrou o plano gratuito e deixou de ser o alvo. O cenario de destino e uma **VPS de entrada**
-> (~1 vCPU, 4 GB RAM, ~50 GB de disco persistente); a decisao esta em aberto. Ver
-> `docs/backlog/modulo_publicacoes/opus_plano_de_incorporacao.md` §5.1 para o dimensionamento.
+> **Situação em 22/12/2026:** VPS e hospedagem inativas. O trabalho é só em `localhost`. A seção de produção
+> fica como referência para quando houver nova hospedagem. Antes disso, resolva LC-05, LC-06, LC-17, LC-18 e
+> LC-19. Há também uma [proposta de migração para Node.js](../MIGRACAO_NODEJS_ESPECIFICACAO.md), sem decisão.
 
 ### Local
 
@@ -167,11 +162,10 @@ Observacoes:
 - O ciclo de backup/restore no R2 (`scripts/start.sh`, `app/bootstrap/tasks.py`) continua
   valendo, mas como **backup off-site** — nao como mecanismo de persistencia.
 - Para arquivos e anexos, `STORAGE_BACKEND=r2` com as credenciais do bucket.
-- Para PostgreSQL, use banco externo e instale `asyncpg` no ambiente.
 - **TLS e responsabilidade nossa**: sem plataforma gerenciada, e preciso um proxy na frente do
   Gunicorn (Caddy resolve certificado Let's Encrypt automaticamente).
-- `GUNICORN_WORKERS` ajusta o numero de workers (default 2). Com 1 vCPU, **manter em 2** — a
-  carga e I/O-bound e aumentar so cria disputa pelo unico nucleo.
+- Use **um** worker do Gunicorn. Com mais de um, a inicialização de um processo pode derrubar envios em
+  andamento no outro (LC-06).
 
 ## 8. Gerar Chave Segura
 
@@ -186,15 +180,16 @@ Para manter a integridade do sistema após a auditoria de 2026, todos os desenvo
 ### Frontend (JS)
 - **Manipulação de DOM:** Nunca utilize `element.innerHTML = dado_da_api` diretamente. Use sempre a função utilitária `escapeHtml(dado_da_api)` para prevenir XSS.
 - **Eventos:** Não utilize atributos `on*` (ex: `onclick`) no HTML. Use `addEventListener` em arquivos JS separados para conformidade com a CSP.
+- **CSP:** scripts inline são proibidos. Leia [`CSP.md`](../methodology/CSP.md) antes de criar uma página. Dados do servidor chegam por `data-*` ou pela API, e PDF é desenhado em `<canvas>`.
 
 ### Backend (Python/FastAPI)
-- **Buscas Textuais:** Ao realizar buscas utilizando `LIKE` no SQLAlchemy, utilize a função `_escape_like(termo)` disponível em `app.modules.equipamentos.service` (ou similar) para prevenir injeção de caracteres curinga.
+- **Buscas Textuais:** Ao realizar buscas utilizando `LIKE` no SQLAlchemy, utilize a função `escape_like(termo)` de `app/shared/core/db_utils.py` para prevenir injeção de caracteres curinga.
 - **Rotas HTML:** Toda nova rota em `app/web/pages/router.py` **deve** incluir a dependência `Depends(get_current_user)` ou superior (RBAC) para garantir a arquitetura Zero Trust.
 - **Exceções de Auth:** Sempre utilize `raise HTTPException` explicitamente em blocos de validação de token para garantir que o erro seja capturado corretamente pelo middleware e não retorne 500.
 
 ### Banco de Dados
-- **Conexões:** O lifespan da aplicação em `main.py` gerencia o fechamento do pool via `dispose_engine()`. Não manipule o ciclo de vida da engine manualmente nos módulos.
-- **Limpeza:** A tarefa de limpeza de tokens expirados é automática. Se criar novas tabelas de tokens ou sessões, registre-as na rotina `limpar_tokens_expirados`.
+- **Conexões:** O ciclo de vida em `app/bootstrap/events.py` gerencia o fechamento do pool via `dispose_engine()`. Não manipule o ciclo de vida da engine manualmente nos módulos.
+- **Limpeza:** A tarefa de limpeza de tokens expirados é automática. Se criar novas tabelas de tokens ou sessões, inclua-as na rotina de limpeza de `app/bootstrap/tasks.py`.
 
 ## 10. Observacao Pratica
 

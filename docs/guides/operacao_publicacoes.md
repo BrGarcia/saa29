@@ -1,5 +1,9 @@
 # Runbook — Módulo `publicacoes` (acervo de manuais)
 
+> **Nota de 22/12/2026:** a VPS está inativa; a seção 3 fica como referência. O envio pela tela existe, mas **não deve
+> ser usado até a correção do LC-01**: ver [`envio_publicacoes_zip.md`](envio_publicacoes_zip.md). A edição vigente no
+> ambiente local é a `19maio26`, publicada pela linha de comando.
+
 > Adaptado de `docs/backlog/manuais/Runbook.MD` (projeto externo que originou a ideia) §2/§3/§4/§6.2/§7,
 > para a arquitetura real do SAA29: monolito FastAPI único, sem docker-compose/Caddy separados, acervo
 > no mesmo disco da aplicação (`03_especificacao_tecnica.md` §6, D-04).
@@ -74,7 +78,7 @@ python -m scripts.publicacoes.publicar --edicao 2027 --dry-run
 - Envia um snapshot ZIP do acervo ao R2 (pulável com `--pular-upload`) e poda snapshots além de
   `PUBLICACOES_SNAPSHOTS_RETIDOS` (padrão: 3).
 - **Nunca ativa a edição.** Ativar é uma ação humana explícita (tarefa 4, card em
-  `/configuracoes` — 🔒 pendente de implementação, ver `08_status_de_implementacao.md`).
+  `/configuracoes`, exclusivo do Administrador).
 
 ### Checklist de validação antes de ativar
 
@@ -166,14 +170,14 @@ Campos a observar:
 | `GET /publicacoes/api/busca?...&ata=NN` dá 400 "termo inválido" mas a busca sem `ata` funciona | `catalog.db` local antigo, sem a coluna `ata_codigo` (adicionada no M3) | Reindexar — `python -m scripts.publicacoes.indexar` |
 | Link de documento de uma pane/inspeção não abre nada | Documento removido do acervo entre edições (RN-09) — o link tinha o `document_id` da edição antiga | Esperado quando a edição mudou; a UI do viewer mostra "REVISÃO ANTERIOR" com link para o equivalente vigente quando existir |
 | `publicar.py` falha no upload R2 | Variáveis `R2_*` incompletas ou bucket sem permissão | O script já loga isso como aviso e segue sem abortar o restante (indexação/relatório continuam válidos) |
-| Não há botão de upload `.zip` em `/configuracoes` | Decisão de arquitetura e segurança (evita OOM, timeouts e Zip-Slip via HTTP) | O acervo é publicado via CLI (`publicar.py`) e transferido via `rsync`/SSH. Ver guia [envio_publicacoes_zip.md](file:///c:/Users/brgar/Projetos/SAA29/docs/guides/envio_publicacoes_zip.md) |
+| Edição enviada pela tela aparece na busca, mas os documentos dão 404 | Defeito LC-01: a pasta extraída é apagada ao final | Republicar pela linha de comando, com o acervo na pasta definitiva. Ver [envio_publicacoes_zip.md](envio_publicacoes_zip.md) |
 
 ---
 
 ## 7. Informações Complementares
 
 Para entender em detalhes a arquitetura de envio de publicações, as alternativas para usuários com a role `INSPETOR` e o fluxo entre CLI, R2 e a tela de configurações, consulte os guias dedicados:
-- 📖 [Guia — Opções de Upload Autônomo de Publicações (Role INSPETOR)](file:///c:/Users/brgar/Projetos/SAA29/docs/guides/opcoes_upload_inspetor.md)
-- 📖 [Guia — Envio de Publicações (.zip) e Processamento do Acervo](file:///c:/Users/brgar/Projetos/SAA29/docs/guides/envio_publicacoes_zip.md)
+- 📖 [Guia — Opções de Upload Autônomo de Publicações (Role INSPETOR)](opcoes_upload_inspetor.md)
+- 📖 [Guia — Envio de Publicações (.zip) e Processamento do Acervo](envio_publicacoes_zip.md)
 
 

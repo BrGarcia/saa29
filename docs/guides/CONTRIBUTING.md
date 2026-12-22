@@ -1,24 +1,25 @@
 # CONTRIBUTING.md – Guia de Contribuição
 
 **Projeto:** SAA29 – Sistema de Gestão de Panes – Eletrônica A-29  
-**Metodologia:** Método Akita · **Fase atual:** v1.x (Estabilização)
+**Metodologia:** Método Akita · **Fase atual:** v1.5.0, em correção de defeitos
 
 ---
 
 ## 1. Contexto
 
-O projeto saiu da fase de prototipação (Dia 3/4) e o core da aplicação está funcional. O desenvolvimento atual foca na estabilização, correções de bugs, segurança (autenticação) e experiência de usuário no frontend Vanilla JS.
+Todos os módulos estão entregues. O trabalho atual é corrigir os defeitos listados em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md). Veja a ordem em [`NEXT.md`](../methodology/NEXT.md).
 
 **Sua missão como desenvolvedor(a):**
 1. **Nunca** submeter código sem garantir os testes correspondentes (ou criá-los).
 2. Manter a divisão restrita de camadas (Rotas vs Serviços).
+3. **Nunca** usar script inline ou atributo `on*` no HTML: ver [`CSP.md`](../methodology/CSP.md).
 
 ---
 
 ## 2. Pré-requisitos
 
 - Python **3.12+**
-- SQLite **(Local)** ou PostgreSQL **(Produção)**
+- SQLite, já incluído no Python (único banco aceito, RN-14)
 - Git configurado com seu nome e e-mail
 
 ```bash
@@ -41,23 +42,23 @@ python -m venv .venv
 # source .venv/bin/activate     # Linux/macOS
 
 # 3. Instalar dependências
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 # 4. Configurar variáveis de ambiente
 cp .env.example .env
 # Editar .env com suas credenciais locais
 
-# 5. Subir banco com Docker (recomendado)
-docker-compose up -d db
+# 5. Aplicar migrações (copie antes o banco, se já tiver dados)
+python -m alembic upgrade head
 
-# 6. Aplicar migrações
-alembic upgrade head
+# 6. Criar administrador e frota padrão
+python scripts/db/init_db.py
 
 # 7. Iniciar servidor de dev
-uvicorn app.main:app --reload --port 8000
+python scripts/run_app.py
 ```
 
-Acesse a documentação interativa em: **http://localhost:8000/docs**
+Acesse **http://localhost:8000**. As rotas estão em [`referencia-api.md`](../architecture/referencia-api.md).
 
 ---
 
@@ -73,8 +74,8 @@ Acesse a documentação interativa em: **http://localhost:8000/docs**
 | Refatoração | `refactor/<modulo>/<descricao>` | `refactor/service/query-otimizada` |
 
 ```bash
-# Sempre a partir do branch main atualizado
-git checkout main
+# Sempre a partir da development atualizada
+git checkout development
 git pull
 git checkout -b feat/auth/implementar-login
 ```
@@ -111,7 +112,10 @@ fix(equipamentos): corrige calculo de data de vencimento
 - **Descrição:** descrever o que foi implementado e como testar
 - **Checklist obrigatório antes de abrir PR:**
   - [ ] Testes escritos e passando (`pytest tests/ -v` ou `pytest tests/ -q`)
-  - [ ] Sem credenciais ou dados sensíveis no código
+  - [ ] `ruff check .` sem erros
+  - [ ] Nenhum script inline ou atributo `on*` nos templates
+  - [ ] Sem credenciais ou dados sensíveis no código nem em documentos
+  - [ ] Documentação atualizada, se mudou rota, permissão ou tabela
   - [ ] Migrações geradas se houver mudança de model
 
 ---
@@ -158,16 +162,14 @@ async def criar_pane(dados, db, usuario_atual):
 
 ### 5.4 Tratamento de erros
 
-- **ValueError** nos services → converter para `HTTPException` no router
+- O service lança as exceções de `app/shared/core/exceptions.py`, que já têm tratamento HTTP global
 - Todos os endpoints devem retornar erros estruturados
 - Nunca expor tracebacks em produção (`app_debug=False`)
 
 ```python
-# Padrão de tratamento no router
-try:
-    return await service.criar_usuario(db, dados)
-except ValueError as e:
-    raise HTTPException(status_code=409, detail=str(e))
+# No service. O tratamento global converte em 404 e 409
+raise domain_exc.EntidadeNaoEncontradaError("Pane não encontrada.")
+raise domain_exc.ConflitoNegocioError("Pane já está resolvida.")
 ```
 
 ---
@@ -185,7 +187,7 @@ except ValueError as e:
 ### Ao alterar um Model ORM:
 
 ```bash
-# 1. Editar o model em app/<modulo>/models.py
+# 1. Editar o model em app/modules/<modulo>/models.py
 # 2. Gerar a migração
 alembic revision --autogenerate -m "descricao_da_mudanca"
 
@@ -195,7 +197,7 @@ alembic upgrade head
 ```
 
 > [!WARNING]
-> **Nunca editar manualmente** os arquivos em `migrations/versions/`. Use sempre o Alembic.
+> **Nunca altere uma migração já aplicada.** Revise a recém-gerada antes de aplicar: o `--autogenerate` inclui hoje duas mudanças indevidas em `publicacoes_upload_jobs`, explicadas em [`divergencia_schema_upload_jobs.md`](../backlog/modulo_publicacoes/divergencia_schema_upload_jobs.md).
 
 ---
 
@@ -206,7 +208,7 @@ alembic upgrade head
 pytest tests/ -v
 
 # Rodar apenas um módulo
-pytest tests/test_auth.py -v
+pytest tests/unit/test_auth.py -v
 
 # Rodar com cobertura
 pytest tests/ -v --cov=app --cov-report=html
@@ -220,7 +222,7 @@ pytest tests/ -m integration
 ### Banco de testes
 
 Os testes usam **SQLite in-memory** (via `conftest.py`). Nenhum teste deve:
-- Acessar o banco PostgreSQL de desenvolvimento
+- Acessar o banco local em uso (`saa29_local.db`)
 - Deixar dados persistidos entre testes (rollback automático garantido pelo conftest)
 - Chamar APIs externas reais (usar mocks)
 
@@ -232,9 +234,9 @@ Nunca faça commit do arquivo `.env`. O arquivo `.env.example` é o template ver
 
 | Variável | Descrição |
 |----------|-----------|
-| `DATABASE_URL` | URL de conexão PostgreSQL (asyncpg) |
+| `DATABASE_URL` | Caminho do SQLite (`sqlite+aiosqlite:///./saa29_local.db`) |
 | `APP_SECRET_KEY` | Chave para assinar JWT — deve ser aleatória e longa |
-| `JWT_EXPIRE_MINUTES` | Expiração do token (padrão: 480 = 8h) |
+| `JWT_EXPIRE_MINUTES` | Expiração do access token (padrão: 15) |
 | `UPLOAD_DIR` | Diretório local para uploads |
 | `MAX_UPLOAD_SIZE_MB` | Tamanho máximo de upload |
 
@@ -242,8 +244,9 @@ Nunca faça commit do arquivo `.env`. O arquivo `.env.example` é o template ver
 
 ## 10. Dúvidas e Referências
 
-- **SRS:** [`00_SRS.md`](./docs/requirements/00_SRS.md) — Requisitos funcionais e não funcionais
-- **Algoritmos:** [`01_SPECS.md`](./docs/requirements/01_SPECS.md) — Fluxos e algoritmos detalhados
-- **Modelo de Dados:** [`Database.md`](./docs/architecture/Database.md) — Entidades, relações e regras de negócio
-- **Metodologia:** [`04_AKITA.MD`](./docs/methodology/04_AKITA.MD) — Método Akita completo
-- **API Docs:** `http://localhost:8000/docs` (após subir o servidor)
+- **Requisitos:** [`SRS.md`](../core/SRS.md)
+- **Fluxos:** [`SPECS.md`](../core/SPECS.md)
+- **Banco de dados:** [`Database.md`](../architecture/Database.md)
+- **Permissões:** [`RBAC.md`](../architecture/RBAC.md)
+- **CSP:** [`CSP.md`](../methodology/CSP.md)
+- **Merge na `main`:** [`merge_main.md`](../methodology/merge_main.md)

@@ -1,6 +1,6 @@
 # Backlog — Melhorias na página `/configuracoes`
 
-> Status: 🟢 Levantamento concluído — **3.1, 3.2, 3.3 aplicados; 3.4 decidido e aplicado (admin-only)**. Pendentes: 3.5, 3.6, 3.7.
+> Status: 🟢 Levantamento concluído — **3.1, 3.2, 3.3 aplicados; 3.4 decidido e aplicado (admin-only)**. **3.7 entregue em 31/08/2026** (correção do botão Cancelar em 22/12/2026). Pendentes: 3.5 e 3.6.
 > Data: 2026-08-13 — revisado contra o código em 2026-08-13 (correções em 3.2, 3.3, 3.4, 3.7)
 > Escopo: análise da página `/configuracoes` buscando melhorias que reaproveitem ao máximo o código/padrões já existentes (mínima alteração nos módulos).
 
@@ -136,7 +136,9 @@ Hoje os 7 cards são uma lista plana sem headers de seção. Funciona bem em 7; 
 - **Reaproveitamento:** é reestruturação do HTML existente (agrupar os `<div class="card">` já prontos sob `<h3>` de seção), nenhum componente novo.
 - Recomendação: não fazer isoladamente — combinar com a entrada do próximo card (3.5 ou o card de Inventário já especificado em `docs/backlog/resolvidos/modulo_inventario/enhange_gerenciar_inventario.md`, que já prevê explicitamente um botão em `/configuracoes` no RF-01 daquele documento).
 
-### 3.7 Retomada de polling do upload ao recarregar a página — Esforço: médio
+### 3.7 ✅ Retomada de polling do upload ao recarregar a página — Esforço: médio — **FEITO**
+> **Resolvido:** ao abrir `/configuracoes`, a página consulta o envio ativo e retoma o acompanhamento, com o botão Cancelar funcionando também para envio agendado. O texto abaixo é o diagnóstico original.
+
 Já documentado como débito conhecido em `docs/backlog/modulo_publicacoes/12_refinamento_gestao_e_envio.md` (item B-06, linhas 72 e 287-291): se o usuário reabre `/configuracoes` no meio de um upload em `ENVIANDO`/`PROCESSANDO`, a barra de progresso não retoma sozinha — `currentUploadJobId` vive só em memória e o polling só é ligado dentro do fluxo de `tratarSubmitUpload`.
 
 **Isto vale para o modo de processamento imediato, não para o agendado.** Em `modo_processamento=AGENDADO` o job termina em `AGUARDANDO_PROCESSAMENTO` e `iniciarPollingUpload` **para o polling de propósito** — há comentário explícito no código dizendo que não faz sentido manter o navegador pingando a cada 3s por horas, já que o processamento roda de madrugada (`publicacoes_processamento_hora_utc`, `config/__init__.py:138-147`). Nesse modo não há barra a retomar; o usuário confere pela lista de edições. Descrever o item como "upload agendado em `PROCESSANDO`" descreve um estado que o caminho agendado não alcança.
@@ -169,9 +171,9 @@ Já documentado como débito conhecido em `docs/backlog/modulo_publicacoes/12_re
 | ~~2~~ | ~~3.1 Remover handler órfão~~ | Baixo | ✅ **feito** |
 | ~~3~~ | ~~3.3 Cor exclusiva do Calendário~~ | Baixo | ✅ **feito** |
 | ~~4~~ | ~~3.4 **via (b)**: consolidar página como admin-only~~ | Baixo | ✅ **feito** |
-| 1 | 3.7 Retomada de polling do upload | Médio | Robustez — **próximo** |
-| 2 | 3.5 Card "Sistemas ATA" | Médio | Novo card (backend + UI) |
-| 3 | 3.6 Reagrupamento por categoria | Baixo/Médio | Reorganização visual (fazer junto com o card de Inventário) |
+| ~~5~~ | ~~3.7 Retomada de polling do upload~~ | Médio | ✅ **feito** |
+| 1 | 3.5 Card "Sistemas ATA" | Médio | Novo card (backend + UI) |
+| 2 | 3.6 Reagrupamento por categoria | Baixo/Médio | Reorganização visual (fazer junto com o card de Inventário) |
 | ~~—~~ | ~~3.4 **via (a)**: abrir a página a ENCARREGADO/INSPETOR~~ | Médio/Alto | ❌ **descartado** — decisão de produto: página permanece admin-only |
 
 O primeiro lote (3.1, 3.2, 3.3) era trivial e sem risco — sendo que só o 3.2 mudou algo que o usuário enxerga. O 3.4 foi resolvido pela via (b): a página é admin-only por decisão, e a via (a) saiu do backlog. Os três restantes são de médio porte; 3.5 e 3.6 fazem sentido como lote conjunto, já que mexem na mesma área (grid de cards), enquanto 3.7 é independente e vive só no card de Publicações.

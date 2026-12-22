@@ -2,7 +2,7 @@
 
 Documentação de testes para a camada de segurança e gestão de usuários.
 
-**Arquivos de testes:** `tests/unit/test_auth.py`
+**Arquivos de testes:** `tests/unit/test_auth.py`, `tests/unit/test_auth_contas.py` e `tests/security/`
 
 ## 1. Cenários de Teste
 
@@ -26,4 +26,4 @@ Documentação de testes para a camada de segurança e gestão de usuários.
 ---
 
 ## 2. Falhas Identificadas / Dívida Técnica
-- *Nenhuma falha crítica impeditiva identificada no momento.*
+- Achados abertos em 12/2026: LC-27 a LC-31, em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).

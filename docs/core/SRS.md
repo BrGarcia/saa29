@@ -1,134 +1,121 @@
-# SRS - SAA29
+# SRS — Requisitos do SAA29
 
-Documento sincronizado com o codigo-fonte em 22/04/2026.
+> **Sincronizado com o código em 22/12/2026** (versão 1.5.0).
+> Requisitos atendidos com defeito trazem o código do achado, descrito em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
 
-## 1. Introducao
+## 1. Introdução
 
-### 1.1 Objetivo
+O SAA29 é um sistema web para controlar **panes, inspeções e vencimentos** da frota A-29. Efetivo, inventário, calendário, publicações, pedidos e ciência do encarregado apoiam esse núcleo.
 
-Este documento descreve os requisitos funcionais e nao funcionais do SAA29, um sistema web para gestao de panes, aeronaves, efetivo e inventario de equipamentos do A-29.
+É uma aplicação única (monólito), com páginas HTML, API JSON e banco SQLite, para uso de um esquadrão.
 
-### 1.2 Escopo
+## 2. Perfis de usuário
 
-O sistema permite:
+Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RBAC.md`](../architecture/RBAC.md).
 
-- autenticar usuarios com JWT;
-- gerenciar efetivo com perfis e permissao por papel;
-- cadastrar e consultar aeronaves;
-- registrar, filtrar, editar, concluir e restaurar panes;
-- anexar arquivos as panes;
-- gerenciar catalogo de equipamentos, slots, itens fisicos e controles de vencimento;
-- consultar inventario por aeronave;
-- operar com armazenamento local ou Cloudflare R2.
+## 3. Requisitos funcionais
 
-### 1.3 Visao do Produto
+### 3.1 Autenticação e usuários
 
-O produto e uma aplicacao web monolitica com:
-
-- interface HTML server-side;
-- API JSON;
-- persistencia relacional via SQLAlchemy async;
-- suporte a SQLite no desenvolvimento e opcao de PostgreSQL no futuro.
-
-## 2. Perfis de Usuario
-
-- Administrador
-- Encarregado
-- Mantenedor
-
-## 3. Requisitos Funcionais
-
-### 3.1 Autenticacao e Usuario
-
-- RF-01: o sistema deve permitir login com usuario e senha.
-- RF-02: o sistema deve impedir acesso sem autenticacao valida.
-- RF-03: o sistema deve emitir access token JWT e refresh token apos login bem-sucedido.
-- RF-04: o sistema deve permitir renovacao de acesso via refresh token valido.
-- RF-05: o sistema deve permitir logout com invalidacao da sessao atual.
-- RF-06: o sistema deve listar, criar, atualizar, desativar e restaurar usuarios conforme permissao.
-- RF-07: o sistema deve permitir troca de senha pelo proprio usuario autenticado.
-- RF-08: o sistema deve bloquear temporariamente contas com falhas repetidas de login.
+- RF-01: permitir login com usuário e senha.
+- RF-02: impedir acesso sem autenticação válida.
+- RF-03: emitir access token e refresh token após o login.
+- RF-04: renovar o acesso com refresh token válido, trocando-o a cada uso.
+- RF-05: permitir logout com invalidação da sessão.
+- RF-06: listar, criar, atualizar, desativar e restaurar usuários, conforme permissão.
+- RF-07: permitir a troca da própria senha e a redefinição pelo Administrador.
+- RF-08: bloquear temporariamente contas com falhas repetidas de login.
 
 ### 3.2 Aeronaves
 
-- RF-09: o sistema deve listar aeronaves cadastradas.
-- RF-10: o sistema deve permitir cadastrar aeronave.
-- RF-11: o sistema deve permitir consultar aeronave por identificador.
-- RF-12: o sistema deve permitir atualizar dados da aeronave.
-- RF-13: o sistema deve permitir alternar o status operacional da aeronave.
+- RF-09: listar aeronaves.
+- RF-10: cadastrar aeronave. *(A tela falha: LC-03.)*
+- RF-11: consultar aeronave.
+- RF-12: atualizar dados da aeronave.
+- RF-13: ativar e inativar aeronave, preservando o status anterior.
 
 ### 3.3 Panes
 
-- RF-14: o sistema deve permitir registrar nova pane vinculada a uma aeronave.
-- RF-15: o sistema deve listar panes com filtros por texto, status, aeronave, data e exclusao logica.
-- RF-16: o sistema deve permitir consultar pane detalhada com anexos e responsaveis.
-- RF-17: o sistema deve permitir editar panes abertas.
-- RF-18: o sistema deve permitir concluir panes.
-- RF-19: o sistema deve permitir anexar arquivos a pane.
-- RF-20: o sistema deve permitir listar, baixar e remover anexos de pane conforme permissao.
-- RF-21: o sistema deve permitir adicionar responsaveis a uma pane.
-- RF-22: o sistema deve permitir desativar e restaurar panes.
+- RF-14: registrar pane vinculada a uma aeronave.
+- RF-15: listar panes com filtros por texto, status, aeronave, data e exclusão.
+- RF-16: consultar pane com anexos e responsáveis.
+- RF-17: editar panes abertas.
+- RF-18: concluir panes.
+- RF-19: anexar imagens e PDFs.
+- RF-20: listar, baixar e remover anexos, conforme permissão.
+- RF-21: adicionar responsáveis.
+- RF-22: excluir logicamente e restaurar panes.
 
-### 3.4 Equipamentos e Inventario
+### 3.4 Equipamentos e inventário
 
-- RF-23: o sistema deve permitir cadastrar modelos de equipamento.
-- RF-24: o sistema deve permitir cadastrar slots de inventario vinculados a modelo.
-- RF-25: o sistema deve permitir cadastrar itens fisicos por modelo e numero de serie.
-- RF-26: o sistema deve permitir vincular tipos de controle a um modelo de equipamento.
-- RF-27: o sistema deve criar controles de vencimento para itens conforme associacao de modelo e controle.
-- RF-28: o sistema deve permitir registrar execucao de controle de vencimento.
-- RF-29: o sistema deve permitir consultar controles de vencimento por item.
-- RF-30: o sistema deve permitir instalar e remover itens em aeronaves.
-- RF-31: o sistema deve permitir consultar o inventario atual por aeronave.
-- RF-32: o sistema deve permitir consultar o historico recente de movimentacoes de inventario.
-- RF-33: o sistema deve permitir ajustar o numero de serie real de um slot.
+- RF-23: cadastrar modelos de equipamento (PN).
+- RF-24: cadastrar, inativar e reativar slots.
+- RF-25: cadastrar itens físicos por modelo e número de série.
+- RF-26: vincular tipos de controle a um modelo, com periodicidade.
+- RF-27: criar os controles de vencimento do item conforme o seu modelo.
+- RF-28: registrar execução de controle.
+- RF-29: consultar controles por item.
+- RF-30: instalar e remover itens.
+- RF-31: consultar o inventário por aeronave.
+- RF-32: consultar o histórico de movimentações.
+- RF-33: ajustar o número de série real de um slot.
 
-### 3.5 Interface Web
+### 3.5 Interface
 
-- RF-34: o sistema deve disponibilizar pagina principal para panes.
-- RF-35: o sistema deve disponibilizar tela de detalhes de pane.
-- RF-36: o sistema deve disponibilizar telas de efetivo, aeronaves e inventario.
-- RF-37: o sistema deve exibir feedback visual de operacoes bem sucedidas ou rejeitadas.
+- RF-34 a RF-36: páginas para dashboard, panes, frota, efetivo e inventário.
+- RF-37: informar na tela o resultado de cada operação.
 
-## 4. Requisitos Nao Funcionais
+### 3.6 Requisitos incorporados até a versão 1.5.0
 
-- RNF-01: o sistema deve responder dentro de tempo aceitavel para uso operacional, com meta de menos de 2 segundos para operacoes comuns.
-- RNF-02: o sistema deve proteger acesso com JWT, hash de senha, CSRF, rate limiting e headers de seguranca.
-- RNF-03: o sistema deve manter rastreabilidade com auditoria de datas, soft delete e blacklist de tokens.
-- RNF-04: o sistema deve funcionar em SQLite no desenvolvimento.
-- RNF-05: o sistema deve permitir uso com PostgreSQL em ambiente apropriado.
-- RNF-06: o sistema deve ser testavel com banco isolado em memoria.
-- RNF-07: o sistema deve manter separacao clara entre router, service, schema e model.
-- RNF-08: o sistema deve permitir armazenamento local ou em Cloudflare R2.
+- RF-38: importar inventário por planilha XLSX, com prévia e confirmação. *(LC-04)*
+- RF-39: registrar alterações de PNs, slots e itens em trilha de auditoria.
+- RF-40: prorrogar vencimento com documento e motivo, e manter histórico de execuções.
+- RF-41: abrir inspeção com um ou mais tipos, gerando as tarefas do catálogo.
+- RF-42: executar, acrescentar e reordenar tarefas; concluir ou cancelar a inspeção.
+- RF-43: emitir em PDF a Ordem de Inspeção e o checklist. *(Status de vencimento: LC-02)*
+- RF-44: manter calendário do efetivo, com proteção de eventos particulares e datas previstas de entrega.
+- RF-45: resumir a situação da frota em um dashboard. *(LC-02)*
+- RF-46: consultar o acervo técnico por navegação e busca no conteúdo, e abrir os PDFs.
+- RF-47: localizar o procedimento do FIM a partir da mensagem de falha.
+- RF-48: cadastrar publicações avulsas com anexos e aplicabilidade.
+- RF-49: enviar, comparar, ativar e arquivar edições do acervo. *(Publicação pela tela: LC-01)*
+- RF-50: controlar pedidos de material, normais e de emergência.
+- RF-51: permitir ao encarregado dar ciência das alterações recentes.
+- RF-52: oferecer interface móvel para a linha de voo.
+- RF-53: exportar panes, inventário, inspeções e pedidos em CSV ou XLSX.
 
-## 5. Regras de Negocio
+## 4. Requisitos não funcionais
 
-- RN-01: toda pane deve estar vinculada a uma aeronave.
-- RN-02: o status inicial de pane deve ser `ABERTA`.
-- RN-03: apenas panes `ABERTA` podem ser editadas.
-- RN-04: ao concluir uma pane, a data de conclusao deve ser preenchida automaticamente.
-- RN-05: descricao vazia de pane deve virar `AGUARDANDO EDICAO`.
-- RN-06: apenas `ENCARREGADO` e `ADMINISTRADOR` podem executar operacoes administrativas.
-- RN-07: o usuario `MANTENEDOR` pode assumir responsabilidade somente para si mesmo.
-- RN-08: aeronave, modelo de equipamento, slot e item fisico nao podem ter duplicidade nos campos unicos definidos no banco.
-- RN-09: o acesso autenticado deve aceitar header `Authorization` e cookie `saa29_token`.
-- RN-10: logout deve invalidar o token atual por blacklist.
-- RN-11: um item fisico pode ter multiplos controles de vencimento, um por tipo de controle.
-- RN-12: a associacao de controle a modelo deve propagar o controle para os itens existentes daquele modelo.
+- RNF-01: responder em menos de 2 segundos nas operações comuns.
+- RNF-02: proteger o acesso com JWT, hash de senha, CSRF, limite de requisições e cabeçalhos de segurança.
+- RNF-03: manter rastreabilidade com datas, autor, exclusão lógica e históricos.
+- RNF-04: usar SQLite.
+- RNF-05: ~~permitir PostgreSQL~~ **Revogado.** O SQLite é definitivo (RN-14 em `docs/ia/rules.ctx`).
+- RNF-06: ser testável com banco isolado em memória.
+- RNF-07: separar router, service, schema e model.
+- RNF-08: guardar arquivos em disco local ou no Cloudflare R2.
+- RNF-09: cumprir a CSP estrita, sem scripts inline, conforme [`CSP.md`](../methodology/CSP.md).
 
-## 6. Modulos
+## 5. Regras de negócio
 
-- Autenticacao e usuarios
-- Aeronaves
-- Panes
-- Equipamentos e inventario
-- Upload e storage
-- Interface web
+- RN-01: toda pane pertence a uma aeronave.
+- RN-02: a pane nasce `ABERTA`.
+- RN-03: só panes `ABERTA` podem ser editadas.
+- RN-04: a conclusão preenche a data automaticamente.
+- RN-05: descrição vazia vira `AGUARDANDO EDICAO`.
+- RN-06: as operações administrativas seguem a matriz de permissões.
+- RN-07: o Mantenedor só assume responsabilidade para si. *(Exceção na criação: LC-34)*
+- RN-08: campos únicos definidos no banco não aceitam repetição.
+- RN-09: a autenticação aceita o header `Authorization` e o cookie `saa29_token`.
+- RN-10: o logout invalida o token atual.
+- RN-11: um item pode ter vários controles, um por tipo.
+- RN-12: associar controle a um modelo o propaga aos itens existentes.
 
-## 7. Fora de Escopo
+A lista completa, com as regras de inspeções, calendário, publicações, pedidos e status da frota, está em [`rules.ctx`](../ia/rules.ctx). A numeração de lá **não** coincide com a deste documento a partir da RN-05.
 
-- dashboard analitico avancado;
-- integracao com sistemas externos de manutencao;
-- app mobile nativo;
-- autenticao federada externa;
-- workflow completo de inspecoes nao implementado ainda.
+## 6. Fora do escopo
+
+- integração com sistemas externos de manutenção;
+- aplicativo móvel nativo e gravação sem rede;
+- autenticação federada;
+- análise estatística de falhas (MTTR e MTBF), prevista no roadmap.

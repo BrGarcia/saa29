@@ -7,8 +7,9 @@
 ## 📊 Visão Geral do Ciclo de Vida
 
 ```
-v1.x: Estabilização e UX   ██ Concluído/Refinando (v1.5.0)
-v2.0: Pedidos e Hangar     ░░ Em Execução / Próxima Entrega
+v1.x: Estabilização e UX   ██ Concluído (v1.5.0)
+v1.6: Correções            ░░ Próxima entrega
+v2.0: Pedidos e Hangar     ▓░ Parcial (pedidos e mobile entregues)
 v3.0: Inteligência e Dados ░░ Planejado (Analytics)
 v4.0: Conformidade Legal   ░░ Planejado (Oficialização)
 v5.0: Ecossistema Total    ░░ Visão Final (IA & Supply)
@@ -16,16 +17,30 @@ v5.0: Ecossistema Total    ░░ Visão Final (IA & Supply)
 
 ---
 
-## 🚀 Próxima Etapa Imediata: Refatoração FABLE 5
+## 🚀 Próxima etapa: v1.6 — Correções da leitura completa
 
-*Foco: Qualidade de código, eliminação de débitos técnicos e otimização de performance.*
+*Atualizado em 22/12/2026. O ciclo de refatoração FABLE 5, que ocupava esta seção, foi concluído em agosto de 2026.*
 
-- [ ] **1. Correção de Bug Crítico (`NameError: Aeronave`):** Tratar a ausência de import no topo do `app/modules/equipamentos/service.py` em `_validar_e_resolver_conflitos`.
-- [ ] **2. Otimização N+1 Query no Inventário:** Substituir as chamadas SQL repetidas dentro do loop de slots em `listar_inventario_aeronave` por subqueries agrupadas com `row_number()`.
-- [ ] **3. Eliminação de Anti-Padrões (`print`/`traceback`):** Migrar tratamento de erros em `service.py` para `logging.getLogger(__name__)`.
-- [ ] **4. Deduplicação e Padronização:** Unificar a herança de controles de vencimento (`_herdar_controles_do_modelo`) e padronizar exceções de domínio (`domain_exc`).
-- [ ] **5. Proteção de Concorrência (TOCTOU):** Garantir atocimidade em `criar_modelo` e `_obter_ou_criar_item_por_pn` tratando `IntegrityError`.
-- [ ] **6. Auditoria Estendida:** Expandir a revisão FABLE 5 para os módulos `app/modules/panes/service.py` e `app/modules/vencimentos/service.py`.
+Os defeitos estão em [`backlog/achados_leitura_completa_2026-12.md`](backlog/achados_leitura_completa_2026-12.md):
+
+- [ ] **1. Segurança do repositório:** trocar credenciais expostas e retirar o backup de banco versionado (LC-106, LC-08).
+- [ ] **2. Defeitos graves de uso:** publicação pela tela, status de vencimento, cadastro de aeronave e importação de planilha (LC-01 a LC-04).
+- [ ] **3. Scripts perigosos:** LC-07 e LC-99.
+- [ ] **4. Decisões de regra:** permissões por perfil (LC-108) e vencimentos (seção 8 dos achados).
+- [ ] **5. CSP:** LC-09, LC-10 e LC-11, sem afrouxar a política.
+- [ ] **6. Rastreabilidade:** LC-43, LC-44, LC-64 e LC-72.
+- [ ] **7. Integração:** levar a `development` para a `main`, conforme `methodology/merge_main.md`.
+
+### Decisão estratégica pendente: hospedagem
+
+A VPS está inativa. Há dois caminhos:
+
+| Caminho | O que exige |
+|---|---|
+| Continuar em Python, com nova VPS | Resolver antes LC-05, LC-06, LC-17, LC-18 e LC-19 |
+| Migrar para Node.js em hospedagem compartilhada | Aprovar a [especificação](MIGRACAO_NODEJS_ESPECIFICACAO.md) e validar a hospedagem com o teste da Fase 0 |
+
+A escolha afeta quanto vale investir nas correções que só aparecem em produção.
 
 ---
 
@@ -36,9 +51,7 @@ v5.0: Ecossistema Total    ░░ Visão Final (IA & Supply)
 - [x] **v1.2.0**: Exportação universal de relatórios (CSV/XLSX), desacoplamento de contratos DDD (`AeronaveLookupProtocol`), matriz CI/CD no GitHub Actions e 179 testes automatizados com 100% de sucesso.
 - [x] **v1.3.0**: Emissão de PDF da Ordem de Inspeção e Checklist de Manutenção (`/inspecoes/{id}/pdf` e `/inspecoes/{id}/checklist` no formato A4 oficial FAB).
 - [x] **v1.4.0**: Módulo Mobile da Linha de Voo (`/m/`), menu hambúrguer off-canvas drawer, baixa de tarefas em 1 toque, sincronização automatizada e atômica da hierarquia de status de aeronaves (DISPONÍVEL ➔ INDISPONÍVEL), conformidade estrita com CSP e 205 testes automatizados com 100% de sucesso.
-- [x] **v1.5.0 (Atual)**: 
-  - Especificação Técnica (`docs/backlog/feature_controle_pedidos.md`) e Mockup Visual Interativo Aprovado (`docs/backlog/mockup_pedidos.html`) do módulo **Central de Pedidos**.
-  - Reorganização estrutural e saneamento da pasta de documentação `docs/` em camadas limpas e legíveis.
+- [x] **v1.5.0 (Atual)**: módulos Publicações, Pedidos e Encarregado, mobile instalável, histórico de execuções de vencimento e revisão FABLE 5 de todos os módulos. Na `development`, ainda fora da `main`: gestão de slots e itens com auditoria e retomada do envio de edições.
 
 ---
 
@@ -46,9 +59,10 @@ v5.0: Ecossistema Total    ░░ Visão Final (IA & Supply)
 
 *Objetivo: Levar a gestão de reposição e operações de campo para debaixo da asa da aeronave.*
 
-- [x] **Módulo Central de Pedidos (Fase 1 - Backend)**: Modelo `Pedido` standalone e desacoplado de `equipamentos`/`vencimentos` (revisão v2.0 — `part_number`/`nomenclatura` como texto de referência, sem FK para o catálogo), numeração server-side `P-{ano}-{seq}`, RBAC (Encarregado/Inspetor/Admin), service e rotas REST completas (`/pedidos`) com 24 testes automatizados.
-- [x] **Módulo Central de Pedidos (Fase 2 - Frontend)**: Interface web integrada no SAA29 (`/pedidos`) com cards de resumo, filtros, tabela paginada com linha expansível, modais de criação/edição e cancelamento — layout adaptado do mockup aprovado à v2.0.
-- [x] **PWA instalável (Progressive Web App)**: manifest (`id`/`scope`/`description`, ícones, `theme_color`), Service Worker no escopo certo (`/sw.js`, `Service-Worker-Allowed: /`) e retrofit visual v2 aplicado a todo o `/m/` (Frota agregada, Hub de 4 abas por aeronave, Panes, Inspeções, Vencimentos, Inventário e Publicações — ver `docs/backlog/modulo_mobile/02_plano_implementacao.md`). **Modo Offline (gravação sem rede) não incluído** — decisão explícita de escopo (spec §1.2): o SW cacheia assets estáticos para abrir o app sem rede, mas toda escrita (concluir pane, executar vencimento, etc.) ainda exige conectividade. Instalação em tela de início testada apenas via checklist de código (manifest/ícones/SW); não verificada em aparelho físico Android/iOS nesta rodada.
+- [x] **Central de Pedidos (backend)**: entidade independente do catálogo de equipamentos, número informado pelo usuário e único, permissões para Encarregado, Inspetor e Administrador.
+- [x] **Central de Pedidos (interface)**: página `/pedidos` com resumo, filtros, criação, atendimento e cancelamento. Histórico em `backlog/resolvidos/modulo_pedidos/`.
+- [x] **Mobile instalável (PWA)**: frota, página da aeronave com quatro abas e publicações. Gravar sem rede está fora do escopo. Falta testar em aparelho físico.
+- [ ] **Tela para TV e tablet**: especificada em `backlog/modulo_display/`.
 - [ ] **Scanner de QR Code**: Identificação instantânea de aeronaves e caixas pretas via câmera do dispositivo.
 - [ ] **Gestão de Evidências Pro**: Upload múltiplo de fotos com ferramentas de anotação (desenhar círculos em falhas físicas) diretamente na imagem.
 
@@ -89,7 +103,7 @@ v5.0: Ecossistema Total    ░░ Visão Final (IA & Supply)
 
 | Versão | Meta Principal |
 |--------|----------------|
-| **v1.5 / Refatoração** | 0 bugs críticos em `service.py`, eliminando N+1 e garantindo 100% de testes limpos. |
+| **v1.6** | Nenhum achado de severidade alta em aberto. |
 | **v2.0** | Gestão de pedidos integrada ao inventário e redução do tempo de digitação no hangar em 50%. |
 | **v3.0** | Identificação de 100% das falhas repetitivas via sistema. |
 | **v4.0** | Redução de 90% no uso de papel para registros técnicos. |

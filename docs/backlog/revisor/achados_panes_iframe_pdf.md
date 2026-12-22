@@ -1,5 +1,7 @@
 # Achado avulso — visualização de anexo PDF em `panes` quebrada pelo `X-Frame-Options`
 
+> **Nota de 22/12/2026:** conferido no código: **segue aberto** (LC-10). A correção deve usar o PDF.js em `<canvas>`, sem mudar a CSP.
+
 > Registrado durante a implementação do M1 do módulo `publicacoes`
 > (`docs/backlog/modulo_publicacoes/04_plano_de_execucao.md`, M1 tarefa 11), que pedia
 > explicitamente para **verificar e registrar como bug separado, sem corrigir aqui** — a correção

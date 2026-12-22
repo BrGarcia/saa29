@@ -1,5 +1,13 @@
 # Status de Implementação — Módulo `publicacoes`
 
+> **Nota de 22/12/2026 — situação atual.** O painel abaixo é de 07/08/2026 e não foi reescrito. Depois dele:
+> - o envio pela tela (M4.Web) foi entregue, com modos agendado e imediato e retomada do acompanhamento;
+> - os 9 achados de `service.py` foram corrigidos em 08/08/2026, embora a tabela de dívidas ainda os liste;
+> - no M4, as 8 tarefas constam como concluídas; o "7/8" do título está desatualizado;
+> - a suíte passou de 650 para 824 testes, e a edição vigente local é a `19maio26`;
+> - a leitura completa do código abriu **LC-01** (a publicação pela tela apaga os PDFs) e **LC-77 a LC-92**, em
+>   [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md).
+
 > **Este é o painel que responde "em que ponto estamos".** Muda a cada tarefa concluída, junto com
 > [`09_plano_configuracoes.md`](09_plano_configuracoes.md) (**o plano de trabalho corrente** — o
 > que fazer agora, em ordem) e

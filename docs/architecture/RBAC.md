@@ -1,165 +1,163 @@
-# Role-Based Access Control (RBAC) - SAA29
+# Controle de Acesso por Perfil (RBAC) — SAA29
 
-Este documento descreve a matriz de permissões e a implementação técnica do controle de acesso baseado em papéis (RBAC) no sistema SAA29.
+> **Sincronizado com o código em 22/12/2026.** A matriz mostra o que a API realmente permite.
+> A permissão de cada rota está em [`referencia-api.md`](referencia-api.md).
 
-A modelagem foi ajustada para refletir melhor a realidade operacional da manutenção aeronáutica, separando claramente os papéis de execução, coordenação e fiscalização.
+## 1. Perfis
 
----
+Os nomes canônicos ficam em `app/modules/auth/roles.py`. O enum `TipoPapel` (`app/shared/core/enums.py`) repete os mesmos valores.
 
-## 1. Perfis de Usuário (Roles)
+| Perfil | Papel na manutenção |
+|---|---|
+| **MANTENEDOR** | Executa: registra panes, dá baixa em serviços, instala e remove equipamentos |
+| **ENCARREGADO** | Coordena: distribui tarefas, controla a frota e acompanha as alterações |
+| **INSPETOR** | Fiscaliza: gerencia inspeções, prorrogações, pedidos e publicações |
+| **ADMINISTRADOR** | Administra o sistema e possui todas as permissões. Não deve ser usado na operação diária |
 
-O sistema possui quatro níveis de acesso, definidos no enum `TipoPapel` (`app/shared/core/enums.py`):
+## 2. Matriz de permissões
 
-1. **MANTENEDOR**  
-   Perfil operacional responsável pela execução das tarefas de manutenção, registro de panes e baixa de serviços.
+### Geral e efetivo
 
-2. **ENCARREGADO**  
-   Responsável pela coordenação da equipe e gestão operacional da manutenção. Atua na distribuição de tarefas e controle do fluxo de trabalho.
+| Função | Man | Enc | Insp | Adm |
+|---|:--:|:--:|:--:|:--:|
+| Entrar, sair e trocar a própria senha | ✅ | ✅ | ✅ | ✅ |
+| Consultar efetivo e indisponibilidades | ✅ | ✅ | ✅ | ✅ |
+| Registrar ou remover indisponibilidade | ❌ | ✅ | ❌ | ✅ |
+| Criar, editar, desativar e reativar usuários; redefinir senha | ❌ | ❌ | ❌ | ✅ |
+| Abrir a página Configurações | ❌ | ❌ | ❌ | ✅ |
 
-3. **INSPETOR**  
-   Responsável pela fiscalização técnica, controle de qualidade e gestão de inspeções e vencimentos.  
-   **Não executa tarefas**, atuando exclusivamente como autoridade técnica e de validação.
+### Panes
 
-4. **ADMINISTRADOR**  
-   Gestão completa do sistema, incluindo efetivo, frota e configurações. Possui todas as permissões.
+| Função | Man | Enc | Insp | Adm |
+|---|:--:|:--:|:--:|:--:|
+| Consultar, registrar, concluir, anexar arquivos e exportar | ✅ | ✅ | ✅ | ✅ |
+| Assumir responsabilidade | ✅ | ✅ | ❌ | ✅ |
+| Atribuir responsabilidade a terceiros ¹ | ❌ | ✅ | ❌ | ✅ |
+| Editar descrição e sistema ATA | ❌ | ✅ | ✅ | ✅ |
+| Remover anexo, excluir e restaurar pane | ❌ | ✅ | ❌ | ✅ |
 
----
+¹ Na **criação** da pane essa restrição ainda não é aplicada (achado LC-34).
 
-## 2. Matriz de Permissões
+### Aeronaves
 
-| Módulo | Funcionalidade                           | Man | Enc | Insp | Adm |
+| Função | Man | Enc | Insp | Adm |
+|---|:--:|:--:|:--:|:--:|
+| Consultar a frota | ✅ | ✅ | ✅ | ✅ |
+| Ativar ou inativar aeronave ² | ❌ | ✅ | ❌ | ✅ |
+| Cadastrar e editar aeronave | ❌ | ❌ | ❌ | ✅ |
 
-### **Geral**
-| | Login / Logout / Alterar própria senha          | ✅ | ✅ | ✅ | ✅ |
+### Equipamentos e inventário
 
-### **Panes**
-| | Registrar nova pane                             | ✅ | ✅ | ✅ | ✅ |
-| | Visualizar listagem e detalhes                  | ✅ | ✅ | ✅ | ✅ |
-| | Adicionar anexos e comentários                  | ✅ | ✅ | ✅ | ✅ |
-| | Assumir responsabilidade (si mesmo)             | ✅ | ✅ | ❌ | ✅ |
-| | Atribuir responsabilidade a terceiros           | ❌ | ✅ | ❌ | ✅ |
-| | Editar descrição / sistema (após criação)       | ❌ | ✅ | ✅ | ✅ |
-| | Concluir / fechar pane                          | ✅ | ✅ | ✅ | ✅ |
-| | Excluir (soft delete) / Restaurar pane          | ❌ | ✅ | ❌ | ✅ |
+| Função | Man | Enc | Insp | Adm |
+|---|:--:|:--:|:--:|:--:|
+| Consultar inventário, PNs, slots, itens e histórico; exportar | ✅ | ✅ | ✅ | ✅ |
+| Instalar e remover equipamento | ✅ | ✅ | ❌ | ✅ |
+| Ajustar número de série no inventário ² | ❌ | ✅ | ❌ | ✅ |
+| Importar planilha XLSX | ❌ | ✅ | ❌ | ✅ |
+| Cadastrar e alterar PNs, slots e itens; ver auditoria | ❌ | ❌ | ❌ | ✅ |
 
-### **Aeronaves**
-| | Listar e detalhar frota                         | ✅ | ✅ | ✅ | ✅ |
-| | Alternar status operacional                     | ❌ | ✅ | ✅ | ✅ |
-| | Atualizar dados técnicos                        | ❌ | ❌ | ❌ | ✅ |
-| | Cadastrar nova aeronave                         | ❌ | ❌ | ❌ | ✅ |
+### Vencimentos
 
-### **Equipamentos**
-| | Consultar inventário e modelos                  | ✅ | ✅ | ✅ | ✅ |
-| | Consultar histórico de movimentações            | ✅ | ✅ | ✅ | ✅ |
-| | Cadastrar PN / Slot / Item físico               | ❌ | ❌ | ❌ | ✅ |
-| | Instalar / Remover equipamento                  | ✅ | ✅ | ❌ | ✅ |
-| | Ajustar S/N real (Sincronismo)                  | ✅ | ✅ | ❌ | ✅ |
+| Função | Man | Enc | Insp | Adm |
+|---|:--:|:--:|:--:|:--:|
+| Consultar matriz e histórico | ✅ | ✅ | ✅ | ✅ |
+| Registrar execução | ✅ | ✅ | ❌ | ✅ |
+| Prorrogar ou cancelar prorrogação | ❌ | ✅ | ✅ | ✅ |
+| Gerenciar tipos de controle e periodicidades | ❌ | ❌ | ❌ | ✅ |
 
-### **Vencimentos**
-| | Consultar matriz de vencimentos                 | ✅ | ✅ | ✅ | ✅ |
-| | Registrar execução de tarefa                    | ✅ | ✅ | ❌ | ✅ |
-| | Controlar vencimentos (análise)                 | ❌ | ✅ | ✅ | ✅ |
-| | Prorrogar vencimento (Engenharia)               | ❌ | ✅ | ✅ | ✅ |
-| | Gerenciar regras de periodicidade               | ❌ | ❌ | ❌ | ✅ |
+A prorrogação exige número do documento e motivo.
 
-> Nota: A prorrogação de vencimento exige justificativa técnica (assessoramento técnico).
-> Nota: A adição de tarefa extra (avulsa) em inspeções é liberada para MANTENEDOR por ser um requisito crítico de Segurança de Voo.
+### Inspeções
 
----
+| Função | Man | Enc | Insp | Adm |
+|---|:--:|:--:|:--:|:--:|
+| Consultar, emitir PDFs e exportar | ✅ | ✅ | ✅ | ✅ |
+| Executar tarefa do checklist ² | ✅ | ✅ | ✅ | ✅ |
+| Adicionar tarefa avulsa | ✅ | ✅ | ✅ | ✅ |
+| Abrir, editar, concluir e cancelar inspeção | ❌ | ✅ | ✅ | ✅ |
+| Gerenciar tipos, modelos e catálogo de tarefas ² | ❌ | ✅ | ❌ | ✅ |
 
-### **Inspeções**
-| | Listar inspeções e catálogo                     | ✅ | ✅ | ✅ | ✅ |
-| | Adicionar tarefa extra (avulsa)                 | ✅ | ✅ | ✅ | ✅ |
-| | Executar tarefa (checklist)                     | ✅ | ✅ | ❌ | ✅ |
-| | Abrir inspeção                                  | ❌ | ✅ | ✅ | ✅ |
-| | Cancelar inspeção                               | ❌ | ✅ | ✅ | ✅ |
-| | Concluir inspeção                               | ❌ | ✅ | ✅ | ✅ |
-| | Validar inspeção (qualidade)                    | ❌ | ✅ | ✅ | ✅ |
-| | Gerenciar tipos e catálogo de tarefas           | ❌ | ❌ | ❌ | ✅ |
+A tarefa avulsa é liberada a todos por ser requisito de segurança de voo.
 
----
+### Calendário
 
-### **Administração**
-| | Gerenciar Efetivo (Usuários)                    | ❌ | ❌ | ❌ | ✅ |
-| | Acesso à página de Configurações                | ❌ | ❌ | ❌ | ✅ |
+| Função | Man | Enc | Insp | Adm |
+|---|:--:|:--:|:--:|:--:|
+| Consultar e criar eventos próprios | ✅ | ✅ | ✅ | ✅ |
+| Editar evento de terceiros e ver detalhes de evento privado | ❌ | ✅ | ❌ | ✅ |
+| Excluir evento; gerenciar tipos de evento | ❌ | ❌ | ❌ | ✅ |
 
----
+### Publicações
 
-## 3. Implementação Técnica
+| Função | Man | Enc | Insp | Adm |
+|---|:--:|:--:|:--:|:--:|
+| Consultar, buscar, abrir documentos e marcar favoritos | ✅ | ✅ | ✅ | ✅ |
+| Cadastrar e editar publicação avulsa e seus anexos | ❌ | ✅ | ✅ | ✅ |
+| Enviar edição do acervo | ❌ | ❌ | ✅ | ✅ |
+| Ativar, arquivar e excluir edição; excluir avulsa | ❌ | ❌ | ❌ | ✅ |
 
-O controle de acesso é aplicado em duas camadas:
+O envio de edição fica em `/configuracoes`, que só abre para o Administrador; ao Inspetor, na prática, resta a API.
 
----
+### Pedidos e ciência do encarregado
 
-### 3.1 Camada de API (Back-end)
+| Função | Man | Enc | Insp | Adm |
+|---|:--:|:--:|:--:|:--:|
+| Consultar pedidos, resumo e exportar | ✅ | ✅ | ✅ | ✅ |
+| Criar, editar, atender e cancelar pedidos | ❌ | ✅ | ✅ | ✅ |
+| Ver alterações pendentes de ciência | ✅ | ✅ | ✅ | ✅ |
+| Registrar ou desfazer ciência | ❌ | ✅ | ❌ | ✅ |
 
-Utiliza injeção de dependência do FastAPI (`app/bootstrap/dependencies.py`):
+² Difere da regra documentada antes desta revisão. Qual das duas vale é uma decisão pendente do responsável pelo projeto: ver **LC-108** em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
 
-- `CurrentUser` → Usuário autenticado
-- `EncarregadoOuAdmin` → ENCARREGADO ou ADMINISTRADOR
-- `InspetorOuAdmin` → INSPETOR ou ADMINISTRADOR
-- `EncarregadoInspetorOuAdmin` → ENCARREGADO, INSPETOR ou ADMINISTRADOR
-- `ExecucaoPermitida` → MANTENEDOR, ENCARREGADO ou ADMINISTRADOR
-- `AdminRequired` → Apenas ADMINISTRADOR
+## 3. Implementação
 
-#### Exemplo:
+### 3.1 API
+
+O backend é a fonte de verdade. As dependências ficam em `app/bootstrap/dependencies.py`:
+
+| Dependência | Quem passa |
+|---|---|
+| `CurrentUser` | Qualquer usuário autenticado |
+| `ExecucaoPermitida` | Mantenedor, Encarregado e Administrador |
+| `EncarregadoOuAdmin` | Encarregado e Administrador |
+| `InspetorOuAdmin` | Inspetor e Administrador |
+| `EncarregadoInspetorOuAdmin` | Encarregado, Inspetor e Administrador |
+| `AdminRequired` | Administrador |
 
 ```python
 @router.post("/")
-async def abrir_inspecao(
-    dados: schemas.InspecaoCreate,
-    db: DBSession,
-    usuario: EncarregadoOuAdmin
+async def criar_equipamento(dados: schemas.ModeloEquipamentoCreate, db: DBSession, current_user: AdminRequired):
+    ...
+```
 
-3.2 Camada de Interface (Front-end)
+Regras que dependem do registro, como "só o dono edita o evento", ficam no corpo da rota ou no service.
 
-As rotas em app/web/pages/router.py controlam o acesso às páginas:
+### 3.2 Páginas
 
-@router.get("/efetivo", response_class=HTMLResponse)
-async def efetivo_page(
-    request: Request,
-    _=Depends(require_role("ADMINISTRADOR"))
-):
-    return templates.TemplateResponse("efetivo.html", {"request": request})
+As rotas de `app/web/pages/` exigem sessão antes de renderizar. Só `/configuracoes` exige um perfil específico, o Administrador; `/efetivo` abre para qualquer usuário autenticado e esconde as ações administrativas.
 
-    Elementos de interface (botões, ações críticas) devem ser:
+### 3.3 Interface
 
-ocultados por perfil
-controlados via resposta do endpoint /auth/me
-protegidos também no backend (nunca confiar apenas no front)
+- O atributo `data-role` esconde elementos por perfil, aplicado por `auth_check.js`. Aceita vários perfis separados por vírgula.
+- Os dados do usuário vêm de `GET /auth/me`, e não do que está gravado no navegador.
+- Esconder um botão **não** é controle de acesso: toda ação precisa da dependência na rota.
+- Eventos são ligados com `addEventListener` em arquivo `.js` externo, conforme [`CSP.md`](../methodology/CSP.md).
 
-4. Auditoria e Rastreabilidade
+## 4. Rastreabilidade
 
-Todas as ações críticas (conclusão de panes, registro de vencimentos, alterações de inventário) gravam o `usuario_id` do executor no banco de dados, permitindo a rastreabilidade total das operações realizadas por cada perfil: 
+| Ação | Onde fica registrada |
+|---|---|
+| Criação e conclusão de pane | `panes.criado_por_id`, `panes.concluido_por_id` |
+| Alteração de PN, slot e item | `auditoria_dados_mestres`, com antes e depois |
+| Execução de vencimento | `execucoes_vencimento_historico` |
+| Prorrogação | `prorrogacoes_vencimento.registrado_por_id` |
+| Execução de tarefa de inspeção | `inspecao_tarefas.executado_por_id` |
+| Instalação e remoção | `instalacoes.usuario_id`. A remoção substitui o autor da instalação (achado LC-43) |
+| Abertura de documento técnico | `publicacoes_acessos` |
 
-usuario_id
-data/hora
-tipo da ação
+## 5. Diretrizes
 
-
-5. Modelo Conceitual de Papéis
-
-O sistema segue a seguinte separação lógica:
-
-MANTENEDOR → EXECUTA
-ENCARREGADO → COORDENA
-INSPETOR → FISCALIZA
-ADMINISTRADOR → GERENCIA O SISTEMA
-
-6. Diretrizes Importantes
-O INSPETOR não executa tarefas
-O ENCARREGADO não valida qualidade final
-O ADMINISTRADOR não deve ser usado na operação diária
-Toda ação crítica deve ser auditável
-Backend é a fonte de verdade para autorização
-
-7. Conclusão
-
-A introdução do papel de INSPETOR torna o sistema mais aderente à realidade da manutenção aeronáutica, separando claramente execução, coordenação e fiscalização.
-
-Essa estrutura melhora:
-
-controle operacional
-qualidade da manutenção
-governança do sistema
-capacidade de auditoria
+1. O backend decide; a interface só facilita.
+2. Novos perfis são criados apenas em `roles.py`.
+3. Toda ação crítica grava autor e data.
+4. Mudou uma permissão no código? Atualize esta matriz e a referência da API na mesma PR.

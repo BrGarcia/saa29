@@ -33,3 +33,7 @@ csrf: forged_request_protection
 service_layer: business_logic_layer
 soft_delete: logical_disable_without_physical_delete
 r2: cloudflare_s3_compatible_storage
+ciencia: acknowledgement_of_a_change_by_encarregado
+auditoria_dados_mestres: before_after_trail_for_pn_slot_item
+preview_token: signed_token_binding_xlsx_preview_to_process
+LC_xx: defect_id_in_achados_leitura_completa_2026_12

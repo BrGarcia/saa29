@@ -1,5 +1,7 @@
 # Backlog — Envio Web de Edições do Acervo de Publicações (M4.Web)
 
+> **Nota de 22/12/2026:** fluxo **implementado**. Este é o planejamento original. Falta mover os arquivos extraídos para o acervo definitivo (LC-01).
+
 > Documento de planejamento e backlog técnico para a funcionalidade de envio e atualização do acervo de manuais pela interface Web no SAA29, conforme especificado em [docs/guides/sugestao_envio.md](../../guides/sugestao_envio.md).
 
 ---

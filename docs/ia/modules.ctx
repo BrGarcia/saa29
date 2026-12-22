@@ -4,17 +4,18 @@
 - app/modules/efetivo: availability,absences,scales
 - app/modules/aeronaves: aircraft_crud,status
 - app/modules/panes: flow,attachments,responsaveis,sistemas_ata_lookup,export_reports
-- app/modules/equipamentos: catalog,slots,physical_items,inventory,export_reports
-- app/modules/vencimentos: temporal_intel,maint_rules,extensions
+- app/modules/equipamentos: catalog,slots,physical_items,inventory,xlsx_import,auditoria_dados_mestres,export_reports
+- app/modules/vencimentos: temporal_intel,maint_rules,extensions,execution_history
 - app/modules/inspecoes: active_backend,task_catalog,decoupling,audit_persistent,export_reports,pdf_service
 - app/modules/calendario: active_fullstack,event_types,calendar_events,rbac_censorship,api_v1_router,frontend_calendar,inspecoes_dpe_aggregation,safe_tz_sorting
 - app/modules/publicacoes: active_fullstack,acervo_catalog_search,fts5_bm25,avulsas_crud,favoritos,edicoes_acervo,upload_jobs_m4_web,pdf_viewer_canvas,explorador_tree
 - app/modules/dashboard: active_fullstack,dashboard_resumo,consolidated_metrics,frontend_dashboard
-- app/modules/pedidos: active_fullstack,standalone_lifecycle_PENDENTE_ATENDIDO_CANCELADO,server_side_numbering_P_ano_seq,soft_delete_restore,export_reports,decoupled_from_equipamentos_vencimentos
-- app/shared/contracts: ddd_domain_lookup_protocols (AeronaveLookupProtocol)
+- app/modules/encarregado: active_fullstack,ciencia_alteracoes,read_only_over_other_modules
+- app/modules/pedidos: active_fullstack,standalone_lifecycle_PENDENTE_ATENDIDO_CANCELADO,numero_pedido_manual_unique,soft_delete_restore,export_reports,decoupled_from_equipamentos_vencimentos
+- app/shared/contracts: ddd_domain_lookup_protocols (AeronaveLookupProtocol, unused)
 - app/shared/exporter: generic_csv_and_xlsx_report_generator
 - app/shared/core: enums,helpers,storage,validators,exceptions,limiter
-- app/shared/middleware: csrf
+- app/shared/middleware: security_headers_csp,csrf
 - app/shared/services/image: pipeline,validator,converter,resizer,optimizer
 - app/web: router,pages_router,mobile_router,jinja_templates,static_js_css
 - scripts: db_init,seed_base,inventory_seed,ops_maintenance,publicacoes_indexar,publicacoes_publicar,publicacoes_merge_data

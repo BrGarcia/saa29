@@ -18,95 +18,75 @@ O sistema garante que:
 
 ---
 
-## 2. O que o Sistema já Faz Hoje? (Funcionalidades Atuais - Versão 1.4.0)
+## 2. O que o sistema já faz hoje? (versão 1.5.0, dezembro de 2026)
 
-O SAA29 é um software completo, estável e funcional. Suas principais engrenagens são:
+1.  **Dashboard:** resumo da frota, panes críticas, vencimentos, inspeções ativas e calendário da semana.
+2.  **Panes:** registro de falhas com fotos e documentos, responsáveis, sistema ATA e histórico. Abrir uma pane deixa a aeronave `INDISPONIVEL`. Ao concluir a última, ela volta a `DISPONIVEL`, desde que não haja inspeção ativa.
+3.  **Inspeções:** revisões periódicas com checklist, tarefas avulsas, data prevista de entrega e emissão em PDF da Ordem de Inspeção e do checklist.
+4.  **Inventário:** qual equipamento, com número de série, está em cada posição de cada aeronave. Inclui importação por planilha e cadastro de posições e itens com trilha de auditoria.
+5.  **Vencimentos:** prazos de calibração e teste por equipamento, com alerta 30 dias antes, prorrogação justificada e histórico de execuções.
+6.  **Calendário e efetivo:** férias, dispensas e serviços da equipe, com proteção de eventos particulares, e as entregas previstas das inspeções.
+7.  **Publicações:** consulta aos manuais técnicos, com árvore de navegação, busca no conteúdo, visualizador de PDF, favoritos, boletins avulsos e procedimentos do FIM a partir da mensagem de falha.
+8.  **Pedidos:** acompanhamento de pedidos de material, normais e de emergência. O número é o emitido pelo sistema da FAB, digitado pelo usuário.
+9.  **Encarregado:** lista das alterações recentes em panes, inspeções, inventário e vencimentos, para o encarregado dar ciência.
+10. **Mobile (`/m/`):** interface para a linha de voo, instalável no celular. Exige conexão para gravar.
+11. **Relatórios:** exportação em CSV e Excel de panes, inventário, inspeções e pedidos.
+12. **Segurança:** quatro perfis de acesso (ver [`RBAC.md`](../architecture/RBAC.md)), bloqueio após falhas de login e CSP estrita, sem scripts inline.
+13. **Backup no Cloudflare R2:** opcional, só com o armazenamento R2 configurado. A restauração automática na partida precisa de correção antes de voltar a ser usada (LC-05).
 
-1.  **Dashboard Central (Painel de Controle):** 
-    Uma tela visual moderna e limpa que resume a situação da frota inteira (quantos aviões estão prontos para voar, quantos estão em manutenção, as falhas mais críticas pendentes de conserto, e um calendário semanal resumido).
-2.  **Controle de Panes (Falhas) e Sincronização Automática de Frota:**
-    Registro detalhado de falhas eletrônicas com anexos de fotos, histórico de manutenção e atribuição de responsáveis. Transição de status da aeronave **100% automatizada e atômica** no banco de dados: ao registrar uma pane aberta, a aeronave migra de `DISPONIVEL` para `INDISPONIVEL`. Ao concluir todas as panes, retorna para `DISPONIVEL` (respeitando a prioridade de `INSPEÇÃO`).
-3.  **Interface Otimizada para Celulares / Linha de Voo (`/m/`):**
-    Interface mobile dedicada para uso debaixo da asa da aeronave no celular ou tablet. Inclui menu sanduíche off-canvas responsivo, consulta rápida da frota por trigrama do usuário logado e conclusão de panes/tarefas em 1 toque na tela.
-4.  **Gestão de Inspeções e Emissão de PDF da Ordem de Serviço:**
-    Gerenciamento de revisões periódicas das aeronaves com checklist de tarefas obrigatórias. Inclui geração e impressão oficial em PDF da Ordem de Inspeção (`/inspecoes/{id}/pdf`) e do Checklist de Manutenção (`/inspecoes/{id}/checklist`).
-5.  **Controle de Inventário e Equipamentos:**
-    Gerenciamento de "quem está onde". O sistema sabe quais equipamentos eletrônicos (com número de série único) estão instalados em quais posições físicas de cada aeronave, mantendo a rastreabilidade caso um rádio ou computador de bordo seja trocado de avião.
-6.  **Monitoramento de Vencimentos (Alertas):**
-    Acompanhamento automático dos prazos de validade de calibrações e testes de vida útil dos equipamentos. O sistema emite alertas visuais coloridos (Verde = OK, Laranja = Próximo ao Vencimento, Vermelho = Vencido).
-7.  **Calendário de Escalas e Ausências:**
-    Planejamento visual de equipe e prazos. Permite registrar quando um militar estará de férias, licença ou serviço, e exibe os prazos das inspeções das aeronaves (DPE).
-8.  **Conformidade Rigorosa com CSP (Content Security Policy):**
-    Proteção total contra ataques XSS, sem utilização de scripts inline ou atributos de eventos legados (`onclick`). Todos os comportamentos e eventos são vinculados externamente via JavaScript.
-9.  **Controle de Níveis de Acesso (Perfis):**
-    *   **Mantenedor (Mecânico):** Executa o trabalho físico, abre panes, baixa tarefas no mobile.
-    *   **Inspetor:** Confere e valida o trabalho executado para garantir a segurança.
-    *   **Encarregado (Chefe):** Coordena prioridades e altera a disponibilidade da frota.
-    *   **Administrador:** Cadastra usuários e gerencia o catálogo geral.
-10. **Exportação Universal de Relatórios (CSV / XLSX):**
-    Geração automatizada de relatórios tabulares em formato CSV (UTF-8 com BOM) ou Excel estilizado (`.xlsx`) para listagens de Panes, Inventário da Frota e Inspeções Programadas.
-11. **Backup e Recuperação Automática no Cloudflare R2:**
-    Toda vez que a aplicação inicializa, ela baixa automaticamente o banco de dados seguro salvo na nuvem da Cloudflare (R2). Ao sofrer modificações, ela atualiza o backup remoto de forma inteligente.
-12. **Cobertura Completa de Testes Automatizados (205 Testes):**
-    Suíte completa de testes unitários, de integração, segurança (CSRF/Auth) e arquitetura (SOLID), mantendo 100% de taxa de sucesso.
+### O que precisa de atenção
+
+A leitura completa do código em dezembro de 2026 encontrou defeitos ainda não corrigidos. Até a correção:
+
+*   **não publique edição do acervo pela tela**; use a linha de comando, com os arquivos já na pasta definitiva;
+*   **confira vencimentos na tela Vencimentos**, não no dashboard nem no PDF;
+*   **não importe planilha de inventário** sem revisar a prévia: posições ausentes viram números de série falsos.
+
+A lista completa está em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
 
 ---
 
-## 3. Como o Sistema se Organiza por Dentro? (Estrutura)
-
-Para quem precisa olhar as pastas do projeto, a divisão é muito intuitiva:
+## 3. Como o sistema se organiza por dentro?
 
 ```text
 SAA29/
-├── app/                      # Onde bate o coração do sistema
-│   ├── bootstrap/            # Configurações iniciais, banco e tarefas de backup
-│   ├── modules/              # A Lógica do negócio (a parte inteligente)
-│   │   ├── aeronaves/        # Regras das células físicas
-│   │   ├── auth/             # Cadastro de usuários, senhas e permissões
-│   │   ├── calendario/       # Prazos e afastamentos (com agregação DPE)
-│   │   ├── dashboard/        # Estatísticas rápidas da tela inicial
-│   │   ├── efetivo/          # Cadastro de mantenedores e inspetores
-│   │   ├── equipamentos/     # Cadastro de peças e itens físicos
-│   │   ├── inspecoes/        # Checklist de revisões periódicas
-│   │   ├── panes/            # Gestão e histórico de panes
-│   │   └── vencimentos/      # Cálculo de prazos de calibração
-│   ├── shared/               # Utilitários compartilhados, contratos DDD e exportadores (CSV/XLSX)
-│   └── web/                  # A cara do sistema (o que o usuário vê)
-│       ├── pages/            # Rotas das páginas web (links)
-│       ├── static/           # Arquivos de design (CSS, JS, imagens)
-│       └── templates/        # Arquivos de página HTML (Jinja2)
-├── docs/                     # Documentações do sistema, manuais e planos de melhorias
-├── migrations/               # Histórico de alterações estruturais do banco de dados
-├── scripts/                  # Scripts utilitários e de manutenção (seeds, backups)
-└── tests/                    # Testes automatizados (179 testes passing)
+├── app/
+│   ├── bootstrap/     # Configuração, banco, inicialização e tarefas de fundo
+│   ├── modules/       # Regras de negócio, um diretório por assunto
+│   │   ├── aeronaves/     auth/        calendario/   dashboard/
+│   │   ├── efetivo/       encarregado/ equipamentos/ inspecoes/
+│   │   └── panes/         pedidos/     publicacoes/  vencimentos/
+│   ├── shared/        # Segurança, arquivos, exportação e utilitários
+│   └── web/           # Páginas, CSS e JavaScript (desktop e mobile)
+├── docs/              # Documentação
+├── migrations/        # Histórico da estrutura do banco
+├── scripts/           # Carga inicial, manutenção e publicações
+├── tests/             # 824 testes automatizados
+└── var/               # Arquivos enviados e acervo (fora do Git)
 ```
 
 ---
 
-## 4. Ideias de Implementações Futuras (Onde Expandir - Visão v2.0+)
+## 4. Ideias para o futuro
 
-Caso o sistema precise ser continuado ou aprimorado no futuro, as ideias já especificadas e estruturadas nas pastas de desenvolvimento são:
+1.  **Tela para TV e tablet do hangar:** especificada em `docs/backlog/modulo_display/`.
+2.  **Avisos por WhatsApp:** estudo em `docs/backlog/modulo_whatsapp/`. Depende de decisão institucional sobre sigilo.
+3.  **Leitura de QR Code** para localizar aeronaves e equipamentos.
+4.  **Lista de afazeres do hangar:** `docs/backlog/Melhorias Futuras/implementacao_toDo_list.md`.
+5.  **Cópia do banco pela tela de configurações:** `docs/backlog/feature_gestao_banco_dados.md`.
+6.  **Migração para Node.js**, para usar hospedagem compartilhada: proposta em [`MIGRACAO_NODEJS_ESPECIFICACAO.md`](../MIGRACAO_NODEJS_ESPECIFICACAO.md), sem decisão registrada.
 
-1.  **Consulta Rápida ao Manual FIM (Fault Isolation Manual):**
-    *   **Ideia:** Integrar a lista de mensagens de falha do avião (arquivo `fim.json` e os PDFs manuais da pasta `docs/fim/`) na tela de registro de panes. Ao digitar uma mensagem de falha, o sistema sugerirá e abrirá automaticamente o PDF técnico do procedimento de correção correto para o mecânico.
-2.  **Notificações Automáticas no WhatsApp:**
-    *   **Ideia:** Enviar alertas diretamente para o celular dos inspetores quando uma tarefa precisar de validação, ou avisar o encarregado quando uma aeronave tiver seu status alterado para indisponível devido a uma pane grave.
-3.  **Carregamento de Inventário via Excel (XLSX):**
-    *   **Ideia:** Permitir que o administrador atualize ou importe centenas de equipamentos físicos de uma vez carregando uma planilha formatada, em vez de cadastrar item por item na tela.
-4.  **Interface Otimizada para Celular (Mobile / PWA):**
-    *   **Ideia:** Melhorar e otimizar os botões e visualizações da tela para que os mecânicos no pátio de voo consigam tirar fotos de panes e registrá-las diretamente usando celulares ou tablets de serviço.
-5.  **Lista de Afazeres (ToDo List) Integrada:**
-    *   **Ideia:** Um painel de tarefas de rotina menores do hangar que não geram necessariamente ordens de serviço, mas ajudam a organizar a divisão de faxinas, serviços de escala e pendências administrativas diárias do efetivo.
+O banco continua sendo SQLite: a troca por PostgreSQL foi descartada (RN-14).
 
 ---
 
-### Dica de Ouro para o Futuro
-Toda vez que você realizar alterações na estrutura do banco de dados, utilize a ferramenta **Alembic** para gerar as migrações automáticas:
-```bash
-.venv/Scripts/alembic revision --autogenerate -m "sua_descricao"
-.venv/Scripts/alembic upgrade head
-```
-E não se esqueça de rodar a suíte completa de testes para garantir que tudo continue funcionando sem problemas:
-```bash
-./venv/bin/pytest
-```
+### Dicas para quem retomar o projeto
+
+*   Comece por [`NEXT.md`](NEXT.md).
+*   Copie o banco antes de mudar a estrutura. Depois, gere e revise a migração:
+    ```bash
+    python -m alembic revision --autogenerate -m "descricao"
+    python -m alembic upgrade head
+    ```
+*   Rode os testes antes de cada commit: `python -m pytest -q`.
+*   Merge na `main` só com o backup manual do banco feito, conforme [`merge_main.md`](merge_main.md).

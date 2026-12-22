@@ -6,10 +6,10 @@ root:
 - docs/: official_docs
 - migrations/: alembic_history
 - scripts/: ops_bootstrap_seed_maintenance_publicacoes
-- static/: legacy_static_root
-- templates/: legacy_template_root
+- static/: leftover_not_used (real: app/web/static)
+- templates/: leftover_not_used (real: app/web/templates)
 - tests/: automated_tests
-- uploads/: runtime_uploads
+- uploads/: leftover (real: var/uploads)
 - var/: runtime_storage
 
 app:
@@ -18,22 +18,23 @@ app:
 - modules/efetivo/: availability_absences_scales
 - modules/aeronaves/: aircraft_crud_status
 - modules/panes/: pane_flow_attachments_responsaveis_export
-- modules/equipamentos/: catalog_slots_physical_items_inventory_export
+- modules/equipamentos/: catalog_slots_physical_items_inventory_xlsx_import_audit_export
 - modules/vencimentos/: temporal_intelligence_maintenance_rules_extensions
 - modules/inspecoes/: integrated_backend_active_with_task_catalog_decoupling_export_pdf
 - modules/calendario/: calendar_events_api_and_business_logic_dpe_aggregation_safe_tz_sorting
 - modules/publicacoes/: acervo_catalog_search_fts5_avulsas_favoritos_edicoes_upload_jobs_m4_web
 - modules/dashboard/: consolidated_operational_metrics_and_summary
-- modules/pedidos/: standalone_pedido_lifecycle_manager_decoupled_from_equipamentos_vencimentos_v2
-- shared/contracts.py: ddd_domain_lookup_protocols (AeronaveLookupProtocol)
+- modules/pedidos/: standalone_pedido_lifecycle
+- modules/encarregado/: change_acknowledgement
+- shared/contracts.py: AeronaveLookupProtocol (unused)
 - shared/exporter.py: generic_csv_and_xlsx_report_generator
 - shared/core/: enums,helpers,storage,validators,limiter,exceptions
-- shared/middleware/: csrf
+- shared/middleware/: security (CSP and headers), csrf
 - shared/services/image/: image_processing_pipeline (validator,converter,resizer,optimizer,pipeline)
 - bootstrap/config/: split_config_package (__init__.py=app_settings, image.py=image_pipeline_constants)
-- web/pages/router.py: html_routes (panes,frota,inventario,vencimentos,configuracoes,efetivo,inspecoes,publicacoes,pedidos,mobile /m/)
-- web/templates/: jinja_templates (base,panes,aeronaves,inventario,vencimentos,configuracoes,efetivo,inspecoes,publicacoes,pedidos,mobile)
-- web/static/js/: configuracoes.js,configuracoes_publicacoes.js,vencimentos.js,inventario.js,panes.js,app.js,auth_check.js,inspecoes.js,inspecao_detalhe.js,publicacoes.js,publicacoes_explorador.js,publicacoes_viewer.js,publicacoes_avulsas.js,pedidos.js,mobile/
+- web/pages/: router.py (desktop), mobile_router.py (/m/)
+- web/templates/: one_per_page + panes/, inspecoes/, publicacoes/, mobile/
+- web/static/js/: app, auth_check, aeronaves, calendario, configuracoes, configuracoes_inventario, configuracoes_publicacoes, dashboard, efetivo, encarregado, inspecao_detalhe, inspecoes, inventario, login, panes_detalhe, panes_lista, pedidos, publicacoes, publicacoes_avulsas, publicacoes_explorador, publicacoes_viewer, vencimentos, mobile/*_mobile, pdfjs/
 - web/static/css/: index.css,publicacoes.css,mobile.css
 
 app/modules/publicacoes:
@@ -65,33 +66,39 @@ app/modules/pedidos:
 - __init__.py: passive_package
 - models.py: Pedido (unidirectional relationships to Aeronave/Usuario, no back_populates)
 - schemas.py: pydantic_contracts (FiltroPedido,PedidoCreate,PedidoUpdate,PedidoCancelar,PedidoOut,PedidoResumo)
-- service.py: business_rules_server_side_numbering_crud_lifecycle_soft_delete
+- service.py: business_rules_manual_unique_number_crud_lifecycle_soft_delete
 - router.py: api_router_full_crud_plus_atender_cancelar_restaurar_export
 
+app/modules/encarregado:
+- models.py: EncarregadoCiencia
+- service.py: aggregates_recent_changes_from_other_modules
+- router.py: /api/v1/encarregado (pendentes, ciencia)
+
 scripts:
+- run_app.py, init_local.py, start.sh (container entrypoint)
+- backup_r2.py: r2_backup
 - db/init_db.py: bootstrap_admin_frota
-- db/seed.py: dev_seed_base
-- seed_equipamentos.py: seed_inventory_structure_and_bootstrap_catalog
-- seed_30_panes.py: sample_panes
-- publicacoes/indexar.py: index_manuals_into_fts5_catalog_db
-- publicacoes/publicar.py: publication_pipeline_zip_validation_worker
-- publicacoes/merge_data.py: merge_new_edition_remessa
-- run_app.py: local_run
-- maintenance/r2_manager.py: sqlite_backup_restore_r2
+- seed/seed.py: single_seed_entrypoint (calls seed_*.py)
+- maintenance/: r2_manager, reset_admin, sanear_identificadores_equipamentos, force_sync_slots, sync_slots_from_md, generate_mapping, limpar_dados_producao, cleanup_production
+- publicacoes/: indexar, publicar, merge_data, zipar_disco
+- gerar_pdf_checklist_delineamento.py, gerar_pdf_checklist_liberacao_eexd.py
+- DANGER: test_seed_refactor.py (LC-07), maintenance/cleanup_production.py (LC-99)
 
 tests:
-- unit/: feature_and_api_behavior (including test_publicacoes_*.py, test_pedidos.py, test_zip_validator.py, test_mobile.py)
-- integration/: test_publicacoes_busca.py, test_mobile_integration.py
-- test_calendario.py: full_calendar_test_suite
-- test_exporter.py: csv_and_xlsx_export_unit_tests
+- unit/: per_module_behavior
+- integration/: mobile, publicacoes_busca, publicacoes_upload_api
+- security/: auth, csrf, refresh_token, panes, publicacoes_xss, exporter_injection
+- architecture/: layering_and_quality_rules
+- test_calendario.py, test_exporter.py
 
 docs:
 - architecture/: Database.md, RBAC.md, overview.md, referencia-api.md, adr/ (ADR-001..004)
 - core/: source_of_truth_specs (SRS.md, SPECS.md)
 - ia/: ai_context_layer (CTX.md, *.ctx files, glossario.md, mapa_repositorio.md, prompts_base.md, prompt_codex.md)
 - summaries/: condensed_human_docs (PROJECT_SUMMARY.md, SRS_SUMMARY.md, SPECS_SUMMARY.md, MODEL_DB_SUMMARY.md)
-- guides/: operational_setup_and_governance (guia-desenvolvimento.md, guia-testes.md, cloudflare_r2.md, sugestao_envio.md, operacao_publicacoes.md)
-- backlog/: active_planning_and_bugs (modulo_publicacoes/, modulo_pedidos/{feature_controle_pedidos.md,plano_implementacao.md,mockup_pedidos.html})
+- guides/: development, tests, security, r2, publicacoes
+- methodology/: NEXT, CSP, CHANGELOG, ESTADO_ATUAL_E_FUTURO, merge_main
+- backlog/: achados_leitura_completa_2026-12.md, modulo_publicacoes/, modulo_display/, modulo_whatsapp/, resolvidos/
 
 ignore_likely:
 - .venv/

@@ -1,5 +1,7 @@
 # 🔒 Relatório de Auditoria de Segurança — SAA29
 
+> **Nota de 22/12/2026:** este é um registro de 09/08/2026. **Atenção:** as seções SEC-01 e SEC-03 contêm credenciais em texto claro, e a troca das chaves do R2 segue pendente. Ver LC-106 em [`achados_leitura_completa_2026-12.md`](backlog/achados_leitura_completa_2026-12.md). Não copie os valores para outros lugares.
+
 **Data:** 2026-08-09  
 **Auditor:** Engenheiro de Segurança de Software (DevSecOps)  
 **Escopo:** Varredura completa pré-deploy — Foco em vulnerabilidades de código gerado por IA  

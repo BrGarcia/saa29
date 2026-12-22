@@ -1,5 +1,7 @@
 # Configuração HTTPS/SSL na VPS
 
+> **Nota de 22/12/2026:** **suspenso**: a VPS está inativa. Retomar somente com nova hospedagem.
+
 > **Status:** 📋 Pendente de execução  
 > **Prioridade:** Alta  
 > **Data:** 2026-08-21  
