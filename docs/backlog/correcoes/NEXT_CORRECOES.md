@@ -6,22 +6,19 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 0 · Preparação (corrigida, **aguardando validação**) |
-| **Branch** | `fix/etapa-00-preparacao` |
+| **Etapa atual** | 1 · Core e pontos que atravessam o sistema (aguardando decisões) |
+| **Branch** | `fix/etapa-01-core`, a criar a partir da `development` |
 | **Resolvidos** | 3 de 110 (LC-07, LC-08, LC-99). LC-106 em andamento |
 | **Testes** | 841 (838 passam, 3 pulados) |
 
 ## 2. Próximos passos
 
-- [x] Commit próprio da Conferência com SILOMS, na `development`.
-- [x] Branch da etapa 0.
-- [x] LC-08: backup do banco e temporários fora do versionamento.
-- [x] LC-07 e LC-99: scripts movidos para `docs/legacy/scripts/`, com trava.
-- [x] LC-106: credenciais mascaradas nos cinco documentos.
-- [x] Suíte completa, `ruff` e documentos atualizados.
-- [ ] Validação do responsável: telas principais e janela da Conferência com SILOMS, com planilha simulada.
-- [ ] Merge na `development`. **Antes**, guardar fora do projeto `saa29_local.db.bak_20260512_180403`: a troca de branch e o merge apagam a cópia local desse arquivo.
-- [ ] Decisões da etapa 1 (LC-12 e LC-97), listadas no roadmap.
+- [ ] Decisões da etapa 1: LC-12 (tela `/docs`) e LC-97 (alcance do Service Worker).
+- [ ] Criar a branch da etapa 1.
+- [ ] LC-20: ligar as chaves estrangeiras nos testes. É o primeiro, porque pode revelar outros erros.
+- [ ] Demais achados da etapa, na ordem do [roadmap](ROADMAP_CORRECOES.md).
+- [ ] Suíte completa, `ruff`, CSP e documentos atualizados.
+- [ ] Validação do responsável e merge na `development`.
 
 ## 3. Depende do responsável
 
@@ -33,4 +30,5 @@
 
 | Etapa | Início | Validação | Merge | Observação |
 |:-:|:-:|:-:|:-:|---|
-| 0 | 22/12/2026 | | | LC-106 termina na etapa 11 |
+| 0 | 22/12/2026 | 22/12/2026 | 22/12/2026 | LC-07, LC-08 e LC-99 resolvidos; LC-106 termina na etapa 11. Conferência com SILOMS validada com planilha simulada |
+| 1 | | | | |

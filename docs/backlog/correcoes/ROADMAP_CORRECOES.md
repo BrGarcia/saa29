@@ -9,8 +9,8 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 
 | Etapa | Módulo | Achados | Branch | Situação |
 |:-:|---|:-:|---|---|
-| 0 | Preparação | 4 | `fix/etapa-00-preparacao` | Aguardando validação |
-| 1 | Core e pontos que atravessam o sistema | 16 | `fix/etapa-01-core` | Não iniciada |
+| 0 | Preparação | 4 | `fix/etapa-00-preparacao` | **Concluída** em 22/12/2026 |
+| 1 | Core e pontos que atravessam o sistema | 16 | `fix/etapa-01-core` | Próxima: aguarda decisões |
 | 2 | Autenticação e usuários | 7 | `fix/etapa-02-auth` | Não iniciada |
 | 3 | Aeronaves | 5 | `fix/etapa-03-aeronaves` | Não iniciada |
 | 4 | Equipamentos e inventário | 13 | `fix/etapa-04-equipamentos` | Não iniciada |
