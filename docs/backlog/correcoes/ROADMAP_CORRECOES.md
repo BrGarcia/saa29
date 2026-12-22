@@ -12,8 +12,8 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 0 | Preparação | 4 | `fix/etapa-00-preparacao` | **Concluída** em 22/12/2026 |
 | 1 | Core e pontos que atravessam o sistema | 16 | `fix/etapa-01-core` | **Concluída** em 22/12/2026 |
 | 2 | Autenticação e usuários | 7 | `fix/etapa-02-auth` | **Concluída** em 22/12/2026 |
-| 3 | Aeronaves | 4 | `fix/etapa-03-aeronaves` | Corrigida em 22/12/2026, aguarda validação |
-| 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | Não iniciada |
+| 3 | Aeronaves | 4 | `fix/etapa-03-aeronaves` | **Concluída** em 22/12/2026 |
+| 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | Próxima: aguarda decisões |
 | 5 | Vencimentos | 9 | `fix/etapa-05-vencimentos` | Não iniciada |
 | 6 | Panes | 9 | `fix/etapa-06-panes` | Não iniciada |
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | Não iniciada |
