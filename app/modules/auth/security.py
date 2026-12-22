@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import base64
 
-from jose import jwt
+import jwt
 from passlib.context import CryptContext
 
 from app.bootstrap.config import get_settings
@@ -97,7 +97,7 @@ def decodificar_token(token: str) -> dict:
         Dicionário com o payload decodificado.
 
     Raises:
-        JWTError: se o token for inválido, expirado ou adulterado.
+        jwt.PyJWTError: se o token for inválido, expirado ou adulterado.
     """
     payload = jwt.decode(token, settings.app_secret_key, algorithms=[settings.jwt_algorithm])
     return payload

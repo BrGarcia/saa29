@@ -7,7 +7,7 @@ from typing import AsyncGenerator, Annotated
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError
+from jwt import PyJWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bootstrap.database import get_session_factory
@@ -96,7 +96,7 @@ async def get_current_user(
         if result.scalar_one_or_none() is not None:
             raise credentials_exception
             
-    except JWTError as exc:
+    except PyJWTError as exc:
         raise credentials_exception from exc
 
     from app.modules.auth.service import buscar_por_username

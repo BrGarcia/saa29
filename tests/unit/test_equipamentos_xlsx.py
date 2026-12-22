@@ -17,7 +17,7 @@ import pytest
 from datetime import date, datetime, timedelta, timezone
 
 from httpx import AsyncClient
-from jose import jwt
+import jwt
 from openpyxl import Workbook
 from sqlalchemy.ext.asyncio import AsyncSession
 

@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from dataclasses import dataclass, field
 
-from jose import jwt, JWTError
+import jwt
 from openpyxl import load_workbook
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -100,7 +100,7 @@ def _validar_preview_token(token: str, aeronave_id: uuid.UUID, slot_ids: list[uu
     settings = get_settings()
     try:
         payload = jwt.decode(token, settings.app_secret_key, algorithms=[settings.jwt_algorithm])
-    except JWTError as exc:
+    except jwt.PyJWTError as exc:
         raise domain_exc.ConflitoNegocioError(
             "Prévia expirada ou inválida. Gere uma nova prévia antes de confirmar."
         ) from exc

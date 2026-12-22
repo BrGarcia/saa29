@@ -3,15 +3,16 @@ tests/unit/test_core_base.py
 Bases comuns do sistema: fuso, busca sem acento, erros, versão e configuração.
 """
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
+import jwt
 import pytest
 from dotenv import dotenv_values
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 from sqlalchemy import literal, select
 
-from app.bootstrap.config import Settings
+from app.bootstrap.config import Settings, get_settings
 from app.shared.core import tempo
 from app.shared.core.db_utils import contem_texto
 
@@ -157,3 +158,32 @@ def test_shared_nao_depende_dos_modulos():
         if re.search(r"^\s*(from|import) app\.modules", p.read_text(encoding="utf-8"), re.M)
     ]
     assert culpados == []
+
+
+# --- LC-24: tokens com PyJWT ----------------------------------------------- #
+
+def _token(**mudancas) -> str:
+    agora = datetime.now(timezone.utc)
+    dados = {"sub": "fulano", "jti": "1", "type": "access", "exp": agora + timedelta(minutes=5), **mudancas}
+    return jwt.encode(dados, get_settings().app_secret_key, algorithm="HS256")
+
+
+def _sem_assinatura() -> str:
+    return jwt.encode({"sub": "admin", "jti": "1", "type": "access"}, "", algorithm="none")
+
+
+def _outra_chave() -> str:
+    return jwt.encode({"sub": "admin", "jti": "1", "type": "access"}, "y" * 40, algorithm="HS256")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("gerar", [
+    lambda: _token(exp=datetime.now(timezone.utc) - timedelta(seconds=5)),
+    _sem_assinatura,
+    _outra_chave,
+    lambda: _token()[:-4] + "AAAA",
+    lambda: "isto.nao.e-um-token",
+], ids=["vencido", "sem_assinatura", "outra_chave", "adulterado", "malformado"])
+async def test_token_invalido_recebe_401_e_nao_500(client, gerar):
+    resposta = await client.get("/auth/me", headers={"Authorization": f"Bearer {gerar()}"})
+    assert resposta.status_code == 401
