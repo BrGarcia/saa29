@@ -88,6 +88,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-16_env_example.md](core_infra/LC-16_env_example.md) — Modelo de configuração igual aos padrões reais, com teste.
 - [LC-21_versao_da_api.md](core_infra/LC-21_versao_da_api.md) — Versão em um só lugar, conferida com o CHANGELOG por teste.
 - [LC-22_banco_padrao_do_run_app.md](core_infra/LC-22_banco_padrao_do_run_app.md) — `run_app.py` usa o mesmo banco padrão da aplicação.
+- [LC-23_shared_sem_dependencia_de_modulos.md](core_infra/LC-23_shared_sem_dependencia_de_modulos.md) — `app/shared` não importa mais módulos; `print` trocado por log.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)

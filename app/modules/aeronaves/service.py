@@ -13,7 +13,6 @@ from app.modules.aeronaves.models import Aeronave
 from app.modules.aeronaves.schemas import AeronaveCreate, AeronaveUpdate
 from app.shared.core.enums import StatusAeronave
 from app.shared.core import exceptions as domain_exc
-from app.shared.core import helpers
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +23,12 @@ async def buscar_aeronave(
 ) -> Aeronave | None:
     """Busca uma aeronave pelo seu ID único."""
     result = await db.execute(select(Aeronave).where(Aeronave.id == aeronave_id))
+    return result.scalar_one_or_none()
+
+
+async def buscar_por_matricula(db: AsyncSession, matricula: str) -> Aeronave | None:
+    """Busca uma aeronave pela matrícula."""
+    result = await db.execute(select(Aeronave).where(Aeronave.matricula == matricula))
     return result.scalar_one_or_none()
 
 
@@ -116,7 +121,7 @@ async def criar_aeronave(
         )
 
     # Verificar unicidade de matricula
-    if await helpers.buscar_aeronave_por_matricula(db, dados.matricula):
+    if await buscar_por_matricula(db, dados.matricula):
         raise domain_exc.ConflitoNegocioError(f"Matrícula '{dados.matricula}' já cadastrada.")
 
     # Verificar unicidade de serial_number
@@ -174,7 +179,7 @@ async def atualizar_aeronave(
             )
 
     if "matricula" in changes and changes["matricula"] != aeronave.matricula:
-        if await helpers.buscar_aeronave_por_matricula(db, changes["matricula"]):
+        if await buscar_por_matricula(db, changes["matricula"]):
             raise domain_exc.ConflitoNegocioError(f"Matrícula '{changes['matricula']}' já cadastrada.")
 
     if "serial_number" in changes and changes["serial_number"] != aeronave.serial_number:

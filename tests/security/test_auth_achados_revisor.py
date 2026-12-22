@@ -22,7 +22,6 @@ from app.modules.auth.models import TokenRefresh, Usuario
 from app.modules.auth.schemas import UsuarioUpdate
 from app.modules.auth.security import criar_refresh_token, hash_senha
 from app.shared.core import exceptions as domain_exc
-from app.shared.core import helpers
 
 
 CSRF_HEADER = "X-CSRF-Token"
@@ -278,6 +277,6 @@ async def test_garantir_usuarios_essenciais_nao_duplica_admin_com_case_diferente
 
     # A busca usada em todo login/autorização não pode mais explodir com
     # MultipleResultsFound.
-    encontrado = await helpers.buscar_usuario_por_username(db, admin_user_lower.upper())
+    encontrado = await service.buscar_por_username(db, admin_user_lower.upper())
     assert encontrado is not None
     assert encontrado.id == existente.id

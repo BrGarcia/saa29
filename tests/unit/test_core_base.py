@@ -145,3 +145,15 @@ def test_versao_da_api_e_a_ultima_do_changelog():
 
     changelog = Path("docs/methodology/CHANGELOG.md").read_text(encoding="utf-8")
     assert app.version == __version__ == re.search(r"^## \[(\d+\.\d+\.\d+)\]", changelog, re.M).group(1)
+
+
+# --- LC-23: direção das dependências --------------------------------------- #
+
+def test_shared_nao_depende_dos_modulos():
+    from pathlib import Path
+
+    culpados = [
+        str(p) for p in Path("app/shared").rglob("*.py")
+        if re.search(r"^\s*(from|import) app\.modules", p.read_text(encoding="utf-8"), re.M)
+    ]
+    assert culpados == []

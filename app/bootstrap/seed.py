@@ -3,10 +3,15 @@ app/bootstrap/seed.py
 Rotinas de inicialização de dados (Seed) para o banco de dados.
 """
 
+import logging
 from datetime import date
+
 from sqlalchemy import select
+
 from app.modules.aeronaves.models import Aeronave
 from app.bootstrap.database import get_session_factory
+
+logger = logging.getLogger(__name__)
 
 FROTA_PADRAO = (
     "5902", "5905", "5906", "5912", "5914", "5915", "5919", "5937", "5941", "5945",
@@ -29,7 +34,7 @@ async def ensure_default_aeronaves() -> None:
             faltantes = [m for m in FROTA_PADRAO if m not in existentes]
             
             if faltantes:
-                print(f"Seed: Adicionando {len(faltantes)} aeronaves à frota padrão...")
+                logger.info("Seed: adicionando %d aeronaves à frota padrão.", len(faltantes))
                 for matricula in faltantes:
                     session.add(
                         Aeronave(
@@ -40,7 +45,7 @@ async def ensure_default_aeronaves() -> None:
                         )
                     )
                 await session.commit()
-        except Exception as e:
-            print(f"Erro ao inicializar frota: {e}")
+        except Exception:
+            logger.exception("Erro ao inicializar a frota padrão.")
             await session.rollback()
             raise

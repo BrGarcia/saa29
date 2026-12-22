@@ -19,7 +19,6 @@ from app.modules.auth.models import TokenBlacklist, TokenRefresh, Usuario
 from app.modules.auth.schemas import UsuarioCreate, UsuarioUpdate
 from app.modules.auth.security import hash_senha, verificar_senha
 from app.shared.core import exceptions as domain_exc
-from app.shared.core import helpers
 
 logger = logging.getLogger(__name__)
 
@@ -132,7 +131,10 @@ async def buscar_por_username(
     username: str,
 ) -> Usuario | None:
     """Busca um usuário pelo username de forma case-insensitive."""
-    return await helpers.buscar_usuario_por_username(db, username)
+    result = await db.execute(
+        select(Usuario).where(func.lower(Usuario.username) == username.lower())
+    )
+    return result.scalar_one_or_none()
 
 
 async def buscar_por_id(
@@ -140,7 +142,8 @@ async def buscar_por_id(
     usuario_id: uuid.UUID,
 ) -> Usuario | None:
     """Busca um usuário pelo ID."""
-    return await helpers.buscar_usuario_por_id(db, usuario_id)
+    result = await db.execute(select(Usuario).where(Usuario.id == usuario_id))
+    return result.scalar_one_or_none()
 
 
 async def listar_usuarios(
