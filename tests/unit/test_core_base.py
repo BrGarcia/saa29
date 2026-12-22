@@ -2,6 +2,7 @@
 tests/unit/test_core_base.py
 Bases comuns do sistema: fuso, busca sem acento, erros, versão e configuração.
 """
+import re
 from datetime import date, datetime, timezone
 
 import pytest
@@ -132,3 +133,15 @@ def test_env_example_segue_os_padroes_da_aplicacao():
         "UPLOAD_DIR", "MAX_UPLOAD_SIZE_MB", "STORAGE_BACKEND", "AUTH_LOGIN_RATE_LIMIT",
     ):
         assert exemplo[chave] == str(campos[chave.lower()].default), chave
+
+
+# --- LC-21: versão --------------------------------------------------------- #
+
+def test_versao_da_api_e_a_ultima_do_changelog():
+    from pathlib import Path
+
+    from app import __version__
+    from app.bootstrap.main import app
+
+    changelog = Path("docs/methodology/CHANGELOG.md").read_text(encoding="utf-8")
+    assert app.version == __version__ == re.search(r"^## \[(\d+\.\d+\.\d+)\]", changelog, re.M).group(1)

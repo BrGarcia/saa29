@@ -26,6 +26,7 @@ import app.modules.pedidos.models
 import app.modules.encarregado.models
 
 # --- Configurações e Ciclo de Vida ---
+from app import __version__
 from app.bootstrap.config import get_settings
 from app.bootstrap.events import lifespan
 from app.shared.core.limiter import limiter
@@ -85,7 +86,7 @@ def create_app() -> FastAPI:
             "Sistema web para gestão de panes de manutenção aeronáutica "
             "com foco na Eletrônica da aeronave A-29."
         ),
-        version="1.0.0",
+        version=__version__,
         # Telas automáticas desativadas: dependem de CDN e script inline, que a
         # CSP proíbe. O openapi.json era público. Rotas em
         # docs/architecture/referencia-api.md.

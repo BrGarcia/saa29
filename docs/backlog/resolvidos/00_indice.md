@@ -86,6 +86,8 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-96_cache_do_celular.md](core_infra/LC-96_cache_do_celular.md) — Cache do celular passou a ser usado só sem conexão.
 - [LC-13_fonte_com_service_worker.md](core_infra/LC-13_fonte_com_service_worker.md) — Service Worker não intermedeia mais a fonte externa.
 - [LC-16_env_example.md](core_infra/LC-16_env_example.md) — Modelo de configuração igual aos padrões reais, com teste.
+- [LC-21_versao_da_api.md](core_infra/LC-21_versao_da_api.md) — Versão em um só lugar, conferida com o CHANGELOG por teste.
+- [LC-22_banco_padrao_do_run_app.md](core_infra/LC-22_banco_padrao_do_run_app.md) — `run_app.py` usa o mesmo banco padrão da aplicação.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)
