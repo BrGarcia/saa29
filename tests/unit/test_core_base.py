@@ -2,13 +2,16 @@
 tests/unit/test_core_base.py
 Bases comuns do sistema: fuso, busca sem acento, erros, versão e configuração.
 """
+import io
 import re
+import uuid
 from datetime import date, datetime, timedelta, timezone
 
 import jwt
 import pytest
 from dotenv import dotenv_values
 from httpx import ASGITransport, AsyncClient
+from PIL import Image
 from pydantic import ValidationError
 from sqlalchemy import literal, select
 
@@ -187,3 +190,47 @@ def _outra_chave() -> str:
 async def test_token_invalido_recebe_401_e_nao_500(client, gerar):
     resposta = await client.get("/auth/me", headers={"Authorization": f"Bearer {gerar()}"})
     assert resposta.status_code == 401
+
+
+# --- LC-25: gravação antes da tarefa de fundo ------------------------------ #
+
+@pytest.mark.asyncio
+async def test_anexo_e_gravado_antes_de_processar_a_imagem(client, db, usuario_e_token, monkeypatch):
+    from app.modules.aeronaves.models import Aeronave
+    from app.modules.panes import service as panes_service
+    from app.modules.panes.models import Pane
+
+    sufixo = uuid.uuid4().hex[:6]
+    aeronave = Aeronave(
+        serial_number=f"BG-{sufixo}", matricula=f"B{sufixo}", modelo="A-29",
+        data_inicio_operacao=date(2020, 1, 1),
+    )
+    db.add(aeronave)
+    await db.flush()
+    pane = Pane(
+        aeronave_id=aeronave.id, descricao="Teste", criado_por_id=usuario_e_token["usuario"].id,
+    )
+    db.add(pane)
+    await db.flush()
+
+    ordem = []
+    commit_real = db.commit
+
+    async def commit():
+        ordem.append("commit")
+        await commit_real()
+
+    async def processar(*_args):
+        ordem.append("tarefa")
+
+    monkeypatch.setattr(db, "commit", commit)
+    monkeypatch.setattr(panes_service, "processar_imagem_background", processar)
+
+    imagem = io.BytesIO()
+    Image.new("RGB", (20, 20), "blue").save(imagem, "PNG")
+    resposta = await client.post(
+        f"/panes/{pane.id}/anexos", headers=usuario_e_token["headers"],
+        files={"arquivo": ("foto.png", imagem.getvalue(), "image/png")},
+    )
+    assert resposta.status_code == 201, resposta.text
+    assert ordem == ["commit", "tarefa"]

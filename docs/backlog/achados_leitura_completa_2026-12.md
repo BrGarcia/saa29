@@ -112,7 +112,7 @@ A varredura de templates e JavaScript próprio **não encontrou** script inline,
 | LC-22 | 🟠 | BAIXA | `scripts/run_app.py:16` | **✅ Resolvido (etapa 1):** `run_app.py` usa o mesmo banco padrão da aplicação. [Registro](resolvidos/core_infra/LC-22_banco_padrao_do_run_app.md). *Antes:* Banco padrão (`./var/db`) difere do da aplicação (`./saa29_local.db`) |
 | LC-23 | 🟠 | BAIXA | `shared/core/helpers.py:8-9`, `bootstrap/seed.py:32,44` | **✅ Resolvido (etapa 1):** `app/shared` não importa mais módulos; `print` trocado por log. [Registro](resolvidos/core_infra/LC-23_shared_sem_dependencia_de_modulos.md). *Antes:* `shared` importa módulos de domínio; uso de `print` |
 | LC-24 | ⚪ | MÉDIA | `requirements.txt` | **✅ Resolvido (etapa 1):** `python-jose` trocada por `PyJWT`; sessões abertas continuam valendo. [Registro](resolvidos/core_infra/LC-24_biblioteca_de_tokens.md). *Antes:* `python-jose` 3.3.0 tem CVEs conhecidos; `asyncpg` instalado apesar da RN-14 |
-| LC-25 | ⚪ | MÉDIA | `get_db` | Ao atualizar o FastAPI para 0.118+, a ordem entre commit e tarefas de fundo muda e o processamento de imagem pode não achar o registro |
+| LC-25 | ⚪ | MÉDIA | `get_db` | **✅ Resolvido (etapa 1):** Anexo gravado antes de agendar o tratamento da imagem. [Registro](resolvidos/core_infra/LC-25_gravacao_antes_da_tarefa_de_fundo.md). *Antes:* Ao atualizar o FastAPI para 0.118+, a ordem entre commit e tarefas de fundo muda e o processamento de imagem pode não achar o registro |
 | LC-26 | 🟠 | BAIXA | `shared/core/storage.py:122-145` | No modo local, `upload_id` vira nome de pasta sem validação, a lista de partes é ignorada e cada parte é lida inteira em memória. Exige inspetor ou administrador |
 
 ## 5. Autenticação e efetivo
@@ -325,3 +325,4 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-22 | 1 | 22/12/2026 | `run_app.py` usa o mesmo banco padrão da aplicação | [registro](resolvidos/core_infra/LC-22_banco_padrao_do_run_app.md) |
 | LC-23 | 1 | 22/12/2026 | `app/shared` não importa mais módulos; `print` trocado por log | [registro](resolvidos/core_infra/LC-23_shared_sem_dependencia_de_modulos.md) |
 | LC-24 | 1 | 22/12/2026 | `python-jose` trocada por `PyJWT`; sessões abertas continuam valendo | [registro](resolvidos/core_infra/LC-24_biblioteca_de_tokens.md) |
+| LC-25 | 1 | 22/12/2026 | Anexo gravado antes de agendar o tratamento da imagem | [registro](resolvidos/core_infra/LC-25_gravacao_antes_da_tarefa_de_fundo.md) |

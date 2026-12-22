@@ -306,6 +306,9 @@ async def upload_anexo(
             db, pane_id, conteudo, filename, content_type, is_background=True
         )
         if precisa_bg:
+            # A tarefa abre outra sessão e precisa achar o anexo gravado. O
+            # commit do get_db só roda antes dela até o FastAPI 0.117 (LC-25).
+            await db.commit()
             background_tasks.add_task(
                 service.processar_imagem_background,
                 anexo.id,

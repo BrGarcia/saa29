@@ -90,6 +90,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-22_banco_padrao_do_run_app.md](core_infra/LC-22_banco_padrao_do_run_app.md) — `run_app.py` usa o mesmo banco padrão da aplicação.
 - [LC-23_shared_sem_dependencia_de_modulos.md](core_infra/LC-23_shared_sem_dependencia_de_modulos.md) — `app/shared` não importa mais módulos; `print` trocado por log.
 - [LC-24_biblioteca_de_tokens.md](core_infra/LC-24_biblioteca_de_tokens.md) — `python-jose` trocada por `PyJWT`; sessões abertas continuam valendo.
+- [LC-25_gravacao_antes_da_tarefa_de_fundo.md](core_infra/LC-25_gravacao_antes_da_tarefa_de_fundo.md) — Anexo gravado antes de agendar o tratamento da imagem.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)
