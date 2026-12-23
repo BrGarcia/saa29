@@ -18,8 +18,8 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 6 | Panes | 9 | `fix/etapa-06-panes` | **Concluída** em 22/12/2026 |
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | **Concluída** em 23/12/2026 |
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | **Concluída** em 23/12/2026 |
-| 9 | Calendário | 4 | `fix/etapa-09-calendario` | Em validação |
-| 10 | Publicações | 19 | `fix/etapa-10-publicacoes` | Não iniciada |
+| 9 | Calendário | 4 | `fix/etapa-09-calendario` | **Concluída** em 23/12/2026 |
+| 10 | Publicações | 19 | `fix/etapa-10-publicacoes` | Próxima: aguarda decisão |
 | 11 | Limpeza final | 5 | `fix/etapa-11-limpeza` | Não iniciada |
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
 | 13 | Mobile | 5 | `fix/etapa-13-mobile` | Adiada até resolver as pendências críticas |
@@ -480,7 +480,6 @@ Por decisão do responsável, em 22/12/2026, nada do que é só do celular é co
 | Achado | Até a etapa | Cuidado |
 |---|:-:|---|
 | LC-01 | 10 | Não publicar edições pela tela; usar a linha de comando com o acervo na pasta definitiva |
-| LC-114 | 9 | Com duas abas abertas, recarregar a página antes de preencher um formulário |
 | LC-113 | 10 | Recarregar a página para abrir outro PDF no explorador de Publicações |
 | LC-101 | 11 | Não executar `limpar_dados_producao.py` |
 

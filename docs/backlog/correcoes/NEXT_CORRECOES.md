@@ -6,8 +6,8 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 9 · Calendário (aguardando validação) |
-| **Branch** | `fix/etapa-09-calendario` |
+| **Etapa atual** | 10 · Publicações (aguardando decisão) |
+| **Branch** | `fix/etapa-10-publicacoes`, a criar a partir da `development` |
 | **Resolvidos** | 79 de 114. Em andamento: LC-94 (falta Publicações) e LC-106 |
 | **Testes** | 1031 (1028 passam, 3 pulados sem o acervo de manuais) |
 
@@ -35,8 +35,9 @@
 - [x] Validação da etapa 8 pelo responsável.
 - [x] Merge na `development`.
 - [x] Correções e fechamento técnico da etapa 9.
-- [ ] Validação da etapa 9 pelo responsável, pelo roteiro do [roadmap](ROADMAP_CORRECOES.md).
-- [ ] Merge na `development`.
+- [x] Validação da etapa 9 pelo responsável.
+- [x] Merge na `development`.
+- [ ] Etapa 10, Publicações. A decisão necessária (LC-79) está no [roadmap](ROADMAP_CORRECOES.md).
 
 ## 3. Depende do responsável
 
@@ -57,4 +58,4 @@
 | 6 | 22/12/2026 | 22/12/2026 | 22/12/2026 | 9 achados resolvidos e LC-37 com a lista de panes pronta. LC-113 encontrado, para a etapa 10 |
 | 7 | 22/12/2026 | 23/12/2026 | 23/12/2026 | 9 achados de Inspeções resolvidos; LC-14, LC-37 e LC-108 encerrados. Tem migration (`d1f6b3c80a27`) |
 | 8 | 23/12/2026 | 23/12/2026 | 23/12/2026 | 5 achados resolvidos. LC-114 encontrado, para a etapa 9. Tem migration (`e5a7c2f91b46`) |
-| 9 | 23/12/2026 | — | — | LC-69 a LC-71 e LC-114 resolvidos; LC-93 encerrado. Tem duas migrations (`f2b8d4a63c57` e `a6c1e9d27b84`) |
+| 9 | 23/12/2026 | 23/12/2026 | 23/12/2026 | LC-69 a LC-71 e LC-114 resolvidos; LC-93 encerrado. Tem duas migrations (`f2b8d4a63c57` e `a6c1e9d27b84`) |
