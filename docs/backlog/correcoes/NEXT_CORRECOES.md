@@ -6,8 +6,8 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 5 · Vencimentos (corrigida, aguardando validação) |
-| **Branch** | `fix/etapa-05-vencimentos`, só nesta máquina |
+| **Etapa atual** | 6 · Panes (aguardando decisões) |
+| **Branch** | `fix/etapa-06-panes`, a criar a partir da `development` |
 | **Resolvidos** | 48 de 112. Em andamento: LC-14, LC-93, LC-94 (cada módulo adota na sua etapa), LC-106 e LC-110 (falta o aviso nas panes, etapa 6) |
 | **Testes** | 966 (963 passam, 3 pulados sem o acervo de manuais) |
 
@@ -23,8 +23,9 @@
 - [x] Validação da etapa 4 pelo responsável.
 - [x] Merge na `development`.
 - [x] Decisões, correções e fechamento técnico da etapa 5.
-- [ ] Validação da etapa 5 pelo responsável, pelo roteiro do [roadmap](ROADMAP_CORRECOES.md).
-- [ ] Merge na `development`.
+- [x] Validação da etapa 5 pelo responsável.
+- [x] Merge na `development`.
+- [ ] Etapa 6, Panes. As decisões necessárias estão no [roadmap](ROADMAP_CORRECOES.md).
 
 ## 3. Depende do responsável
 
@@ -41,4 +42,4 @@
 | 2 | 22/12/2026 | 22/12/2026 | 22/12/2026 | LC-27 a LC-31 e LC-100 resolvidos. LC-110 termina na etapa 6 |
 | 3 | 22/12/2026 | 22/12/2026 | 22/12/2026 | LC-03, LC-33, LC-35 e LC-41 resolvidos |
 | 4 | 22/12/2026 | 22/12/2026 | 22/12/2026 | 12 achados resolvidos, entre eles a carga por planilha (LC-04) |
-| 5 | 22/12/2026 | | | 10 achados resolvidos, entre eles LC-02 (alta), a data retroativa e os vencimentos no Calendário |
+| 5 | 22/12/2026 | 22/12/2026 | 22/12/2026 | 10 achados resolvidos, entre eles LC-02 (alta), a data retroativa e os vencimentos no Calendário |

@@ -14,8 +14,8 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 2 | Autenticação e usuários | 7 | `fix/etapa-02-auth` | **Concluída** em 22/12/2026 |
 | 3 | Aeronaves | 4 | `fix/etapa-03-aeronaves` | **Concluída** em 22/12/2026 |
 | 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | **Concluída** em 22/12/2026 |
-| 5 | Vencimentos | 10 | `fix/etapa-05-vencimentos` | Corrigida em 22/12/2026, aguarda validação |
-| 6 | Panes | 9 | `fix/etapa-06-panes` | Não iniciada |
+| 5 | Vencimentos | 10 | `fix/etapa-05-vencimentos` | **Concluída** em 22/12/2026 |
+| 6 | Panes | 9 | `fix/etapa-06-panes` | Próxima: aguarda decisões |
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | Não iniciada |
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | Não iniciada |
 | 9 | Calendário | 3 | `fix/etapa-09-calendario` | Não iniciada |
