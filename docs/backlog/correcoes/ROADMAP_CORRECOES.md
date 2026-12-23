@@ -16,8 +16,8 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | **Concluída** em 22/12/2026 |
 | 5 | Vencimentos | 10 | `fix/etapa-05-vencimentos` | **Concluída** em 22/12/2026 |
 | 6 | Panes | 9 | `fix/etapa-06-panes` | **Concluída** em 22/12/2026 |
-| 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | Corrigida em 22/12/2026, aguarda validação |
-| 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | Não iniciada |
+| 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | **Concluída** em 23/12/2026 |
+| 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | Próxima: aguarda decisões |
 | 9 | Calendário | 3 | `fix/etapa-09-calendario` | Não iniciada |
 | 10 | Publicações | 19 | `fix/etapa-10-publicacoes` | Não iniciada |
 | 11 | Limpeza final | 5 | `fix/etapa-11-limpeza` | Não iniciada |
