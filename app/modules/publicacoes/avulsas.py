@@ -25,7 +25,7 @@ from app.modules.publicacoes.models import (
     PublicacaoAvulsaAnexo,
 )
 from app.shared.core import exceptions as domain_exc
-from app.shared.core.db_utils import escape_like
+from app.shared.core.db_utils import contem_texto
 from app.shared.core.enums import StatusPublicacaoAvulsa, TipoPublicacao
 
 logger = logging.getLogger(__name__)
@@ -187,8 +187,8 @@ async def buscar_avulsas(
 ) -> tuple[int, list[PublicacaoAvulsa]]:
     """
     Busca por metadados — número, ano, tipo, ATA (join com `sistemas_ata`) e
-    texto livre (LIKE em `titulo`/`ementa`, com `escape_like` para não deixar
-    `%`/`_` digitados pelo usuário virarem curinga — SEC-07).
+    texto livre em `titulo`/`ementa`. `contem_texto` ignora acento e caixa (LC-94) e
+    não deixa `%`/`_` digitados pelo usuário virarem curinga (SEC-07).
     """
     limit = min(max(limit, 1), LIMITE_MAXIMO_LISTAGEM)
     offset = max(offset, 0)
@@ -197,9 +197,7 @@ async def buscar_avulsas(
     if not incluir_inativas:
         condicoes.append(PublicacaoAvulsa.ativo.is_(True))
     if numero:
-        condicoes.append(
-            PublicacaoAvulsa.numero.ilike(f"%{escape_like(numero)}%", escape="\\")
-        )
+        condicoes.append(contem_texto(PublicacaoAvulsa.numero, numero))
     if ano:
         condicoes.append(PublicacaoAvulsa.ano == ano)
     if tipo:
@@ -207,11 +205,10 @@ async def buscar_avulsas(
     if status_filtro:
         condicoes.append(PublicacaoAvulsa.status == status_filtro)
     if texto:
-        padrao = f"%{escape_like(texto)}%"
         condicoes.append(
             or_(
-                PublicacaoAvulsa.titulo.ilike(padrao, escape="\\"),
-                PublicacaoAvulsa.ementa.ilike(padrao, escape="\\"),
+                contem_texto(PublicacaoAvulsa.titulo, texto),
+                contem_texto(PublicacaoAvulsa.ementa, texto),
             )
         )
 

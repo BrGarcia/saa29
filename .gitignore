@@ -7,6 +7,7 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+!app/web/static/vendor/pdfjs/build/
 venv/
 .venv/
 env/

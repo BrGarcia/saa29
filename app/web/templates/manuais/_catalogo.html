@@ -1,0 +1,15 @@
+{# Base das telas de catálogo: cabeçalho e menu do SAA29 em volta. Num dos lados da tela
+   lado a lado, só a barra e o conteúdo (moldura.js + manuais.css). #}
+{% extends "base.html" %}
+{% block page_title %}Manuais{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/manuais.css">
+    <script src="/static/js/manuais/moldura.js"></script>{% endblock %}
+{% block content %}
+<div class="manuais">
+{% block corpo %}{% endblock %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/manuais/lado.js"></script>
+<script src="/static/js/manuais/busca.js"></script>
+{% endblock %}

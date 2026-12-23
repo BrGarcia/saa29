@@ -1,0 +1,12 @@
+# Rodapé das páginas impressas pelo visualizador de manuais: ligado por padrão.
+#
+# Toda página impressa pelo visualizador leva, embaixo, uma linha como
+#
+#   CÓPIA NÃO CONTROLADA — válida só na data da impressão · AMM Parte I · TSN 17 · 17/06/2020 ·
+#   SDS1651_75-30-00 · impresso em 17/11/2026 14:32 · página 3 de 12
+#
+# O manual, a revisão, o documento, a data e a página vêm sempre; aqui só se escolhe se o
+# rodapé sai e qual é o aviso do começo. Depois de mudar, reinicie o SAA29.
+
+rodape = true
+aviso = "CÓPIA NÃO CONTROLADA — válida só na data da impressão"

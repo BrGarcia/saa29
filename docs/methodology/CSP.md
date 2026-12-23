@@ -123,6 +123,7 @@ A adoção estrita das **Regras 1 e 2** acima resolve definitivamente os atritos
 | `encarregado.html` | ✅ | API |
 | `configuracoes.html` | ✅ | API. Scripts separados para inventário e publicações |
 | `publicacoes/*.html` | ✅ | API, `data-*` e parte renderizada no servidor. PDF em `<canvas>` |
+| `manuais/*.html` | ✅ | `data-*` e parte renderizada no servidor. PDF no visualizador do PDF.js, em moldura (ver §6) |
 | `mobile/*.html` (`/m/`) | ✅ com pendência | API e `data-*`. Prévia de foto usa `blob:` (ver §4.1) |
 
 ### 4.1 Pendências conhecidas
@@ -137,7 +138,7 @@ Nenhuma delas permite executar script. O detalhe está em [`achados_leitura_comp
 
 ### 4.2 Política em vigor
 
-Definida em `app/shared/middleware/security.py`, junto com `X-Frame-Options: DENY`:
+Definida em `app/shared/middleware/security.py`, junto com `X-Frame-Options: DENY` (exceção na §6):
 
 ```text
 default-src 'self';
@@ -198,3 +199,23 @@ Se uma atualização do PDF.js gerar violação, documente o ajuste nesta mesma 
 - `script-src 'self'` já cobre o `<script type="module">` que importa o
   build do PDF.js — módulos ES seguem a mesma diretiva de scripts clássicos,
   sem exceção própria de CSP.
+
+---
+
+## 6. Visualizador do módulo `manuais`
+
+O módulo usa o visualizador oficial do PDF.js, sem alteração, em `app/web/static/vendor/pdfjs/`. Ele abre numa moldura (`<iframe>`) dentro da página do documento. **A CSP não mudou.**
+
+**Moldura.** `X-Frame-Options` passa de `DENY` para `SAMEORIGIN` só nestes endereços:
+
+- `/manuais` e o que vem abaixo dele;
+- o `viewer.html` do PDF.js;
+- `/login`, quando volta para `/manuais`. Sem isso, a sessão vencida não se renovaria dentro do lado a lado.
+
+`SAMEORIGIN` aceita apenas páginas do próprio SAA29. O resto do sistema continua em `DENY`.
+
+**Imagens.** O PDF.js usa `blob:` na impressão e nas miniaturas, que a política não aceita. `integracao.js` entrega essas imagens como `data:`, já permitido.
+
+**WebAssembly.** A política impede a compilação, e o PDF.js segue sem ele. Nenhum dos 6.080 PDFs do acervo tem imagem JPEG 2000 ou JBIG2. Alguns usam perfil de cor, e nesses o console mostra um aviso, sem prejuízo da leitura.
+
+**Verificação.** Os testes de `tests/manuais/navegador` abrem o Chrome e falham se a CSP barrar algo. `tests/manuais/test_seguranca.py` confere os cabeçalhos.

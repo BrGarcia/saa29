@@ -8,7 +8,24 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from app.bootstrap.config import get_settings
 
-def aplicar_headers_seguranca(headers: MutableHeaders) -> None:
+# Visualizador do PDF.js oficial, aberto numa moldura pelas páginas de manuais.
+VISUALIZADOR_PDF = "/static/vendor/pdfjs/web/viewer.html"
+
+
+def _aceita_moldura_propria(request: Request) -> bool:
+    """Páginas que o próprio SAA29 abre dentro de uma moldura (ADR-006).
+
+    São as telas de manuais (lado a lado), o visualizador de PDF e a tela de
+    login quando ela só renova a sessão para voltar a um manual. Todo o resto
+    continua proibido em moldura.
+    """
+    caminho = request.url.path
+    if caminho == "/login":
+        caminho = request.query_params.get("voltar", "")
+    return caminho in ("/manuais", VISUALIZADOR_PDF) or caminho.startswith(("/manuais/", "/manuais?"))
+
+
+def aplicar_headers_seguranca(headers: MutableHeaders, moldura_propria: bool = False) -> None:
     """Aplica os headers de segurança a uma resposta.
 
     Função à parte porque o erro 500 é respondido fora de todos os middlewares:
@@ -17,8 +34,8 @@ def aplicar_headers_seguranca(headers: MutableHeaders) -> None:
     # Previne MIME-sniffing attacks
     headers["X-Content-Type-Options"] = "nosniff"
 
-    # Previne clickjacking
-    headers["X-Frame-Options"] = "DENY"
+    # Previne clickjacking. SAMEORIGIN só aceita moldura do próprio SAA29.
+    headers["X-Frame-Options"] = "SAMEORIGIN" if moldura_propria else "DENY"
 
     # Legacy XSS protection (newer: use CSP)
     headers["X-XSS-Protection"] = "1; mode=block"
@@ -63,7 +80,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """
     Adiciona headers de segurança globais:
     - X-Content-Type-Options: nosniff (previne MIME-sniffing)
-    - X-Frame-Options: DENY (previne clickjacking)
+    - X-Frame-Options: DENY (previne clickjacking); SAMEORIGIN só nas telas de manuais
     - X-XSS-Protection: 1; mode=block (legacy XSS protection)
     - Content-Security-Policy: CSP robusta (Zero Inline Scripts)
     - Strict-Transport-Security: enable HSTS em produção
@@ -71,5 +88,5 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
-        aplicar_headers_seguranca(response.headers)
+        aplicar_headers_seguranca(response.headers, _aceita_moldura_propria(request))
         return response

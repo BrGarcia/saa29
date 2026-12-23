@@ -45,6 +45,16 @@ pytest tests --cov=app --cov-report=html
 | `tests/architecture` | 3 | Camadas, desempenho e verificações auxiliares |
 | `tests/` (raiz) | 2 | Calendário e exportação |
 
+| `tests/manuais` | 15 | Módulo de manuais, com PDFs gerados na hora |
+| `tests/manuais/navegador` | 5 | Telas de manuais no Chrome |
+
+Os testes de navegador são pulados sem o Playwright e o Chrome. O Playwright não faz parte do projeto. Para rodá-los:
+
+```bash
+pip install playwright
+pytest tests/manuais/navegador -q
+```
+
 ## 4. Infraestrutura de Testes
 
 O `tests/conftest.py` atual fornece:

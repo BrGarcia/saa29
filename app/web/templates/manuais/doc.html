@@ -1,0 +1,36 @@
+{% extends "manuais/_leitura.html" %}
+{% block titulo %}{{ titulo }} — Manuais{% endblock %}
+{% block classe %}leitor{% endblock %}
+{% block atributos %} data-caminho="{{ caminho }}" data-manual="{{ m.nome_curto if m else '' }}" data-rodape="{{ rodape }}" data-revisao="{{ revisao_texto }}" data-nome="{{ nome }}"{% endblock %}
+{% block corpo %}
+<header class="barra">
+  {% set atual = titulo %}{% include "manuais/_trilha.html" %}
+  <span class="rev" id="revisao">{% if m %}{{ m.revisao|revisao }}{% else %}fora do índice{% endif %}</span>
+  <button type="button" class="botao-barra" id="abrir-referencias" aria-controls="referencias"
+    aria-expanded="false" title="Quem este documento cita e quem o cita">Referências</button>
+  <button type="button" class="botao-barra" id="abrir-lado"
+    title="Abrir outro documento ao lado deste (ou Shift+clique num link)">Lado a lado</button>
+  <span id="aviso" class="aviso" role="status" hidden></span>
+</header>
+<div class="area-leitura">
+  <iframe id="quadro" title="{{ titulo }}" allow="fullscreen"></iframe>
+  {# Montado por referencias.js a partir de /manuais/api/links #}
+  <aside id="referencias" class="painel" aria-label="Referências" hidden>
+    <div class="painel-topo">
+      <strong>Referências</strong>
+      <button type="button" class="fechar" data-fechar aria-label="Fechar o painel">×</button>
+    </div>
+    <label class="oculto" for="filtro-referencias">Filtrar referências</label>
+    <input id="filtro-referencias" type="search" placeholder="Filtrar por título ou manual" autocomplete="off">
+    <p class="nota" data-estado>Carregando…</p>
+    <section data-bloco="entrada" hidden><h2>Citado por <span class="n" data-n></span></h2><div data-lista></div></section>
+    <section data-bloco="saida" hidden><h2>Este documento cita <span class="n" data-n></span></h2><div data-lista></div></section>
+    <section data-bloco="ausente" hidden><h2>Citados, mas fora do acervo <span class="n" data-n></span></h2><div data-lista></div></section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/manuais/integracao.js"></script>
+<script src="/static/js/manuais/referencias.js"></script>
+<script src="/static/js/manuais/impressao.js"></script>
+{% endblock %}

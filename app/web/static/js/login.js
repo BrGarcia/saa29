@@ -8,7 +8,9 @@ function destinoAposLogin() {
         try {
             const url = new URL(voltar, window.location.origin);
             if (url.origin === window.location.origin && url.pathname !== "/login") {
-                return url.pathname + url.search;
+                // O navegador mantém no endereço do login o ponto pedido (#página
+                // de um manual), que não chega ao servidor.
+                return url.pathname + url.search + window.location.hash;
             }
         } catch (e) { /* endereço inválido */ }
     }

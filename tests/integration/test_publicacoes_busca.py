@@ -1142,7 +1142,7 @@ async def test_pagina_viewer_retorna_200_autenticado(client_autenticado: AsyncCl
     assert f'data-doc-id="{doc_id}"' in resposta.text
     # Voltar aqui é link para o acervo, não o botão do modo embutido.
     assert 'id="pub-viewer-voltar"' not in resposta.text
-    assert 'href="/publicacoes"' in resposta.text
+    assert 'href="/manuais"' in resposta.text
 
 
 @pytest.mark.asyncio

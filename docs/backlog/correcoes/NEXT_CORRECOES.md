@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 10 · Publicações: incorporação do `manuais-a29` (10.1 aguardando validação) |
+| **Etapa atual** | 10 · Publicações: incorporação do `manuais-a29` (10.2 aguardando validação) |
 | **Branch** | `feature/etapa-10-manuais-a29` |
-| **Resolvidos** | 79 de 114. Em andamento: LC-94 (falta Publicações) e LC-106 |
-| **Testes** | 1191 (1187 passam, 4 pulados) |
+| **Resolvidos** | 80 de 114. Em andamento: LC-106 |
+| **Testes** | 1301 (1297 passam, 4 pulados) e mais 51 no Chrome |
 
 ## 2. Próximos passos
 
@@ -40,8 +40,10 @@
 - [x] Plano da etapa 10, com testes de viabilidade: [`14_plano_incorporacao_manuais_a29.md`](../modulo_publicacoes/14_plano_incorporacao_manuais_a29.md).
 - [x] Aprovação do plano e início da etapa 10.1.
 - [x] Etapa 10.1: motor de leitura, busca, links e códigos de falha ([ADR-006](../../architecture/adr/006-modulo-manuais.md)).
-- [ ] Validação da etapa 10.1 pelo responsável.
-- [ ] Etapa 10.2: telas.
+- [x] Validação da etapa 10.1 pelo responsável.
+- [x] Etapa 10.2: telas, em `/manuais`.
+- [ ] Validação da etapa 10.2 pelo responsável.
+- [ ] Etapa 10.3: favoritos, recentes e anotações por militar.
 
 ## 3. Depende do responsável
 

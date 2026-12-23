@@ -1,0 +1,15 @@
+{% extends "manuais/_leitura.html" %}
+{% block titulo %}Lado a lado — Manuais{% endblock %}
+{% block classe %}lado{% endblock %}
+{% block corpo %}
+{# Cada lado é uma tela de manuais numa moldura; lado.js mantém o endereço de cima
+   (/manuais/lado?a=...&b=...) igual ao que cada lado mostra. #}
+<main class="lados">
+  <iframe id="lado-a" name="lado-a" data-lado="a" title="Lado esquerdo" src="{{ a }}"></iframe>
+  <div class="divisor" role="separator" tabindex="0" aria-orientation="vertical"
+    aria-controls="lado-a lado-b" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50"
+    aria-label="Divisão entre os documentos — setas ajustam, duplo clique centraliza"
+    title="Arraste para ajustar · duplo clique centraliza"></div>
+  <iframe id="lado-b" name="lado-b" data-lado="b" title="Lado direito" src="{{ b }}"></iframe>
+</main>
+{% endblock %}

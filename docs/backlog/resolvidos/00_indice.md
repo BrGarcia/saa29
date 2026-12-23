@@ -143,7 +143,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-106_credenciais_em_documentos.md](core_infra/LC-106_credenciais_em_documentos.md) — credenciais mascaradas; a troca fica para a etapa 11.
 - [LC-20_chaves_estrangeiras_nos_testes.md](core_infra/LC-20_chaves_estrangeiras_nos_testes.md) — Chaves estrangeiras ligadas na suíte; nenhum erro novo na aplicação.
 - [LC-93_fuso_horario.md](core_infra/LC-93_fuso_horario.md) — Base única de fuso (ADR-005), adotada em todos os módulos.
-- [LC-94_busca_com_acento.md](core_infra/LC-94_busca_com_acento.md) — Função de busca sem acento criada; cada módulo a adota na sua etapa.
+- [LC-94_busca_com_acento.md](core_infra/LC-94_busca_com_acento.md) — Todas as buscas em uso ignoram acento e maiúsculas.
 - [LC-14_texto_sem_protecao_na_tela.md](core_infra/LC-14_texto_sem_protecao_na_tela.md) — `escapeHtml` protege atributos e é usado em todas as telas apontadas.
 - [LC-11_csp_nas_respostas_de_erro.md](core_infra/LC-11_csp_nas_respostas_de_erro.md) — CSP enviada em todas as respostas, inclusive 403, 400 e 500.
 - [LC-12_tela_docs_desativada.md](core_infra/LC-12_tela_docs_desativada.md) — `/docs`, `/redoc` e `/openapi.json` desativados.

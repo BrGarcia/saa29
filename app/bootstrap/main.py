@@ -40,6 +40,7 @@ from app.modules.inspecoes.router import router as inspecoes_router
 from app.modules.calendario.router import router as calendario_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.publicacoes.router import router as publicacoes_router
+from app.modules.manuais.router import router as manuais_router
 from app.modules.pedidos.router import router as pedidos_router
 from app.modules.encarregado.router import router as encarregado_router
 from app.web.pages.router import router as pages_router
@@ -65,6 +66,8 @@ API_PREFIXES = [
     # calendário já causou, e por isso todo endpoint JSON do módulo vive sob
     # o sub-prefixo /api/ (03_especificacao_tecnica.md §3, risco R20).
     "/publicacoes/api/",
+    # Mesmo padrão: as telas vivem em /manuais; só a API e os PDFs respondem JSON.
+    "/manuais/api/", "/manuais/arquivo/",
     "/pedidos/",
     # Mesmo padrão de exceção do calendário: a página HTML vive em
     # /encarregado (curto), a API JSON em /api/v1/encarregado (longo) — ver
@@ -167,6 +170,7 @@ def _register_routers(app: FastAPI) -> None:
     app.include_router(calendario_router,   prefix="/api/v1/calendario", tags=["Calendario"])
     app.include_router(dashboard_router,    prefix="/dashboard",    tags=["Dashboard"])
     app.include_router(publicacoes_router,  prefix="/publicacoes",  tags=["Publicações"])
+    app.include_router(manuais_router,      prefix="/manuais",      tags=["Manuais"])
     app.include_router(pedidos_router,      prefix="/pedidos",      tags=["Pedidos"])
     app.include_router(encarregado_router,  prefix="/api/v1/encarregado", tags=["Encarregado"])
 
@@ -216,6 +220,9 @@ def _mount_static(app: FastAPI) -> None:
     # distribuição — registrar aqui torna o resultado igual em qualquer
     # ambiente, em vez de depender do que a máquina tem instalado.
     mimetypes.add_type("text/javascript", ".mjs")
+    # O registro do Windows às vezes troca o tipo destes dois.
+    mimetypes.add_type("text/javascript", ".js")
+    mimetypes.add_type("application/wasm", ".wasm")
 
     app.mount("/static", _EstaticosRevalidados(directory="app/web/static"), name="static")
 

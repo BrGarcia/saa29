@@ -1,6 +1,6 @@
 # Incorporação do `manuais-a29` ao SAA29
 
-> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** aprovado em 23/12/2026. Etapa 10.1 pronta, aguardando validação.
+> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** aprovado em 23/12/2026. Etapa 10.1 validada. Etapa 10.2 pronta, aguardando validação.
 
 ## 1. Decisão do responsável (23/12/2026)
 
@@ -60,9 +60,24 @@ O motor está em `app/modules/manuais/`, sem PyMuPDF. A comparação com o progr
 
 Ficaram para as próximas etapas:
 
-- **10.2:** testes das telas do programa original, que só fazem sentido com as telas prontas.
 - **10.4:** impedir duas leituras do acervo ao mesmo tempo em processos diferentes, e mostrar o andamento na tela. Hoje a trava só vale dentro de um processo.
 - **10.5, a decidir:** no índice do FIM, uma mensagem como `AVIONICS` cobre muitas linhas numa célula só. O programa original liga a mensagem apenas à primeira linha de cada trecho, e o SAA29 faz igual. O mecânico vê parte dos procedimentos, e não todos.
+
+### Resultado da 10.2
+
+As telas abrem pelo ícone **Manuais** do menu, em `/manuais`. O módulo anterior continua em `/publicacoes`, com atalho na tela inicial.
+
+- **Prontos:** catálogo, leitura, links entre PDFs, painel de referências, lado a lado, busca com código de falha, sugestões e filtros, revisões e impressão com rodapé de cópia não controlada.
+- **Login:** todas as rotas exigem sessão, inclusive a do PDF. Se ela vence durante a leitura, renova sozinha e a página não se perde.
+- **CSP:** não mudou. Impressão e miniaturas usam `data:`. Os detalhes estão em [`CSP.md`](../../methodology/CSP.md).
+- **Tempo no acervo real:** abrir um documento leva cerca de 0,35 s. O de 1.558 páginas leva 1,1 s.
+- **Testes:** os do programa original foram trazidos, com 51 no Chrome.
+
+Mudanças em relação ao programa original:
+
+- Um documento abre sempre na primeira página. O original retomava a última posição guardada no navegador, que aqui pode ser a de outro militar. A retomada volta na 10.3, por militar.
+- As ferramentas de anotação do visualizador ficam escondidas até a 10.3.
+- As telas não atualizam sozinhas durante uma leitura do acervo. Isso entra na 10.4.
 
 ## 6. Achados da etapa 10
 
@@ -71,7 +86,7 @@ Ficaram para as próximas etapas:
 | LC-01, LC-06, LC-77 a LC-84, LC-86, LC-88 a LC-91 e LC-113 | Encerrados com a retirada do módulo antigo (10.6). Cada um é conferido no módulo novo antes |
 | LC-26 e LC-87 | Corrigidos na 10.4, se o envio em partes for reaproveitado |
 | LC-85 | Corrigido na 10.5: as publicações avulsas continuam no SAA29 |
-| LC-94 | A parte de Publicações termina na 10.2 |
+| LC-94 | Encerrado na 10.2 |
 
 O LC-79 (reativar edição arquivada) deixa de existir: a atualização passa a ser por manual, com volta à revisão anterior.
 

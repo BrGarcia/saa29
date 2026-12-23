@@ -1,0 +1,119 @@
+{% extends "manuais/_catalogo.html" %}
+{% block titulo %}{% if q %}{{ q }} — {% endif %}Busca — Manuais{% endblock %}
+{% block corpo %}
+<header class="barra"><nav class="trilha" aria-label="Trilha"><a href="/manuais">Manuais</a> <span class="sep" aria-hidden="true">›</span> <strong>Busca</strong></nav></header>
+<div class="lista busca">
+  <form class="campo-busca" action="/manuais/busca" method="get" role="search" id="form-busca">
+    <label class="oculto" for="q">Buscar</label>
+    <input id="q" type="search" name="q" value="{{ q }}" autocomplete="off" enterkeyhint="search"
+      placeholder="Buscar por palavra, código ATA, part number ou código de falha" {% if not q %}autofocus{% endif %}>
+    <button type="submit">Buscar</button>
+    <div class="filtros">
+      <label>Coleção
+        <select name="colecao" data-enviar>
+          <option value="">todas</option>
+          {%- for c, rotulo in ROTULO_COLECAO.items() %}
+          <option value="{{ c }}"{% if filtros.colecao == c %} selected{% endif %}>{{ rotulo }}</option>
+          {%- endfor %}
+        </select></label>
+      {%- if opcoes.categorias|length > 1 or filtros.categoria is not none %}
+      <label>Categoria
+        <select name="categoria" data-enviar>
+          <option value="">todas</option>
+          {%- for cid, nome in opcoes.categorias %}
+          <option value="{{ cid }}"{% if filtros.categoria == cid %} selected{% endif %}>{{ nome }}</option>
+          {%- endfor %}
+        </select></label>
+      {%- endif %}
+      <label>Manual
+        <select name="manual" data-enviar>
+          <option value="">todos</option>
+          {%- for m in opcoes.manuais %}
+          <option value="{{ m.pasta }}"{% if filtros.manual == m.pasta %} selected{% endif %}>{{ m.sigla or m.descricao }}{% if m.sigla %} · {{ m.descricao }}{% endif %}</option>
+          {%- endfor %}
+          {%- if opcoes.manual and opcoes.manual not in opcoes.manuais %}
+          <option value="{{ opcoes.manual.pasta }}" selected>{{ opcoes.manual.nome_curto }}</option>
+          {%- endif %}
+        </select></label>
+      {%- if opcoes.capitulos %}
+      <label>Capítulo
+        <select name="capitulo" data-enviar>
+          <option value="">todos</option>
+          {%- for c in opcoes.capitulos %}
+          <option value="{{ c.caminho }}"{% if filtros.capitulo == c.caminho %} selected{% endif %}>{{ c.rotulo }}</option>
+          {%- endfor %}
+          {%- if opcoes.capitulo and opcoes.capitulo.caminho not in opcoes.capitulos|map(attribute="caminho") %}
+          <option value="{{ opcoes.capitulo.caminho }}" selected>{{ opcoes.capitulo.rotulo }}</option>
+          {%- endif %}
+        </select></label>
+      {%- endif %}
+    </div>
+  </form>
+  {% include "manuais/_faixa.html" %}
+
+  {% if falhas %}{% include "manuais/_falhas.html" %}{% endif %}
+  {% if sugestoes_falha %}
+  <nav class="sugestoes-falha" id="sugestoes-falha" aria-label="Mensagens de falha">
+    <span class="nota">Mensagens de falha que começam com <strong>{{ q }}</strong>:</span>
+    {%- for m in sugestoes_falha %}
+    <a class="chip" href="/manuais/busca?q={{ m|urlencode }}">{{ m }}</a>
+    {%- endfor %}
+  </nav>
+  {% endif %}
+
+  {% if r %}
+  {% set total = r.total_documentos + r.total_paginas %}
+  <p class="nota" id="resumo">
+    {% if r.total_documentos > MAX_CONTAGEM or r.total_paginas > MAX_CONTAGEM %}mais de {{ MAX_CONTAGEM }}{% else %}{{ total }}{% endif %}
+    resultado{{ "s" if total != 1 }} · {{ r.ms }} ms
+    {% if r.parcial %} · <strong>busca parcial: {{ r.total_acervo - r.a_indexar }} de {{ r.total_acervo }} documentos</strong>{% endif %}
+  </p>
+
+  {% if not r.consulta.fts %}
+  <p id="sem-resultado">Digite ao menos uma palavra ou código: sinais sozinhos não são buscados.</p>
+  {% elif total == 0 and not falhas %}
+  <div id="sem-resultado">
+    <p>Nada encontrado para <strong>{{ q }}</strong>{% if com_filtro %} com os filtros escolhidos{% endif %}.</p>
+    <ul>
+      {% if com_filtro %}<li><a href="/manuais/busca?q={{ q|urlencode }}">Buscar em todo o acervo</a>, sem filtros.</li>{% endif %}
+      <li>Confira a grafia. Acentos e maiúsculas não importam.</li>
+      <li>Use menos palavras: todas precisam aparecer na mesma página.</li>
+      <li>Para um código, digite-o com os hífens: <code>75-30-00</code>.</li>
+      {% if r.parcial %}<li>A indexação ainda não terminou; o que falta pode conter o termo.</li>{% endif %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if r.documentos %}
+  <h2>Documentos <span class="n">{{ r.total_documentos if r.total_documentos <= MAX_CONTAGEM else "mais de %d" % MAX_CONTAGEM }}</span></h2>
+  <ul class="itens documentos resultados" id="res-documentos">
+  {%- for o in r.documentos %}
+    <li id="d{{ loop.index0 }}"><a href="/manuais/doc/{{ o.caminho|url }}">
+      <span class="nome">{{ o.titulo }}</span>
+      <span class="onde">{% if varias_colecoes %}<span class="colecao">{{ ROTULO_COLECAO.get(o.colecao, o.colecao) }}</span> · {% endif %}{{ sigla(o.manual_tipo) if o.manual != PASTA_AVULSOS else "Avulsos" }}{% if o.capitulo %} › {{ o.capitulo }}{% endif %}</span>
+    </a></li>
+  {%- endfor %}
+  </ul>
+  {% if r.total_documentos > r.documentos|length and n_docs < 200 %}
+  <p><a class="mais" href="/manuais/busca?{{ consulta_url }}&mais_docs={{ n_docs }}&mais_texto={{ n_texto - passo }}#d{{ n_docs }}">Carregar mais documentos</a></p>
+  {% endif %}
+  {% endif %}
+
+  {% if r.paginas %}
+  <h2>No texto <span class="n">{{ r.total_paginas if r.total_paginas <= MAX_CONTAGEM else "mais de %d" % MAX_CONTAGEM }} página{{ "s" if r.total_paginas != 1 }}</span></h2>
+  <ul class="itens documentos resultados" id="res-paginas">
+  {%- for o in r.paginas %}
+    <li id="t{{ loop.index0 }}"><a href="/manuais/doc/{{ o.caminho|url }}{{ fragmento(r.consulta, o.pagina) }}">
+      <span class="nome">{{ o.titulo }}</span><span class="n">página {{ o.pagina }}</span>
+      <span class="onde">{% if varias_colecoes %}<span class="colecao">{{ ROTULO_COLECAO.get(o.colecao, o.colecao) }}</span> · {% endif %}{{ sigla(o.manual_tipo) if o.manual != PASTA_AVULSOS else "Avulsos" }}{% if o.capitulo %} › {{ o.capitulo }}{% endif %}</span>
+      <span class="trecho">{{ o.trecho_html|safe }}</span>
+    </a></li>
+  {%- endfor %}
+  </ul>
+  {% if r.total_paginas > r.paginas|length and n_texto < 200 %}
+  <p><a class="mais" href="/manuais/busca?{{ consulta_url }}&mais_docs={{ n_docs - passo }}&mais_texto={{ n_texto }}#t{{ n_texto }}">Carregar mais ocorrências</a></p>
+  {% endif %}
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

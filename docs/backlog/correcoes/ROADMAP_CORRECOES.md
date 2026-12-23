@@ -101,7 +101,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 **Objetivo:** Firmar a base e criar o padrão único que os módulos seguintes vão usar.  
 **Registro em:** `resolvidos/core_infra/`
 
-> O LC-93 terminou na etapa 9. O LC-94 só é dado como resolvido quando o último módulo adotar o padrão. Até lá fica como **em andamento**.
+> O LC-93 terminou na etapa 9. O LC-94 terminou na etapa 10.2.
 
 **Decisões do responsável:**
 
@@ -115,7 +115,7 @@ Respondidas em 22/12/2026.
 |:-:|---|---|
 | `[x]` | LC-20 | Ligar as chaves estrangeiras nos testes. **É o primeiro item**, porque pode revelar outros erros |
 | `[x]` | LC-93 | Criar uma função única de data e hora local no servidor e outra no navegador. Cada módulo passa a usá-la na sua etapa |
-| `[~]` | LC-94 | Criar busca que ignore acento e maiúsculas no SQLite. Cada módulo a adota na sua etapa |
+| `[x]` | LC-94 | Criar busca que ignore acento e maiúsculas no SQLite. Cada módulo a adota na sua etapa |
 | `[x]` | LC-14 | Padronizar a proteção de texto na tela (`escapeHtml` ou `textContent`). Cada tela é corrigida na etapa do seu módulo |
 | `[x]` | LC-11 | Enviar a CSP também nas respostas de erro geradas por middlewares |
 | `[x]` | LC-12 | Tratar a tela `/docs`, sem afrouxar a CSP |

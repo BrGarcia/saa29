@@ -1,0 +1,40 @@
+{% extends "manuais/_catalogo.html" %}
+{% block titulo %}Revisões — Manuais{% endblock %}
+{% block corpo %}
+<header class="barra"><nav class="trilha" aria-label="Trilha"><a href="/manuais">Manuais</a> <span class="sep" aria-hidden="true">›</span> <strong>Revisões</strong></nav></header>
+<div class="lista revisoes">
+  <h1>Status de revisão</h1>
+  <p class="nota">Revisão vigente de cada manual e o que ela mudou, pelos selos que a Embraer
+    põe em cada documento: <span class="selo">Novo</span>, <span class="selo">Revisado</span> e
+    <span class="selo">Rev. temporária</span>. O controle de validade é feito fora do sistema. {{ totais.manuais }} manuais, {{ totais.documentos|milhar }} documentos —
+    {{ totais.novos|milhar }} novos, {{ totais.revisados|milhar }} revisados,
+    {{ totais.temporarias|milhar }} em revisão temporária.</p>
+  {% for colecao, lista in por_colecao %}
+  <section>
+    <h2>{{ ROTULO_COLECAO[colecao] }} <span class="n">{{ lista|length }}</span></h2>
+    <div class="rolagem">
+    <table class="tabela painel-revisoes" id="rev-{{ colecao }}">
+      <thead><tr>
+        <th scope="col">Manual</th><th scope="col">Revisão</th>
+        <th scope="col" class="num">Documentos</th><th scope="col" class="num">Novos</th>
+        <th scope="col" class="num">Revisados</th><th scope="col" class="num">Rev. temp.</th>
+      </tr></thead>
+      <tbody>
+      {%- for x in lista %}
+        <tr data-pasta="{{ x.manual.pasta }}">
+          <td class="manual"><a href="/manuais/manual/{{ x.manual.pasta|url }}">{% if x.manual.sigla %}<strong>{{ x.manual.sigla }}</strong> · {% endif %}{{ x.manual.descricao }}</a></td>
+          <td class="rev-col"{% if x.manual.revisao.aprox %} title="data do arquivo mais recente"{% endif %}>{{ x.manual.revisao|revisao }}</td>
+          <td class="num" data-rotulo="Documentos">{{ x.documentos|milhar }}</td>
+          {%- for chave, n, rotulo in (("novo", x.novos, "Novos"), ("revisado", x.revisados, "Revisados"), ("temporaria", x.temporarias, "Rev. temp.")) %}
+          <td class="num" data-rotulo="{{ rotulo }}">{% if n %}<a href="/manuais/revisoes/{{ x.manual.pasta|url }}?selo={{ chave }}">{{ n|milhar }}</a>{% else %}<span class="zero">—</span>{% endif %}</td>
+          {%- endfor %}
+        </tr>
+      {%- endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  {% endfor %}
+  <p class="nota">≈ data do arquivo mais recente (o manual não declara a data da revisão).</p>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{# Trilha clicável: Manuais › manual › capítulos › atual. #}
+<nav class="trilha" aria-label="Trilha">
+  <a href="/manuais">Manuais</a>
+  {%- if m %}
+  <span class="sep" aria-hidden="true">›</span>
+  {%- if cap or atual %}<a href="/manuais/manual/{{ m.pasta|url }}">{{ m.nome_curto }}</a>{% else %}<strong>{{ m.nome_curto }}</strong>{% endif %}
+  {%- for c in trilha %}
+  <span class="sep" aria-hidden="true">›</span>
+  {%- if cap and loop.last %}<strong>{{ c.rotulo }}</strong>{% else %}<a class="meio" href="/manuais/manual/{{ m.pasta|url }}/{{ c.caminho|url }}">{{ c.rotulo }}</a>{% endif %}
+  {%- endfor %}
+  {%- endif %}
+  {%- if atual %}
+  <span class="sep" aria-hidden="true">›</span>
+  <strong class="atual" title="{{ atual }}">{{ atual }}</strong>
+  {%- endif %}
+</nav>

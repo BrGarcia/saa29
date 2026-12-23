@@ -11,7 +11,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 Commits da `development` que ainda não chegaram à `main`.
 
 ### Added
-- **Manuais:** motor de leitura do acervo, links entre PDFs, busca e códigos de falha do FIM, vindo do `manuais-a29`. Ainda sem telas. Exige `pip install -r requirements.txt` (ADR-006).
+- **Manuais:** novo módulo em `/manuais`, vindo do `manuais-a29`: catálogo, leitura, links entre PDFs, referências, lado a lado, busca com código de falha do FIM, revisões e impressão. Exige `pip install -r requirements.txt` e `python -m scripts.manuais.varrer` (ADR-006).
 - **Inventário:** conferência com a planilha do SILOMS, somente leitura, com impressão em PDF.
 - **Vencimentos no Calendário** e no quadro da semana do Dashboard, por aeronave e dia (LC-112).
 - **Vencimentos:** execução com data anterior à última, com confirmação e motivo (LC-111).
@@ -23,6 +23,8 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Documentação:** leitura completa do código em `docs/backlog/achados_leitura_completa_2026-12.md` e documentos atualizados com a situação de dezembro de 2026.
 
 ### Changed
+- **Menu:** o ícone de publicações abre os manuais novos. O módulo anterior segue em `/publicacoes` até a etapa 10.6.
+- **Publicações avulsas:** a busca ignora acento e maiúsculas (LC-94).
 - **Ciência de Alterações:** o item fica na tela até alguém dar ciência, sem prazo de 90 dias, e o total é o real (LC-73).
 - **Pedidos:** aeronave inativa é aceita, com aviso (LC-75).
 - **Calendário:** o dono do evento e o Encarregado também excluem; o ícone saiu dos tipos de evento. Exige `alembic upgrade head` (LC-70).

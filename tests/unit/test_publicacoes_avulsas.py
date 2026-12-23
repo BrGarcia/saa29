@@ -281,6 +281,15 @@ async def test_busca_por_palavra_da_ementa(client_autenticado: AsyncClient):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("texto", ["inspecao", "INSPEÇÃO", "Valvula", "servico"])
+async def test_busca_ignora_acento_e_maiusculas(client_autenticado: AsyncClient, texto: str):
+    """LC-94."""
+    await client_autenticado.post(URL, json=payload_bs())
+    resposta = await client_autenticado.get(URL, params={"texto": texto})
+    assert resposta.json()["total"] == 1
+
+
+@pytest.mark.asyncio
 async def test_busca_por_ata(client_autenticado: AsyncClient, db: AsyncSession):
     ata = SistemaAta(codigo="36", descricao="Sistema Pneumático")
     db.add(ata)

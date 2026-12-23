@@ -47,7 +47,7 @@ Revisões programadas (Y, A, C e outras), com lista de tarefas e data prevista d
 Férias, dispensas e serviços da equipe, junto com as entregas previstas das inspeções. Eventos particulares aparecem sem detalhes para os colegas.
 
 ### 📚 Publicações
-Manuais técnicos da aeronave: navegação por manual e capítulo, busca por palavra no conteúdo e leitura na própria tela. Informe a mensagem CAS/EICAS para achar o procedimento do FIM. Boletins e normas ficam em **Avulsas**, e cada usuário pode marcar favoritos.
+Manuais técnicos da aeronave, no ícone **Manuais** do menu: navegação por manual e capítulo, leitura na própria tela e links que levam de um manual ao outro. A busca aceita palavra, código ATA, P/N ou código de falha, como `ADC 001`, e mostra o procedimento do FIM. **Lado a lado** abre dois documentos juntos. Boletins e normas ficam em **Publicações avulsas**.
 
 ### 🧾 Central de Pedidos
 Acompanhamento dos pedidos de material. O número é o emitido pelo sistema da FAB; aqui ele é apenas transcrito. Marcar como atendido não altera o inventário. Pedido excluído pode ser restaurado em **Ver excluídos**.
@@ -115,8 +115,8 @@ A tabela completa está em [`RBAC.md`](../architecture/RBAC.md).
 2.  Escolha o tipo, informe o início e o fim e salve.
 
 ### "Preciso consultar um manual"
-1.  Em **Publicações**, navegue pela árvore ou pesquise uma palavra.
-2.  Confira a edição indicada na tela antes de usar o procedimento.
+1.  Em **Manuais**, escolha o manual ou pesquise uma palavra ou o código de falha.
+2.  Confira a revisão indicada no alto da tela antes de usar o procedimento.
 
 ---
 

@@ -229,6 +229,28 @@ Base: `/dashboard`
 
 ## 11. Publicações
 
+### Manuais
+
+Base: `/manuais`. Todas as rotas são de consulta e exigem login.
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/manuais` | Todos | Tela inicial, por coleção |
+| GET | `/manuais/manual/{pasta}` e `/manuais/manual/{pasta}/{capítulo}` | Todos | Capítulos e documentos de um manual |
+| GET | `/manuais/doc/{caminho}` | Todos | Leitura do documento |
+| GET | `/manuais/arquivo/{caminho}` | Todos | O PDF, inteiro ou em partes (`Range`) |
+| GET | `/manuais/lado?a=&b=` | Todos | Duas telas lado a lado |
+| GET | `/manuais/revisoes` e `/manuais/revisoes/{pasta}` | Todos | Revisão vigente e o que ela mudou |
+| GET | `/manuais/busca` | Todos | Tela de busca |
+| GET | `/manuais/api/busca` | Todos | Busca por palavra, código ATA, P/N ou código de falha |
+| GET | `/manuais/api/sugestoes` | Todos | Sugestões enquanto se digita |
+| GET | `/manuais/api/revisoes` | Todos | Revisões, em JSON |
+| GET | `/manuais/api/destino` | Todos | Página e ponto a que um link leva |
+| GET | `/manuais/api/links` | Todos | O que o documento cita e quem o cita |
+| POST | `/manuais/api/itens` | Todos | Título e revisão de vários documentos. Só leitura |
+
+### Módulo anterior e avulsas
+
 Base: `/publicacoes`
 
 | Método | Rota | Permissão | Descrição |

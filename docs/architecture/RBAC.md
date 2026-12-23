@@ -89,12 +89,15 @@ A tarefa avulsa é liberada a todos por ser requisito de segurança de voo.
 
 | Função | Man | Enc | Insp | Adm |
 |---|:--:|:--:|:--:|:--:|
-| Consultar, buscar, abrir documentos e marcar favoritos | ✅ | ✅ | ✅ | ✅ |
+| Manuais (`/manuais`): consultar, buscar, abrir, imprimir e baixar | ✅ | ✅ | ✅ | ✅ |
+| Módulo anterior: consultar, buscar, abrir documentos e marcar favoritos | ✅ | ✅ | ✅ | ✅ |
 | Cadastrar e editar publicação avulsa e seus anexos | ❌ | ✅ | ✅ | ✅ |
 | Enviar edição do acervo | ❌ | ❌ | ✅ | ✅ |
 | Ativar, arquivar e excluir edição; excluir avulsa | ❌ | ❌ | ❌ | ✅ |
 
 O envio de edição fica em `/configuracoes`, que só abre para o Administrador; ao Inspetor, na prática, resta a API.
+
+A consulta em `/manuais` não é registrada, por decisão do responsável. O registro de aberturas vale só para o módulo anterior.
 
 ### Pedidos e ciência do encarregado
 

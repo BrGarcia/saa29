@@ -1,0 +1,22 @@
+/* Ajustes do SAA29 dentro do visualizador PDF.js (carregado por integracao.js na moldura). */
+
+/* Anotação que não é guardada enganaria quem anota: as ferramentas voltam quando forem por
+ * militar. "Abrir" leria um arquivo do computador, fora do acervo. */
+#editorModeButtons, #editorModeSeparator, #secondaryOpenFile { display: none !important; }
+
+/* Rodapé de cópia não controlada (impressao.js). A página encolhe para o rodapé caber
+ * embaixo dela, sem cobrir o conteúdo. Só existe na impressão. */
+.rodape-impressao { display: none; }
+@media print {
+  #printContainer > .printedPage:has(.rodape-impressao) :is(canvas, img) { max-height: calc(100% - 9mm); }
+  .rodape-impressao {
+    display: block;
+    flex: none;
+    width: 100%;
+    margin-top: 2mm;
+    padding: 0 6mm;
+    font: 7pt/1.2 Arial, Helvetica, sans-serif;
+    color: #000;
+    text-align: center;
+  }
+}

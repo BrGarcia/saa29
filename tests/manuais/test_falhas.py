@@ -375,3 +375,69 @@ def test_amm_indireto_pela_cadeia_do_fim(conteudo):
     adc3 = _falha(conteudo, mensagem="SPD 001")
     assert {r["ref"] for r in adc3["manutencao"]} == {"34-15-01/401", "34-15-02-720-801-A/500"}
     assert _falha(conteudo, mensagem="SPD 003")["manutencao"] == []
+
+
+# ----------------------------------------------------------------------------- telas
+
+
+@pytest.fixture(scope="module")
+def indice_falhas(data, tmp_path_factory):
+    index = tmp_path_factory.mktemp("index-falhas")
+    falhas.gravar(data, index)
+    return index
+
+
+@pytest.fixture()
+def cli_falhas(abrir_telas, data, indice_falhas):
+    return abrir_telas(data, indice_falhas)
+
+
+def test_busca_mostra_o_codigo_de_falha(cli_falhas):
+    t = cli_falhas.get("/manuais/busca", params={"q": "adc1"}).text
+    assert 'id="falhas"' in t and "ADC 001" in t and "Mensagem de manutenção" in t
+    assert f'href="/manuais/doc/{PROC_ADC}"' in t  # o procedimento do FIM
+    assert f'href="/manuais/doc/{MPP}"' in t  # a tarefa do AMM
+    assert 'href="/manuais/manual/CMM_X/CMM_1702"' in t
+    assert "citado pelo FIM, não está no acervo" in t  # o CMM 99-99-99
+    assert 'id="sem-resultado"' not in t  # achou a falha: não diz "nada encontrado"
+
+
+def test_busca_cas_sem_procedimento_e_sugestoes(cli_falhas):
+    t = cli_falhas.get("/manuais/busca", params={"q": "STORM"}).text
+    assert "O FIM não traz procedimento para esta mensagem." in t and "CAUTION" in t
+    t = cli_falhas.get("/manuais/busca", params={"q": "adc"}).text
+    assert 'id="falhas"' not in t and 'id="sugestoes-falha"' in t
+    assert 'href="/manuais/busca?q=ADC%20001"' in t
+
+
+def test_api_busca_com_falhas(cli_falhas):
+    j = cli_falhas.get("/manuais/api/busca", params={"q": "ADC 001"}).json()
+    assert [f["mensagem"] for f in j["falhas"]] == ["ADC 001"]
+    assert j["falhas"][0]["procedimentos"][0]["referencias"][0]["documento"] == MPP
+    assert cli_falhas.get("/manuais/api/busca", params={"q": "adc"}).json()["sugestoes_falha"] == [
+        "ADC 001",
+        "ADC 002",
+    ]
+
+
+def test_sugestoes_ao_digitar_trazem_as_mensagens_de_falha(cli_falhas):
+    itens = cli_falhas.get("/manuais/api/sugestoes", params={"q": "adc"}).json()["itens"]
+    assert [i["rotulo"] for i in itens if i["tipo"] == "falha"] == ["ADC 001", "ADC 002"]
+    assert itens[0]["url"] == "/manuais/busca?q=ADC%20001"
+
+
+def test_busca_mostra_o_amm_indireto(cli_falhas):
+    html = cli_falhas.get("/manuais/busca", params={"q": "SPD 002"}).text
+    assert "não cita o AMM; o procedimento do FIM a que ele remete cita" in html
+    assert "indireto, via FIM 34-20-00-810-806-A → 34-56-00-810-803-A" in html
+    assert "/manuais/doc/" + SDS in html
+    html = cli_falhas.get("/manuais/busca", params={"q": "SPD 003"}).text
+    assert "Este procedimento não cita o AMM." in html
+
+
+def test_sem_o_indice_de_falhas_a_busca_segue(abrir_telas, data, tmp_path):
+    c = abrir_telas(data, tmp_path / "index")
+    r = c.get("/manuais/busca", params={"q": "ADC 001"})
+    assert r.status_code == 200 and 'id="falhas"' not in r.text
+    j = c.get("/manuais/api/busca", params={"q": "ADC 001"}).json()
+    assert j["falhas"] == [] and j["sugestoes_falha"] == []

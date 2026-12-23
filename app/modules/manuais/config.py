@@ -1,4 +1,4 @@
-"""Coleções e categorias dos manuais. Onde ficam o acervo e o índice: `Settings` do SAA29."""
+"""Coleções, categorias e rodapé de impressão. Onde ficam o acervo e o índice: `Settings`."""
 
 from __future__ import annotations
 
@@ -88,3 +88,23 @@ class Categorias:
         if catid is not None and str(catid) in self.por_catid:
             return self.por_catid[str(catid)]
         return Categoria("?", CATEGORIA_OUTROS, 999, "manutencao")
+
+
+AVISO_IMPRESSAO = "CÓPIA NÃO CONTROLADA — válida só na data da impressão"
+
+
+@dataclass(frozen=True)
+class Impressao:
+    """config/manuais/impressao.toml — rodapé das páginas impressas, ligado por padrão."""
+
+    rodape: bool = True
+    aviso: str = AVISO_IMPRESSAO
+
+    @classmethod
+    def carregar(cls, caminho: Path | None = None) -> Impressao:
+        caminho = caminho or PASTA_CONFIG / "impressao.toml"
+        if not caminho.exists():
+            return cls()
+        dados = tomllib.loads(ler_texto(caminho))
+        aviso = str(dados.get("aviso", AVISO_IMPRESSAO)).strip()
+        return cls(bool(dados.get("rodape", True)), aviso or AVISO_IMPRESSAO)
