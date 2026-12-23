@@ -39,6 +39,19 @@ def para_local(valor: datetime) -> datetime:
 DataHoraLocal = Annotated[datetime, AfterValidator(para_local)]
 
 
+def entrada_em_utc(valor: datetime) -> datetime:
+    """Data e hora informada pelo usuário, em UTC. Sem fuso, é a hora da
+    unidade, ao contrário do que vem do banco (`para_local`)."""
+    if valor.tzinfo is None:
+        valor = valor.replace(tzinfo=fuso_local())
+    return valor.astimezone(timezone.utc)
+
+
+# Para schemas de entrada. Em parâmetro de rota não funciona: o FastAPI ignora o
+# validador, e a rota deve chamar `entrada_em_utc`.
+DataHoraEntrada = Annotated[datetime, AfterValidator(entrada_em_utc)]
+
+
 def hoje_local() -> date:
     """Data de hoje na unidade."""
     return para_local(agora_utc()).date()

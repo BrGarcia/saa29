@@ -18,7 +18,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 6 | Panes | 9 | `fix/etapa-06-panes` | **Concluída** em 22/12/2026 |
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | **Concluída** em 23/12/2026 |
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | **Concluída** em 23/12/2026 |
-| 9 | Calendário | 4 | `fix/etapa-09-calendario` | Próxima |
+| 9 | Calendário | 4 | `fix/etapa-09-calendario` | Em validação |
 | 10 | Publicações | 19 | `fix/etapa-10-publicacoes` | Não iniciada |
 | 11 | Limpeza final | 5 | `fix/etapa-11-limpeza` | Não iniciada |
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
@@ -101,7 +101,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 **Objetivo:** Firmar a base e criar o padrão único que os módulos seguintes vão usar.  
 **Registro em:** `resolvidos/core_infra/`
 
-> Os achados LC-93 e LC-94 só são dados como resolvidos quando o último módulo adotar o padrão. Até lá ficam como **em andamento**.
+> O LC-93 terminou na etapa 9. O LC-94 só é dado como resolvido quando o último módulo adotar o padrão. Até lá fica como **em andamento**.
 
 **Decisões do responsável:**
 
@@ -114,7 +114,7 @@ Respondidas em 22/12/2026.
 | | Achado | Correção prevista |
 |:-:|---|---|
 | `[x]` | LC-20 | Ligar as chaves estrangeiras nos testes. **É o primeiro item**, porque pode revelar outros erros |
-| `[~]` | LC-93 | Criar uma função única de data e hora local no servidor e outra no navegador. Cada módulo passa a usá-la na sua etapa |
+| `[x]` | LC-93 | Criar uma função única de data e hora local no servidor e outra no navegador. Cada módulo passa a usá-la na sua etapa |
 | `[~]` | LC-94 | Criar busca que ignore acento e maiúsculas no SQLite. Cada módulo a adota na sua etapa |
 | `[x]` | LC-14 | Padronizar a proteção de texto na tela (`escapeHtml` ou `textContent`). Cada tela é corrigida na etapa do seu módulo |
 | `[x]` | LC-11 | Enviar a CSP também nas respostas de erro geradas por middlewares |
@@ -360,14 +360,18 @@ Respondidas em 22/12/2026.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-69 | Tratar data vazia ou sem fuso na edição |
-| `[ ]` | LC-70 | Mostrar os dias vizinhos, indicar eventos ocultos, corrigir a visão anual e avisar erros |
-| `[ ]` | LC-71 | Corrigir a acentuação e os caracteres corrompidos |
-| `[ ]` | LC-114 | Gravar sem erro com o sistema aberto em duas abas (vale para todas as telas) |
+| `[x]` | LC-69 | Tratar data vazia ou sem fuso na edição |
+| `[x]` | LC-70 | Mostrar os dias vizinhos, indicar eventos ocultos, corrigir a visão anual e avisar erros |
+| `[x]` | LC-71 | Corrigir a acentuação e os caracteres corrompidos |
+| `[x]` | LC-114 | Gravar sem erro com o sistema aberto em duas abas (vale para todas as telas) |
 
 **Como validar:**
 
-- Criar, editar e excluir eventos nas visões de mês e ano.
+- Abrir o **Calendário** e conferir os textos. No mês, os dias cinza do começo e do fim também mostram os eventos.
+- Criar um evento que atravesse três meses e abrir a visão **Ano**: ele conta nos três.
+- Editar o evento e, como Administrador, excluir.
+- **Duas abas:** abrir **Novo Evento** e preencher; em outra aba, abrir **Panes**; voltar e salvar. Repetir em outra tela, como Pedidos.
+- Em **Configurações**, conferir os tipos "Férias" e "Serviço", com as mesmas cores.
 
 ### Etapa 10 · Publicações
 

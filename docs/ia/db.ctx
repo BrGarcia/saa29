@@ -1,5 +1,5 @@
 # db.ctx
-# source: docs/architecture/Database.md | 38 tables | head e5a7c2f91b46 | sqlite only
+# source: docs/architecture/Database.md | 38 tables | head f2b8d4a63c57 | sqlite only
 - Auth: usuarios (PK id, UNIQUE username, trigrama, funcao), token_blacklist, token_refresh
 - Aeronaves: aeronaves (PK id, UNIQUE serial_number, matricula, status, horas_voo_total, data_inicio_operacao)
 - Equipamentos: modelos_equipamento (PN), slots_inventario (nome_posicao+sistema UNIQUE, posicao_xlsx, ordem_exibicao, ativo, FK modelo_id), itens_equipamento (SN, status), instalacoes (active = data_remocao NULL; usuario_id = installer, removido_por_id = remover), auditoria_dados_mestres (before/after)

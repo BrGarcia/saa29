@@ -68,6 +68,9 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Panes:** anexo em PDF abre na janela (LC-10); horários da exportação e dos detalhes (LC-36); sistema ATA pode ser retirado, e código inexistente tem mensagem clara (LC-32, LC-39).
 - **Inspeções:** PDFs aceitam qualquer texto, usam o horário local e a ordem do Inventário (LC-60, LC-65); exportação completa (LC-61); tarefa desativada não entra (LC-62); aeronave estocada volta a estocada (LC-63); aviso de duração visível (LC-66).
 - **Ciência de Alterações:** serial que saiu em troca no mesmo dia, horário local e ciência só do que existe (LC-72, LC-74, LC-93).
+- **Todas as telas:** gravar com o sistema aberto em duas abas (LC-114).
+- **Calendário:** data sem fuso, dias vizinhos do mês, visão anual, avisos de falha e edição de evento com tipo desativado (LC-69, LC-70, LC-93).
+- **Calendário:** acentuação da tela e dos tipos "Férias" e "Serviço". Exige `alembic upgrade head` (LC-71).
 - **Pedidos:** campos em branco, observação que não se apagava, data do pedido à noite, paginação e busca sem acento (LC-75, LC-76, LC-93, LC-94).
 - **Core:** versão da API correta e mesmo banco padrão no `run_app.py` (LC-21, LC-22).
 

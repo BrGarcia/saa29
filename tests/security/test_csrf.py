@@ -238,3 +238,21 @@ class TestSincronizacaoCSRF:
         assert response_post.status_code == 201
 
 
+class TestRecusaIdentificavel:
+    """As telas só repetem a gravação quando a recusa é do token (LC-114). O
+    sinal é a falta de um token novo na resposta."""
+
+    @pytest.mark.asyncio
+    async def test_so_a_recusa_do_token_vem_sem_token_novo(
+        self, client: AsyncClient, usuario_mantenedor_e_token: dict
+    ):
+        headers = {**usuario_mantenedor_e_token["headers"], "X-Skip-CSRF": "false"}
+        do_token = await client.post("/pedidos/", json={}, headers={**headers, CSRF_HEADER: "velho"})
+        assert do_token.status_code == 403 and "X-CSRF-Token" not in do_token.headers
+
+        consulta = await client.get("/auth/me", headers={**headers, CSRF_HEADER: "velho"})
+        assert consulta.status_code == 200
+        novo = consulta.headers["X-CSRF-Token"]
+
+        da_permissao = await client.delete(f"/pedidos/{uuid.uuid4()}", headers={**headers, CSRF_HEADER: novo})
+        assert da_permissao.status_code == 403 and da_permissao.headers["X-CSRF-Token"]

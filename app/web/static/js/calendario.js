@@ -70,7 +70,10 @@ function addDays(date, days) {
  */
 function addMonths(date, months) {
     const value = new Date(date);
+    const day = value.getDate();
     value.setMonth(value.getMonth() + months);
+    // 31/01 mais um mês daria 03/03: fica no último dia de fevereiro.
+    if (value.getDate() !== day) value.setDate(0);
     return value;
 }
 
@@ -140,27 +143,72 @@ function getRange() {
 }
 
 /**
- * @returns {Promise<void>}
+ * Dias mostrados na grade. O mês completa a primeira e a última semana com os
+ * dias vizinhos; as demais visões mostram só o próprio período.
+ * @returns {{start: Date, end: Date}}
  */
-async function loadCalendarData() {
+function getVisibleRange() {
     const { start, end } = getRange();
-    const params = new URLSearchParams({
-        start_date: start.toISOString(),
-        end_date: end.toISOString(),
-    });
-    // @ts-ignore (Assuming apiFetch is globally available)
-    calendarState.events = await apiFetch(`/api/v1/calendario/eventos?${params.toString()}`);
-    renderCalendar();
+    if (calendarState.view !== "month") return { start, end };
+    return { start: addDays(start, -start.getDay()), end: addDays(end, (7 - end.getDay()) % 7) };
 }
+
+/** Só a consulta mais recente desenha a tela: a anterior pode chegar depois. */
+let calendarRequest = 0;
 
 /**
  * @returns {Promise<void>}
  */
+async function loadCalendarData() {
+    const request = ++calendarRequest;
+    const { start, end } = getVisibleRange();
+    const params = new URLSearchParams({
+        start_date: start.toISOString(),
+        end_date: end.toISOString(),
+    });
+    /** @type {CalendarEvent[] | null} */
+    let events = null;
+    try {
+        // @ts-ignore (Assuming apiFetch is globally available)
+        events = await apiFetch(`/api/v1/calendario/eventos?${params.toString()}`);
+    } catch (e) {
+        // apiFetch já notificou o erro.
+    }
+    if (request !== calendarRequest) return;
+    calendarState.events = events || [];
+    renderCalendar();
+    if (!events) showLoadError();
+}
+
+/**
+ * Troca a grade por um aviso, para a falha não parecer um período sem eventos.
+ * @returns {void}
+ */
+function showLoadError() {
+    const grid = document.getElementById("calendar-grid");
+    if (!grid) return;
+    grid.className = "calendar-grid calendar-grid-list";
+    const aviso = document.createElement("div");
+    aviso.className = "calendar-empty";
+    aviso.textContent = "Não foi possível carregar os eventos. Atualize a página para tentar de novo.";
+    grid.replaceChildren(aviso);
+}
+
+/**
+ * Tipos de evento e militares do formulário.
+ * @returns {Promise<void>}
+ */
 async function loadSupportData() {
-    // @ts-ignore
-    calendarState.eventTypes = await apiFetch("/api/v1/calendario/tipos");
-    // @ts-ignore
-    calendarState.users = await apiFetch("/auth/usuarios");
+    try {
+        [calendarState.eventTypes, calendarState.users] = await Promise.all([
+            // @ts-ignore
+            apiFetch("/api/v1/calendario/tipos"),
+            // @ts-ignore
+            apiFetch("/auth/usuarios"),
+        ]);
+    } catch (e) {
+        // apiFetch já notificou o erro. O Calendário segue para consulta.
+    }
 }
 
 /**
@@ -216,22 +264,14 @@ function buildTitle() {
  * @returns {void}
  */
 function renderDaysGrid(grid) {
-    const { start, end } = getRange();
+    const { start, end } = getVisibleRange();
     /** @type {Date[]} */
     const days = [];
-    let cursor = new Date(start);
-    if (calendarState.view === "month") {
-        cursor = addDays(cursor, -cursor.getDay());
-    }
-    const last = calendarState.view === "month" ? addDays(end, 6 - addDays(end, -1).getDay()) : end;
-    while (cursor < last) {
-        days.push(new Date(cursor));
-        cursor = addDays(cursor, 1);
-    }
+    for (let day = start; day < end; day = addDays(day, 1)) days.push(day);
 
     grid.className = "calendar-grid calendar-grid-days";
     grid.innerHTML = "";
-    ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"].forEach((label) => {
+    ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].forEach((label) => {
         const header = document.createElement("div");
         header.className = "calendar-day-header";
         header.textContent = label;
@@ -295,7 +335,8 @@ function renderYear(grid) {
         monthBox.type = "button";
         monthBox.className = "calendar-month-box";
         const date = new Date(calendarState.currentDate.getFullYear(), month, 1);
-        monthBox.innerHTML = `<strong>${date.toLocaleDateString("pt-BR", { month: "short" })}</strong><span>${eventsForMonth(events, month).length} eventos</span>`;
+        const total = eventsBetween(events, date, addMonths(date, 1)).length;
+        monthBox.innerHTML = `<strong>${date.toLocaleDateString("pt-BR", { month: "short" })}</strong><span>${total} ${total === 1 ? "evento" : "eventos"}</span>`;
         monthBox.addEventListener("click", () => {
             calendarState.currentDate = date;
             // @ts-ignore
@@ -312,17 +353,18 @@ function renderYear(grid) {
  */
 function eventsForDay(events, day) {
     const dayStart = startOfDay(day);
-    const dayEnd = addDays(dayStart, 1);
-    return events.filter((event) => new Date(event.start) < dayEnd && new Date(event.end) >= dayStart);
+    return eventsBetween(events, dayStart, addDays(dayStart, 1));
 }
 
 /**
+ * Eventos que tocam o período, inclusive os que começam antes e terminam depois.
  * @param {CalendarEvent[]} events
- * @param {number} month
+ * @param {Date} start
+ * @param {Date} end - Não incluído.
  * @returns {CalendarEvent[]}
  */
-function eventsForMonth(events, month) {
-    return events.filter((event) => new Date(event.start).getMonth() === month || new Date(event.end).getMonth() === month);
+function eventsBetween(events, start, end) {
+    return events.filter((event) => new Date(event.start) < end && new Date(event.end) >= start);
 }
 
 /**
@@ -383,7 +425,7 @@ function renderEventRow(event) {
     row.style.borderLeftColor = event.backgroundColor || "var(--primary-color)";
     // @ts-ignore (Assuming escapeHtml is globally available)
     row.innerHTML = `
-        <span>${event.source === "vencimento" ? "Dia todo" : new Date(event.start).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
+        <span>${event.source === "vencimento" || event.source === "inspecao" ? "Dia todo" : new Date(event.start).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
         <strong>${escapeHtml(eventLabel(event))}</strong>
         <small>${escapeHtml(event.notes || "")}</small>
     `;
@@ -448,6 +490,22 @@ function fillSelects() {
 }
 
 /**
+ * Escolhe um valor no campo. Tipo ou militar desativado não está na lista:
+ * entra só para este evento, para que ele continue editável.
+ * @param {HTMLElement | null} select
+ * @param {string} value
+ * @param {string} label
+ * @returns {void}
+ */
+function selectValue(select, value, label) {
+    if (!(select instanceof HTMLSelectElement)) return;
+    if (value && !Array.from(select.options).some((option) => option.value === value)) {
+        select.add(new Option(`${label} (inativo)`, value));
+    }
+    select.value = value;
+}
+
+/**
  * @param {Date|string|number} date
  * @returns {void}
  */
@@ -509,10 +567,8 @@ function openEditModal(event) {
     if (titleEl) titleEl.textContent = "Editar Evento";
     // @ts-ignore
     if (eventIdEl) eventIdEl.value = event.id;
-    // @ts-ignore
-    if (typeEl) typeEl.value = event.event_type_id || "";
-    // @ts-ignore
-    if (ownerEl) ownerEl.value = event.owner_user_id || "";
+    selectValue(typeEl, event.event_type_id || "", event.title);
+    selectValue(ownerEl, event.owner_user_id || "", `[ ${event.owner_trigram || "---"} ]`);
     // @ts-ignore
     if (startEl) startEl.value = toInputDateTime(event.start);
     // @ts-ignore
@@ -555,6 +611,33 @@ function closeModal() {
 }
 
 /**
+ * Envia a gravação com os botões travados, para um clique repetido não criar
+ * dois eventos. Se falhar, a janela continua aberta com o que foi digitado.
+ * @param {string} url
+ * @param {{method: string, body?: any}} options
+ * @param {string} message
+ * @returns {Promise<void>}
+ */
+async function submitChange(url, options, message) {
+    const buttons = document.querySelectorAll("#calendar-save-btn, #calendar-delete-btn");
+    // @ts-ignore
+    buttons.forEach((button) => { button.disabled = true; });
+    try {
+        // @ts-ignore
+        await apiFetch(url, options);
+    } catch (e) {
+        return; // apiFetch já notificou o erro.
+    } finally {
+        // @ts-ignore
+        buttons.forEach((button) => { button.disabled = false; });
+    }
+    // @ts-ignore
+    showToast(message, "success");
+    closeModal();
+    await loadCalendarData();
+}
+
+/**
  * @param {Event} e
  * @returns {Promise<void>}
  */
@@ -581,14 +664,13 @@ async function saveEvent(e) {
         // @ts-ignore
         notes: (notesEl && notesEl.value) ? notesEl.value : null,
     };
+    if (payload.end_date < payload.start_date) {
+        // @ts-ignore
+        showToast("O fim não pode ser anterior ao início.", "error");
+        return;
+    }
     const url = id ? `/api/v1/calendario/eventos/${id}` : "/api/v1/calendario/eventos";
-    const method = id ? "PUT" : "POST";
-    // @ts-ignore
-    await apiFetch(url, { method, body: payload });
-    // @ts-ignore
-    showToast("Evento salvo.", "success");
-    closeModal();
-    loadCalendarData();
+    await submitChange(url, { method: id ? "PUT" : "POST", body: payload }, "Evento salvo.");
 }
 
 /**
@@ -599,12 +681,7 @@ async function deleteEvent() {
     // @ts-ignore
     const id = idEl ? idEl.value : "";
     if (!id || !confirm("Excluir este evento?")) return;
-    // @ts-ignore
-    await apiFetch(`/api/v1/calendario/eventos/${id}`, { method: "DELETE" });
-    // @ts-ignore
-    showToast("Evento excluido.", "success");
-    closeModal();
-    loadCalendarData();
+    await submitChange(`/api/v1/calendario/eventos/${id}`, { method: "DELETE" }, "Evento excluído.");
 }
 
 document.addEventListener("DOMContentLoaded", async () => {

@@ -704,7 +704,10 @@ table tbody tr:hover {
 .calendar-title {
   margin: 0;
   text-align: center;
-  text-transform: capitalize;
+}
+
+.calendar-title::first-letter {
+  text-transform: uppercase;
 }
 
 .calendar-view-switch {
@@ -767,7 +770,7 @@ table tbody tr:hover {
 }
 
 .calendar-day-cell.is-muted {
-  opacity: 0.45;
+  opacity: 0.6;
 }
 
 .calendar-day-number {

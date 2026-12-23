@@ -6,6 +6,7 @@ import io
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 
 import jwt
 import pytest
@@ -142,8 +143,6 @@ def test_env_example_segue_os_padroes_da_aplicacao():
 # --- LC-21: versão --------------------------------------------------------- #
 
 def test_versao_da_api_e_a_ultima_do_changelog():
-    from pathlib import Path
-
     from app import __version__
     from app.bootstrap.main import app
 
@@ -154,8 +153,6 @@ def test_versao_da_api_e_a_ultima_do_changelog():
 # --- LC-23: direção das dependências --------------------------------------- #
 
 def test_shared_nao_depende_dos_modulos():
-    from pathlib import Path
-
     culpados = [
         str(p) for p in Path("app/shared").rglob("*.py")
         if re.search(r"^\s*(from|import) app\.modules", p.read_text(encoding="utf-8"), re.M)
@@ -234,3 +231,16 @@ async def test_anexo_e_gravado_antes_de_processar_a_imagem(client, db, usuario_e
     )
     assert resposta.status_code == 201, resposta.text
     assert ordem == ["commit", "tarefa"]
+
+
+def test_nenhum_texto_corrompido_no_codigo():
+    """Arquivo UTF-8 aberto e salvo em outra codificação deixa sequências como
+    "Ã£" no lugar de "ã" (LC-71)."""
+    raiz = Path(__file__).resolve().parents[2]
+    corrompido = re.compile("[\u00c3\u00c2\u00e2][\u0080-\u00bf\u20ac\u201a-\u203a\u0152-\u0192\u02c6\u02dc\u2122]|\ufffd")
+    arquivos = [
+        a for pasta in ("app", "scripts") for a in (raiz / pasta).rglob("*")
+        if a.suffix in {".py", ".js", ".html", ".css"} and "pdfjs" not in a.parts
+    ]
+    assert len(arquivos) > 100
+    assert [str(a) for a in arquivos if corrompido.search(a.read_text(encoding="utf-8"))] == []

@@ -1,5 +1,5 @@
 """
-Servicos do modulo de calendario.
+Serviços do módulo de calendário.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from app.modules.calendario import schemas
 from app.modules.vencimentos.service import SituacaoVencimento, listar_situacoes
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusVencimento
-from app.shared.core.tempo import fuso_local, hoje_local, inicio_do_dia_utc, para_local
+from app.shared.core.tempo import agora_utc, fuso_local, hoje_local, inicio_do_dia_utc, para_local
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +30,7 @@ _QUERY_LIMIT = 5_000
 
 
 def has_privilege(current_user: Usuario) -> bool:
-    """Verifica se o usuÃ¡rio tem papel privilegiado (ENCARREGADO ou ADMINISTRADOR)."""
+    """Verifica se o usuário tem papel privilegiado (ENCARREGADO ou ADMINISTRADOR)."""
     return current_user.funcao in PRIVILEGED_FUNCTIONS
 
 
@@ -49,7 +49,7 @@ def format_event_for_user(event: CalendarEvent, current_user: Usuario) -> schema
     can_edit = is_owner(event, current_user) or has_privilege(current_user)
     can_delete = current_user.funcao in ADMIN_FUNCTIONS
 
-    # 10.2 â€” censura completa para eventos privados de terceiros
+    # 10.2 — censura completa para eventos privados de terceiros
     if _should_censor(event, current_user):
         neutral_color = event.event_type.private_color or "#9CA3AF"
         return schemas.CalendarEventPayload(
@@ -59,11 +59,11 @@ def format_event_for_user(event: CalendarEvent, current_user: Usuario) -> schema
             end=event.end_date,
             backgroundColor=neutral_color,
             icon="L",
-            owner_trigram=None,        # nÃ£o vazar identidade
+            owner_trigram=None,        # não vazar identidade
             notes=None,
             source="calendario",
-            event_type_id=None,        # nÃ£o vazar tipo (deduz cor/natureza)
-            owner_user_id=None,        # nÃ£o vazar UUID do dono
+            event_type_id=None,        # não vazar tipo (deduz cor/natureza)
+            owner_user_id=None,        # não vazar UUID do dono
             can_edit=False,
             can_delete=False,
         )
@@ -85,13 +85,6 @@ def format_event_for_user(event: CalendarEvent, current_user: Usuario) -> schema
     )
 
 
-def _normalize_datetime_for_sort(dt: datetime) -> datetime:
-    """Garante comparação segura entre datetimes aware e naive em sorted()."""
-    if dt.tzinfo is not None:
-        return dt.astimezone(timezone.utc).replace(tzinfo=None)
-    return dt
-
-
 async def get_events(
     db: AsyncSession,
     start_date: datetime,
@@ -101,7 +94,7 @@ async def get_events(
     events = await _get_calendar_events(db, start_date, end_date, current_user)
     events.extend(await _get_inspection_events(db, start_date, end_date))
     events.extend(await _get_vencimento_events(db, start_date, end_date))
-    return sorted(events, key=lambda event: _normalize_datetime_for_sort(event.start))
+    return sorted(events, key=lambda event: event.start)
 
 
 async def _get_calendar_events(
@@ -116,7 +109,7 @@ async def _get_calendar_events(
             and_(
                 CalendarEvent.start_date <= end_date,
                 CalendarEvent.end_date >= start_date,
-                CalendarEvent.deleted_at.is_(None),   # 10.5 â€” excluir soft-deletes
+                CalendarEvent.deleted_at.is_(None),   # 10.5 — excluir soft-deletes
             )
         )
         .options(
@@ -124,12 +117,12 @@ async def _get_calendar_events(
             selectinload(CalendarEvent.event_type),
         )
         .order_by(CalendarEvent.start_date.asc())
-        .limit(_QUERY_LIMIT)   # 10.4 â€” proteÃ§Ã£o contra DoS
+        .limit(_QUERY_LIMIT)   # 10.4 — proteção contra DoS
     )
     result = await db.execute(stmt)
     events = list(result.scalars().all())
 
-    if len(events) == _QUERY_LIMIT:  # 10.4 â€” alerta quando limite Ã© atingido
+    if len(events) == _QUERY_LIMIT:  # 10.4 — alerta quando limite é atingido
         logger.warning(
             "calendar_query_limit_hit",
             extra={
@@ -190,7 +183,7 @@ async def _get_inspection_events(
             Inspecao.data_fim_prevista.is_not(None),
             Inspecao.data_fim_prevista >= start_date,
             Inspecao.data_fim_prevista <= end_date,
-            # 10.1 â€” filtrar apenas inspeÃ§Ãµes em curso
+            # 10.1 — filtrar apenas inspeções em curso
             Inspecao.status.in_([StatusInspecao.ABERTA.value, StatusInspecao.EM_ANDAMENTO.value]),
         )
         .options(
@@ -222,7 +215,7 @@ async def _get_inspection_events(
         if dpe.tzinfo is None:
             dpe = dpe.replace(tzinfo=timezone.utc)
         matricula = getattr(inspecao.aeronave, "matricula", None) or "ANV"
-        tipos = ", ".join(tipo.codigo for tipo in inspecao.tipos_aplicados) or "Inspecao"
+        tipos = ", ".join(tipo.codigo for tipo in inspecao.tipos_aplicados) or "Inspeção"
         payloads.append(
             schemas.CalendarEventPayload(
                 id=inspecao.id,
@@ -314,7 +307,7 @@ async def create_event_type(
             await db.flush()
     except IntegrityError as exc:
         logger.warning("Conflito de UNIQUE ao criar tipo de evento %r: %s", data.name, exc.orig)
-        raise ValueError(f"Ja existe um tipo de evento com o nome '{data.name}'.") from exc
+        raise ValueError(f"Já existe um tipo de evento com o nome '{data.name}'.") from exc
     await db.refresh(event_type)
     return event_type
 
@@ -326,7 +319,7 @@ async def update_event_type(
 ) -> EventType:
     event_type = await db.get(EventType, type_id)
     if event_type is None:
-        raise domain_exc.EntidadeNaoEncontradaError("Tipo de evento nao encontrado.")
+        raise domain_exc.EntidadeNaoEncontradaError("Tipo de evento não encontrado.")
 
     update_data = data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
@@ -340,7 +333,7 @@ async def update_event_type(
     except IntegrityError as exc:
         logger.warning("Conflito de UNIQUE ao atualizar tipo de evento %s: %s", type_id, exc.orig)
         nome = update_data.get("name", event_type.name)
-        raise ValueError(f"Ja existe um tipo de evento com o nome '{nome}'.") from exc
+        raise ValueError(f"Já existe um tipo de evento com o nome '{nome}'.") from exc
     await db.refresh(event_type)
     return event_type
 
@@ -351,14 +344,14 @@ async def delete_event_type(
 ) -> None:
     event_type = await db.get(EventType, type_id)
     if event_type is None:
-        raise domain_exc.EntidadeNaoEncontradaError("Tipo de evento nao encontrado.")
+        raise domain_exc.EntidadeNaoEncontradaError("Tipo de evento não encontrado.")
 
     # Verificar se existem eventos vinculados (incluindo os soft-deletados)
     stmt = select(CalendarEvent).where(CalendarEvent.event_type_id == type_id)
     result = await db.execute(stmt)
     if result.scalars().first() is not None:
         raise ValueError(
-            "Nao e possivel excluir esta categoria pois existem eventos associados a ela. "
+            "Não é possível excluir esta categoria pois existem eventos associados a ela. "
             "Desative-a em vez disso."
         )
 
@@ -372,7 +365,7 @@ async def create_event(
     current_user: Usuario,
 ) -> CalendarEvent:
     if data.owner_user_id != current_user.id and not has_privilege(current_user):
-        raise domain_exc.PermissaoNegadaError("Apenas perfis privilegiados podem lancar eventos para terceiros.")
+        raise domain_exc.PermissaoNegadaError("Apenas perfis privilegiados podem lançar eventos para terceiros.")
 
     await _ensure_user_exists(db, data.owner_user_id)
     await _ensure_event_type_exists(db, data.event_type_id)
@@ -400,14 +393,15 @@ async def update_event(
     start_date = update_data.get("start_date", event.start_date)
     end_date = update_data.get("end_date", event.end_date)
     if end_date < start_date:
-        raise ValueError("A data de termino nao pode ser anterior a data de inicio.")
+        raise ValueError("A data de término não pode ser anterior à data de início.")
 
     if "owner_user_id" in update_data:
         if update_data["owner_user_id"] != current_user.id and not has_privilege(current_user):
             raise domain_exc.PermissaoNegadaError("Apenas perfis privilegiados podem transferir eventos.")
         await _ensure_user_exists(db, update_data["owner_user_id"])
 
-    if "event_type_id" in update_data:
+    # O tipo pode ter sido desativado depois: o evento antigo continua editável.
+    if update_data.get("event_type_id", event.event_type_id) != event.event_type_id:
         await _ensure_event_type_exists(db, update_data["event_type_id"])
 
     for field, value in update_data.items():
@@ -450,7 +444,7 @@ async def delete_event(
     )
 
     # 10.5 — soft-delete: preserva registro para auditoria
-    event.deleted_at = datetime.now(timezone.utc)
+    event.deleted_at = agora_utc()
     event.deleted_by_user_id = current_user.id
     await db.flush()
     return True
@@ -459,13 +453,13 @@ async def delete_event(
 async def _ensure_user_exists(db: AsyncSession, user_id: uuid.UUID) -> None:
     user = await db.get(Usuario, user_id)
     if user is None:
-        raise domain_exc.EntidadeNaoEncontradaError("Usuario nao encontrado.")
+        raise domain_exc.EntidadeNaoEncontradaError("Usuário não encontrado.")
 
 
 async def _ensure_event_type_exists(db: AsyncSession, event_type_id: uuid.UUID) -> None:
     event_type = await db.get(EventType, event_type_id)
     if event_type is None or not event_type.active:
-        raise domain_exc.EntidadeNaoEncontradaError("Tipo de evento nao encontrado ou inativo.")
+        raise domain_exc.EntidadeNaoEncontradaError("Tipo de evento não encontrado ou inativo.")
 
 
 async def _get_event_or_raise(db: AsyncSession, event_id: uuid.UUID) -> CalendarEvent:
@@ -484,5 +478,5 @@ async def _get_event_or_raise(db: AsyncSession, event_id: uuid.UUID) -> Calendar
     result = await db.execute(stmt)
     event = result.scalar_one_or_none()
     if event is None:
-        raise domain_exc.EntidadeNaoEncontradaError("Evento nao encontrado.")
+        raise domain_exc.EntidadeNaoEncontradaError("Evento não encontrado.")
     return event

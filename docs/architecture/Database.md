@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 22/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `e5a7c2f91b46` · **38 tabelas de domínio** · 47 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `f2b8d4a63c57` · **38 tabelas de domínio** · 48 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -712,7 +712,7 @@ Restrições: Índice único parcial `uq_publicacoes_upload_jobs_ativo_unico`, o
 ## 15. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar e5a7c2f91b46
+python -m alembic heads       # deve mostrar f2b8d4a63c57
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```
 

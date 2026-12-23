@@ -17,6 +17,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.shared.core.tempo import DataHoraLocal
 from app.shared.core.enums import (
     ModoProcessamentoUpload,
     StatusEdicao,
@@ -105,7 +106,7 @@ class EdicaoListItem(BaseModel):
     id: uuid.UUID
     rotulo: str
     status: StatusEdicao
-    data_publicacao: datetime
+    data_publicacao: DataHoraLocal
     manuais: int
     documentos: int
     indice_disponivel: bool

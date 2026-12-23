@@ -22,6 +22,9 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [pane_login_csrf_e_lockout.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_auth/pane_login_csrf_e_lockout.md)
 
 ### 2. `modulo_calendario/` (Agendamentos e Bloqueios de Calendário)
+- [LC-69_data_vazia_ou_sem_fuso.md](modulo_calendario/LC-69_data_vazia_ou_sem_fuso.md) — Data sem fuso vale como hora da unidade; campo obrigatório vazio é recusado com mensagem.
+- [LC-70_grade_e_erros.md](modulo_calendario/LC-70_grade_e_erros.md) — Dias vizinhos preenchidos, visão anual correta e falhas avisadas sem perder o que foi digitado.
+- [LC-71_acentuacao.md](modulo_calendario/LC-71_acentuacao.md) — Acentuação corrigida na tela, nas mensagens e nos tipos gravados; teste impede caracteres corrompidos.
 - [bug_calendario.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_calendario/bug_calendario.md)
 - [bug_calendario_plano.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_calendario/bug_calendario_plano.md)
 - [duvidas.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_calendario/duvidas.md)
@@ -139,7 +142,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-99_cleanup_production.md](core_infra/LC-99_cleanup_production.md) — script que apagava panes e itens, aposentado.
 - [LC-106_credenciais_em_documentos.md](core_infra/LC-106_credenciais_em_documentos.md) — credenciais mascaradas; a troca fica para a etapa 11.
 - [LC-20_chaves_estrangeiras_nos_testes.md](core_infra/LC-20_chaves_estrangeiras_nos_testes.md) — Chaves estrangeiras ligadas na suíte; nenhum erro novo na aplicação.
-- [LC-93_fuso_horario.md](core_infra/LC-93_fuso_horario.md) — Base única de fuso criada (ADR-005); cada módulo a adota na sua etapa.
+- [LC-93_fuso_horario.md](core_infra/LC-93_fuso_horario.md) — Base única de fuso (ADR-005), adotada em todos os módulos.
 - [LC-94_busca_com_acento.md](core_infra/LC-94_busca_com_acento.md) — Função de busca sem acento criada; cada módulo a adota na sua etapa.
 - [LC-14_texto_sem_protecao_na_tela.md](core_infra/LC-14_texto_sem_protecao_na_tela.md) — `escapeHtml` protege atributos e é usado em todas as telas apontadas.
 - [LC-11_csp_nas_respostas_de_erro.md](core_infra/LC-11_csp_nas_respostas_de_erro.md) — CSP enviada em todas as respostas, inclusive 403, 400 e 500.
@@ -155,6 +158,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-24_biblioteca_de_tokens.md](core_infra/LC-24_biblioteca_de_tokens.md) — `python-jose` trocada por `PyJWT`; sessões abertas continuam valendo.
 - [LC-25_gravacao_antes_da_tarefa_de_fundo.md](core_infra/LC-25_gravacao_antes_da_tarefa_de_fundo.md) — Anexo gravado antes de agendar o tratamento da imagem.
 - [LC-108_permissoes_por_perfil.md](core_infra/LC-108_permissoes_por_perfil.md) — as quatro divergências decididas pelo responsável.
+- [LC-114_gravar_com_duas_abas.md](core_infra/LC-114_gravar_com_duas_abas.md) — A tela renova o token e repete a gravação uma vez; a proteção não muda.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)

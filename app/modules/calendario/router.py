@@ -1,5 +1,5 @@
 """
-Router do modulo de calendario.
+Router do módulo de calendário.
 """
 
 import uuid
@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 
 from app.bootstrap.dependencies import AdminRequired, CurrentUser, DBSession
 from app.modules.calendario import schemas, service
+from app.shared.core.tempo import entrada_em_utc
 
 
 router = APIRouter()
@@ -79,11 +80,12 @@ async def listar_eventos(
     start_date: datetime = Query(...),
     end_date: datetime = Query(...),
 ):
+    start_date, end_date = entrada_em_utc(start_date), entrada_em_utc(end_date)
     if end_date < start_date:
-        raise HTTPException(status_code=422, detail="end_date nao pode ser anterior a start_date.")
+        raise HTTPException(status_code=422, detail="A data final não pode ser anterior à inicial.")
     # 10.4 — limite máximo de range para evitar DoS
     if (end_date - start_date).days > 366:
-        raise HTTPException(status_code=422, detail="Range maximo permitido: 366 dias.")
+        raise HTTPException(status_code=422, detail="O período máximo é de 366 dias.")
     return await service.get_events(db, start_date, end_date, current_user)
 
 
@@ -121,5 +123,5 @@ async def remover_evento(
 ):
     deleted = await service.delete_event(db, event_id, current_user)
     if not deleted:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evento nao encontrado.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evento não encontrado.")
     return None

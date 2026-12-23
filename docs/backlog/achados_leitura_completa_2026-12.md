@@ -193,9 +193,9 @@ Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, j
 
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
-| LC-69 | 🟠 | MÉDIA | `calendario/service.py` | Atualizar evento com data nula ou sem fuso gera erro 500 |
-| LC-70 | 🟠 | BAIXA | `calendario.js` | Dias vizinhos do mês vêm vazios; só 4 eventos por dia, sem indicar que há mais; a visão anual ignora evento que atravessa um mês inteiro; salvar e excluir sem tratamento de erro |
-| LC-71 | 🟠 | BAIXA | `calendario.html`, `base.html`, `calendario/service.py`, seed | Textos sem acento ("Calendario", "Inspecoes", "Proximo", "Mes", "Ferias") e caracteres corrompidos |
+| LC-69 | 🟠 | MÉDIA | `calendario/service.py` | **✅ Resolvido (etapa 9):** Data sem fuso vale como hora da unidade; campo obrigatório vazio é recusado com mensagem. [Registro](resolvidos/modulo_calendario/LC-69_data_vazia_ou_sem_fuso.md). *Antes:* Atualizar evento com data nula ou sem fuso gera erro 500 |
+| LC-70 | 🟠 | BAIXA | `calendario.js` | **✅ Resolvido (etapa 9):** Dias vizinhos preenchidos, visão anual correta e falhas avisadas sem perder o que foi digitado. [Registro](resolvidos/modulo_calendario/LC-70_grade_e_erros.md). *Antes:* Dias vizinhos do mês vêm vazios; só 4 eventos por dia, sem indicar que há mais; a visão anual ignora evento que atravessa um mês inteiro; salvar e excluir sem tratamento de erro |
+| LC-71 | 🟠 | BAIXA | `calendario.html`, `base.html`, `calendario/service.py`, seed | **✅ Resolvido (etapa 9):** Acentuação corrigida na tela, nas mensagens e nos tipos gravados; teste impede caracteres corrompidos. [Registro](resolvidos/modulo_calendario/LC-71_acentuacao.md). *Antes:* Textos sem acento ("Calendario", "Inspecoes", "Proximo", "Mes", "Ferias") e caracteres corrompidos |
 
 ## 11. Encarregado e pedidos
 
@@ -234,7 +234,7 @@ A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publi
 
 | ID | Marca | Sev. | Problema |
 |---|---|---|---|
-| LC-93 | 🟠 | MÉDIA | **⏳ Em andamento (etapa 1):** Base única de fuso criada (ADR-005); cada módulo a adota na sua etapa. [Registro](resolvidos/core_infra/LC-93_fuso_horario.md). *Antes:* **Fuso horário.** Datas padrão em UTC em `vencimentos.js`, `inventario.js` e `inspecoes.js`: após as 21h de Brasília, a tela sugere o dia seguinte. O mobile está correto. No servidor, o ano do código da pane, "resolvidas no mês" e `data_pedido` também usam UTC. Relacionado ao RISCO-06 do revisor, aberto |
+| LC-93 | 🟠 | MÉDIA | **✅ Resolvido (etapas 1 a 9):** Base única de fuso (ADR-005), adotada em todos os módulos. [Registro](resolvidos/core_infra/LC-93_fuso_horario.md). *Antes:* **Fuso horário.** Datas padrão em UTC em `vencimentos.js`, `inventario.js` e `inspecoes.js`: após as 21h de Brasília, a tela sugere o dia seguinte. O mobile está correto. No servidor, o ano do código da pane, "resolvidas no mês" e `data_pedido` também usam UTC. Relacionado ao RISCO-06 do revisor, aberto |
 | LC-94 | 🟠 | MÉDIA | **⏳ Em andamento (etapa 1):** Função de busca sem acento criada; cada módulo a adota na sua etapa. [Registro](resolvidos/core_infra/LC-94_busca_com_acento.md). *Antes:* **Busca com acento.** No SQLite, `ilike` e `lower` só tratam letras sem acento: "ELÉTRICO" não encontra "elétrico" |
 | LC-95 | 🟠 | MÉDIA | **Frota mobile.** Aeronave ESTOCADA é contada como "Disponível" (`frota_mobile.js`) |
 | LC-96 | 🟠 | MÉDIA | **✅ Resolvido (etapa 1):** Cache do celular passou a ser usado só sem conexão. [Registro](resolvidos/core_infra/LC-96_cache_do_celular.md). *Antes:* **Cache do PWA.** `sw.js` usa cache primeiro, com versão manual `v3`, não incrementada nas últimas mudanças: o celular pode manter telas antigas |
@@ -314,6 +314,7 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **Necessidade:** ver no Calendário, e por ele no Dashboard, o dia em que os itens vencem.
 
 ### LC-114 · Gravação recusada com duas abas abertas 🔴
+- **✅ Resolvido (23/12/2026, etapa 9):** A tela renova o token e repete a gravação uma vez; a proteção não muda. [Registro](resolvidos/core_infra/LC-114_gravar_com_duas_abas.md).
 - **Origem:** encontrado na etapa 8, no teste das telas. Não veio da leitura do código.
 - **Onde:** `app.js`, `apiFetch`. Vale para todas as telas do computador.
 - **O que acontece:** o cookie CSRF é comum às abas, mas cada página guarda o seu token. Depois que outra aba abre uma página, a gravação na primeira falha com "Erro de segurança (CSRF). Recarregue a página", e repetir não resolve. Reproduzido no Chrome.
@@ -419,3 +420,8 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-74 | 8 | 23/12/2026 | A ciência só é aceita para alteração que existe e está na lista | [registro](resolvidos/modulo_encarregado/LC-74_ciencia_sem_registro.md) |
 | LC-75 | 8 | 23/12/2026 | Textos validados, aviso de aeronave inativa, observação apagável e autoria da exclusão | [registro](resolvidos/modulo_pedidos/LC-75_validacao_e_autoria.md) |
 | LC-76 | 8 | 23/12/2026 | A paginação usa o total da própria lista e ignora respostas atrasadas | [registro](resolvidos/modulo_pedidos/LC-76_paginacao.md) |
+| LC-69 | 9 | 23/12/2026 | Data sem fuso vale como hora da unidade; campo obrigatório vazio é recusado com mensagem | [registro](resolvidos/modulo_calendario/LC-69_data_vazia_ou_sem_fuso.md) |
+| LC-70 | 9 | 23/12/2026 | Dias vizinhos preenchidos, visão anual correta e falhas avisadas sem perder o que foi digitado | [registro](resolvidos/modulo_calendario/LC-70_grade_e_erros.md) |
+| LC-71 | 9 | 23/12/2026 | Acentuação corrigida na tela, nas mensagens e nos tipos gravados; teste impede caracteres corrompidos | [registro](resolvidos/modulo_calendario/LC-71_acentuacao.md) |
+| LC-114 | 9 | 23/12/2026 | A tela renova o token e repete a gravação uma vez; a proteção não muda | [registro](resolvidos/core_infra/LC-114_gravar_com_duas_abas.md) |
+| LC-93 | 1 a 9 | 23/12/2026 | Base única de fuso, adotada em todos os módulos | [registro](resolvidos/core_infra/LC-93_fuso_horario.md) |

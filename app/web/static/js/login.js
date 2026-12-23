@@ -57,15 +57,21 @@ async function handleLogin(e) {
         }
 
         // O endpoint do FastAPI com OAuth2PasswordRequestForm aceita FormData urlencoded
-        const response = await fetch('/auth/login', {
+        const enviar = () => fetch('/auth/login', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-                'X-CSRF-Token': csrfToken
+                'X-CSRF-Token': lerCsrf()
             },
             credentials: 'same-origin',
             body: new URLSearchParams(formData)
         });
+        let response = await enviar();
+        if (response.status === 403 && !response.headers.get('X-CSRF-Token')) {
+            // Outra aba trocou o token CSRF (LC-114).
+            await renovarCsrf();
+            response = await enviar();
+        }
 
         // Sincroniza o token CSRF rotacionado pelo middleware nesta resposta
         // (200, 401 ou 429) — sem isso, a 2a tentativa reenvia o token velho

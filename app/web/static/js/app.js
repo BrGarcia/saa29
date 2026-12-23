@@ -131,9 +131,20 @@ function sincronizarCsrf(response) {
 }
 
 /**
- * POST das rotas de sessão (renovar e sair). O cookie CSRF é comum a todas as
- * abas, mas cada página guarda o seu token: quando outra aba o troca, o daqui
- * fica velho e o servidor responde 403. Nesse caso, busca um novo e repete.
+ * Pede um token CSRF novo. O cookie é comum a todas as abas, mas cada página
+ * guarda o seu token: quando outra aba o troca, o daqui fica velho.
+ * @returns {Promise<void>}
+ */
+async function renovarCsrf() {
+    sincronizarCsrf(await fetch("/auth/me", {
+        headers: { "X-CSRF-Token": lerCsrf() || "renovar" },
+        credentials: "same-origin",
+    }));
+}
+
+/**
+ * POST das rotas de sessão (renovar e sair). Se o token CSRF estiver velho,
+ * busca um novo e repete.
  * @param {string} url
  * @returns {Promise<Response>}
  */
@@ -145,10 +156,7 @@ async function postSessao(url) {
     });
     let res = await enviar();
     if (res.status === 403) {
-        sincronizarCsrf(await fetch("/auth/me", {
-            headers: { "X-CSRF-Token": lerCsrf() || "renovar" },
-            credentials: "same-origin",
-        }));
+        await renovarCsrf();
         res = await enviar();
     }
     sincronizarCsrf(res);
@@ -273,6 +281,15 @@ async function apiFetch(endpoint, options = {}) {
         
         // Sincroniza o Token CSRF se o servidor enviar um novo no header
         sincronizarCsrf(response);
+
+        // Token CSRF velho, trocado por outra aba: o servidor recusou antes de
+        // gravar qualquer coisa. Essa é a única recusa que vem sem token novo;
+        // a de permissão traz um. Renova e repete uma única vez (LC-114).
+        const gravacao = !["GET", "HEAD"].includes((options.method || "GET").toUpperCase());
+        if (response.status === 403 && gravacao && !response.headers.get("X-CSRF-Token") && !options._csrfRenovado) {
+            await renovarCsrf();
+            return await apiFetch(endpoint, { ...options, _csrfRenovado: true });
+        }
 
         if (response.status === 401) {
             // Antes de expulsar o usuário, tenta renovar a sessão silenciosamente

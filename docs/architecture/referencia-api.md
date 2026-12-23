@@ -214,6 +214,7 @@ Base: `/api/v1/calendario`
 | DELETE | `/api/v1/calendario/eventos/{event_id}` | Adm | Excluir evento (exclusão lógica) |
 
 - Eventos privados de terceiros chegam censurados para quem não é Enc nem Adm.
+- Data sem fuso é a hora da unidade. O período consultado vai até 366 dias.
 
 ## 10. Dashboard
 
