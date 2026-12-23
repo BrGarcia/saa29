@@ -40,7 +40,7 @@ def indice_pronto(acervo, tmp_path_factory) -> Path:
 
 @pytest.fixture(scope="session")
 def _banco_pronto(tmp_path_factory):
-    """Banco com as tabelas e dois militares, copiado para cada teste."""
+    """Banco com as tabelas e militares de cada perfil, copiado para cada teste."""
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
 
@@ -53,10 +53,13 @@ def _banco_pronto(tmp_path_factory):
     Base.metadata.create_all(engine)
     militares = {
         tri: Usuario(
-            nome=tri, posto="3S", funcao="MANTENEDOR", username=tri.lower(), trigrama=tri,
+            nome=tri, posto="3S", funcao=funcao, username=tri.lower(), trigrama=tri,
             senha_hash="x",
         )
-        for tri in ("ANA", "BIA")
+        for tri, funcao in (
+            ("ANA", "MANTENEDOR"), ("BIA", "MANTENEDOR"),
+            ("ENC", "ENCARREGADO"), ("INS", "INSPETOR"), ("ADM", "ADMINISTRADOR"),
+        )
     }
     with Session(engine, expire_on_commit=False) as sessao:
         sessao.add_all(militares.values())
@@ -135,8 +138,10 @@ async def preparar():
     async with get_engine().begin() as con:
         await con.run_sync(Base.metadata.create_all)
     async with get_session_factory()() as s:
-        for nome in ("leitor", "outro"):
-            s.add(Usuario(nome=nome, posto="3S", funcao="MANTENEDOR", username=nome,
+        for nome, funcao in (
+            ("leitor", "MANTENEDOR"), ("outro", "MANTENEDOR"), ("chefe", "ENCARREGADO"),
+        ):
+            s.add(Usuario(nome=nome, posto="3S", funcao=funcao, username=nome,
                           trigrama=nome[:3].upper(), senha_hash=hash_senha("%s")))
         await s.commit()
     await dispose_engine()
@@ -220,6 +225,12 @@ def _sessao(navegador, servidor, usuario):
     estado = contexto.storage_state()
     contexto.close()
     return estado
+
+
+@pytest.fixture(scope="session")
+def abrir_sessao(navegador):
+    """`abrir_sessao(endereco, usuario)`: o login, para um teste com servidor próprio."""
+    return lambda endereco, usuario: _sessao(navegador, endereco, usuario)
 
 
 @pytest.fixture(scope="session")

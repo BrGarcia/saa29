@@ -91,6 +91,7 @@ A tarefa avulsa é liberada a todos por ser requisito de segurança de voo.
 |---|:--:|:--:|:--:|:--:|
 | Manuais (`/manuais`): consultar, buscar, abrir, imprimir e baixar | ✅ | ✅ | ✅ | ✅ |
 | Manuais: favoritar, anotar e ver o próprio histórico | ✅ | ✅ | ✅ | ✅ |
+| Manuais: atualizar, voltar a uma revisão, retirar e verificar o acervo | ❌ | ✅ | ✅ | ✅ |
 | Módulo anterior: consultar, buscar, abrir documentos e marcar favoritos | ✅ | ✅ | ✅ | ✅ |
 | Cadastrar e editar publicação avulsa e seus anexos | ❌ | ✅ | ✅ | ✅ |
 | Enviar edição do acervo | ❌ | ❌ | ✅ | ✅ |

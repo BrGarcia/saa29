@@ -1,6 +1,6 @@
 # Incorporação do `manuais-a29` ao SAA29
 
-> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** aprovado em 23/12/2026. Etapas 10.1 e 10.2 validadas. Etapa 10.3 pronta, aguardando validação.
+> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** aprovado em 23/12/2026. Etapas 10.1 a 10.3 validadas. Etapa 10.4 pronta, aguardando validação.
 
 ## 1. Decisão do responsável (23/12/2026)
 
@@ -29,7 +29,7 @@ Testes com o acervo real, em pasta temporária. Nada foi alterado no `manuais-a2
 2. **Impressão.** Passa a usar imagem `data:`, já permitida. A CSP não é afrouxada.
 3. **Moldura.** O visualizador abre dentro da página, e o SAA29 hoje proíbe qualquer moldura (`X-Frame-Options: DENY`). Só as páginas do visualizador passam a `SAMEORIGIN`, que aceita apenas o próprio SAA29.
 4. **Login.** Todas as rotas exigem sessão, inclusive a do PDF. O programa original não tem usuários.
-5. **Atualização.** Hoje ela lê o CD ou pendrive do próprio computador que roda o programa. Num servidor isso não serve: o envio passa a ser pelo navegador. A leitura direta continua em localhost.
+5. **Atualização.** Hoje ela lê o CD ou pendrive do próprio computador que roda o programa. Num servidor isso não serve: o envio passa a ser pelo navegador. A leitura direta em localhost foi dispensada na 10.4.
 6. **Favoritos e anotações.** Hoje ficam no navegador. Em computador compartilhado, um militar veria os do outro. Passam a ficar no banco, por militar.
 7. **Indexação.** Roda em processo separado, para não parar o sistema.
 
@@ -60,7 +60,7 @@ O motor está em `app/modules/manuais/`, sem PyMuPDF. A comparação com o progr
 
 Ficaram para as próximas etapas:
 
-- **10.4:** impedir duas leituras do acervo ao mesmo tempo em processos diferentes, e mostrar o andamento na tela. Hoje a trava só vale dentro de um processo.
+- **10.4 (feito):** impedir duas leituras do acervo ao mesmo tempo em processos diferentes, e mostrar o andamento na tela.
 - **10.5, a decidir:** no índice do FIM, uma mensagem como `AVIONICS` cobre muitas linhas numa célula só. O programa original liga a mensagem apenas à primeira linha de cada trecho, e o SAA29 faz igual. O mecânico vê parte dos procedimentos, e não todos.
 
 ### Resultado da 10.2
@@ -77,7 +77,7 @@ Mudanças em relação ao programa original:
 
 - Um documento abre sempre na primeira página. O original retomava a última posição guardada no navegador, que aqui pode ser a de outro militar. A retomada volta na 10.3, por militar.
 - As ferramentas de anotação do visualizador ficam escondidas até a 10.3.
-- As telas não atualizam sozinhas durante uma leitura do acervo. Isso entra na 10.4.
+- As telas não atualizavam sozinhas durante uma leitura do acervo. Corrigido na 10.4.
 
 ### Resultado da 10.3
 
@@ -96,12 +96,34 @@ Mudanças em relação ao programa original:
 
 Limitação herdada: a impressão só leva as anotações das páginas que já apareceram na tela.
 
+### Resultado da 10.4
+
+A tela **Atualizar** (`/manuais/atualizar`) aparece só para Administrador, Inspetor e Encarregado.
+
+1. **Escolher a pasta:** o CD ou pendrive original da Embraer, uma pasta `data` ou a pasta de um manual só. Não precisa de ZIP.
+2. **Ver o que muda:** manual a manual, com a revisão do acervo e a da pasta. Novos e mais recentes vêm marcados. Até aqui só foi a lista dos arquivos, e não os PDFs.
+3. **Confirmar:** os arquivos seguem em partes, com repetição se a rede falhar.
+4. **Conferir e trocar:** o servidor confere tamanho, tipo e o MD5 declarado pela Embraer. O manual com problema fica como estava, e os outros entram. Depois a busca e os links são refeitos.
+5. **Desfazer:** o manual que saiu fica guardado, com os botões **Voltar a esta revisão** e **Apagar**. Um manual novo pode ser retirado do acervo.
+
+- **Uma operação por vez,** em qualquer processo do servidor. A trava é do sistema operacional e se solta sozinha se o programa cair.
+- **Queda no meio da troca:** o manual antigo volta ao lugar quando o servidor inicia ou quando alguém abre a tela.
+- **Andamento:** a tela mostra cada passo, e o aviso de busca incompleta se atualiza sozinho para todos.
+- **Cópia no R2:** um arquivo por manual, enviando só o que mudou. Sem R2 configurado, a etapa é pulada. **Só foi testada com um R2 simulado**, porque as chaves novas ficam para a etapa 11.
+- **Conferência com dados reais:** a mídia original (40.179 arquivos, em três gerações) foi comparada com o acervo em uso, e os 51 manuais deram "Igual". A troca foi ensaiada com cópias de seis manuais reais.
+
+Mudanças em relação ao plano:
+
+- A leitura direta do CD pelo servidor, prevista para o localhost, não foi feita. A escolha da pasta no navegador atende os dois casos com um caminho só.
+- O envio em partes do módulo antigo não foi reaproveitado. O LC-26 e o LC-87 passam para a 10.6 e se encerram com a retirada dele.
+
+As revisões guardadas não são apagadas sozinhas. A tela mostra quanto ocupam.
+
 ## 6. Achados da etapa 10
 
 | Achados | Destino |
 |---|---|
-| LC-01, LC-06, LC-77 a LC-84, LC-86, LC-88 a LC-91 e LC-113 | Encerrados com a retirada do módulo antigo (10.6). Cada um é conferido no módulo novo antes |
-| LC-26 e LC-87 | Corrigidos na 10.4, se o envio em partes for reaproveitado |
+| LC-01, LC-06, LC-26, LC-77 a LC-84, LC-86 a LC-91 e LC-113 | Encerrados com a retirada do módulo antigo (10.6). Cada um é conferido no módulo novo antes |
 | LC-85 | Corrigido na 10.5: as publicações avulsas continuam no SAA29 |
 | LC-94 | Encerrado na 10.2 |
 

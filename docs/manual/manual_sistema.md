@@ -118,6 +118,12 @@ A tabela completa está em [`RBAC.md`](../architecture/RBAC.md).
 1.  Em **Manuais**, escolha o manual ou pesquise uma palavra ou o código de falha.
 2.  Confira a revisão indicada no alto da tela antes de usar o procedimento.
 
+### "Chegou uma revisão nova dos manuais"
+*Administrador, Inspetor ou Encarregado, num computador.*
+1.  Em **Manuais**, abra **Atualizar** e clique em **Escolher pasta**. Serve o CD, o pendrive ou a pasta de um manual só. O navegador pergunta se pode enviar os arquivos; confirme.
+2.  Confira a tabela do que muda e clique em **Atualizar**. Não feche a página até o envio terminar.
+3.  Se algo der errado, use **Voltar a esta revisão**. A revisão que saiu fica guardada até alguém apagar.
+
 ---
 
 **Lembre-se:** Se não está no SAA29, não aconteceu. A transparência no registro é o que garante a segurança de voo de todos.

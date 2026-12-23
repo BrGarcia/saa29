@@ -45,6 +45,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     anexos_cleanup_task = asyncio.create_task(tasks.anexos_travados_cleanup_task())
     processamento_noturno_task = asyncio.create_task(tasks.processamento_noturno_task())
     await tasks.recuperar_jobs_upload_interrompidos()
+    await asyncio.to_thread(tasks.recuperar_atualizacao_dos_manuais)
 
     yield
 

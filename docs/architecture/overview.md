@@ -61,7 +61,7 @@ var/                    # Uploads, acervo e índices gerados (fora do Git)
 | `calendario` | `/api/v1/calendario` | Eventos do efetivo e datas previstas de entrega (DPE) |
 | `dashboard` | `/dashboard` | Resumo da frota. Só leitura, sem tabelas |
 | `publicacoes` | `/publicacoes` | Acervo técnico, busca, FIM, avulsas e envio de edições. Será substituído por `manuais` |
-| `manuais` | `/manuais` | Catálogo, leitura, links entre PDFs, lado a lado, busca, códigos de falha do FIM, favoritos e anotações por militar |
+| `manuais` | `/manuais` | Catálogo, leitura, links entre PDFs, lado a lado, busca, códigos de falha do FIM, favoritos e anotações por militar, e atualização do acervo |
 | `pedidos` | `/pedidos` | Pedidos de material |
 | `encarregado` | `/api/v1/encarregado` | Ciência das alterações feitas nos demais módulos |
 

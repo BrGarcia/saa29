@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.bootstrap.dependencies import CurrentUser, DBSession
+from app.modules.auth import roles
 from app.modules.auth.models import Usuario
 from app.shared.core import exceptions as domain_exc
 
@@ -35,6 +36,7 @@ class DadosPessoais:
     usuario_id: str
     favoritos: set[tuple[str, str]]
     recentes: int
+    atualiza: bool  # vê o atalho para atualizar os manuais
 
 
 async def _dados_pessoais(db: DBSession, usuario: CurrentUser) -> DadosPessoais:
@@ -42,6 +44,7 @@ async def _dados_pessoais(db: DBSession, usuario: CurrentUser) -> DadosPessoais:
         str(usuario.id),
         await pessoal.chaves_dos_favoritos(db, usuario.id),
         await pessoal.contar_recentes(db, usuario.id),
+        usuario.funcao in (roles.ADMINISTRADOR, roles.INSPETOR, roles.ENCARREGADO),
     )
 
 

@@ -7,7 +7,7 @@
 - app/modules/vencimentos: temporal_intel,maint_rules,extensions,execution_history
 - app/modules/inspecoes: active_backend,task_catalog,decoupling,audit_persistent,export_reports,pdf_service
 - app/modules/calendario: active_fullstack,event_types,calendar_events,rbac_censorship,api_v1_router,frontend_calendar,inspecoes_dpe_aggregation,safe_tz_sorting
-- app/modules/manuais: active_fullstack,catalogo,pdf_links,lado_a_lado,fts5,fim_falhas,revisoes,impressao,favoritos_historico_anotacoes_por_militar
+- app/modules/manuais: active_fullstack,catalogo,pdf_links,lado_a_lado,fts5,fim_falhas,revisoes,impressao,favoritos_historico_anotacoes_por_militar,atualizacao_pelo_navegador_com_volta
 - app/modules/publicacoes: active_fullstack,acervo_catalog_search,fts5_bm25,avulsas_crud,favoritos,edicoes_acervo,upload_jobs_m4_web,pdf_viewer_canvas,explorador_tree
 - app/modules/dashboard: active_fullstack,dashboard_resumo,consolidated_metrics,frontend_dashboard
 - app/modules/encarregado: active_fullstack,ciencia_alteracoes,read_only_over_other_modules

@@ -281,18 +281,17 @@ def test_e15_entre_as_etapas_nao_fica_ociosa_nem_comeca_outra(acervo, tmp_path):
 
     index = tmp_path / "index"
     visto = {}
-    terminou = threading.Event()
 
     def no_intervalo(_cat):
         visto["estado"] = varredura.andamento(index).estado
-        visto["segunda"] = varredura.varrer_em_fundo(acervo, index, None, threading.Event())
+        with pytest.raises(varredura.VarreduraEmCurso):
+            varrer(acervo, index)
 
-    fio = varredura.varrer_em_fundo(
-        acervo, index, None, threading.Event(), no_intervalo, lambda _r: terminou.set()
-    )
-    assert fio is not None
-    fio.join(timeout=60)
-    assert terminou.is_set()
-    assert visto == {"estado": "indice", "segunda": None}
+    with varredura._trava(index):
+        varredura.varrer_com_trava(
+            acervo, index, None, threading.Event(), no_intervalo,
+            lambda _r: visto.update(terminou=True),
+        )  # fmt: skip
+    assert visto == {"estado": "indice", "terminou": True}
     assert varredura.andamento(index).estado == "ociosa"
-    assert not varredura._trava(index.resolve()).locked()
+    assert not varredura._trava(index).presa()

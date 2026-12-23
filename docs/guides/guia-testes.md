@@ -45,8 +45,8 @@ pytest tests --cov=app --cov-report=html
 | `tests/architecture` | 3 | Camadas, desempenho e verificações auxiliares |
 | `tests/` (raiz) | 2 | Calendário e exportação |
 
-| `tests/manuais` | 16 | Módulo de manuais, com PDFs gerados na hora |
-| `tests/manuais/navegador` | 6 | Telas de manuais no Chrome |
+| `tests/manuais` | 19 | Módulo de manuais, com PDFs gerados na hora |
+| `tests/manuais/navegador` | 7 | Telas de manuais no Chrome |
 
 Os testes de navegador são pulados sem o Playwright e o Chrome. O Playwright não faz parte do projeto. Para rodá-los:
 

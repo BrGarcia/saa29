@@ -22,7 +22,7 @@ app:
 - modules/inspecoes/: integrated_backend_active_with_task_catalog_decoupling_export_pdf
 - modules/calendario/: calendar_events_api_and_business_logic_dpe_aggregation_safe_tz_sorting
 - modules/publicacoes/: acervo_catalog_search_fts5_avulsas_favoritos_edicoes_upload_jobs_m4_web
-- modules/manuais/: engine_from_manuais_a29 (leitura_pdf,varredura,indice,links,busca,falhas,service,comum,router) + por_militar (models,pessoal,router_pessoal)
+- modules/manuais/: engine_from_manuais_a29 (leitura_pdf,varredura,indice,links,busca,falhas,service,comum,router) + por_militar (models,pessoal,router_pessoal) + atualizacao (origem,atualizacao,copia_r2,trava,router_atualizacao)
 - modules/dashboard/: consolidated_operational_metrics_and_summary
 - modules/pedidos/: standalone_pedido_lifecycle
 - modules/encarregado/: change_acknowledgement
@@ -36,7 +36,7 @@ app:
 - web/templates/: one_per_page + panes/, inspecoes/, manuais/, publicacoes/, mobile/
 - web/static/js/: app, auth_check, aeronaves, calendario, configuracoes, configuracoes_inventario, configuracoes_publicacoes, dashboard, efetivo, encarregado, inspecao_detalhe, inspecoes, inventario, login, panes_detalhe, panes_lista, pedidos, publicacoes, publicacoes_avulsas, publicacoes_explorador, publicacoes_viewer, vencimentos, mobile/*_mobile, pdfjs/
 - web/static/css/: index.css,manuais.css,manuais_visualizador.css,publicacoes.css,mobile.css
-- web/static/js/manuais/: moldura,integracao,impressao,referencias,lado,busca,pessoal,anotacoes
+- web/static/js/manuais/: moldura,integracao,impressao,referencias,lado,busca,pessoal,anotacoes,atualizar
 - web/static/vendor/pdfjs/: visualizador_oficial_6.5.438 (nao_editar)
 
 app/modules/publicacoes:
@@ -83,7 +83,7 @@ scripts:
 - seed/seed.py: single_seed_entrypoint (calls seed_*.py)
 - maintenance/: r2_manager, reset_admin, sanear_identificadores_equipamentos, limpar_dados_producao
 - publicacoes/: indexar, publicar, merge_data, zipar_disco
-- manuais/: varrer
+- manuais/: varrer, r2 (copia), operar (chamado pelo servidor)
 - gerar_pdf_checklist_delineamento.py, gerar_pdf_checklist_liberacao_eexd.py
 - DANGER: maintenance/limpar_dados_producao.py (LC-101)
 

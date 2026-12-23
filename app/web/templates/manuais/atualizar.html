@@ -1,0 +1,111 @@
+{% extends "manuais/_catalogo.html" %}
+{% block titulo %}Atualizar — Manuais{% endblock %}
+{% set ROTULO_TIPO = {
+  "atualizar": "Atualização", "voltar": "Volta à revisão guardada", "retirar": "Retirada do acervo",
+  "verificar": "Verificação do acervo", "copiar": "Cópia para o R2",
+} %}
+{% block corpo %}
+<header class="barra"><nav class="trilha" aria-label="Trilha"><a href="/manuais">Manuais</a> <span class="sep" aria-hidden="true">›</span> <strong>Atualizar</strong></nav></header>
+<div class="lista" id="atualizar">
+  <h1>Atualizar os manuais</h1>
+
+  <section id="em-curso" class="quadro" aria-live="polite"{% if em_curso %} data-operacao="{{ em_curso|tojson|forceescape }}"{% endif %} hidden>
+    <h2 data-titulo></h2>
+    <p data-passo></p>
+    <progress max="1"></progress>
+    <button type="button" class="botao-barra" data-cancelar hidden>Cancelar o envio</button>
+  </section>
+
+  <section id="escolher">
+    <p>Escolha o CD, o pendrive, a pasta <strong>data</strong> ou a pasta de um manual só. Antes de
+      trocar qualquer coisa, você vê o que muda.</p>
+    <p class="nota">O navegador pergunta se pode enviar os arquivos da pasta. Só vai a lista deles; os
+      PDFs seguem depois que você confirmar os manuais.</p>
+    <label class="botao">Escolher pasta<input class="oculto" type="file" id="pasta" webkitdirectory multiple></label>
+    <p id="escolha-aviso" role="status"></p>
+  </section>
+
+  <form id="plano" hidden>
+    <h2>O que muda</h2>
+    <p data-resumo></p>
+    <ul class="avisos" data-avisos hidden></ul>
+    <div class="rolagem"><table class="tabela">
+      <thead><tr><th scope="col"><span class="oculto">Atualizar</span></th><th scope="col">Manual</th>
+        <th scope="col">Situação</th><th scope="col">No acervo</th><th scope="col">Na pasta</th>
+        <th scope="col" class="num">Tamanho</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p><button class="botao" data-iniciar></button>
+      <button type="button" class="botao-texto" data-desistir>Escolher outra pasta</button></p>
+  </form>
+
+  {% if guardados %}
+  <section id="guardados">
+    <h2>Revisões anteriores guardadas <span class="n">{{ mb(guardados|sum(attribute="bytes")) }}</span></h2>
+    <p class="nota">Ao voltar a uma revisão, a que está em uso fica guardada no lugar dela.</p>
+    <div class="rolagem"><table class="tabela">
+      <thead><tr><th scope="col">Manual</th><th scope="col">Revisão</th><th scope="col">Saiu do acervo</th>
+        <th scope="col" class="num">Tamanho</th><th scope="col"><span class="oculto">Ações</span></th></tr></thead>
+      <tbody>
+      {%- for g in guardados %}
+        <tr data-pasta="{{ g.pasta }}" data-guardado="{{ g.id }}">
+          <td>{{ g.pasta }}</td><td>{{ g.revisao }}</td><td>{{ data_hora(g.quando) }}</td>
+          <td class="num">{{ mb(g.bytes) }}</td>
+          <td class="acoes"><button type="button" class="botao-barra" data-acao="voltar" data-confirmar="Confirmar a volta?">Voltar a esta revisão</button>
+            <button type="button" class="botao-barra" data-acao="apagar" data-confirmar="Apagar de vez?">Apagar</button></td>
+        </tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {% endif %}
+
+  <section id="acervo">
+    <h2>Acervo</h2>
+    <p>{{ contagens.manuais }} manuais, {{ contagens.documentos|milhar }} documentos,
+      {{ contagens.paginas|milhar }} páginas e {{ contagens.links|milhar }} links.
+      {%- if contagens.a_indexar %} A busca ainda não lê {{ contagens.a_indexar|milhar }} documentos.{% endif %}
+      {%- if tem_relatorio %} <a href="/manuais/atualizar/relatorio" target="_blank" rel="noopener">Relatório da última leitura</a>{% endif %}</p>
+    <p><button type="button" class="botao-barra" data-acao="verificar">Verificar acervo</button>
+      <span class="nota">Use se alguém mexeu na pasta dos manuais direto no servidor.</span></p>
+    {% if r2_configurado %}
+    <p><button type="button" class="botao-barra" data-acao="copiar">Copiar para o R2</button>
+      <span class="nota">{% if r2_pendentes %}Faltam {{ r2_pendentes }} pacotes na cópia.{% else %}A cópia está em dia.{% endif %}</span></p>
+    {% else %}
+    <p class="nota">Sem cópia no Cloudflare R2: ele não está configurado neste servidor.</p>
+    {% endif %}
+  </section>
+
+  {% if historico %}
+  <section id="feitas">
+    <h2>Últimas atualizações</h2>
+    <ul class="itens operacoes">
+    {%- for r in historico %}
+      <li data-id="{{ r.id }}" data-estado="{{ r.estado }}">
+        <p><strong>{{ ROTULO_TIPO[r.tipo] }}</strong>
+          {%- if r.estado == "erro" %} <span class="selo erro">Não terminou</span>
+          {%- elif r.estado == "cancelada" %} <span class="selo erro">Cancelada</span>
+          {%- elif r.falhas %} <span class="selo erro">Com falhas</span>{% endif %}
+          <span class="quando">{{ data_hora(r.criado_em) }} · {{ r.usuario.nome }}{% if r.de %} · {{ r.de }}{% endif %}</span></p>
+        {% if r.novos %}<p>{{ "Voltaram ao acervo" if r.tipo == "voltar" else "Novos" }}: {{ r.novos|join(", ") }}</p>{% endif %}
+        {% if r.substituidos %}<p>Substituídos: {{ r.substituidos|join(", ") }}</p>{% endif %}
+        {% if r.retirados %}<p>Retirados: {{ r.retirados|join(", ") }}</p>{% endif %}
+        {% for pasta, motivo in r.falhas %}<p class="falha">{% if pasta %}{{ pasta }}: {% endif %}{{ motivo }}.</p>{% endfor %}
+        {% for aviso in r.avisos %}<p class="nota">{{ aviso }}</p>{% endfor %}
+        {% if r.leitura %}<p class="nota">Documentos: {{ r.leitura.novos|milhar }} novos,
+          {{ r.leitura.alterados|milhar }} alterados, {{ r.leitura.removidos|milhar }} removidos.
+          {%- if r.leitura.links_ausentes is not none %} Links sem destino: {{ r.leitura.links_ausentes|milhar }}
+          {%- if r.leitura.links_ausentes_antes is not none %} (antes, {{ r.leitura.links_ausentes_antes|milhar }}){% endif %}.{% endif %}</p>{% endif %}
+        {% if r.tipo == "atualizar" %}{% for pasta in r.novos if pasta in no_acervo %}
+        <p data-pasta="{{ pasta }}"><button type="button" class="botao-barra" data-acao="retirar" data-confirmar="Confirmar a retirada?">Retirar {{ pasta }} do acervo</button></p>
+        {% endfor %}{% endif %}
+      </li>
+    {%- endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{{ super() }}
+<script src="/static/js/manuais/atualizar.js"></script>
+{% endblock %}

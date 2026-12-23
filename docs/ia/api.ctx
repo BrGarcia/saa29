@@ -18,6 +18,8 @@
   - /manuais/api/{busca,sugestoes,revisoes,destino,links}: GET JSON; /manuais/api/itens: POST read-only
   - /manuais/{favoritos,recentes,historico,anotacoes}: GET pages, session user only
   - /manuais/api/{favoritos,leituras,anotacoes}: PUT/DELETE, session user only; header X-Manuais-Usuario mismatch -> 409; favoritos|anotacoes /exportar GET, /importar POST
+  - /manuais/atualizar: GET page (Enc/Insp/Adm); /manuais/api/andamento: GET (all)
+  - /manuais/api/atualizacao: GET, POST; /comparar POST; /{id}/{partes,concluir,cancelar} POST; /manuais/api/acervo/{verificar,copiar,retirar,voltar}: POST; /manuais/api/guardados: DELETE (Enc/Insp/Adm; one operation at a time -> 409)
   - /publicacoes/api/busca: GET FTS5 full-text search over catalog.<rotulo>.db with manual/chapter/ATA filters
   - /publicacoes/api/catalogo/busca: GET tree search by manual name/path
   - /publicacoes/api/documentos/{id}: GET document metadata and revision warning banner

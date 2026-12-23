@@ -2,6 +2,7 @@
 <header class="barra"><nav class="trilha" aria-label="Trilha"><strong>Manuais do A-29</strong></nav>
   <nav class="atalhos" aria-label="Outras telas">
     <a href="/manuais/revisoes">Revisões</a>
+    {% if eu.atualiza %}<a class="so-inteira" href="/manuais/atualizar">Atualizar</a>{% endif %}
     <a href="/manuais/historico">Histórico</a>
     <a href="/manuais/anotacoes">Minhas anotações</a>
     <a class="so-inteira" href="/publicacoes/avulsas">Publicações avulsas</a>

@@ -254,6 +254,15 @@ Base: `/manuais`. Todas as rotas exigem login. As que gravam mexem só no que é
 | GET, PUT, DELETE | `/manuais/api/anotacoes` | O próprio | Lê, grava as diferenças (`novas`, `mudadas`, `apagadas`) e apaga as de um documento |
 | GET | `/manuais/api/favoritos/exportar` e `/anotacoes/exportar` | O próprio | Arquivo JSON |
 | POST | `/manuais/api/favoritos/importar` e `/anotacoes/importar` | O próprio | Arquivo de até 20 MB |
+| GET | `/manuais/api/andamento` | Todos | Documentos que a busca já lê; `null` quando lê todos |
+| GET | `/manuais/atualizar` e `/atualizar/relatorio` | Enc., Insp. e Adm. | Tela de atualização; relatório da última leitura |
+| GET | `/manuais/api/atualizacao` | Enc., Insp. e Adm. | Operação em curso |
+| POST | `/manuais/api/atualizacao/comparar` | Enc., Insp. e Adm. | O que a pasta escolhida mudaria. Não grava |
+| POST | `/manuais/api/atualizacao` | Enc., Insp. e Adm. | Abre o envio dos manuais escolhidos |
+| POST | `/manuais/api/atualizacao/{id}/partes` | Enc., Insp. e Adm. | Pedaços de arquivos, até 16 MB por pedido. Repetir é seguro |
+| POST | `/manuais/api/atualizacao/{id}/concluir` e `/cancelar` | Enc., Insp. e Adm. | Encerra o envio e troca, ou desiste |
+| POST | `/manuais/api/acervo/verificar`, `/copiar`, `/retirar` e `/voltar` | Enc., Insp. e Adm. | Relê o acervo, copia para o R2, retira um manual ou volta a uma revisão. 409 se houver outra operação |
+| DELETE | `/manuais/api/guardados` | Enc., Insp. e Adm. | Apaga uma revisão guardada (`guardado`, `pasta`) |
 
 ### Módulo anterior e avulsas
 

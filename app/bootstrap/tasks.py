@@ -202,6 +202,22 @@ async def recuperar_jobs_upload_interrompidos(session: Optional[AsyncSession] = 
         return 0
 
 
+def recuperar_atualizacao_dos_manuais() -> None:
+    """Se o servidor caiu no meio de uma atualização dos manuais, devolve o acervo a um
+    estado inteiro e refaz a busca. Nunca impede a partida."""
+    try:
+        from app.bootstrap.config import get_settings
+        from app.modules.manuais import atualizacao
+
+        s = get_settings()
+        atualizacao.recuperar_na_partida(
+            atualizacao.Lugar.de(s.manuais_acervo_dir, s.manuais_indice_dir),
+            atualizacao.disparar_processo,
+        )
+    except Exception:
+        logger.exception("[Manuais] Falha ao recuperar uma atualização interrompida.")
+
+
 async def processamento_noturno_task() -> None:
     """
     Loop que dispara o processamento de jobs de upload com

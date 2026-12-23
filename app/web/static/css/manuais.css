@@ -120,6 +120,25 @@ body.leitor .trilha .atual { overflow: hidden; text-overflow: ellipsis; white-sp
 .tabela a { display: inline-flex; align-items: center; min-height: 44px; }
 .rolagem { overflow-x: auto; }
 
+/* atualização do acervo */
+label.botao { display: inline-flex; align-items: center; position: relative; }
+label.botao:focus-within { outline: 2px solid var(--elo); outline-offset: 2px; }
+.botao:disabled, .botao-barra:disabled { opacity: .5; cursor: default; }
+.quadro { padding: 12px 16px; border: 1px solid var(--borda); border-radius: 6px; background: var(--cartao); }
+.quadro h2 { margin-top: 0; }
+.quadro progress { display: block; width: 100%; height: 12px; margin: 8px 0 12px; accent-color: var(--barra); }
+#atualizar .tabela .marca { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; position: relative; cursor: pointer; }
+#atualizar .tabela .marca input { width: 20px; height: 20px; }
+#atualizar .tabela tr[data-situacao="igual"] { color: var(--suave); }
+#atualizar .acoes { white-space: nowrap; }
+#atualizar .tabela { min-width: 680px; }  /* na tela estreita, rola dentro de .rolagem */
+.operacoes li { padding: 8px 14px; }
+.operacoes p { margin: .25em 0; }
+.operacoes .falha { color: #8a1c13; }
+[data-theme="dark"] .operacoes .falha { color: #fca5a5; }
+.selo.erro { background: #fde2e1; color: #8a1c13; }
+.botao-barra.armado { color: #8a1c13; background: #fde2e1; }
+
 /* painel de referências */
 .botao-barra { min-height: 44px; padding: 0 12px; border: 1px solid var(--borda); border-radius: 22px; background: transparent; color: var(--texto); font: inherit; font-size: 14px; cursor: pointer; }
 .botao-barra:hover, .botao-barra[aria-expanded="true"] { background: var(--realce); }

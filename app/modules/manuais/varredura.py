@@ -34,6 +34,7 @@ from pathlib import Path
 
 from . import catalogo, extracao, indice, links
 from .config import Categorias
+from .trava import Trava, trava
 
 log = logging.getLogger("manuais")
 # meta.links_pendentes = "1": o catálogo mudou e os links ainda não foram resolvidos de novo.
@@ -726,13 +727,12 @@ def _indice(
 
 # ----------------------------------------------------------------------------- execução
 
-_travas: dict[Path, threading.Lock] = {}
 _trava_das_travas = threading.Lock()
 
 
-def _trava(index: Path) -> threading.Lock:
-    with _trava_das_travas:
-        return _travas.setdefault(Path(index).resolve(), threading.Lock())
+def _trava(index: Path) -> Trava:
+    """Vale também entre processos: o servidor, a atualização e o script de varredura."""
+    return trava(Path(index) / ".trava")
 
 
 class VarreduraEmCurso(Exception):
@@ -749,6 +749,7 @@ def varrer_catalogo(
     """Etapa 1 da varredura (RN-09). Levanta VarreduraEmCurso se outra estiver rodando e não
     terminar em `esperar` segundos (E-15)."""
     data, index = Path(data).resolve(), Path(index).resolve()
+    indice.conferir_lugar(index, data)  # antes da trava, que cria a pasta
     trava = _trava(index)
     if not trava.acquire(timeout=esperar) if esperar > 0 else not trava.acquire(blocking=False):
         raise VarreduraEmCurso()
@@ -817,72 +818,6 @@ def varrer(
     """As duas etapas, uma depois da outra — `scripts.manuais.varrer` e os testes."""
     cat = varrer_catalogo(data, index, categorias)
     return cat, varrer_indice(data, index, catalogo_res=cat, processos=processos)
-
-
-def indexar_em_fundo(
-    data: Path,
-    index: Path,
-    catalogo_res: Resultado | None,
-    parar: threading.Event,
-    ao_terminar: Callable[[ResultadoIndice], None] | None = None,
-) -> threading.Thread | None:
-    """Etapa 2 num fio à parte: o sistema segue em uso enquanto ela roda (RN-09).
-
-    A trava é pega aqui, antes do fio: quem consultar /api/status logo em seguida já vê a
-    etapa 2 em curso, e um "Verificar acervo" nesse instante não começa outra varredura.
-    Devolve None se já houver uma em curso.
-    """
-    data, index = Path(data).resolve(), Path(index).resolve()
-    trava = _trava(index)
-    if not trava.acquire(blocking=False):
-        return None
-    andamento(index).estado = "indice"
-
-    def rodar() -> None:
-        try:
-            res = _etapa_indice(data, index, catalogo_res, _processos_padrao(), parar)
-        except Exception:  # nunca derruba o programa; o próximo início tenta de novo
-            andamento(index).estado = "ociosa"
-            log.exception("falha na etapa 2 da varredura")
-            return
-        finally:
-            trava.release()
-        log.info(res.resumo())
-        if ao_terminar:
-            ao_terminar(res)
-
-    fio = threading.Thread(target=rodar, name="varredura-indice", daemon=True)
-    fio.start()
-    return fio
-
-
-def varrer_em_fundo(
-    data: Path,
-    index: Path,
-    categorias: Categorias | None,
-    parar: threading.Event,
-    ao_catalogo: Callable[[Resultado], None] | None = None,
-    ao_terminar: Callable[[ResultadoIndice], None] | None = None,
-) -> threading.Thread | None:
-    """As duas etapas num fio à parte — o botão "Verificar acervo" (F-51, POST /api/varrer).
-
-    Devolve None, sem iniciar nada, se já houver uma varredura em curso neste índice (E-15).
-    """
-    data, index = Path(data).resolve(), Path(index).resolve()
-    trava = _trava(index)
-    if not trava.acquire(blocking=False):  # pega já: dois cliques seguidos não disparam duas
-        return None
-    andamento(index).estado = "catalogo"  # quem pediu já vê a varredura começando
-
-    def rodar() -> None:
-        try:
-            varrer_com_trava(data, index, categorias, parar, ao_catalogo, ao_terminar)
-        finally:
-            trava.release()
-
-    fio = threading.Thread(target=rodar, name="varredura", daemon=True)
-    fio.start()
-    return fio
 
 
 def varrer_com_trava(

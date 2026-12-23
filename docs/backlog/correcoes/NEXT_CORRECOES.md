@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 10 · Publicações: incorporação do `manuais-a29` (10.3 aguardando validação) |
+| **Etapa atual** | 10 · Publicações: incorporação do `manuais-a29` (10.4 aguardando validação) |
 | **Branch** | `feature/etapa-10-manuais-a29` |
 | **Resolvidos** | 80 de 114. Em andamento: LC-106 |
-| **Testes** | 1352 (1348 passam, 4 pulados) e mais 68 no Chrome |
+| **Testes** | 1438 (1434 passam, 4 pulados) e mais 73 no Chrome |
 
 ## 2. Próximos passos
 
@@ -44,12 +44,15 @@
 - [x] Etapa 10.2: telas, em `/manuais`.
 - [x] Validação da etapa 10.2 pelo responsável.
 - [x] Etapa 10.3: favoritos, recentes e anotações por militar. Tem migration (`c7f3a1e84d62`).
-- [ ] Validação da etapa 10.3 pelo responsável.
-- [ ] Etapa 10.4: atualização dos manuais pelo navegador, com cópia no R2.
+- [x] Validação da etapa 10.3 pelo responsável.
+- [x] Etapa 10.4: atualização dos manuais pelo navegador, com volta à revisão anterior e cópia no R2.
+- [ ] Validação da etapa 10.4 pelo responsável.
+- [ ] Etapa 10.5: procedimento do FIM na pane, link nas inspeções e publicações avulsas.
 
 ## 3. Depende do responsável
 
 - [ ] **Entre as etapas 10 e 11, ou antes, se possível:** trazer uma planilha real do SILOMS, guardada **fora da pasta do projeto**, para a [verificação em aberto](ROADMAP_CORRECOES.md#5-verificação-em-aberto-planilha-real-do-siloms).
+- [ ] **Etapa 11:** com as chaves novas, testar no R2 real a cópia dos manuais (`python -m scripts.manuais.r2 enviar` e `baixar`).
 - [ ] **Etapa 11 (LC-106):** revogar as chaves do R2 e criar novas; confirmar que nenhuma conta usa as três senhas que estavam nos documentos.
 - [ ] **Antes do lançamento final (LC-106):** limpar o histórico do Git, mantido até lá por segurança. O passo a passo está em [`LC-106_credenciais_em_documentos.md`](../resolvidos/core_infra/LC-106_credenciais_em_documentos.md).
 

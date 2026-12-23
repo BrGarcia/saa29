@@ -400,8 +400,8 @@ Respondidas em 22/12/2026.
 | `[ ]` | LC-83 | Conferir o processo antes de encerrá-lo e limpar os arquivos temporários |
 | `[ ]` | LC-84 | Tratar envio aberto em outra aba e ETag ausente |
 | `[ ]` | LC-85 | Validar publicações avulsas e exibir a aplicabilidade |
-| `[ ]` | LC-26 | Validar `upload_id` e as partes no armazenamento local |
-| `[ ]` | LC-87 | Conferir o job ao receber cada parte |
+| `[ ]` | LC-26 | Encerrar com a retirada do envio antigo (10.6) |
+| `[ ]` | LC-87 | Encerrar com a retirada do envio antigo (10.6) |
 | `[ ]` | LC-86 | Avisar quando o índice estiver corrompido |
 | `[ ]` | LC-88 | Corrigir a trilha e a árvore ao abrir pela busca |
 | `[ ]` | LC-89 | Avisar o corte de 20 resultados do FIM |

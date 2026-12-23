@@ -137,4 +137,22 @@
       form.requestSubmit();
     });
   }
+
+  // A faixa "a busca ainda não lê todo o acervo" se atualiza sozinha durante uma leitura.
+  const faixa = document.querySelector("[data-andamento]");
+  async function atualizarFaixa() {
+    try {
+      const resposta = await fetch("/manuais/api/andamento");
+      const andamento = resposta.ok ? await resposta.json() : undefined;
+      if (andamento === null) return faixa.remove();
+      if (andamento) {
+        faixa.querySelector("[data-lidos]").textContent = andamento.indexados.toLocaleString("pt-BR");
+        faixa.querySelector("[data-total]").textContent = andamento.total.toLocaleString("pt-BR");
+      }
+    } catch {
+      /* sem rede: tenta de novo depois */
+    }
+    setTimeout(atualizarFaixa, 5000);
+  }
+  if (faixa) setTimeout(atualizarFaixa, 5000);
 })();

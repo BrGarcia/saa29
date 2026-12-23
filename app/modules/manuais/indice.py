@@ -131,14 +131,19 @@ def conectar(index: Path) -> sqlite3.Connection:
     return con
 
 
+def conferir_lugar(index: Path, data: Path) -> None:
+    index, data = Path(index).resolve(), Path(data).resolve()
+    if index == data or data in index.parents:
+        raise ErroDeIndice(f"O índice ({index}) não pode ficar dentro do acervo ({data}).")
+
+
 def preparar(index: Path, data: Path) -> None:
     """Cria o índice, ou o refaz do zero se for de outra pasta de acervo ou de outro esquema.
 
     O índice é descartável (RN-09): apagá-lo nunca perde nada.
     """
     index, data = Path(index).resolve(), Path(data).resolve()
-    if index == data or data in index.parents:
-        raise ErroDeIndice(f"O índice ({index}) não pode ficar dentro do acervo ({data}).")
+    conferir_lugar(index, data)
     index.mkdir(parents=True, exist_ok=True)
     if (index / ARQUIVO).exists():
         try:

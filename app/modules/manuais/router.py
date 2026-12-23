@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from app.bootstrap.config import get_settings
 from app.bootstrap.dependencies import get_current_user
 
-from . import busca, catalogo, falhas, indice, links, router_pessoal, service
+from . import busca, catalogo, falhas, indice, links, router_atualizacao, router_pessoal, service
 from .comum import AcervoAtual, tela
 from .config import COLECOES, PREFIXO
 from .router_pessoal import Pessoais, PosicaoGuardada
@@ -25,6 +25,7 @@ from .service import Acervo
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 router.include_router(router_pessoal.router)
+router.include_router(router_atualizacao.router)
 
 COOKIE_COLECAO = "manuais_colecao"  # a última aba usada na página inicial
 PASSO_DA_BUSCA = 20
@@ -365,6 +366,13 @@ def api_sugestoes(
     ac: AcervoAtual, q: str = "", colecao: str | None = None, manual: str | None = None
 ):
     return {"itens": service.sugerir(ac, q, colecao, manual)}
+
+
+@router.get("/api/andamento")
+def api_andamento(ac: AcervoAtual):
+    """Quantos documentos a busca no texto já lê; `null` quando lê todos."""
+    with ac.conexao() as con:
+        return service.andamento(con)
 
 
 @router.get("/api/revisoes")
