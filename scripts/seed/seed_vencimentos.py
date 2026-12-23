@@ -18,10 +18,8 @@ TIPOS = {
     "DWL": "Diretiva Semanal",
 }
 
-async def run(session: AsyncSession):
-    print("🚀 [Vencimentos] Configurando tipos de controle (CRI, TLV, etc)...")
-    
-    # 1. Criar Tipos
+async def garantir_tipos(session: AsyncSession) -> dict[str, TipoControle]:
+    """Cria os tipos de controle que faltam."""
     tp_map = {}
     for nome, desc in TIPOS.items():
         res = await session.execute(select(TipoControle).where(TipoControle.nome == nome))
@@ -31,10 +29,20 @@ async def run(session: AsyncSession):
             session.add(obj)
         tp_map[nome] = obj
     await session.flush()
+    return tp_map
+
+
+async def run(session: AsyncSession):
+    print("🚀 [Vencimentos] Configurando tipos de controle (CRI, TLV, etc)...")
+    tp_map = await garantir_tipos(session)
 
     # TRAVA DE SEGURANÇA: Daqui para baixo são REGRAS DE TESTE e INSTÂNCIAS
     if os.getenv("APP_ENV", "development").lower() == "production":
         print("🛡️ [Vencimentos] Modo Produção: Ignorando regras de exemplo e instâncias físicas.")
+        return
+
+    if await session.scalar(select(EquipamentoControle.id).limit(1)):
+        print("⏭️ [Vencimentos] Já existem regras no banco. Nada a fazer.")
         return
 
     # 2. Configurar Algumas Regras de Exemplo (PN -> Tipo -> Meses)

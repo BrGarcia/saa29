@@ -51,5 +51,5 @@ async def run(session: AsyncSession):
             session.add(modelo)
             await session.flush()
     
-    await session.commit()
+    await session.flush()
     print("✅ Seed de Modelos (PNs) concluído.")

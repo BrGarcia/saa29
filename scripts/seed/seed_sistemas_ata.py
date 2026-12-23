@@ -31,10 +31,6 @@ async def run(session: AsyncSession) -> None:
             session.add(novo_ata)
             count += 1
             print(f"   + Sistema ATA {ata['codigo']} adicionado ({ata['descricao']}).")
-        else:
-            if db_ata.descricao != ata["descricao"]:
-                db_ata.descricao = ata["descricao"]
-                print(f"   ~ Sistema ATA {ata['codigo']} atualizado para ({ata['descricao']}).")
 
     if count > 0:
         await session.flush()

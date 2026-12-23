@@ -66,7 +66,6 @@
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
-    console.log("Dashboard inicializado.");
     carregarEfetivo();
     await carregarDashboard();
 

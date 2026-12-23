@@ -25,7 +25,7 @@ operational_constraints:
 - avoid_reset_or_reseed_on_active_database: true
 - merge_main_policy: mandatory_follow_docs/methodology/merge_main.md
 - seed_execution_env: local venv (VPS and docker hosting inactive since 2026-12)
-- never_run: scripts/maintenance/limpar_dados_producao.py (destructive, LC-101)
+- never_run_on_active_db: scripts/init_local.py (drops all), scripts/maintenance/limpar_dados_producao.py (deletes all panes and inspections; only the user runs it)
 - hosting: inactive; localhost_only; do_not_propose_deploy
 
 stack:

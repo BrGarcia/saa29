@@ -81,7 +81,7 @@ scripts:
 - maintenance/: r2_manager, reset_admin, sanear_identificadores_equipamentos, limpar_dados_producao
 - manuais/: varrer, r2 (copia), operar (chamado pelo servidor)
 - gerar_pdf_checklist_delineamento.py, gerar_pdf_checklist_liberacao_eexd.py
-- DANGER: maintenance/limpar_dados_producao.py (LC-101)
+- DANGER: init_local.py (drops all), maintenance/limpar_dados_producao.py (deletes panes and inspections); both ask for a typed word
 
 tests:
 - unit/: per_module_behavior

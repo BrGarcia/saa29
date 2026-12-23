@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 10 concluída. A seguir: planilha real do SILOMS e etapa 11 · Limpeza final |
-| **Branch** | `development` |
-| **Resolvidos** | 99 de 114. Em andamento: LC-106 |
-| **Testes** | 1199 (1198 passam, 1 pulado) e mais 76 no Chrome |
+| **Etapa atual** | 11 · Limpeza final (aguardando validação) |
+| **Branch** | `fix/etapa-11-limpeza` |
+| **Resolvidos** | 105 de 115. Em andamento: LC-106 |
+| **Testes** | 1201 (1200 passam, 1 pulado) e mais 76 no Chrome |
 
 ## 2. Próximos passos
 
@@ -51,11 +51,14 @@
 - [x] Etapa 10.6: retirada do módulo antigo. Tem migration (`b8e4d2c6a913`).
 - [x] Validação das etapas 10.5 e 10.6 pelo responsável.
 - [x] Merge da etapa 10 na `development`.
-- [ ] Início da etapa 11, na branch `fix/etapa-11-limpeza`.
+- [x] Correções da etapa 11: LC-98, LC-101, LC-103 a LC-105 e LC-115, encontrado nela.
+- [ ] Validação da etapa 11 pelo responsável.
+- [ ] Merge na `development`.
 
 ## 3. Depende do responsável
 
-- [ ] **PDFs do módulo antigo** (`var/publicacoes`): autorizar a exclusão depois de conferir que os manuais novos têm tudo.
+- [ ] **PDFs do módulo antigo** (`var/publicacoes`): decidir o que fazer com a pasta. A [comparação](../modulo_publicacoes/14_plano_incorporacao_manuais_a29.md#comparação-com-os-pdfs-antigos) está feita: os manuais novos têm a revisão mais recente de cada um.
+- [ ] **Pasta `scratch/`:** decidir sobre a chave de acesso à VPS e os dois scripts de senha guardados nela, fora do Git.
 - [ ] **Entre as etapas 10 e 11, ou antes, se possível:** trazer uma planilha real do SILOMS, guardada **fora da pasta do projeto**, para a [verificação em aberto](ROADMAP_CORRECOES.md#5-verificação-em-aberto-planilha-real-do-siloms).
 - [ ] **Etapa 11:** com as chaves novas, testar no R2 real a cópia dos manuais (`python -m scripts.manuais.r2 enviar` e `baixar`).
 - [ ] **Etapa 11 (LC-106):** revogar as chaves do R2 e criar novas; confirmar que nenhuma conta usa as três senhas que estavam nos documentos.

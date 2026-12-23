@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.aeronaves.models import Aeronave
 from app.modules.auth.models import Usuario
-from app.modules.inspecoes.models import TipoInspecao
+from app.modules.inspecoes.models import Inspecao, TipoInspecao
 from app.modules.inspecoes.schemas import InspecaoCreate
 from app.modules.inspecoes.service import abrir_inspecao
 from scripts.seed import seed_tarefas
@@ -130,6 +130,17 @@ def _calcular_tipos_aplicaveis(
     return _normalize_codes(codigos)
 
 
+async def garantir_tipos(session: AsyncSession) -> dict[str, TipoInspecao]:
+    """Cria os tipos que faltam. O que já existe fica como está em Configurações."""
+    tipos = {t.codigo: t for t in (await session.execute(select(TipoInspecao))).scalars()}
+    for dados in TIPOS_DATA:
+        if dados["codigo"] not in tipos:
+            tipos[dados["codigo"]] = TipoInspecao(**dados)
+            session.add(tipos[dados["codigo"]])
+    await session.flush()
+    return tipos
+
+
 async def run(session: AsyncSession):
     print("🚀 [Inspeções] Configurando Tipos de Inspeção...")
 
@@ -149,20 +160,8 @@ async def run(session: AsyncSession):
         print("   ! Admin não encontrado. Pulando.")
         return
 
-    # 2. Popular/Atualizar Tipos de Inspeção
-    tipos_dict: dict[str, TipoInspecao] = {}
-    for tdata in TIPOS_DATA:
-        res = await session.execute(select(TipoInspecao).where(TipoInspecao.codigo == tdata["codigo"]))
-        tipo = res.scalar_one_or_none()
-        if not tipo:
-            tipo = TipoInspecao(**tdata)
-            session.add(tipo)
-        else:
-            tipo.nome = tdata["nome"]
-            tipo.descricao = tdata["descricao"]
-            tipo.duracao_dias = tdata["duracao_dias"]
-        await session.flush()
-        tipos_dict[tdata["codigo"]] = tipo
+    # 2. Garantir Tipos de Inspeção
+    tipos_dict = await garantir_tipos(session)
 
     # 3. Processar Templates de Tarefas (delegado ao seed_tarefas)
     await seed_tarefas.run(session)
@@ -171,6 +170,10 @@ async def run(session: AsyncSession):
     # TRAVA DE SEGURANÇA: Daqui para baixo são dados de MOCK (Instâncias)
     if os.getenv("APP_ENV", "development").lower() == "production":
         print("🛡️ [Inspeções] Modo Produção: Ignorando abertura de instâncias de teste.")
+        return
+
+    if await session.scalar(select(Inspecao.id).limit(1)):
+        print("⏭️ [Inspeções] Já existem inspeções no banco. Nada a abrir.")
         return
 
     # 4. Determinar tipos aplicáveis pela simulação

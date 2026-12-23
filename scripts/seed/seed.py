@@ -67,11 +67,11 @@ async def main():
             if app_env != "production" or settings.enable_dev_seeds:
                 print("🧪 [Mock] Modo Desenvolvimento: Carregando dados de teste...")
                 
-                # 6. Inventário (Instalação física de Itens)
-                await seed_inventario.run(session)
-                
-                # 7. Vencimentos (Regras/Periodicidades)
+                # 6. Vencimentos (Regras/Periodicidades). Antes do inventário: o item herda as regras do PN
                 await seed_vencimentos.run(session)
+
+                # 7. Inventário (Instalação física de Itens)
+                await seed_inventario.run(session)
                 
                 # 8. Panes (Dados aleatórios para dashboard)
                 await seed_panes.run(session)

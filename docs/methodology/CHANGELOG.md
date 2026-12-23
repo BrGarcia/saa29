@@ -53,6 +53,7 @@ Commits da `development` que ainda não chegaram à `main`.
 - **`reset_admin.py`:** pede a conta e a senha, em vez de usar o `.env` (LC-100).
 
 ### Removed
+- **Sobras:** `INICIO.MD`, `migration_log.txt`, `templates/`, `scratch/` e `seed_equipamentos.py` (LC-105).
 - **Módulo antigo de manuais:** telas, busca, visualizador, envio por ZIP, scripts `scripts/publicacoes` e registro de acesso. `/publicacoes` leva a `/manuais`. Exige `alembic upgrade head` (`b8e4d2c6a913`), que apaga sete tabelas; faça uma cópia do banco antes.
 - **Publicações avulsas:** a estrela de favorito, que nenhuma tela listava.
 - **API `/efetivo/`** e tabela `indisponibilidades`, que não tinham tela. Exige `alembic upgrade head` (LC-110).
@@ -65,6 +66,9 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Login:** a mensagem não revela mais se a conta existe (LC-30).
 
 ### Fixed
+- **Instalação nova:** as migrations voltam a criar um banco do zero (LC-115).
+- **Scripts:** a carga inicial só cria o que falta (LC-103). A limpeza dos dados de teste apaga só panes e inspeções, com cópia do banco e confirmação (LC-101).
+- **Configurações:** aviso em inglês e restos de desenvolvimento (LC-98).
 - **Manuais:** índice danificado mostra o que fazer, e **Verificar acervo** o refaz (LC-86).
 - **Publicações avulsas:** aeronave inexistente ou repetida, aplicabilidade invisível e dois anexos principais (LC-85).
 - **Publicações:** o botão Cancelar volta a funcionar ao retomar um envio agendado.

@@ -11,11 +11,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.aeronaves.models import Aeronave
 from app.modules.equipamentos.models import SlotInventario, ItemEquipamento, Instalacao
+from app.modules.vencimentos.service import criar_controles_para_item
 from app.shared.core.enums import StatusItem
 
 async def run(session: AsyncSession):
     if os.getenv("APP_ENV", "development").lower() == "production":
         print("⏭️ [Inventário] Pulando: Instalação física de itens de teste bloqueada em produção.")
+        return
+
+    # Num banco com inventário, encher as posições vazias inventaria equipamento.
+    if await session.scalar(select(Instalacao.id).limit(1)):
+        print("⏭️ [Inventário] Já existem itens instalados no banco. Nada a fazer.")
         return
 
     print("🚀 [Inventário] Instalando itens de teste nas aeronaves...")
@@ -58,6 +64,7 @@ async def run(session: AsyncSession):
                 
                 # É necessário dar flush para usar o ID do item
                 await session.flush()
+                await criar_controles_para_item(session, item.id, item.modelo_id)
 
                 # Instalar fisicamente na aeronave
                 inst = Instalacao(

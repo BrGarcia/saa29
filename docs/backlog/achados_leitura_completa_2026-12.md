@@ -241,7 +241,7 @@ A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publi
 | LC-95 | 🟠 | MÉDIA | **Frota mobile.** Aeronave ESTOCADA é contada como "Disponível" (`frota_mobile.js`) |
 | LC-96 | 🟠 | MÉDIA | **✅ Resolvido (etapa 1):** Cache do celular passou a ser usado só sem conexão. [Registro](resolvidos/core_infra/LC-96_cache_do_celular.md). *Antes:* **Cache do PWA.** `sw.js` usa cache primeiro, com versão manual `v3`, não incrementada nas últimas mudanças: o celular pode manter telas antigas |
 | LC-97 | 🟠 | BAIXA | **✅ Resolvido (etapa 1):** Service Worker limitado a `/m/`, com remoção do registro antigo. [Registro](resolvidos/core_infra/LC-97_alcance_do_service_worker.md). *Antes:* **Alcance do Service Worker.** Registrado sem `scope`, controla também o desktop |
-| LC-98 | 🟠 | BAIXA | **Restos de desenvolvimento.** `console.log` em `removerRegra`, mensagem em inglês "Part Number updated successfully!", ouvinte acumulado em `openModalEditarTipo` |
+| LC-98 | 🟠 | BAIXA | **✅ Resolvido (etapa 11):** Sem mensagens de depuração, aviso em português e janela sem ação repetida. [Registro](resolvidos/core_infra/LC-98_restos_de_desenvolvimento.md). *Antes:* **Restos de desenvolvimento.** `console.log` em `removerRegra`, mensagem em inglês "Part Number updated successfully!", ouvinte acumulado em `openModalEditarTipo` |
 
 ## 14. Scripts e arquivos
 
@@ -249,11 +249,11 @@ A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publi
 |---|---|---|---|---|
 | LC-99 | 🟠 | ALTA | `maintenance/cleanup_production.py` | **✅ Resolvido (etapa 0):** movido para `docs/legacy/scripts/`, com trava. [Registro](resolvidos/core_infra/LC-99_cleanup_production.md). *Antes:* Diz limpar dados "de teste", mas apaga **todas** as panes, inspeções e itens. Não execute |
 | LC-100 | 🟠 | MÉDIA | `maintenance/reset_admin.py:41-54` | **✅ Resolvido (etapa 2):** Script pede a conta e a senha, desfaz o bloqueio e encerra as sessões. [Registro](resolvidos/modulo_auth/LC-100_reset_admin.md). *Antes:* Com mais de um administrador, falha ou pode redefinir a conta errada; não limpa bloqueio nem revoga sessões |
-| LC-101 | 🟠 | MÉDIA | `maintenance/limpar_dados_producao.py` | Muda ESTOCADA para DISPONIVEL, apaga também catálogo e modelos de inspeção, e deixa arquivos órfãos |
+| LC-101 | 🟠 | MÉDIA | `maintenance/limpar_dados_producao.py` | **✅ Resolvido (etapa 11):** Apaga só panes e inspeções, com cópia do banco e confirmação. [Registro](resolvidos/core_infra/LC-101_limpeza_dos_dados_de_teste.md). *Antes:* Muda ESTOCADA para DISPONIVEL, apaga também catálogo e modelos de inspeção, e deixa arquivos órfãos |
 | LC-102 | 🟠 | MÉDIA | `sync_slots_from_md.py`, `generate_mapping.py`, `force_sync_slots.py` | **✅ Resolvido (etapa 4):** Três scripts aposentados, com trava contra execução. [Registro](resolvidos/modulo_inventario/LC-102_scripts_de_slots.md). *Antes:* Dependem de arquivos que não existem nesses caminhos, gravam nulo em coluna obrigatória e usam PNs diferentes do seed |
-| LC-103 | 🟠 | BAIXA | seeds | `seed_panes` duplica se repetido; `seed_inventario` cria itens sem controles; `seed_calendario` sobrescreve personalizações; dois seeds confirmam no meio da transação |
-| LC-104 | 🟠 | BAIXA | `gerar_pdf_checklist_*.py` | Gravam em `docs/`, mas os PDFs estão em `docs/legacy/` |
-| LC-105 | 🟠 | BAIXA | raiz | `templates/panes/lista.html`, `scratch/`, `migration_log.txt` e `INICIO.MD` são sobras; o último descreve uma camada `repositories/` que não existe |
+| LC-103 | 🟠 | BAIXA | seeds | **✅ Resolvido (etapa 11):** A carga só cria o que falta; recriar o banco pede confirmação. [Registro](resolvidos/core_infra/LC-103_repetir_a_carga_inicial.md). *Antes:* `seed_panes` duplica se repetido; `seed_inventario` cria itens sem controles; `seed_calendario` sobrescreve personalizações; dois seeds confirmam no meio da transação |
+| LC-104 | 🟠 | BAIXA | `gerar_pdf_checklist_*.py` | **✅ Resolvido (etapa 11):** Os PDFs saem em `docs/legacy/`. [Registro](resolvidos/core_infra/LC-104_geradores_de_checklist.md). *Antes:* Gravam em `docs/`, mas os PDFs estão em `docs/legacy/` |
+| LC-105 | 🟠 | BAIXA | raiz | **✅ Resolvido (etapa 11):** Sobras removidas do repositório. [Registro](resolvidos/core_infra/LC-105_sobras_na_raiz.md). *Antes:* `templates/panes/lista.html`, `scratch/`, `migration_log.txt` e `INICIO.MD` são sobras; o último descreve uma camada `repositories/` que não existe |
 
 ---
 
@@ -330,6 +330,11 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **O que acontece:** o código chama `documento.destroy()`, que não existe mais na versão instalada do PDF.js (6.2.108). Conferido no Chrome: a função é `undefined`. Pela leitura, abrir um segundo PDF no explorador gera erro antes da troca. O primeiro abre.
 - **Impacto:** MÉDIA. Até a correção, recarregar a página para abrir outro documento.
 - **Sugestão:** guardar a tarefa de carga e chamar `destroy()` nela, como em `pdf_anexo.js`.
+
+### LC-115 · Banco novo não pode ser criado pelas migrations 🔴
+- **✅ Resolvido (23/12/2026, etapa 11):** Banco novo volta a ser criado; teste automático impede que se repita. [Registro](resolvidos/core_infra/LC-115_banco_novo_pelas_migrations.md).
+- **Origem:** encontrado na etapa 11, ao criar um banco do zero. Uma migration de maio apagava as tabelas do Calendário, e a da etapa 9 passou a depender delas.
+- **Impacto:** ALTA para uma instalação nova. Bancos existentes não são afetados.
 
 ---
 
@@ -447,3 +452,9 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-90 | 10 | 23/12/2026 | Visualizador oficial do PDF.js no lugar do antigo | [registro](resolvidos/modulo_publicacoes/LC-90_clique_perdido.md) |
 | LC-91 | 10 | 23/12/2026 | Uma fonte só; pasta sem PDF não vira manual; qualquer FIM serve | [registro](resolvidos/modulo_publicacoes/LC-91_indice_e_banco_fora_de_sincronia.md) |
 | LC-113 | 10 | 23/12/2026 | Cada documento abre na própria página | [registro](resolvidos/modulo_publicacoes/LC-113_trocar_de_documento.md) |
+| LC-98 | 11 | 23/12/2026 | Sem mensagens de depuração, aviso em português e janela sem ação repetida | [registro](resolvidos/core_infra/LC-98_restos_de_desenvolvimento.md) |
+| LC-101 | 11 | 23/12/2026 | Apaga só panes e inspeções, com cópia do banco e confirmação | [registro](resolvidos/core_infra/LC-101_limpeza_dos_dados_de_teste.md) |
+| LC-103 | 11 | 23/12/2026 | A carga só cria o que falta; recriar o banco pede confirmação | [registro](resolvidos/core_infra/LC-103_repetir_a_carga_inicial.md) |
+| LC-104 | 11 | 23/12/2026 | Os PDFs saem em `docs/legacy/` | [registro](resolvidos/core_infra/LC-104_geradores_de_checklist.md) |
+| LC-105 | 11 | 23/12/2026 | Sobras removidas do repositório | [registro](resolvidos/core_infra/LC-105_sobras_na_raiz.md) |
+| LC-115 | 11 | 23/12/2026 | Banco novo volta a ser criado; teste automático impede que se repita | [registro](resolvidos/core_infra/LC-115_banco_novo_pelas_migrations.md) |

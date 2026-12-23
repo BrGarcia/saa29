@@ -26,10 +26,10 @@ copy .env.example .env
 # Cria ou atualiza o schema do banco apontado por DATABASE_URL
 python -m alembic upgrade head
 
-# Administrador, frota padrão e tipos de evento
+# Administrador, frota padrão e catálogos básicos. Só cria o que falta
 python scripts/db/init_db.py
 
-# Carga de catálogos. Somente em banco novo ou cópia descartável
+# Dados de teste. Somente em banco novo ou cópia descartável
 python scripts/seed/seed.py
 
 # Executa a aplicação em http://localhost:8000
@@ -41,17 +41,20 @@ python scripts/run_app.py
 | Script | Uso |
 |---|---|
 | `scripts/run_app.py` | Sobe a aplicação local |
-| `scripts/init_local.py` | Prepara o ambiente local |
-| `scripts/db/init_db.py` | Cria administrador, frota e tipos de evento |
+| `scripts/init_local.py` | **Apaga** o banco e o recria com dados de teste. Pede confirmação |
+| `scripts/db/init_db.py` | Cria o administrador, a frota e os catálogos básicos que faltarem |
 | `scripts/seed/seed.py` | Entrada única da carga inicial; chama os `seed_*.py` |
 | `scripts/maintenance/r2_manager.py` | Backup e restauração do banco no R2 |
+| `scripts/maintenance/limpar_dados_producao.py` | Apaga panes e inspeções de teste antes de o sistema entrar em uso. Copia o banco e pede confirmação |
 | `scripts/maintenance/reset_admin.py` | Redefine a senha do administrador indicado, desfaz o bloqueio e encerra as sessões |
 | `scripts/maintenance/sanear_identificadores_equipamentos.py` | Normaliza identificadores de equipamentos |
 | `python -m scripts.manuais.varrer` | Lê os PDFs dos manuais e refaz a busca, os links e os códigos de falha |
 | `scripts/start.sh` | Entrada do contêiner. Não é usado em `localhost` |
 
 > ⚠️ **Não execute sobre o banco em uso:**
-> - `scripts/maintenance/limpar_dados_producao.py`: apaga também catálogos de inspeção (LC-101).
+> - `scripts/init_local.py`: apaga todos os dados.
+> - `scripts/maintenance/limpar_dados_producao.py`: apaga todas as panes e inspeções.
+> - `scripts/seed/seed.py`: carrega dados de teste nos assuntos ainda vazios.
 
 ## 3. Banco de Dados
 

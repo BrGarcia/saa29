@@ -1,4 +1,4 @@
-# Roadmap das correções (LC-01 a LC-114)
+# Roadmap das correções (LC-01 a LC-115)
 
 > **Criado em:** 22/12/2026 · **Problemas descritos em:** [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md)
 > **Situação e próximo passo:** [`NEXT_CORRECOES.md`](NEXT_CORRECOES.md)
@@ -20,7 +20,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | **Concluída** em 23/12/2026 |
 | 9 | Calendário | 4 | `fix/etapa-09-calendario` | **Concluída** em 23/12/2026 |
 | 10 | Publicações | 19 | `feature/etapa-10-manuais-a29` | **Concluída** em 23/12/2026 |
-| 11 | Limpeza final | 5 | `fix/etapa-11-limpeza` | Não iniciada |
+| 11 | Limpeza final | 6 | `fix/etapa-11-limpeza` | Pronta: aguarda a validação e as chaves novas do R2 |
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
 | 13 | Mobile | 5 | `fix/etapa-13-mobile` | Adiada até resolver as pendências críticas |
 
@@ -420,11 +420,12 @@ Respondidas em 22/12/2026.
 | | Achado | Correção prevista |
 |:-:|---|---|
 | `[~]` | LC-106 | Trocar as chaves do R2 e as senhas expostas (**ação do responsável**). A limpeza do histórico do Git fica para antes do lançamento final |
-| `[ ]` | LC-101 | Corrigir ou remover `limpar_dados_producao.py`. **Não executar até lá** |
-| `[ ]` | LC-103 | Permitir repetir os seeds sem duplicar nem sobrescrever dados |
-| `[ ]` | LC-98 | Remover restos de desenvolvimento e traduzir a mensagem em inglês |
-| `[ ]` | LC-104 | Ajustar o caminho dos geradores de checklist |
-| `[ ]` | LC-105 | Remover arquivos que sobraram na raiz |
+| `[x]` | LC-101 | Corrigir ou remover `limpar_dados_producao.py`. **Não executar até lá** |
+| `[x]` | LC-103 | Permitir repetir os seeds sem duplicar nem sobrescrever dados |
+| `[x]` | LC-98 | Remover restos de desenvolvimento e traduzir a mensagem em inglês |
+| `[x]` | LC-104 | Ajustar o caminho dos geradores de checklist |
+| `[x]` | LC-105 | Remover arquivos que sobraram na raiz |
+| `[x]` | LC-115 | Permitir criar um banco novo pelas migrations (encontrado na etapa) |
 
 **Como validar:**
 
@@ -475,11 +476,7 @@ Por decisão do responsável, em 22/12/2026, nada do que é só do celular é co
 
 ## 4. Cuidados até a correção chegar
 
-| Achado | Até a etapa | Cuidado |
-|---|:-:|---|
-| LC-01 | 10 | Não publicar edições pela tela; usar a linha de comando com o acervo na pasta definitiva |
-| LC-113 | 10 | Recarregar a página para abrir outro PDF no explorador de Publicações |
-| LC-101 | 11 | Não executar `limpar_dados_producao.py` |
+Nenhum no momento.
 
 ## 5. Verificação em aberto: planilha real do SILOMS
 

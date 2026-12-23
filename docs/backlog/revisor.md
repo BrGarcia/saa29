@@ -18,7 +18,7 @@ O projeto está funcional. O objetivo **não** é reescrevê-lo, e sim encontrar
 - **Stack:** Python + FastAPI (backend)
 - **Código-fonte:** `app/`
 - **Módulos funcionais:** `app/modules/` (`aeronaves`, `inspecoes`, `panes`, `auth`, entre outros), cada um com suas camadas de serviço e regras de negócio
-- **Documentação e arquitetura:** `docs/` e `INICIO.MD`
+- **Documentação e arquitetura:** `docs/`
 - **Histórico relevante:** partes do código foram geradas por modelos de IA com desempenho limitado em Python. Espere inconsistências entre módulos, padrões misturados e erros que "funcionam" em desenvolvimento mas falham em produção.
 
 ---

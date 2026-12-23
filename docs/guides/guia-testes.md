@@ -1,6 +1,6 @@
 # Guia de Testes - SAA29
 
-> **Sincronizado com a suíte em 23/12/2026:** 1.199 testes, sem contar os de navegador. 1.198 passam e 1 é pulado.
+> **Sincronizado com a suíte em 23/12/2026:** 1.201 testes, sem contar os de navegador. 1.200 passam e 1 é pulado.
 
 ## 1. Filosofia
 
@@ -42,7 +42,7 @@ pytest tests --cov=app --cov-report=html
 | `tests/unit` | 36 | Regras e rotas de todos os módulos. `*_achados_revisor.py` cobre defeitos já corrigidos |
 | `tests/integration` | 1 | Mobile |
 | `tests/security` | 9 | Sessão, CSRF, refresh token, XSS e injeção em exportações |
-| `tests/architecture` | 4 | Camadas, desempenho e verificações auxiliares |
+| `tests/architecture` | 5 | Camadas, desempenho, criação de banco novo e scripts de carga e limpeza |
 | `tests/` (raiz) | 2 | Calendário e exportação |
 
 | `tests/manuais` | 19 | Módulo de manuais, com PDFs gerados na hora |

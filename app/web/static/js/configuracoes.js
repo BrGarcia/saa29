@@ -433,13 +433,14 @@ async function openModalEditarTipo() {
         select.innerHTML = '<option value="" disabled selected>Erro ao carregar</option>';
     }
 
-    select.addEventListener('change', function() {
+    // `onchange`, e não addEventListener: a janela abre várias vezes na mesma página
+    select.onchange = function() {
         const tipo = tiposControleCache.find(t => t.id === this.value);
         if(tipo) {
             if (editarCodigoInput) editarCodigoInput.value = tipo.nome;
             if (editarDescInput) editarDescInput.value = tipo.descricao || '';
         }
-    });
+    };
 }
 
 /**
@@ -651,24 +652,19 @@ async function salvarNovaRegra(e) {
  * @returns {Promise<void>}
  */
 async function removerRegra(modeloId, tipoId) {
-    console.log("INÍCIO: removerRegra", {modeloId, tipoId});
-    
     if(!confirm("Tem certeza que deseja remover esta regra de periodicidade?")) {
-        console.log("CANCELADO: Usuário desistiu");
         return;
     }
 
     try {
-        console.log("DISPARANDO: apiFetch DELETE...");
         await apiFetch(`/vencimentos/regras/${modeloId}/${tipoId}`, {
             method: 'DELETE'
         });
 
-        console.log("SUCESSO: Regra removida");
         showToast("Regra removida com sucesso!", "success");
         await carregarListaRegras();
     } catch(err) {
-        console.error("ERRO FATAL (Network/JS):", err);
+        console.error("Erro ao remover regra:", err);
     }
 }
 
@@ -867,7 +863,7 @@ async function salvarEditarPN(e) {
             method: 'PATCH',
             body: { part_number, nome_generico, descricao }
         });
-        showToast("Part Number updated successfully!", "success");
+        showToast("Part Number atualizado.", "success");
         closeModalEditarPN();
         carregarListaCatalogo();
     } catch(err) {
