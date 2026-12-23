@@ -14,10 +14,12 @@ import logging
 import re
 import uuid
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.modules.aeronaves.models import Aeronave
 from app.modules.publicacoes import schemas
 from app.modules.publicacoes.models import (
     PublicacaoAvulsa,
@@ -65,60 +67,63 @@ def construir_snippet(texto: str, termo: str, *, janela: int = 60) -> str:
     return f"{prefixo}{trecho}{sufixo}"
 
 
-async def criar_avulsa(
-    db: AsyncSession, dados: schemas.PublicacaoAvulsaCreate, *, usuario_id: uuid.UUID
-) -> PublicacaoAvulsa:
-    """
-    Cadastra uma publicação avulsa.
-
-    `UniqueConstraint(tipo, numero, ano)` é a defesa contra duplicata; a
-    violação vira `ConflitoNegocioError` via `IntegrityError` — savepoint em
-    vez de checar existência antes (mesmo padrão de
-    `vencimentos/service.py`, evita TOCTOU entre o SELECT e o INSERT).
-    """
-    from sqlalchemy.exc import IntegrityError
-
-    avulsa = PublicacaoAvulsa(
-        tipo=dados.tipo,
-        numero=dados.numero,
-        ano=dados.ano,
-        data_emissao=dados.data_emissao,
-        data_recebimento=dados.data_recebimento,
-        emissor=dados.emissor,
-        titulo=dados.titulo,
-        ementa=dados.ementa,
-        sistema_ata_id=dados.sistema_ata_id,
-        cadastrada_por_id=usuario_id,
+async def _trocar_aplicabilidade(
+    db: AsyncSession, avulsa_id: uuid.UUID, aeronaves: list[uuid.UUID]
+) -> None:
+    """Grava as aeronaves a que a publicação se aplica. Lista vazia = frota inteira (LC-85)."""
+    ids = set(aeronaves)
+    existentes = set(
+        (await db.execute(select(Aeronave.id).where(Aeronave.id.in_(ids)))).scalars()
     )
-    db.add(avulsa)
+    if ids - existentes:
+        raise domain_exc.EntidadeNaoEncontradaError("Uma das aeronaves escolhidas não existe.")
+    await db.execute(
+        delete(PublicacaoAvulsaAeronave).where(PublicacaoAvulsaAeronave.avulsa_id == avulsa_id)
+    )
+    db.add_all(PublicacaoAvulsaAeronave(avulsa_id=avulsa_id, aeronave_id=x) for x in ids)
+    await db.flush()
+
+
+async def _gravar_sem_repetir(db: AsyncSession, avulsa: PublicacaoAvulsa) -> None:
+    """`UniqueConstraint(tipo, numero, ano)` é a defesa contra duplicata; checar antes abriria
+    uma corrida entre a consulta e a gravação."""
+    nome = f"{avulsa.tipo.value} {avulsa.numero}/{avulsa.ano}"
     try:
         async with db.begin_nested():
+            db.add(avulsa)
             await db.flush()
     except IntegrityError as exc:
         raise domain_exc.ConflitoNegocioError(
-            f"Já existe {dados.tipo.value} {dados.numero!r}/{dados.ano} cadastrado."
+            f"Já existe {nome} cadastrado, talvez entre os excluídos."
         ) from exc
 
-    for aeronave_id in dados.aplicabilidade:
-        db.add(
-            PublicacaoAvulsaAeronave(avulsa_id=avulsa.id, aeronave_id=aeronave_id)
-        )
-    await db.flush()
 
-    # Recarrega com `anexos` já carregado (selectinload) — o objeto recém-
-    # criado nunca tocou essa relationship, e o serializer do schema
-    # (`from_attributes=True`) dispararia um lazy-load fora do contexto
-    # assíncrono do SQLAlchemy (`MissingGreenlet`) se devolvido cru.
+async def criar_avulsa(
+    db: AsyncSession, dados: schemas.PublicacaoAvulsaCreate, *, usuario_id: uuid.UUID
+) -> PublicacaoAvulsa:
+    """Cadastra uma publicação avulsa."""
+    avulsa = PublicacaoAvulsa(
+        **dados.model_dump(exclude={"aplicabilidade"}), cadastrada_por_id=usuario_id
+    )
+    await _gravar_sem_repetir(db, avulsa)
+    await _trocar_aplicabilidade(db, avulsa.id, dados.aplicabilidade)
     return await obter_avulsa(db, avulsa.id)
 
 
 async def obter_avulsa(
     db: AsyncSession, avulsa_id: uuid.UUID, *, incluir_inativas: bool = False
 ) -> PublicacaoAvulsa:
-    """Publicação por id, com anexos carregados. 404 se não existir (ou inativa)."""
-    query = select(PublicacaoAvulsa).options(
-        selectinload(PublicacaoAvulsa.anexos)
-    ).where(PublicacaoAvulsa.id == avulsa_id)
+    """Publicação com anexos, aeronaves e sucessora. 404 se não existir (ou inativa)."""
+    query = (
+        select(PublicacaoAvulsa)
+        .options(
+            selectinload(PublicacaoAvulsa.anexos),
+            selectinload(PublicacaoAvulsa.aeronaves).selectinload(PublicacaoAvulsaAeronave.aeronave),
+            selectinload(PublicacaoAvulsa.sucessora),
+        )
+        .where(PublicacaoAvulsa.id == avulsa_id)
+        .execution_options(populate_existing=True)  # recarrega o que acabou de ser gravado
+    )
     if not incluir_inativas:
         query = query.where(PublicacaoAvulsa.ativo.is_(True))
 
@@ -128,41 +133,56 @@ async def obter_avulsa(
     return avulsa
 
 
+async def _conferir_sucessora(
+    db: AsyncSession, avulsa_id: uuid.UUID, sucessora_id: uuid.UUID | None
+) -> None:
+    """A sucessora existe, está ativa e não é a própria nem uma que esta já substituiu."""
+    if sucessora_id is None:
+        raise domain_exc.ConflitoNegocioError(
+            "Substituição exige o id da publicação que sucede esta."
+        )
+    vistas = set()
+    proxima: uuid.UUID | None = sucessora_id
+    while proxima is not None and proxima not in vistas:
+        if proxima == avulsa_id:
+            raise domain_exc.ConflitoNegocioError(
+                "Uma publicação não pode ser substituída por ela mesma, nem por uma que ela substituiu."
+            )
+        vistas.add(proxima)
+        # só a escolhida precisa estar ativa; as seguintes servem para achar o laço
+        proxima = (
+            await obter_avulsa(db, proxima, incluir_inativas=proxima != sucessora_id)
+        ).substituida_por_id
+
+
 async def atualizar_avulsa(
     db: AsyncSession, avulsa_id: uuid.UUID, dados: schemas.PublicacaoAvulsaUpdate
 ) -> PublicacaoAvulsa:
     """
     Correção de metadados e/ou transição de vigência.
 
-    Substituir (`status=SUBSTITUIDO`) exige `substituida_por_id` — sem isso a
-    cadeia de substituição fica com um elo cego, que é exatamente o que ela
-    existe para evitar. A publicação apontada precisa existir e estar ativa.
+    Substituir (`status=SUBSTITUIDO`) exige `substituida_por_id`: sem isso, quem abre a
+    publicação antiga não chega à que vale.
     """
     avulsa = await obter_avulsa(db, avulsa_id)
-
     if dados.status_novo == StatusPublicacaoAvulsa.SUBSTITUIDO:
-        if dados.substituida_por_id is None:
-            raise domain_exc.ConflitoNegocioError(
-                "Substituição exige o id da publicação que sucede esta."
-            )
-        # Confere que o alvo existe e está ativo — reaproveita obter_avulsa,
-        # que já levanta 404 se não achar.
-        await obter_avulsa(db, dados.substituida_por_id)
+        await _conferir_sucessora(db, avulsa_id, dados.substituida_por_id)
         avulsa.substituida_por_id = dados.substituida_por_id
-
+    elif dados.status_novo is not None:
+        avulsa.substituida_por_id = None
     if dados.status_novo is not None:
         avulsa.status = dados.status_novo
-    if dados.titulo is not None:
-        avulsa.titulo = dados.titulo
-    if dados.ementa is not None:
-        avulsa.ementa = dados.ementa
-    if dados.emissor is not None:
-        avulsa.emissor = dados.emissor
-    if dados.sistema_ata_id is not None:
-        avulsa.sistema_ata_id = dados.sistema_ata_id
 
-    await db.flush()
-    return avulsa
+    simples = dados.model_dump(
+        exclude_unset=True, exclude={"status_novo", "substituida_por_id", "aplicabilidade"}
+    )
+    for campo, valor in simples.items():
+        if valor is not None or campo == "sistema_ata_id":
+            setattr(avulsa, campo, valor)
+    await _gravar_sem_repetir(db, avulsa)
+    if dados.aplicabilidade is not None:
+        await _trocar_aplicabilidade(db, avulsa_id, dados.aplicabilidade)
+    return await obter_avulsa(db, avulsa_id)
 
 
 async def excluir_avulsa(db: AsyncSession, avulsa_id: uuid.UUID) -> None:
@@ -262,6 +282,12 @@ async def adicionar_anexo(
     storage = get_storage_service()
     file_key = await storage.upload(conteudo, nome_original, "application/pdf")
 
+    if principal:  # só um abre por padrão
+        await db.execute(
+            update(PublicacaoAvulsaAnexo)
+            .where(PublicacaoAvulsaAnexo.avulsa_id == avulsa_id)
+            .values(principal=False)
+        )
     anexo = PublicacaoAvulsaAnexo(
         avulsa_id=avulsa_id,
         file_key=file_key,

@@ -131,8 +131,10 @@ PREPARO = """
 import asyncio
 import app.bootstrap.main
 from app.bootstrap.database import Base, dispose_engine, get_engine, get_session_factory
+from app.modules.aeronaves.models import Aeronave
 from app.modules.auth.models import Usuario
 from app.modules.auth.security import hash_senha
+from app.modules.panes.models import SistemaAta
 
 async def preparar():
     async with get_engine().begin() as con:
@@ -143,6 +145,8 @@ async def preparar():
         ):
             s.add(Usuario(nome=nome, posto="3S", funcao=funcao, username=nome,
                           trigrama=nome[:3].upper(), senha_hash=hash_senha("%s")))
+        s.add(SistemaAta(codigo="34", descricao="Navegação"))
+        s.add_all(Aeronave(serial_number=m, matricula=m, modelo="A-29") for m in ("5900", "5901"))
         await s.commit()
     await dispose_engine()
 

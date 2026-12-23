@@ -211,6 +211,8 @@ body.lado { overflow: hidden; }
 .selo-falha.nivel-advisory { background: #dff3ff; color: #0b4a6f; }
 .falha-dados { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 6px 0; color: var(--suave); font-size: 14px; }
 .falha-dados a { display: inline-flex; align-items: center; min-height: 32px; }
+details.proc > summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
+details.proc > summary .nota { display: block; }
 .proc { border-top: 1px solid var(--borda); padding-top: 6px; margin-top: 6px; }
 .proc-titulo { margin: 4px 0; font-weight: 600; }
 .proc-titulo a { display: inline-flex; align-items: center; min-height: 44px; }

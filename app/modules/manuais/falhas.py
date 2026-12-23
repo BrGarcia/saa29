@@ -38,7 +38,9 @@ log = logging.getLogger(__name__)
 
 ARQUIVO = "codigos-de-falha.json"
 FORMATO = "manuais-a29/codigos-de-falha"
-VERSAO = 2  # 2: AMM indireto pela cadeia de procedimentos do FIM ("indiretas", "via")
+# 2: AMM indireto pela cadeia de procedimentos do FIM ("indiretas", "via")
+# 3: a mensagem CAS vale para todas as linhas que a célula dela cobre
+VERSAO = 3
 
 # índice do FIM → tipo da entrada no JSON
 LISTAS = {
@@ -148,6 +150,7 @@ def ler_lista(pdf: Path, rel: str) -> list[Linha]:
     capitulo = m.group(1) if m else ""
     linhas: list[Linha] = []
     colunas: list[str | None] | None = None  # as da tabela anterior, para a que continua
+    acima: dict[str, str] = {}  # código e mensagem CAS da última linha que os traz
     for n, tabela in leitura_pdf.tabelas(pdf):
         for celulas in tabela:
             nomes = [_coluna(c) for c in celulas]
@@ -157,6 +160,13 @@ def ler_lista(pdf: Path, rel: str) -> list[Linha]:
             if colunas is None or len(colunas) != len(celulas) or not any(celulas):
                 continue
             campos = {c: v for c, v in zip(colunas, celulas, strict=True) if c and v}
+            if lista == "FAULTCODE" and campos:
+                # AVIONICS cobre centenas de linhas numa célula mesclada, que só vem escrita
+                # na primeira linha de cada página: as outras são da mesma mensagem
+                if "codigo" in campos or "cas" in campos:
+                    acima = {k: campos[k] for k in ("codigo", "cas") if k in campos}
+                else:
+                    campos = {**acima, **campos}
             if campos:
                 linhas.append(Linha(lista, capitulo, rel, n, campos))
     return linhas
@@ -389,6 +399,7 @@ def gerar(data: Path) -> dict:
                     lista += [p for p in procs if p not in lista]
 
         vistas: dict[tuple, dict] = {}
+        com_varios_mm: list[dict] = []
         for ln in linhas:
             c = ln.campos
             codigos = _CODIGO.findall(c.get("codigo", "")) + _CODIGO.findall(c.get("codigo_mm", ""))
@@ -431,6 +442,8 @@ def gerar(data: Path) -> dict:
                 vistas[chave] = entrada
                 falhas.append(entrada)
             else:
+                if ja["codigo_mm"] and entrada["codigo_mm"] not in (None, ja["codigo_mm"]):
+                    com_varios_mm.append(ja)
                 for k in ("nivel", "descricao", "codigo", "codigo_mm"):
                     ja[k] = ja[k] or entrada[k]
                 if ln.capitulo and not ja["capitulo"]:
@@ -440,6 +453,8 @@ def gerar(data: Path) -> dict:
                     ja["indices"].append(entrada["indice"])
             for p in procs:
                 procedimentos.setdefault(p, {"documento": arquivo_do_proc.get(p)})
+        for entrada in com_varios_mm:  # nenhum deles é "o" código (MM) da mensagem
+            entrada["codigo_mm"] = None
 
     acervo = Acervo(data)
     for _proc, info in sorted(procedimentos.items()):
@@ -654,6 +669,11 @@ class Achado:
     procedimentos: list[dict]
 
 
+def _assunto(titulo: str | None, codigo: str) -> str:
+    """ "FIM-1741 - 21-26-00-810-801-A - FALHA NO ADC." → "FALHA NO ADC"."""
+    return (titulo or "").rsplit(codigo, 1)[-1].strip(" -.")
+
+
 class IndiceDeFalhas:
     """O JSON carregado, com as chaves de procura."""
 
@@ -674,6 +694,14 @@ class IndiceDeFalhas:
                 self._mensagens.append(
                     (re.sub(r"[^A-Z0-9]", "", f["mensagem"].upper()), f["mensagem"])
                 )
+        # procedimento → mensagens de manutenção que o indicam: "ADC 001", "ADC 002"
+        self._mensagens_do: dict[str, list[str]] = {}
+        for f in self.falhas:
+            if f.get("tipo") == "manutencao" and f.get("mensagem"):
+                for p in f.get("procedimentos", []):
+                    nomes = self._mensagens_do.setdefault(p, [])
+                    if f["mensagem"] not in nomes:
+                        nomes.append(f["mensagem"])
         self._por_procedimento = {re.sub(r"[^A-Z0-9]", "", p): p for p in self.procedimentos}
         self._mensagens.sort()
 
@@ -718,8 +746,14 @@ class IndiceDeFalhas:
             "documento": info.get("documento"),
             "url": _url_doc(info["documento"]) if info.get("documento") else None,
             "titulo": info.get("titulo"),
+            "assunto": _assunto(info.get("titulo"), codigo),
             "referencias": refs,
+            "mensagens": self._mensagens_do.get(codigo, []),
         }
+
+    def do_ata(self, ata: str) -> list[dict]:
+        """Todos os procedimentos de um capítulo ("34"), em ordem."""
+        return [self._procedimento(p) for p in sorted(self.procedimentos) if p[:3] == f"{ata}-"]
 
     def procurar(self, texto: str, limite: int = 10) -> list[Achado]:
         """Falhas cuja mensagem, código ou descrição é o que foi digitado (qualquer grafia);

@@ -451,6 +451,8 @@ class PublicacaoAvulsa(Base):
         back_populates="avulsa", cascade="all, delete-orphan"
     )
 
+    sucessora: Mapped["PublicacaoAvulsa | None"] = relationship(remote_side=[id])
+
     def __repr__(self) -> str:
         return f"<PublicacaoAvulsa {self.tipo} {self.numero!r}/{self.ano}>"
 

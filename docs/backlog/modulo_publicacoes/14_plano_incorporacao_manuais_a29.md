@@ -119,6 +119,15 @@ Mudanças em relação ao plano:
 
 As revisões guardadas não são apagadas sozinhas. A tela mostra quanto ocupam.
 
+### Resultado da 10.5
+
+- **Pane:** o cartão "Procedimentos do FIM" ficou nos detalhes da pane. Digitar a mensagem (`ADC 001`) leva ao procedimento; se ela estiver incompleta, aparecem as que começam assim. Abaixo vêm **todos** os procedimentos do ATA da pane, sem o corte de 20. Um link abre a busca dos manuais, com AMM, diagramas e peças.
+- **Inspeções:** o link de cada tarefa abre a busca dos manuais novos, pelo código do manual (`32-41-00`) quando a tarefa tem um, ou pelo título.
+- **Mensagens que cobrem vários procedimentos:** `AVIONICS` passou de 26 para 157 procedimentos. O mesmo valia para outras 13 mensagens CAS e códigos, como `GEN`, `STARTER` e `BATTERY`. Quando são mais de três, cada um aparece recolhido, com o título e as mensagens de manutenção que levam a ele.
+- **Avulsas:** LC-85 resolvido, com edição na tela.
+
+Os títulos do FIM às vezes trazem palavras coladas (`ESTÁTICAPRIMÁRIA`). Eles vêm assim nos arquivos da Embraer.
+
 ## 6. Achados da etapa 10
 
 | Achados | Destino |

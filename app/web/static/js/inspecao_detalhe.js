@@ -198,6 +198,12 @@ function baixarPDFInspecao() {
     window.location.href = `/inspecoes/${window.INSPECAO_ID}/pdf`;
 }
 
+/** O código do manual citado na tarefa (`32-41-00`); sem código, o título. */
+function buscaNosManuais(tarefa) {
+    const textos = [tarefa.codigo_tarefa, tarefa.manual, tarefa.titulo, tarefa.descricao];
+    return textos.join(" ").match(/\b\d{2}-\d{2}-\d{2}\b/)?.[0] || tarefa.titulo;
+}
+
 function renderizarTarefas() {
     const tbody = document.getElementById('tabela-tarefas-body');
     if (!inspecaoAtual || !inspecaoAtual.tarefas || inspecaoAtual.tarefas.length === 0) {
@@ -245,8 +251,8 @@ function renderizarTarefas() {
                 <div style="font-weight: 500;">
                     ${!t.tarefa_catalogo_id ? `<span style="font-size: 0.65rem; background: var(--primary-color); color: white; padding: 2px 6px; border-radius: 4px; margin-right: 5px; font-weight: bold; vertical-align: middle;" title="Tarefa Adicionada Manualmente">EXTRA</span>` : ''}
                     ${escapeHtml(t.titulo)}
-                    <a href="/publicacoes?q=${encodeURIComponent(t.titulo)}" target="_blank"
-                       title="Buscar este item no acervo de manuais" aria-label="Buscar no manual"
+                    <a href="/manuais/busca?q=${encodeURIComponent(buscaNosManuais(t))}" target="_blank" rel="noopener"
+                       title="Buscar este item nos manuais" aria-label="Buscar no manual"
                        style="margin-left: 0.35rem; color: var(--text-secondary); vertical-align: middle;">
                         <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display:inline; vertical-align: -2px;">
                             <circle cx="11" cy="11" r="7" stroke-width="2"></circle>

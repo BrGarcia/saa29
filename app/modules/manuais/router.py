@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import urllib.parse
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
@@ -366,6 +367,16 @@ def api_sugestoes(
     ac: AcervoAtual, q: str = "", colecao: str | None = None, manual: str | None = None
 ):
     return {"itens": service.sugerir(ac, q, colecao, manual)}
+
+
+@router.get("/api/falhas")
+def api_falhas(
+    ac: AcervoAtual,
+    q: Annotated[str, Query(max_length=80, description="mensagem ou código de falha")] = "",
+    ata: Annotated[str, Query(pattern=r"^\d{2}$|^$", description="capítulo: 34")] = "",
+):
+    """Procedimentos do FIM de uma mensagem ou de um capítulo inteiro, para a tela da pane."""
+    return service.procedimentos_do_fim(ac, q, ata)
 
 
 @router.get("/api/andamento")

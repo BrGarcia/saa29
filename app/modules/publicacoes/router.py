@@ -30,6 +30,7 @@ from sqlalchemy.exc import IntegrityError
 from app.bootstrap.config import get_settings
 from app.bootstrap.dependencies import AdminRequired, CurrentUser, DBSession, EncarregadoInspetorOuAdmin, InspetorOuAdmin
 from app.modules.publicacoes import avulsas, schemas, search, service
+from app.modules.publicacoes.models import PublicacaoAvulsa
 from app.shared.core.enums import (
     ModoProcessamentoUpload,
     StatusEdicao,
@@ -617,6 +618,20 @@ async def medir_duplicacao(db: DBSession, _: AdminRequired) -> schemas.Duplicaca
 # ==========================================================================
 
 
+def _avulsa_out(avulsa: PublicacaoAvulsa) -> schemas.PublicacaoAvulsaOut:
+    saida = schemas.PublicacaoAvulsaOut.model_validate(avulsa)
+    saida.aplicabilidade = sorted(
+        (
+            schemas.AeronaveDaAvulsa(id=v.aeronave.id, matricula=v.aeronave.matricula)
+            for v in avulsa.aeronaves
+        ),
+        key=lambda a: a.matricula,
+    )
+    nova = avulsa.sucessora
+    saida.substituida_por = f"{nova.tipo.value} {nova.numero}/{nova.ano}" if nova else None
+    return saida
+
+
 @router.get(
     "/api/avulsas",
     response_model=schemas.RespostaListaAvulsas,
@@ -672,7 +687,7 @@ async def buscar_avulsas(
 )
 async def obter_avulsa(avulsa_id: uuid.UUID, db: DBSession, _: CurrentUser) -> schemas.PublicacaoAvulsaOut:
     avulsa = await avulsas.obter_avulsa(db, avulsa_id)
-    return schemas.PublicacaoAvulsaOut.model_validate(avulsa)
+    return _avulsa_out(avulsa)
 
 
 @router.post(
@@ -687,7 +702,7 @@ async def criar_avulsa(
     usuario_atual: EncarregadoInspetorOuAdmin,
 ) -> schemas.PublicacaoAvulsaOut:
     avulsa = await avulsas.criar_avulsa(db, dados, usuario_id=usuario_atual.id)
-    return schemas.PublicacaoAvulsaOut.model_validate(avulsa)
+    return _avulsa_out(avulsa)
 
 
 @router.patch(
@@ -702,7 +717,7 @@ async def atualizar_avulsa(
     _: EncarregadoInspetorOuAdmin,
 ) -> schemas.PublicacaoAvulsaOut:
     avulsa = await avulsas.atualizar_avulsa(db, avulsa_id, dados)
-    return schemas.PublicacaoAvulsaOut.model_validate(avulsa)
+    return _avulsa_out(avulsa)
 
 
 @router.delete(

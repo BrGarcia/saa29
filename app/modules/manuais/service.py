@@ -324,6 +324,27 @@ def falhas_da_consulta(ac: Acervo, q: str) -> tuple[list[falhas.Achado], list[st
     return achados, [] if achados or len(q) > 12 else ix.sugerir(q)
 
 
+def procedimentos_do_fim(ac: Acervo, q: str, ata: str) -> dict:
+    """Os procedimentos da mensagem `q` ou do capítulo `ata`. Sem mensagem igual a `q`, as que
+    começam com ela."""
+    ix = ac.codigos_de_falha()
+    if ix is None:
+        return {"disponivel": False, "procedimentos": [], "sugestoes": []}
+    sugestoes: list[str] = []
+    if q.strip():
+        achados, sugestoes = falhas_da_consulta(ac, q)
+        vistos = {p["codigo"]: p for a in achados for p in a.procedimentos}
+        lista = list(vistos.values())
+    else:
+        lista = ix.do_ata(ata)
+    campos = ("codigo", "assunto", "url", "mensagens")
+    return {
+        "disponivel": True,
+        "procedimentos": [{k: p[k] for k in campos} for p in lista],
+        "sugestoes": sugestoes,
+    }
+
+
 def _sigla(o: busca.Ocorrencia) -> str:
     return catalogo.sigla(o.manual_tipo) if o.manual != indice.PASTA_AVULSOS else ""
 

@@ -64,11 +64,11 @@ def _procedimento(data: Path, rel: str, linhas: list[str], links: list[str]) -> 
     )
 
 
-def test_celula_mesclada_que_continua_na_pagina_seguinte(tmp_path):
-    """Sem a borda de baixo, a célula ainda vale — na primeira linha que ela cobre."""
-    pdf = tmp_path / "660-FIM9999_CHAPTER42-FAULTCODE.PDF"
+def _avionics(pdf: Path, quantos: int) -> list[str]:
+    """Índice em que as células do código e da mensagem cobrem `quantos` procedimentos."""
+    pdf.parent.mkdir(parents=True, exist_ok=True)
     cabecalho = ["CÓDIGO DE FALHA", "MENSAGEM CAS", "CÓDIGO DE FALHA (MM)", "PROCEDIMENTO"]
-    procedimentos = ["42-00-00-810-801-A", "42-00-00-810-802-A", "42-00-00-810-803-A"]
+    procedimentos = [f"42-00-00-810-80{i + 1}-A" for i in range(quantos)]
     with pikepdf.new() as doc:
         pagina = f.nova_pagina(doc, 612, 792)
         comandos = "0.8 w\n" + "".join(
@@ -80,16 +80,52 @@ def test_celula_mesclada_que_continua_na_pagina_seguinte(tmp_path):
             comandos += f"300 {y} 120 30 re S 420 {y} 120 30 re S\n"
             comandos += f.texto(304, y + 11, f"4200010{i}", 9) + f.texto(424, y + 11, procedimento, 9)
         # colunas mescladas: só as bordas dos lados, sem a de baixo
-        comandos += "60 592 m 60 682 l S 180 592 m 180 682 l S\n"
+        fim = 682 - quantos * 30
+        comandos += f"60 {fim} m 60 682 l S 180 {fim} m 180 682 l S\n"
         comandos += f.texto(64, 663, "42000100", 9) + f.texto(184, 663, "AVIONICS", 9)
         f.desenhar(doc, pagina, comandos)
         doc.save(pdf)
+    return procedimentos
+
+
+def test_celula_mesclada_que_continua_na_pagina_seguinte(tmp_path):
+    """Sem a borda de baixo, a célula ainda vale, e para todas as linhas que ela cobre."""
+    pdf = tmp_path / "660-FIM9999_CHAPTER42-FAULTCODE.PDF"
+    procedimentos = _avionics(pdf, 3)
     campos = [linha.campos for linha in falhas.ler_lista(pdf, pdf.name)]
     assert [(c.get("codigo"), c.get("cas"), c["procedimento"]) for c in campos] == [
         ("42000100", "AVIONICS", procedimentos[0]),
-        (None, None, procedimentos[1]),
-        (None, None, procedimentos[2]),
+        ("42000100", "AVIONICS", procedimentos[1]),
+        ("42000100", "AVIONICS", procedimentos[2]),
     ]
+
+
+def test_mensagem_que_cobre_varios_procedimentos_mostra_todos(abrir_telas, tmp_path):
+    """AVIONICS leva a todos, cada um com as mensagens de manutenção que o indicam."""
+    data = tmp_path / "data"
+    capitulo = data / FIM / "040_FISEC_CHAPTER_42"
+    procedimentos = _avionics(capitulo / "660-FIM9999_CHAPTER42-FAULTCODE.PDF", 4)
+    _tabela(
+        capitulo / "655-FIM9999_CHAPTER42-MAINLIST.PDF",
+        [
+            [
+                ["CÓDIGO DE FALHA (MM)", "MENSAGEM DE MANUTENÇÃO", "PROCEDIMENTO"],
+                ["42000101", "MDP 001", procedimentos[1]],
+                ["42000102", "MDP 002", procedimentos[1]],
+            ]
+        ],
+    )
+    falhas.gravar(data, tmp_path / "index")
+    [avionics] = [x for x in falhas.gerar(data)["falhas"] if x.get("mensagem") == "AVIONICS"]
+    assert avionics["procedimentos"] == procedimentos
+    assert "codigo_mm" not in avionics  # são quatro: nenhum é o da mensagem
+
+    c = abrir_telas(data, tmp_path / "index")
+    t = c.get("/manuais/busca", params={"q": "AVIONICS"}).text
+    assert t.count('<details class="proc">') == 4 and "MDP 001, MDP 002" in t
+    # o código (MM) de um deles leva à mensagem de manutenção, não à AVIONICS
+    j = c.get("/manuais/api/falhas", params={"q": "42000101"}).json()
+    assert [p["codigo"] for p in j["procedimentos"]] == [procedimentos[1]]
 
 
 @pytest.fixture(scope="module")
@@ -441,3 +477,37 @@ def test_sem_o_indice_de_falhas_a_busca_segue(abrir_telas, data, tmp_path):
     assert r.status_code == 200 and 'id="falhas"' not in r.text
     j = c.get("/manuais/api/busca", params={"q": "ADC 001"}).json()
     assert j["falhas"] == [] and j["sugestoes_falha"] == []
+
+
+# --------------------------------------------------------------- consulta da tela da pane
+
+
+def _fim(cliente, **params):
+    r = cliente.get("/manuais/api/falhas", params=params)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_pane_chega_ao_procedimento_pela_mensagem(cli_falhas):
+    j = _fim(cli_falhas, q="adc 1")
+    [proc] = j["procedimentos"]
+    assert proc["codigo"] == "34-15-00-810-801-A"
+    assert proc["url"] == f"/manuais/doc/{PROC_ADC}"
+    assert proc["mensagens"] == ["ADC 001", "P_PITOT 002"]
+    j = _fim(cli_falhas, q="adc")
+    assert j["procedimentos"] == [] and j["sugestoes"] == ["ADC 001", "ADC 002"]
+
+
+def test_pane_lista_todos_os_procedimentos_do_ata(cli_falhas):
+    j = _fim(cli_falhas, ata="34")
+    codigos = [p["codigo"] for p in j["procedimentos"]]
+    assert codigos == sorted(codigos) and "34-15-00-810-801-A" in codigos
+    [sem_pdf] = [p for p in j["procedimentos"] if p["codigo"] == "34-99-00-810-801-A"]
+    assert sem_pdf["url"] is None
+    assert _fim(cli_falhas, ata="99")["procedimentos"] == []
+    assert cli_falhas.get("/manuais/api/falhas", params={"ata": "3"}).status_code == 422
+
+
+def test_pane_avisa_quando_os_codigos_ainda_nao_foram_lidos(abrir_telas, data, tmp_path):
+    c = abrir_telas(data, tmp_path / "index")
+    assert _fim(c, ata="34") == {"disponivel": False, "procedimentos": [], "sugestoes": []}

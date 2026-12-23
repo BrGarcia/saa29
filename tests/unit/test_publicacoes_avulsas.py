@@ -509,3 +509,116 @@ async def test_gate_m2_encontrar_por_numero_ata_e_ementa(
     for resultado in (por_numero, por_ata, por_ementa):
         assert resultado["total"] == 1
         assert resultado["results"][0]["id"] == criada["id"]
+
+
+# --------------------------------------------------------------------------
+# LC-85: aplicabilidade, sucessora e anexo principal
+# --------------------------------------------------------------------------
+
+
+async def _aeronave(db: AsyncSession, matricula: str) -> str:
+    aeronave = Aeronave(serial_number=f"SN-{matricula}", matricula=matricula, modelo="A-29")
+    db.add(aeronave)
+    await db.flush()
+    return str(aeronave.id)
+
+
+async def _criar(client: AsyncClient, **campos) -> dict:
+    resposta = await client.post(URL, json=payload_bs(**campos))
+    assert resposta.status_code == 201, resposta.text
+    return resposta.json()
+
+
+@pytest.mark.asyncio
+async def test_aeronave_inexistente_retorna_404(client_autenticado: AsyncClient):
+    resposta = await client_autenticado.post(
+        URL, json=payload_bs(aplicabilidade=[str(uuid.uuid4())])
+    )
+    assert resposta.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_aeronave_repetida_conta_uma_vez(client_autenticado: AsyncClient, db: AsyncSession):
+    aeronave = await _aeronave(db, "5901")
+    criada = await _criar(client_autenticado, aplicabilidade=[aeronave, aeronave])
+    assert criada["aplicabilidade"] == [{"id": aeronave, "matricula": "5901"}]
+
+
+@pytest.mark.asyncio
+async def test_aplicabilidade_e_mostrada_e_editada(client_autenticado: AsyncClient, db: AsyncSession):
+    a, b = await _aeronave(db, "5911"), await _aeronave(db, "5910")
+    criada = await _criar(client_autenticado, aplicabilidade=[a])
+    url = f"{URL}/{criada['id']}"
+
+    async def depois_de(**campos) -> list[str]:
+        assert (await client_autenticado.patch(url, json=campos)).status_code == 200
+        lida = (await client_autenticado.get(url)).json()
+        return [x["matricula"] for x in lida["aplicabilidade"]]
+
+    assert await depois_de(aplicabilidade=[a, b]) == ["5910", "5911"]
+    assert await depois_de(titulo="Só o título muda") == ["5910", "5911"]
+    assert await depois_de(aplicabilidade=[]) == []
+
+
+@pytest.mark.asyncio
+async def test_editar_para_um_numero_que_ja_existe_retorna_409(client_autenticado: AsyncClient):
+    await _criar(client_autenticado, numero="1")
+    outra = await _criar(client_autenticado, numero="2")
+    url = f"{URL}/{outra['id']}"
+    assert (await client_autenticado.patch(url, json={"numero": "3"})).json()["numero"] == "3"
+    assert (await client_autenticado.patch(url, json={"numero": "1"})).status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_editar_tira_o_ata(client_autenticado: AsyncClient, db: AsyncSession):
+    ata = SistemaAta(codigo="93", descricao="Vigilância")
+    db.add(ata)
+    await db.flush()
+    criada = await _criar(client_autenticado, sistema_ata_id=str(ata.id))
+    url = f"{URL}/{criada['id']}"
+    assert (await client_autenticado.patch(url, json={"emissor": "PAMA"})).json()["sistema_ata_id"]
+    resposta = await client_autenticado.patch(url, json={"sistema_ata_id": None})
+    assert resposta.json()["sistema_ata_id"] is None
+
+
+@pytest.mark.asyncio
+async def test_nao_substitui_por_si_mesma(client_autenticado: AsyncClient):
+    a = await _criar(client_autenticado)
+    resposta = await client_autenticado.patch(
+        f"{URL}/{a['id']}", json={"status": "SUBSTITUIDO", "substituida_por_id": a["id"]}
+    )
+    assert resposta.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_nao_substitui_em_circulo(client_autenticado: AsyncClient):
+    a, b, c = [await _criar(client_autenticado, numero=n) for n in "123"]
+
+    async def substituir(antiga, nova):
+        return await client_autenticado.patch(
+            f"{URL}/{antiga['id']}",
+            json={"status": "SUBSTITUIDO", "substituida_por_id": nova["id"]},
+        )
+
+    resposta = await substituir(a, b)
+    assert resposta.json()["substituida_por"] == "BS 2/2026"
+    assert (await substituir(b, c)).status_code == 200
+    d = await _criar(client_autenticado, numero="4")
+    await substituir(d, a)
+    volta = await client_autenticado.patch(f"{URL}/{d['id']}", json={"status": "VIGENTE"})
+    assert volta.json()["substituida_por_id"] is None
+    assert (await substituir(c, a)).status_code == 409  # a → b → c → a
+
+
+@pytest.mark.asyncio
+async def test_so_um_anexo_principal(client_autenticado: AsyncClient):
+    criada = await _criar(client_autenticado)
+    for nome in ("a.pdf", "b.pdf"):
+        resposta = await client_autenticado.post(
+            f"{URL}/{criada['id']}/anexos",
+            params={"principal": True},
+            files={"arquivo": (nome, b"%PDF-1.4 x", "application/pdf")},
+        )
+        assert resposta.status_code == 201
+    anexos = (await client_autenticado.get(f"{URL}/{criada['id']}")).json()["anexos"]
+    assert {x["nome_original"]: x["principal"] for x in anexos} == {"a.pdf": False, "b.pdf": True}

@@ -668,10 +668,50 @@ window.handleConcluirDireto = handleConcluirDireto;
 // @ts-ignore
 window.handleSalvarComentarios = handleSalvarComentarios;
 
+// ---------------------------------------------------------------- procedimentos do FIM
+
+const FIM_NAO_LIDO = "Os códigos de falha do FIM ainda não foram lidos.";
+
+/** @typedef {{codigo: string, assunto: string, url: string|null, mensagens: string[]}} ProcedimentoFim */
+
 /**
- * M3 (módulo publicacoes): lista os procedimentos do FIM cujo código começa
- * pelo ATA da pane — `manuais_fim_map.procedimento` sempre começa pelos dois
- * dígitos do ATA (convenção do próprio FIM, não uma coluna dedicada).
+ * Texto simples, sem HTML: o conteúdo vem dos PDFs.
+ * @param {string} texto
+ * @returns {HTMLElement}
+ */
+function recadoFim(texto) {
+    const p = document.createElement("p");
+    p.className = "fim-recado";
+    p.textContent = texto;
+    return p;
+}
+
+/**
+ * @param {ProcedimentoFim} proc
+ * @returns {HTMLElement}
+ */
+function linhaDoProcedimento(proc) {
+    const linha = document.createElement(proc.url ? "a" : "div");
+    linha.className = "fim-linha";
+    if (proc.url) {
+        /** @type {HTMLAnchorElement} */ (linha).href = proc.url;
+        /** @type {HTMLAnchorElement} */ (linha).target = "_blank";
+        /** @type {HTMLAnchorElement} */ (linha).rel = "noopener";
+    }
+    const codigo = document.createElement("strong");
+    codigo.textContent = proc.codigo;
+    linha.append(codigo, ` ${proc.assunto}${proc.url ? "" : " (sem PDF no acervo)"}`);
+    if (proc.mensagens.length) {
+        const mensagens = document.createElement("small");
+        const resto = proc.mensagens.length - 6;
+        mensagens.textContent = proc.mensagens.slice(0, 6).join(", ") + (resto > 0 ? ` e mais ${resto}` : "");
+        linha.append(mensagens);
+    }
+    return linha;
+}
+
+/**
+ * Todos os procedimentos do capítulo ATA da pane, sem corte (LC-89).
  *
  * @param {string | null} ataCodigo
  * @returns {Promise<void>}
@@ -680,55 +720,26 @@ async function carregarProcedimentosFimDaPane(ataCodigo) {
     const titulo = document.getElementById("fim-ata-titulo");
     const lista = document.getElementById("fim-ata-lista");
     if (!titulo || !lista) return;
-
     if (!ataCodigo) {
         titulo.textContent = "";
-        lista.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.85rem;">Sem sistema ATA definido na pane.</p>';
+        lista.replaceChildren(recadoFim("Sem sistema ATA definido na pane."));
         return;
     }
-
-    titulo.textContent = `— ATA ${ataCodigo}`;
-    lista.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.85rem;">Carregando…</p>';
+    lista.replaceChildren(recadoFim("Carregando…"));
     try {
         // @ts-ignore
-        const resposta = await apiFetch(`/publicacoes/api/fim/por-ata/${encodeURIComponent(ataCodigo)}`);
-        renderizarResultadosFim(resposta.results, lista, "Nenhum procedimento do FIM catalogado para este ATA.");
+        const r = await apiFetch(`/manuais/api/falhas?ata=${encodeURIComponent(ataCodigo)}`);
+        titulo.textContent = `Todos do ATA ${ataCodigo} (${r.procedimentos.length})`;
+        if (!r.disponivel) lista.replaceChildren(recadoFim(FIM_NAO_LIDO));
+        else if (!r.procedimentos.length) lista.replaceChildren(recadoFim("O FIM não traz procedimento para este ATA."));
+        else lista.replaceChildren(...r.procedimentos.map(linhaDoProcedimento));
     } catch (e) {
-        lista.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.85rem;">Não foi possível carregar os procedimentos.</p>';
+        lista.replaceChildren(recadoFim("Não foi possível carregar os procedimentos."));
     }
 }
 
 /**
- * @param {Array<{mensagem: string, procedimento: string, doc_id: string|null, title: string|null, viewer_url: string|null}>} resultados
- * @param {HTMLElement} container
- * @param {string} mensagemVazia
- * @returns {void}
- */
-function renderizarResultadosFim(resultados, container, mensagemVazia) {
-    if (!resultados.length) {
-        container.innerHTML = `<p style="color: var(--text-secondary); font-size: 0.85rem;">${mensagemVazia}</p>`;
-        return;
-    }
-    container.innerHTML = "";
-    resultados.forEach((item) => {
-        const linha = document.createElement("div");
-        linha.style.padding = "0.3rem 0";
-        linha.style.fontSize = "0.9rem";
-        const alvo = item.viewer_url
-            // @ts-ignore
-            ? `<a href="${item.viewer_url}" target="_blank">${escapeHtml(item.title || item.procedimento)}</a>`
-            // @ts-ignore
-            : `${escapeHtml(item.procedimento)} <em style="color:var(--text-secondary);">(sem PDF no acervo)</em>`;
-        // @ts-ignore
-        linha.innerHTML = `<strong>${escapeHtml(item.mensagem)}</strong> → ${alvo}`;
-        container.appendChild(linha);
-    });
-}
-
-/**
- * M3 tarefa 2: busca por mensagem de falha digitada, sugerindo o
- * procedimento via `/publicacoes/api/fim` (mesma rota da tela de busca
- * principal do módulo, M1).
+ * Procedimentos da mensagem de falha digitada; sem uma igual, as que começam com ela.
  *
  * @returns {Promise<void>}
  */
@@ -740,16 +751,42 @@ async function buscarFimPorMensagemNaPane() {
     const mensagem = input.value.trim();
     if (!mensagem) {
         // @ts-ignore
-        showToast("Digite a mensagem exibida no CAS/EICAS.", "info");
+        showToast("Digite a mensagem exibida na aeronave.", "info");
         return;
     }
-    resultados.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.85rem;">Buscando…</p>';
+    resultados.replaceChildren(recadoFim("Buscando…"));
+    const busca = new URLSearchParams({ q: mensagem }).toString();
     try {
         // @ts-ignore
-        const resposta = await apiFetch(`/publicacoes/api/fim?${new URLSearchParams({ mensagem }).toString()}`);
-        renderizarResultadosFim(resposta.results, resultados, "Nenhuma mensagem encontrada com esse prefixo.");
+        const r = await apiFetch(`/manuais/api/falhas?${busca}`);
+        resultados.replaceChildren(...r.procedimentos.map(linhaDoProcedimento));
+        if (r.sugestoes.length) {
+            resultados.append(recadoFim("Mensagens que começam assim:"));
+            for (const sugestao of r.sugestoes) {
+                const botao = document.createElement("button");
+                botao.type = "button";
+                botao.className = "btn btn-outline fim-sugestao";
+                botao.textContent = sugestao;
+                botao.addEventListener("click", () => {
+                    input.value = sugestao;
+                    buscarFimPorMensagemNaPane();
+                });
+                resultados.append(botao);
+            }
+        } else if (!r.disponivel) {
+            resultados.append(recadoFim(FIM_NAO_LIDO));
+        } else if (!r.procedimentos.length) {
+            resultados.append(recadoFim("O FIM não traz procedimento para esta mensagem."));
+        }
+        const tudo = document.createElement("a");
+        tudo.href = `/manuais/busca?${busca}`;
+        tudo.target = "_blank";
+        tudo.rel = "noopener";
+        tudo.className = "fim-tudo";
+        tudo.textContent = "Ver nos manuais, com as tarefas do AMM, diagramas e peças";
+        resultados.append(tudo);
     } catch (e) {
-        resultados.innerHTML = "";
+        resultados.replaceChildren();
     }
 }
 
@@ -783,7 +820,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnEditOcorr = document.getElementById('btn-edit-ocorrencia');
     if(btnEditOcorr) btnEditOcorr.addEventListener('click', openEditarModal);
 
-    // M3 (módulo publicacoes): busca por mensagem de falha no bloco do FIM.
     const btnFimMensagem = document.getElementById('fim-mensagem-btn');
     if(btnFimMensagem) btnFimMensagem.addEventListener('click', buscarFimPorMensagemNaPane);
     const inputFimMensagem = document.getElementById('fim-mensagem-input');

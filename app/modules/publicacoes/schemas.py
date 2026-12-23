@@ -291,6 +291,15 @@ class PublicacaoAvulsaCreate(BaseModel):
 
 
 class PublicacaoAvulsaUpdate(BaseModel):
+    """Só muda o que vier. `sistema_ata_id: null` tira o ATA; `aplicabilidade: []` volta a
+    valer para a frota inteira."""
+
+    tipo: TipoPublicacao | None = None
+    numero: str | None = Field(default=None, min_length=1, max_length=60)
+    ano: int | None = Field(default=None, ge=1990, le=2100)
+    data_emissao: date | None = None
+    data_recebimento: date | None = None
+    aplicabilidade: list[uuid.UUID] | None = None
     titulo: str | None = Field(default=None, max_length=300)
     ementa: str | None = Field(default=None, min_length=20)
     emissor: str | None = Field(default=None, max_length=100)
@@ -313,6 +322,11 @@ class AnexoAvulsaOut(BaseModel):
     created_at: datetime
 
 
+class AeronaveDaAvulsa(BaseModel):
+    id: uuid.UUID
+    matricula: str
+
+
 class PublicacaoAvulsaOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -331,6 +345,10 @@ class PublicacaoAvulsaOut(BaseModel):
     ativo: bool
     created_at: datetime
     anexos: list[AnexoAvulsaOut] = Field(default_factory=list)
+    aplicabilidade: list[AeronaveDaAvulsa] = Field(
+        default_factory=list, description="Vazio = frota inteira"
+    )
+    substituida_por: str | None = Field(default=None, description="Ex.: BS 314-24-0022/2026")
 
 
 class PublicacaoAvulsaListItem(BaseModel):
