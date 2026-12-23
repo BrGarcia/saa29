@@ -1,6 +1,6 @@
 # Incorporação do `manuais-a29` ao SAA29
 
-> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** aprovado em 23/12/2026. Etapas 10.1 a 10.4 validadas. Etapas 10.5 e 10.6 prontas, aguardando validação.
+> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** concluído e validado em 23/12/2026.
 
 ## 1. Decisão do responsável (23/12/2026)
 

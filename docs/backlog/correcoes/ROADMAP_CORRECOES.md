@@ -19,7 +19,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | **Concluída** em 23/12/2026 |
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | **Concluída** em 23/12/2026 |
 | 9 | Calendário | 4 | `fix/etapa-09-calendario` | **Concluída** em 23/12/2026 |
-| 10 | Publicações | 19 | `feature/etapa-10-manuais-a29` | Pronta: aguarda a validação de 10.5 e 10.6 |
+| 10 | Publicações | 19 | `feature/etapa-10-manuais-a29` | **Concluída** em 23/12/2026 |
 | 11 | Limpeza final | 5 | `fix/etapa-11-limpeza` | Não iniciada |
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
 | 13 | Mobile | 5 | `fix/etapa-13-mobile` | Adiada até resolver as pendências críticas |

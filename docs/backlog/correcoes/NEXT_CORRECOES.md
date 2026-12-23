@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 10 · Publicações: incorporação do `manuais-a29` (10.5 e 10.6 aguardando validação) |
-| **Branch** | `feature/etapa-10-manuais-a29` |
+| **Etapa atual** | 10 concluída. A seguir: planilha real do SILOMS e etapa 11 · Limpeza final |
+| **Branch** | `development` |
 | **Resolvidos** | 99 de 114. Em andamento: LC-106 |
-| **Testes** | 1438 (1434 passam, 4 pulados) e mais 73 no Chrome |
+| **Testes** | 1199 (1198 passam, 1 pulado) e mais 76 no Chrome |
 
 ## 2. Próximos passos
 
@@ -49,8 +49,9 @@
 - [x] Validação da etapa 10.4 pelo responsável.
 - [x] Etapa 10.5: procedimento do FIM na pane, link nas inspeções e publicações avulsas.
 - [x] Etapa 10.6: retirada do módulo antigo. Tem migration (`b8e4d2c6a913`).
-- [ ] Validação das etapas 10.5 e 10.6 pelo responsável.
-- [ ] Merge da etapa 10 na `development`.
+- [x] Validação das etapas 10.5 e 10.6 pelo responsável.
+- [x] Merge da etapa 10 na `development`.
+- [ ] Início da etapa 11, na branch `fix/etapa-11-limpeza`.
 
 ## 3. Depende do responsável
 
@@ -74,3 +75,4 @@
 | 7 | 22/12/2026 | 23/12/2026 | 23/12/2026 | 9 achados de Inspeções resolvidos; LC-14, LC-37 e LC-108 encerrados. Tem migration (`d1f6b3c80a27`) |
 | 8 | 23/12/2026 | 23/12/2026 | 23/12/2026 | 5 achados resolvidos. LC-114 encontrado, para a etapa 9. Tem migration (`e5a7c2f91b46`) |
 | 9 | 23/12/2026 | 23/12/2026 | 23/12/2026 | LC-69 a LC-71 e LC-114 resolvidos; LC-93 encerrado. Tem duas migrations (`f2b8d4a63c57` e `a6c1e9d27b84`) |
+| 10 | 23/12/2026 | 23/12/2026 | 23/12/2026 | `manuais-a29` incorporado e módulo antigo retirado; 19 achados resolvidos. LC-92 segue para a etapa 13. Tem duas migrations (`c7f3a1e84d62` e `b8e4d2c6a913`) |
