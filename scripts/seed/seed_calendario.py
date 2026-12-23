@@ -15,19 +15,16 @@ BASE_EVENT_TYPES = [
         "name": "Férias",
         "visibility_type": "public",
         "color": "#16a34a",
-        "icon": "PALM",
     },
     {
         "name": "Consulta",
         "visibility_type": "private",
         "color": "#dc2626",
-        "icon": "MED",
     },
     {
         "name": "Serviço",
         "visibility_type": "public",
         "color": "#2563eb",
-        "icon": "SHIELD",
     },
 ]
 

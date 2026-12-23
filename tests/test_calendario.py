@@ -53,7 +53,6 @@ async def criar_tipo_evento(
         name=f"{name} {uuid.uuid4().hex[:6]}",
         visibility_type=visibility_type,
         color="#2563eb",
-        icon="S",
         active=True,
     )
     db.add(tipo)
@@ -139,7 +138,6 @@ def test_schema_event_type_restringe_visibilidade():
         name="Consulta",
         visibility_type="private",
         color="#dc2626",
-        icon="C",
     )
 
     assert tipo.visibility_type == "private"
@@ -149,7 +147,6 @@ def test_schema_event_type_restringe_visibilidade():
             name="Invalido",
             visibility_type="restrito",
             color="#000000",
-            icon="X",
         )
 
 
@@ -211,7 +208,6 @@ async def test_rbac_censura_privado_para_terceiro_sem_privilegio(db: AsyncSessio
     payload = service.format_event_for_user(evento, viewer)
 
     assert payload.title == "Particular"
-    assert payload.icon == "L"
     assert payload.notes is None
     assert payload.owner_trigram is None
     assert payload.event_type_id is None
@@ -317,7 +313,6 @@ async def test_router_atualiza_tipo_evento_com_payload_do_modal(db: AsyncSession
             f"{CALENDARIO_URL}/tipos/{tipo.id}",
             json={
                 "name": "Servico Operacional",
-                "icon": "SHIELD",
                 "visibility_type": "private",
                 "color": "#2563eb",
                 "private_color": "#94a3b8",
@@ -328,7 +323,6 @@ async def test_router_atualiza_tipo_evento_com_payload_do_modal(db: AsyncSession
     assert response.status_code == 200
     payload = response.json()
     assert payload["name"] == "Servico Operacional"
-    assert payload["icon"] == "SHIELD"
     assert payload["visibility_type"] == "private"
     assert payload["private_color"] == "#94a3b8"
     assert payload["active"] is True
@@ -357,15 +351,24 @@ async def test_router_bloqueia_mantenedor_criar_evento_para_terceiro(db: AsyncSe
 
 
 @pytest.mark.asyncio
-async def test_router_bloqueia_delete_para_nao_admin(db: AsyncSession):
-    owner = await criar_usuario_teste(db, funcao="MANTENEDOR", trigrama="OWN")
+async def test_dono_e_encarregado_excluem_evento(db: AsyncSession):
+    dono = await criar_usuario_teste(db, funcao="MANTENEDOR", trigrama="OWN")
+    encarregado = await criar_usuario_teste(db, funcao="ENCARREGADO", trigrama="ENC")
+    colega = await criar_usuario_teste(db, funcao="INSPETOR", trigrama="INS")
     tipo = await criar_tipo_evento(db, visibility_type="public", name="Servico")
-    evento = await criar_evento_teste(db, owner, tipo)
-    app = criar_app_isolado(db, owner)
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client:
+    for usuario in (dono, encarregado):
+        evento = await criar_evento_teste(db, dono, tipo)
+        assert service.format_event_for_user(evento, usuario).can_delete is True
+        async with _cliente(db, usuario) as client:
+            response = await client.delete(f"{CALENDARIO_URL}/eventos/{evento.id}")
+        assert response.status_code == 204
+        assert evento.deleted_at is not None and evento.deleted_by_user_id == usuario.id
+
+    evento = await criar_evento_teste(db, dono, tipo)
+    assert service.format_event_for_user(evento, colega).can_delete is False
+    async with _cliente(db, colega) as client:
         response = await client.delete(f"{CALENDARIO_URL}/eventos/{evento.id}")
-
     assert response.status_code == 403
 
 
@@ -462,18 +465,18 @@ async def test_criar_tipo_evento_com_nome_duplicado_levanta_valueerror_via_savep
     acontece só no SAVEPOINT/UNIQUE — mesmo assim continua devolvendo o
     ValueError/400 já usado pelo resto do módulo (não um novo status)."""
     nome_alvo = f"Conflito {uuid.uuid4().hex[:6]}"
-    conflitante = EventType(name=nome_alvo, color="#000000", icon="X")
+    conflitante = EventType(name=nome_alvo, color="#000000")
     db.add(conflitante)
     await db.flush()
 
     with pytest.raises(ValueError, match="Já existe um tipo de evento"):
         await service.create_event_type(
-            db, schemas.EventTypeCreate(name=nome_alvo, color="#111111", icon="Y")
+            db, schemas.EventTypeCreate(name=nome_alvo, color="#111111")
         )
 
     # Sessão segue viva: o SAVEPOINT isolou a falha, não derrubou a transação.
     outro = await service.create_event_type(
-        db, schemas.EventTypeCreate(name=f"Outro {uuid.uuid4().hex[:6]}", color="#222222", icon="Z")
+        db, schemas.EventTypeCreate(name=f"Outro {uuid.uuid4().hex[:6]}", color="#222222")
     )
     assert outro.id is not None
 
@@ -487,7 +490,7 @@ async def test_atualizar_tipo_evento_com_nome_duplicado_levanta_valueerror_via_s
     fora do escopo do achado, que pede só a tradução de erro.)"""
     nome_alvo = f"Conflito {uuid.uuid4().hex[:6]}"
     tipo_a = await criar_tipo_evento(db, name="Original")
-    tipo_b = EventType(name=nome_alvo, color="#000000", icon="X")
+    tipo_b = EventType(name=nome_alvo, color="#000000")
     db.add(tipo_b)
     await db.flush()
 
@@ -665,13 +668,13 @@ async def test_seed_nao_repete_nem_desfaz_o_que_foi_configurado(db: AsyncSession
     async def tipos():
         nomes = ("Férias", "Ferias", "Serviço", "Consulta")
         achados = await db.execute(select(EventType).where(EventType.name.in_(nomes)).order_by(EventType.name))
-        return [(t.name, t.icon, t.active) for t in achados.scalars()]
+        return [(t.name, t.color, t.active) for t in achados.scalars()]
 
-    db.add(EventType(name="Ferias", color="#000000", icon="F", active=False))
+    db.add(EventType(name="Ferias", color="#000000", active=False))
     await db.flush()
     await seed_calendario.run(db)
     primeira = await tipos()
     assert [nome for nome, _, _ in primeira] == ["Consulta", "Ferias", "Serviço"]
-    assert ("Ferias", "F", False) in primeira
+    assert ("Ferias", "#000000", False) in primeira
     await seed_calendario.run(db)
     assert await tipos() == primeira

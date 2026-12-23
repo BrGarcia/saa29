@@ -63,7 +63,6 @@ class EventType(Base):
     color: Mapped[str] = mapped_column(String(20), nullable=False)
     # Cor alternativa neutra exibida quando evento é censurado por privacidade (10.2)
     private_color: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    icon: Mapped[str] = mapped_column(String(20), nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, index=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=func.now(), nullable=False)
     updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, onupdate=func.now(), nullable=True)

@@ -42,7 +42,7 @@ app/
     ├── pages/          # Rotas HTML do desktop e do mobile (/m/)
     ├── templates/      # Jinja2
     └── static/         # CSS, JS, PDF.js e Service Worker
-migrations/             # Alembic: 48 revisões, head f2b8d4a63c57
+migrations/             # Alembic: 49 revisões, head a6c1e9d27b84
 scripts/                # Banco, carga inicial, manutenção, publicações e PDFs
 tests/                  # Unidade, integração, segurança e arquitetura
 var/                    # Uploads, acervo e índices gerados (fora do Git)

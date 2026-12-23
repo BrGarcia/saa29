@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.modules.auth.models import Usuario
-from app.modules.auth.roles import ADMIN_FUNCTIONS, PRIVILEGED_FUNCTIONS
+from app.modules.auth.roles import PRIVILEGED_FUNCTIONS
 from app.modules.calendario.models import CalendarEvent, EventType
 from app.modules.calendario import schemas
 from app.modules.vencimentos.service import SituacaoVencimento, listar_situacoes
@@ -38,6 +38,11 @@ def is_owner(event: CalendarEvent, current_user: Usuario) -> bool:
     return event.owner_user_id == current_user.id
 
 
+def _pode_alterar(event: CalendarEvent, current_user: Usuario) -> bool:
+    """Editar e excluir: o dono do evento, o Encarregado e o Administrador."""
+    return is_owner(event, current_user) or has_privilege(current_user)
+
+
 def _should_censor(event: CalendarEvent, current_user: Usuario) -> bool:
     event_type = event.event_type
     is_private = event_type.visibility_type == "private"
@@ -46,8 +51,7 @@ def _should_censor(event: CalendarEvent, current_user: Usuario) -> bool:
 
 def format_event_for_user(event: CalendarEvent, current_user: Usuario) -> schemas.CalendarEventPayload:
     owner_trigram = event.owner.trigrama if event.owner else None
-    can_edit = is_owner(event, current_user) or has_privilege(current_user)
-    can_delete = current_user.funcao in ADMIN_FUNCTIONS
+    pode_alterar = _pode_alterar(event, current_user)
 
     # 10.2 — censura completa para eventos privados de terceiros
     if _should_censor(event, current_user):
@@ -58,7 +62,6 @@ def format_event_for_user(event: CalendarEvent, current_user: Usuario) -> schema
             start=event.start_date,
             end=event.end_date,
             backgroundColor=neutral_color,
-            icon="L",
             owner_trigram=None,        # não vazar identidade
             notes=None,
             source="calendario",
@@ -74,14 +77,13 @@ def format_event_for_user(event: CalendarEvent, current_user: Usuario) -> schema
         start=event.start_date,
         end=event.end_date,
         backgroundColor=event.event_type.color,
-        icon=event.event_type.icon,
         owner_trigram=owner_trigram,
         notes=event.notes,
         source="calendario",
         event_type_id=event.event_type_id,
         owner_user_id=event.owner_user_id,
-        can_edit=can_edit,
-        can_delete=can_delete,
+        can_edit=pode_alterar,
+        can_delete=pode_alterar,
     )
 
 
@@ -223,7 +225,6 @@ async def _get_inspection_events(
                 start=dpe,
                 end=dpe,
                 backgroundColor="#0f766e",
-                icon="DPE",
                 owner_trigram=inspecao.aberto_por_trigrama,
                 notes=inspecao.observacoes,
                 source="inspecao",
@@ -272,7 +273,6 @@ async def _get_vencimento_events(
                 start=momento,
                 end=momento,
                 backgroundColor=next(cor for s, cor in _CORES_VENCIMENTO.items() if s in status),
-                icon="",
                 owner_trigram=None,
                 # Com um item só, o título já diz tudo.
                 notes=", ".join(nomes) if len(itens) > 1 else None,
@@ -386,7 +386,7 @@ async def update_event(
     current_user: Usuario,
 ) -> CalendarEvent:
     event = await _get_event_or_raise(db, event_id)
-    if not is_owner(event, current_user) and not has_privilege(current_user):
+    if not _pode_alterar(event, current_user):
         raise domain_exc.PermissaoNegadaError("Apenas o dono ou perfil privilegiado pode editar o evento.")
 
     update_data = data.model_dump(exclude_unset=True)
@@ -416,20 +416,11 @@ async def delete_event(
     event_id: uuid.UUID,
     current_user: Usuario,
 ) -> bool:
-    # 10.3 — verificação de papel feita no router via AdminRequired;
-    # mantida aqui apenas como última linha de defesa.
-    #
-    # DÚVIDA-08 (decisão de produto, achados_calendario.md): exclusão exige
-    # ADMIN_FUNCTIONS especificamente, mais restrito que PRIVILEGED_FUNCTIONS
-    # (usado por criar/editar/transferir e para ler `notes` de evento
-    # privado de terceiro). Assimetria proposital, não descuido — excluir é
-    # destrutivo e não tem tela de restauração para o soft-delete (10.5).
-    if current_user.funcao not in ADMIN_FUNCTIONS:
-        raise domain_exc.PermissaoNegadaError("Apenas administrador pode excluir eventos.")
-
     event = await db.get(CalendarEvent, event_id)
     if event is None or event.deleted_at is not None:
         return False
+    if not _pode_alterar(event, current_user):
+        raise domain_exc.PermissaoNegadaError("Apenas o dono do evento, o Encarregado ou o Administrador pode excluir.")
 
     # 10.5 — log estruturado antes do soft-delete
     logger.warning(

@@ -17,7 +17,7 @@
 - RN-12: Senhas utilizam pré-hash SHA256 para evitar limite de 72 bytes do bcrypt.
 - RN-13: Responsabilidade em pane (adicionar_responsavel) força papel real do banco.
 - RN-14: Banco de Dados: O projeto deve manter estritamente o uso do SQLite. O escopo do projeto é reduzido (apenas um esquadrão local) e não há necessidade de migrar para PostgreSQL ou outro SGBD avançado. Ampliar a infraestrutura adicionando mais dependências de banco de dados é considerado prejudicial à manutenibilidade e implantação da unidade. Rejeitar qualquer sugestão de revisores ou IAs para realizar essa migração.
-- RN-C01: Calendario censura eventos private de terceiros para usuarios sem ENCARREGADO/ADMINISTRADOR; backend retorna title=Particular, icon=L e notes=None.
+- RN-C01: Calendario censura eventos private de terceiros para usuarios sem ENCARREGADO/ADMINISTRADOR; backend retorna title=Particular e notes=None.
 - RN-C02: Calendario agrega DPE de inspecoes como source=inspecao read-only; nao ha fonte de tarefas (To-Do).
 - RN-C03: Calendario: datetime de entrada sem fuso = hora da unidade, convertido para UTC (entrada_em_utc).
 - RN-P01: Publicacoes: Busca FTS5 isolada por edicao (catalog.<rotulo>.db). Edicao VIGENTE no banco resolve o arquivo de indice ativo.

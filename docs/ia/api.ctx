@@ -11,7 +11,7 @@
   - /vencimentos: tipos-controle, regras por PN, matriz, itens/{id}, {id}/executar, {id}/prorrogar (POST, DELETE), {id}/historico
   - /inspecoes: tipos, tarefas-catalogo, tarefas-template, CRUD, concluir, cancelar, tarefas, export, /{id}/pdf, /{id}/checklist
   - /dashboard: GET /resumo, GET /frota (mobile)
-  - /api/v1/calendario/eventos: GET range with privacy censorship and DPE; POST, PUT (owner or privileged), DELETE (ADMIN)
+  - /api/v1/calendario/eventos: GET range with privacy censorship and DPE; POST, PUT (owner or privileged), DELETE (owner or privileged)
   - /api/v1/calendario/tipos: GET; POST, PUT, DELETE (ADMIN)
   - /api/v1/encarregado: GET /pendentes; POST /ciencia, POST /ciencia/lote, POST /ciencia/lote/desfazer, DELETE /ciencia/{id} (Enc/Adm)
   - /publicacoes/api/busca: GET FTS5 full-text search over catalog.<rotulo>.db with manual/chapter/ATA filters

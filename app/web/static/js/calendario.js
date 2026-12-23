@@ -10,7 +10,6 @@
  * @property {string} [owner_trigram]
  * @property {string} [owner_user_id]
  * @property {string} [event_type_id]
- * @property {string} [icon]
  * @property {string} [backgroundColor]
  * @property {string} [notes]
  * @property {boolean} [can_edit]
@@ -21,7 +20,6 @@
  * @typedef {Object} CalendarEventType
  * @property {string} id
  * @property {string} name
- * @property {string} icon
  */
 
 /**
@@ -374,7 +372,7 @@ function eventsBetween(events, start, end) {
  */
 function eventLabel(event) {
     if (event.source === "vencimento") return event.title;
-    return `[ ${event.owner_trigram || "---"} ] ${event.icon || ""} ${event.title}`;
+    return `[ ${event.owner_trigram || "---"} ] ${event.title}`;
 }
 
 /**
@@ -472,7 +470,7 @@ function fillSelects() {
     calendarState.eventTypes.forEach((type) => {
         const option = document.createElement("option");
         option.value = type.id;
-        option.textContent = `${type.icon} ${type.name}`;
+        option.textContent = type.name;
         typeSelect.appendChild(option);
     });
 

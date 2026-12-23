@@ -147,7 +147,7 @@ Exige número do documento e de 1 a 365 dias, somados ao prazo que está valendo
 
 ## 7. Calendário
 
-- Todos criam eventos próprios. Encarregado e Administrador gerenciam os de terceiros; só o Administrador exclui.
+- Todos criam eventos próprios. Encarregado e Administrador gerenciam os de terceiros. Quem pode editar um evento também pode excluí-lo.
 - Evento privado de outra pessoa aparece como "Particular", sem observações, para quem não é Encarregado nem Administrador.
 - As entregas previstas das inspeções e os vencimentos aparecem apenas para leitura. O vencimento é agrupado por aeronave e dia.
 

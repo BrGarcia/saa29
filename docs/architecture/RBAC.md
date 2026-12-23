@@ -81,9 +81,9 @@ A tarefa avulsa é liberada a todos por ser requisito de segurança de voo.
 
 | Função | Man | Enc | Insp | Adm |
 |---|:--:|:--:|:--:|:--:|
-| Consultar e criar eventos próprios | ✅ | ✅ | ✅ | ✅ |
-| Editar evento de terceiros e ver detalhes de evento privado | ❌ | ✅ | ❌ | ✅ |
-| Excluir evento; gerenciar tipos de evento | ❌ | ❌ | ❌ | ✅ |
+| Consultar; criar, editar e excluir eventos próprios | ✅ | ✅ | ✅ | ✅ |
+| Editar e excluir evento de terceiros e ver detalhes de evento privado | ❌ | ✅ | ❌ | ✅ |
+| Gerenciar tipos de evento | ❌ | ❌ | ❌ | ✅ |
 
 ### Publicações
 

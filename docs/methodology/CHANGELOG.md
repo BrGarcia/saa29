@@ -24,6 +24,7 @@ Commits da `development` que ainda não chegaram à `main`.
 ### Changed
 - **Ciência de Alterações:** o item fica na tela até alguém dar ciência, sem prazo de 90 dias, e o total é o real (LC-73).
 - **Pedidos:** aeronave inativa é aceita, com aviso (LC-75).
+- **Calendário:** o dono do evento e o Encarregado também excluem; o ícone saiu dos tipos de evento. Exige `alembic upgrade head` (LC-70).
 - **Inventário:** a coluna "S/N (SILOMS)" passou a se chamar "S/N (SAA29)", que é o que ela mostra.
 - **Tokens de sessão:** `python-jose` trocada por `PyJWT`. As sessões abertas continuam valendo. É preciso rodar `pip install -r requirements-dev.txt` (LC-24).
 - **Mobile:** o Service Worker vale só para `/m/`, busca primeiro no servidor e não barra mais a fonte (LC-13, LC-96, LC-97).

@@ -211,7 +211,7 @@ Base: `/api/v1/calendario`
 | GET | `/api/v1/calendario/eventos` | Todos | Listar eventos do período (censura eventos privados; agrega DPE e vencimentos) |
 | POST | `/api/v1/calendario/eventos` | Todos | Criar evento |
 | PUT | `/api/v1/calendario/eventos/{event_id}` | Todos | Atualizar evento (dono, Enc ou Adm) |
-| DELETE | `/api/v1/calendario/eventos/{event_id}` | Adm | Excluir evento (exclusão lógica) |
+| DELETE | `/api/v1/calendario/eventos/{event_id}` | Todos | Excluir evento, com exclusão lógica (dono, Enc ou Adm) |
 
 - Eventos privados de terceiros chegam censurados para quem não é Enc nem Adm.
 - Data sem fuso é a hora da unidade. O período consultado vai até 366 dias.

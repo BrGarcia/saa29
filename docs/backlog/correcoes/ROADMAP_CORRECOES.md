@@ -358,6 +358,11 @@ Respondidas em 22/12/2026.
 **Objetivo:** Calendário sem erros nem textos incorretos.  
 **Registro em:** `resolvidos/modulo_calendario/`
 
+**Decisões do responsável (23/12/2026):**
+
+- O dono do evento e o Encarregado também podem excluir, além do Administrador.
+- O ícone sai dos tipos de evento, porque repetia o nome no Calendário.
+
 | | Achado | Correção prevista |
 |:-:|---|---|
 | `[x]` | LC-69 | Tratar data vazia ou sem fuso na edição |
@@ -369,9 +374,9 @@ Respondidas em 22/12/2026.
 
 - Abrir o **Calendário** e conferir os textos. No mês, os dias cinza do começo e do fim também mostram os eventos.
 - Criar um evento que atravesse três meses e abrir a visão **Ano**: ele conta nos três.
-- Editar o evento e, como Administrador, excluir.
+- Editar o evento e excluir, como dono e como Encarregado.
 - **Duas abas:** abrir **Novo Evento** e preencher; em outra aba, abrir **Panes**; voltar e salvar. Repetir em outra tela, como Pedidos.
-- Em **Configurações**, conferir os tipos "Férias" e "Serviço", com as mesmas cores.
+- Em **Configurações**, conferir os tipos "Férias" e "Serviço", com as mesmas cores e sem a coluna Ícone. No Calendário, o nome aparece uma vez só.
 
 ### Etapa 10 · Publicações
 

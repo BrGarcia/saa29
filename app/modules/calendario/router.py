@@ -114,12 +114,11 @@ async def atualizar_evento(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
-# 10.3 — AdminRequired delega 403 ao framework antes de chegar ao service
 @router.delete("/eventos/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def remover_evento(
     event_id: uuid.UUID,
     db: DBSession,
-    current_user: AdminRequired,
+    current_user: CurrentUser,
 ):
     deleted = await service.delete_event(db, event_id, current_user)
     if not deleted:

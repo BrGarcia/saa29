@@ -1466,14 +1466,14 @@ function closeModalCalendarioTipos() {
 async function carregarListaTiposEvento() {
     const tbody = document.getElementById('lista-tipos-evento-body');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 1rem;">Carregando categorias...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 1rem;">Carregando categorias...</td></tr>';
 
     try {
         tiposEventoCache = await apiFetch('/api/v1/calendario/tipos?only_active=false');
         tbody.innerHTML = '';
         
         if(tiposEventoCache.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 1rem; color: var(--text-secondary);">Nenhuma categoria cadastrada.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 1rem; color: var(--text-secondary);">Nenhuma categoria cadastrada.</td></tr>';
             return;
         }
 
@@ -1482,7 +1482,6 @@ async function carregarListaTiposEvento() {
             tr.style.borderBottom = '1px solid var(--border-color)';
             tr.innerHTML = `
                 <td style="padding: 0.75rem;"><strong>${escapeHtml(t.name)}</strong></td>
-                <td style="padding: 0.75rem; text-align: center; font-size: 1.25rem;">${escapeHtml(t.icon)}</td>
                 <td style="padding: 0.75rem; text-align: center;">
                     <span style="font-size: 0.8rem; font-weight: 600; color: ${t.visibility_type === 'private' ? 'var(--status-warning)' : 'var(--status-ok)'};">
                         ${t.visibility_type === 'private' ? 'Sigiloso' : 'Público'}
@@ -1517,7 +1516,7 @@ async function carregarListaTiposEvento() {
             tbody.appendChild(tr);
         });
     } catch(e) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 1rem; color: var(--status-danger);">Erro ao carregar categorias.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 1rem; color: var(--status-danger);">Erro ao carregar categorias.</td></tr>';
     }
 }
 
@@ -1535,7 +1534,6 @@ function openModalFormTipoEvento(id = null) {
     
     const inputId = /** @type {HTMLInputElement | null} */ (document.getElementById('tipoEventoId'));
     const inputNome = /** @type {HTMLInputElement | null} */ (document.getElementById('nomeTipoEventoInput'));
-    const inputIcon = /** @type {HTMLInputElement | null} */ (document.getElementById('iconTipoEventoInput'));
     const selectSigilo = /** @type {HTMLSelectElement | null} */ (document.getElementById('sigiloTipoEventoInput'));
     const inputColor = /** @type {HTMLInputElement | null} */ (document.getElementById('colorTipoEventoInput'));
     const inputPrivColor = /** @type {HTMLInputElement | null} */ (document.getElementById('privateColorTipoEventoInput'));
@@ -1550,7 +1548,6 @@ function openModalFormTipoEvento(id = null) {
             if (title) title.innerText = 'Editar Categoria';
             if (inputId) inputId.value = t.id;
             if (inputNome) inputNome.value = t.name;
-            if (inputIcon) inputIcon.value = t.icon;
             if (selectSigilo) selectSigilo.value = t.visibility_type;
             if (inputColor) inputColor.value = t.color;
             if (inputPrivColor) inputPrivColor.value = t.private_color || '#94a3b8';
@@ -1587,7 +1584,6 @@ async function salvarTipoEvento(e) {
 
     const inputId = /** @type {HTMLInputElement | null} */ (document.getElementById('tipoEventoId'));
     const inputNome = /** @type {HTMLInputElement | null} */ (document.getElementById('nomeTipoEventoInput'));
-    const inputIcon = /** @type {HTMLInputElement | null} */ (document.getElementById('iconTipoEventoInput'));
     const selectSigilo = /** @type {HTMLSelectElement | null} */ (document.getElementById('sigiloTipoEventoInput'));
     const inputColor = /** @type {HTMLInputElement | null} */ (document.getElementById('colorTipoEventoInput'));
     const inputPrivColor = /** @type {HTMLInputElement | null} */ (document.getElementById('privateColorTipoEventoInput'));
@@ -1598,7 +1594,6 @@ async function salvarTipoEvento(e) {
 
     const body = {
         name: inputNome ? inputNome.value.trim() : "",
-        icon: inputIcon ? inputIcon.value.trim() : "",
         visibility_type: selectSigilo ? selectSigilo.value : "public",
         color: inputColor ? inputColor.value : "#3b82f6",
         private_color: inputPrivColor ? inputPrivColor.value : "#94a3b8",

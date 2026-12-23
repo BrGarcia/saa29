@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 22/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `f2b8d4a63c57` · **38 tabelas de domínio** · 48 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `a6c1e9d27b84` · **38 tabelas de domínio** · 49 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -450,7 +450,6 @@ Tipos de evento do calendário.
 | `visibility_type` | String(20) | NN · =public |
 | `color` | String(20) | NN |
 | `private_color` | String(20) | — |
-| `icon` | String(20) | NN |
 | `active` | bool | NN · =True |
 | `created_at` | DateTime UTC | NN |
 | `updated_at` | DateTime UTC | — |
@@ -712,7 +711,7 @@ Restrições: Índice único parcial `uq_publicacoes_upload_jobs_ativo_unico`, o
 ## 15. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar f2b8d4a63c57
+python -m alembic heads       # deve mostrar a6c1e9d27b84
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```
 

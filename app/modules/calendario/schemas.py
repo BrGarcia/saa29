@@ -32,7 +32,6 @@ class EventTypeCreate(BaseModel):
     visibility_type: VisibilityType = "public"
     color: str = Field(min_length=1, max_length=20)
     private_color: str | None = Field(default=None, max_length=20)
-    icon: str = Field(min_length=1, max_length=20)
     active: bool = True
 
     _name = field_validator("name")(_exigir_texto)
@@ -43,11 +42,10 @@ class EventTypeUpdate(BaseModel):
     visibility_type: VisibilityType | None = None
     color: str | None = Field(default=None, min_length=1, max_length=20)
     private_color: str | None = Field(default=None, max_length=20)
-    icon: str | None = Field(default=None, min_length=1, max_length=20)
     active: bool | None = None
 
     _name = field_validator("name")(_exigir_texto)
-    _obrigatorios = field_validator("visibility_type", "color", "icon", "active")(_exigir_valor)
+    _obrigatorios = field_validator("visibility_type", "color", "active")(_exigir_valor)
 
 
 class EventTypeOut(BaseModel):
@@ -58,7 +56,6 @@ class EventTypeOut(BaseModel):
     visibility_type: VisibilityType
     color: str
     private_color: str | None
-    icon: str
     active: bool
     created_at: DataHoraLocal
     updated_at: DataHoraLocal | None
@@ -121,7 +118,6 @@ class CalendarEventPayload(BaseModel):
     start: DataHoraLocal
     end: DataHoraLocal
     backgroundColor: str
-    icon: str
     owner_trigram: str | None
     notes: str | None = None
     source: str = "calendario"

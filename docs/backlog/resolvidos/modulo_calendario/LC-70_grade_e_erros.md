@@ -15,5 +15,10 @@ Os dias vizinhos do mês vinham vazios, e só 4 eventos por dia apareciam, sem a
 - A entrega prevista de inspeção aparece como "Dia todo" na visão do dia.
 - O filtro "Tarefas" saiu: não havia nada para ele mostrar.
 
+**Pedidos do responsável na validação (23/12/2026):**
+
+- **Exclusão:** o dono do evento e o Encarregado também excluem. Antes, só o Administrador (decisão antiga DÚVIDA-08). O autor e a data da exclusão continuam registrados.
+- **Ícone:** o campo saiu dos tipos de evento. Ele guardava um texto que repetia o nome no Calendário, como "FERIAS Férias". A entrega prevista também aparecia como "DPE DPE". Migration `a6c1e9d27b84`, que apaga a coluna; os textos antigos ficam só no backup.
+
 ## Verificação
 Chrome, com falhas e atrasos simulados, dois cliques seguidos e evento de abril a julho.
