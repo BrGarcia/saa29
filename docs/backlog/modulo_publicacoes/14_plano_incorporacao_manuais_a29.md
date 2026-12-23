@@ -1,0 +1,73 @@
+# Incorporação do `manuais-a29` ao SAA29
+
+> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** plano, aguardando aprovação. Nenhum código escrito.
+
+## 1. Decisão do responsável (23/12/2026)
+
+- O `manuais-a29` passa a rodar **dentro** do SAA29 e substitui o módulo atual de manuais.
+- Ficam todas as funções dele: links entre PDFs, busca com código de falha do FIM, lado a lado, anotações, impressão e atualização dos manuais.
+- Não há registro de quem consulta os manuais.
+- Só Administrador, Inspetor e Encarregado atualizam as publicações. Todos consultam.
+- Os PDFs ficam no disco, no servidor (VPS) ou no Cloudflare R2.
+
+## 2. O que foi testado antes deste plano
+
+Testes com o acervo real, em pasta temporária. Nada foi alterado no `manuais-a29`.
+
+| Ponto | Resultado |
+|---|---|
+| Links lidos sem o PyMuPDF | Amostra de 508 documentos: 223.080 de 223.080. Em 28 deles, falta converter um caractere do nome do destino |
+| Ponto exato do link dentro do PDF | 13.303 de 13.303 destinos iguais |
+| Texto para a busca | 98,6% das palavras iguais, na mesma amostra |
+| Tabelas de código de falha do FIM | 4.349 de 4.430 linhas iguais. Nas diferenças vistas, sobra a letra do tipo de alerta, que o programa já remove depois |
+| Visualizador com a CSP do SAA29 | Abre, segue o link e mostra dois documentos lado a lado |
+| Impressão com a CSP do SAA29 | **Bloqueada:** usa imagem `blob:`, que a política não autoriza |
+
+## 3. O que precisa mudar na junção
+
+1. **Biblioteca de PDF.** O `manuais-a29` usa PyMuPDF, de licença AGPL, recusada no [ADR-004](../../architecture/adr/004-modulo-publicacoes.md). Entram `pikepdf` (MPL-2.0), `pypdfium2` (já usada) e `pdfplumber` (MIT).
+2. **Impressão.** Passa a usar imagem `data:`, já permitida. A CSP não é afrouxada.
+3. **Moldura.** O visualizador abre dentro da página, e o SAA29 hoje proíbe qualquer moldura (`X-Frame-Options: DENY`). Só as páginas do visualizador passam a `SAMEORIGIN`, que aceita apenas o próprio SAA29.
+4. **Login.** Todas as rotas exigem sessão, inclusive a do PDF. O programa original não tem usuários.
+5. **Atualização.** Hoje ela lê o CD ou pendrive do próprio computador que roda o programa. Num servidor isso não serve: o envio passa a ser pelo navegador. A leitura direta continua em localhost.
+6. **Favoritos e anotações.** Hoje ficam no navegador. Em computador compartilhado, um militar veria os do outro. Passam a ficar no banco, por militar.
+7. **Indexação.** Roda em processo separado, para não parar o sistema.
+
+## 4. Onde ficam os PDFs
+
+- O sistema abre os PDFs **do disco** da máquina em que roda. O caminho é configurável. São 1,3 GB, mais 230 MB de índice.
+- O **R2 guarda a cópia** do acervo. Um servidor novo baixa dali.
+- Motivo: links e índice precisam ler o arquivo, e buscar cada PDF na internet deixaria a consulta lenta.
+
+> **Antes da hospedagem:** a documentação do `manuais-a29` (restrição R-1) registra que os manuais trazem aviso de confidencialidade e de controle de exportação, e por isso exclui internet e serviço externo. VPS e R2 contrariam essa restrição. É preciso confirmar a autorização. Em localhost não há impedimento.
+
+## 5. Etapas
+
+Cada uma tem a sua validação. O módulo atual continua funcionando até a 10.6.
+
+| Etapa | Conteúdo | Como validar |
+|:-:|---|---|
+| 10.1 | Leitura do acervo, índice, links e código de falha, sem PyMuPDF. Novo ADR | Comparação automática com o índice atual, no acervo inteiro |
+| 10.2 | Telas: catálogo, visualizador, links, busca, lado a lado, revisões e impressão, com login e o visual do SAA29 | Usar pela tela |
+| 10.3 | Favoritos, recentes e anotações por militar | Dois usuários no mesmo computador |
+| 10.4 | Atualização pelo navegador, com conferência antes de trocar, volta à revisão anterior e cópia no R2 | Atualizar um manual pequeno e desfazer |
+| 10.5 | Procedimento do FIM nos detalhes da pane, link nas inspeções e publicações avulsas | Abrir uma pane e chegar ao procedimento |
+| 10.6 | Retirada do módulo antigo: telas, tabelas, scripts e registro de acesso, com backup | Suíte completa e conferência das telas |
+
+## 6. Achados da etapa 10
+
+| Achados | Destino |
+|---|---|
+| LC-01, LC-06, LC-77 a LC-84, LC-86, LC-88 a LC-91 e LC-113 | Encerrados com a retirada do módulo antigo (10.6). Cada um é conferido no módulo novo antes |
+| LC-26 e LC-87 | Corrigidos na 10.4, se o envio em partes for reaproveitado |
+| LC-85 | Corrigido na 10.5: as publicações avulsas continuam no SAA29 |
+| LC-94 | A parte de Publicações termina na 10.2 |
+
+O LC-79 (reativar edição arquivada) deixa de existir: a atualização passa a ser por manual, com volta à revisão anterior.
+
+## 7. Cuidados
+
+- O `manuais-a29` tem 9 arquivos alterados sem commit. A cópia parte de um commit, para registrar a versão de origem.
+- Depois da junção haverá dois programas. O `manuais-a29` pode seguir como versão portátil, mas correção feita em um não chega sozinha ao outro.
+- Nenhum PDF nem texto de manual entra no Git. Os testes usam PDFs sintéticos.
+- As telas do celular continuam adiadas (etapa 13).

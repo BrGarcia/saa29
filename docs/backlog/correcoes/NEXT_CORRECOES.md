@@ -6,8 +6,8 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 10 · Publicações (aguardando decisão) |
-| **Branch** | `fix/etapa-10-publicacoes`, a criar a partir da `development` |
+| **Etapa atual** | 10 · Publicações: incorporação do `manuais-a29` (plano aguardando aprovação) |
+| **Branch** | `feature/etapa-10-manuais-a29` |
 | **Resolvidos** | 79 de 114. Em andamento: LC-94 (falta Publicações) e LC-106 |
 | **Testes** | 1031 (1028 passam, 3 pulados sem o acervo de manuais) |
 
@@ -37,7 +37,8 @@
 - [x] Correções e fechamento técnico da etapa 9.
 - [x] Validação da etapa 9 pelo responsável.
 - [x] Merge na `development`.
-- [ ] Etapa 10, Publicações. A decisão necessária (LC-79) está no [roadmap](ROADMAP_CORRECOES.md).
+- [x] Plano da etapa 10, com testes de viabilidade: [`14_plano_incorporacao_manuais_a29.md`](../modulo_publicacoes/14_plano_incorporacao_manuais_a29.md).
+- [ ] Aprovação do plano e início da etapa 10.1.
 
 ## 3. Depende do responsável
 

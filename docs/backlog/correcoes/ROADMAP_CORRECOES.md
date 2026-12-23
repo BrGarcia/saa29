@@ -19,7 +19,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | **Concluída** em 23/12/2026 |
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | **Concluída** em 23/12/2026 |
 | 9 | Calendário | 4 | `fix/etapa-09-calendario` | **Concluída** em 23/12/2026 |
-| 10 | Publicações | 19 | `fix/etapa-10-publicacoes` | Próxima: aguarda decisão |
+| 10 | Publicações | 19 | `feature/etapa-10-manuais-a29` | Próxima: plano aguarda aprovação |
 | 11 | Limpeza final | 5 | `fix/etapa-11-limpeza` | Não iniciada |
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
 | 13 | Mobile | 5 | `fix/etapa-13-mobile` | Adiada até resolver as pendências críticas |
@@ -380,12 +380,11 @@ Respondidas em 22/12/2026.
 
 ### Etapa 10 · Publicações
 
-**Objetivo:** Publicar uma edição pela tela sem perder arquivos.  
+**Objetivo:** Substituir o módulo de manuais pelo `manuais-a29`, rodando dentro do SAA29.  
+**Plano:** [`14_plano_incorporacao_manuais_a29.md`](../modulo_publicacoes/14_plano_incorporacao_manuais_a29.md)  
 **Registro em:** `resolvidos/modulo_publicacoes/`
 
-**Decisões do responsável:**
-
-- LC-79: o bloqueio de edição arquivada é proposital. Deve continuar?
+**Decisão do responsável (23/12/2026):** incorporar o `manuais-a29` com todas as funções. A maior parte dos achados abaixo se encerra com a retirada do módulo atual. O destino de cada um está no plano.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
@@ -411,8 +410,7 @@ Respondidas em 22/12/2026.
 
 **Como validar:**
 
-- Publicar uma edição pequena pela tela, ativá-la, buscar e abrir um documento.
-- Cancelar um envio e retomar outro.
+- Seguir a coluna "Como validar" de cada etapa do plano (10.1 a 10.6).
 
 ### Etapa 11 · Limpeza final
 
