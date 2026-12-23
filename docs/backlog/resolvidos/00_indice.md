@@ -78,10 +78,18 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-111_data_retroativa.md](modulo_vencimentos/LC-111_data_retroativa.md) — Data anterior aceita com confirmação e motivo, para quem registra execução.
 - [LC-112_vencimentos_no_calendario.md](modulo_vencimentos/LC-112_vencimentos_no_calendario.md) — Vencimentos aparecem no Calendário e no Dashboard, agrupados por aeronave e dia.
 
+### 4.3. `modulo_encarregado/` (Ciência de Alterações)
+- [feature_encarregado_ciencia.md](modulo_encarregado/feature_encarregado_ciencia.md) — especificação v2.0 da tela de ciência.
+- [LC-72_serial_que_saiu.md](modulo_encarregado/LC-72_serial_que_saiu.md) — O cartão mostra o serial que saiu, mesmo em trocas no mesmo dia.
+- [LC-73_itens_escondidos.md](modulo_encarregado/LC-73_itens_escondidos.md) — Item fica até a ciência; total real, aviso de corte e botão "Dar ciência em todos".
+- [LC-74_ciencia_sem_registro.md](modulo_encarregado/LC-74_ciencia_sem_registro.md) — A ciência só é aceita para alteração que existe e está na lista.
+
 ### 4.1. `modulo_pedidos/` (Central de Pedidos — Reposição/Substituição de Equipamentos)
 - [feature_controle_pedidos.md](modulo_pedidos/feature_controle_pedidos.md) — especificação v2.0, módulo desacoplado de INVENTÁRIO/VENCIMENTOS. Em produção desde 2026-08-31.
 - [plano_implementacao.md](modulo_pedidos/plano_implementacao.md) — plano de execução, com 28 testes automatizados (`tests/unit/test_pedidos.py`).
 - [mockup_pedidos.html](modulo_pedidos/mockup_pedidos.html) — mockup aprovado da tela `/pedidos`.
+- [LC-75_validacao_e_autoria.md](modulo_pedidos/LC-75_validacao_e_autoria.md) — Textos validados, aviso de aeronave inativa, observação apagável e autoria da exclusão.
+- [LC-76_paginacao.md](modulo_pedidos/LC-76_paginacao.md) — A paginação usa o total da própria lista e ignora respostas atrasadas.
 
 > Os três links acima são **relativos** (mesmo padrão adotado para as entradas mais recentes de `modulo_inventario/`).
 

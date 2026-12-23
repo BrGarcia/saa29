@@ -207,7 +207,7 @@
             <option value="EMERGENCIA">Emergência</option>
         </select>
         <input type="text" class="form-input search-input" id="search-input"
-            placeholder="Buscar por nº pedido, P/N ou aeronave...">
+            placeholder="Buscar por nº pedido, P/N, nomenclatura ou aeronave...">
         <label class="filter-checkbox">
             <input type="checkbox" id="filter-excluidos">
             Ver excluídos
@@ -265,6 +265,8 @@
                 <select id="input-aeronave" class="form-input" required>
                     <option value="">Selecione...</option>
                 </select>
+                <p id="aviso-aeronave-inativa" hidden
+                    style="margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--status-warning);">Esta aeronave está inativa. O pedido pode ser feito mesmo assim.</p>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                 <div class="form-group">

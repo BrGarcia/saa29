@@ -13,7 +13,7 @@
   - /dashboard: GET /resumo, GET /frota (mobile)
   - /api/v1/calendario/eventos: GET range with privacy censorship and DPE; POST, PUT (owner or privileged), DELETE (ADMIN)
   - /api/v1/calendario/tipos: GET; POST, PUT, DELETE (ADMIN)
-  - /api/v1/encarregado: GET /pendentes; POST /ciencia, DELETE /ciencia/{id} (Enc/Adm)
+  - /api/v1/encarregado: GET /pendentes; POST /ciencia, POST /ciencia/lote, POST /ciencia/lote/desfazer, DELETE /ciencia/{id} (Enc/Adm)
   - /publicacoes/api/busca: GET FTS5 full-text search over catalog.<rotulo>.db with manual/chapter/ATA filters
   - /publicacoes/api/catalogo/busca: GET tree search by manual name/path
   - /publicacoes/api/documentos/{id}: GET document metadata and revision warning banner

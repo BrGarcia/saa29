@@ -16,10 +16,14 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Vencimentos:** execução com data anterior à última, com confirmação e motivo (LC-111).
 - **Panes:** aviso de militar indisponível ao escolher o responsável (LC-110), responsáveis nos detalhes e botão Baixar no anexo.
 - **Inspeções:** campo "Executado por", registro de quem lançou a tarefa e de quem cancelou a inspeção. Exige `alembic upgrade head` (LC-64).
+- **Ciência de Alterações:** botão "Dar ciência em todos", por categoria, com Desfazer (LC-73).
+- **Pedidos:** autor e data da exclusão e da restauração. Exige `alembic upgrade head` (LC-75).
 - **Publicações:** retomada do acompanhamento do envio ao recarregar `/configuracoes`.
 - **Documentação:** leitura completa do código em `docs/backlog/achados_leitura_completa_2026-12.md` e documentos atualizados com a situação de dezembro de 2026.
 
 ### Changed
+- **Ciência de Alterações:** o item fica na tela até alguém dar ciência, sem prazo de 90 dias, e o total é o real (LC-73).
+- **Pedidos:** aeronave inativa é aceita, com aviso (LC-75).
 - **Inventário:** a coluna "S/N (SILOMS)" passou a se chamar "S/N (SAA29)", que é o que ela mostra.
 - **Tokens de sessão:** `python-jose` trocada por `PyJWT`. As sessões abertas continuam valendo. É preciso rodar `pip install -r requirements-dev.txt` (LC-24).
 - **Mobile:** o Service Worker vale só para `/m/`, busca primeiro no servidor e não barra mais a fonte (LC-13, LC-96, LC-97).
@@ -63,6 +67,8 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Vencimentos:** posição inativa, posição vazia, nomes repetidos, consulta por item e carga de regras (LC-53, LC-54, LC-57 a LC-59, LC-107).
 - **Panes:** anexo em PDF abre na janela (LC-10); horários da exportação e dos detalhes (LC-36); sistema ATA pode ser retirado, e código inexistente tem mensagem clara (LC-32, LC-39).
 - **Inspeções:** PDFs aceitam qualquer texto, usam o horário local e a ordem do Inventário (LC-60, LC-65); exportação completa (LC-61); tarefa desativada não entra (LC-62); aeronave estocada volta a estocada (LC-63); aviso de duração visível (LC-66).
+- **Ciência de Alterações:** serial que saiu em troca no mesmo dia, horário local e ciência só do que existe (LC-72, LC-74, LC-93).
+- **Pedidos:** campos em branco, observação que não se apagava, data do pedido à noite, paginação e busca sem acento (LC-75, LC-76, LC-93, LC-94).
 - **Core:** versão da API correta e mesmo banco padrão no `run_app.py` (LC-21, LC-22).
 
 ---

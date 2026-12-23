@@ -24,6 +24,7 @@
     const modalPedidoTitulo = document.getElementById("modal-pedido-titulo");
     const inputPedidoId = document.getElementById("pedido-id");
     const inputAeronave = document.getElementById("input-aeronave");
+    const avisoAeronaveInativa = document.getElementById("aviso-aeronave-inativa");
     const inputNumeroPedido = document.getElementById("input-numero-pedido");
     const inputPartNumber = document.getElementById("input-part-number");
     const inputNomenclatura = document.getElementById("input-nomenclatura");
@@ -41,6 +42,7 @@
 
     const estado = { skip: 0, limit: 15, total: 0 };
     let buscaTimeout = null;
+    let consultaAtual = 0;
 
     function canManagePedidos() {
         return typeof window.hasPermission === "function" &&
@@ -68,6 +70,16 @@
         if (partes.length !== 3) return iso;
         const [ano, mes, dia] = partes;
         return `${dia}/${mes}/${ano}`;
+    }
+
+    function formatarDataHora(iso) {
+        return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+    }
+
+    /** "Atendido por ABC em 23/12/2026, 10:30", sem o que não estiver registrado. */
+    function autoria(acao, trigrama, iso) {
+        const quem = trigrama ? ` por ${escapeHtml(trigrama)}` : "";
+        return quem || iso ? `${acao}${quem}${iso ? ` em ${formatarDataHora(iso)}` : ""}` : "";
     }
 
     function badgeStatus(status) {
@@ -109,13 +121,16 @@
 
         const meta = [];
         if (pedido.solicitante_trigrama) meta.push(`Solicitado por ${escapeHtml(pedido.solicitante_trigrama)}`);
-        if (pedido.status === "ATENDIDO" && pedido.atendido_por_trigrama) {
-            meta.push(`Atendido por ${escapeHtml(pedido.atendido_por_trigrama)}`);
+        if (pedido.status === "ATENDIDO") {
+            meta.push(autoria("Atendido", pedido.atendido_por_trigrama, pedido.data_atendimento));
         }
         if (pedido.status === "CANCELADO") {
-            if (pedido.cancelado_por_trigrama) meta.push(`Cancelado por ${escapeHtml(pedido.cancelado_por_trigrama)}`);
+            meta.push(autoria("Cancelado", pedido.cancelado_por_trigrama, pedido.data_cancelamento));
             if (pedido.motivo_cancelamento) meta.push(`Motivo: ${escapeHtml(pedido.motivo_cancelamento)}`);
         }
+        meta.push(modoExcluidos
+            ? autoria("Excluído", pedido.excluido_por_trigrama, pedido.data_exclusao)
+            : autoria("Restaurado", pedido.restaurado_por_trigrama, pedido.data_restauracao));
 
         const div = document.createElement("div");
         div.className = "pedido-expanded";
@@ -134,7 +149,7 @@
             </div>
             <div class="pedido-detail">
                 <div class="pedido-obs">${pedido.observacao ? escapeHtml(pedido.observacao) : "Sem observações."}</div>
-                <div class="pedido-meta">${meta.map((m) => `<span>${m}</span>`).join("")}</div>
+                <div class="pedido-meta">${meta.filter(Boolean).map((m) => `<span>${m}</span>`).join("")}</div>
             </div>
         `;
         return div;
@@ -148,18 +163,25 @@
             cardPendentes.textContent = String(resumo.pendentes);
             cardAtendidos.textContent = String(resumo.atendidos);
             cardEmergencias.textContent = String(resumo.emergencias);
-            estado.total = resumo.total;
         } catch (e) {
             // apiFetch já notificou o erro.
         }
     }
 
     async function carregarPedidos() {
+        // Só a consulta mais recente desenha a tela: a resposta de um filtro
+        // anterior pode chegar depois.
+        const consulta = ++consultaAtual;
         body.innerHTML = '<div class="estado-vazio">Carregando pedidos...</div>';
         try {
             const params = montarParams(true);
             const modoExcluidos = filterExcluidos.checked;
-            const lista = await apiFetch(`/pedidos/?${params.toString()}`);
+            let total = 0;
+            const lista = await apiFetch(`/pedidos/?${params.toString()}`, {
+                aoReceberTotal: (valor) => { total = valor; },
+            });
+            if (consulta !== consultaAtual) return;
+            estado.total = total;
             body.innerHTML = "";
             if (lista.length === 0) {
                 body.innerHTML = '<div class="estado-vazio">Nenhum pedido encontrado.</div>';
@@ -168,6 +190,7 @@
             }
             renderizarPaginacao(estado, carregarPedidos);
         } catch (e) {
+            if (consulta !== consultaAtual) return;
             body.innerHTML = '<div class="estado-vazio">Falha ao carregar pedidos.</div>';
         }
     }
@@ -179,7 +202,7 @@
 
     async function carregarAeronaves() {
         try {
-            const frota = await apiFetch("/aeronaves/?limit=200");
+            const frota = await apiFetch("/aeronaves/?limit=200&incluir_inativas=true");
             [filterAeronave, inputAeronave].forEach((select) => {
                 const valorAtual = select.value;
                 const primeiraOpcao = select.querySelector("option");
@@ -188,7 +211,9 @@
                 frota.forEach((aeronave) => {
                     const opt = document.createElement("option");
                     opt.value = aeronave.id;
-                    opt.textContent = aeronave.matricula;
+                    const inativa = aeronave.status === "INATIVA";
+                    opt.textContent = aeronave.matricula + (inativa ? " (inativa)" : "");
+                    if (inativa) opt.dataset.inativa = "1";
                     select.appendChild(opt);
                 });
                 select.value = valorAtual;
@@ -207,11 +232,17 @@
         if (!isEmergencia) inputEmergencia.value = "";
     }
 
+    function atualizarAvisoAeronave() {
+        const opcao = inputAeronave.selectedOptions[0];
+        avisoAeronaveInativa.hidden = !opcao?.dataset.inativa;
+    }
+
     function abrirModalNovo() {
         formPedido.reset();
         inputPedidoId.value = "";
         modalPedidoTitulo.textContent = "Novo Pedido";
         inputAeronave.disabled = false;
+        atualizarAvisoAeronave();
         alternarCampoEmergencia();
         modalPedido.style.display = "flex";
     }
@@ -222,6 +253,7 @@
         modalPedidoTitulo.textContent = `Alterar Pedido ${pedido.numero_pedido}`;
         inputAeronave.value = pedido.aeronave_id;
         inputAeronave.disabled = true;
+        atualizarAvisoAeronave();
         inputNumeroPedido.value = pedido.numero_pedido;
         inputPartNumber.value = pedido.part_number;
         inputNomenclatura.value = pedido.nomenclatura;
@@ -309,7 +341,7 @@
     }
 
     async function excluirPedido(id) {
-        if (!confirm("O pedido será movido para a lixeira (soft delete). Deseja prosseguir?")) return;
+        if (!confirm("O pedido sai da lista e pode ser restaurado depois, em \"Ver excluídos\". Deseja prosseguir?")) return;
         try {
             await apiFetch(`/pedidos/${id}`, { method: "DELETE" });
             showToast("Pedido excluído.", "success");
@@ -320,7 +352,7 @@
     }
 
     async function restaurarPedido(id) {
-        if (!confirm("Deseja restaurar este pedido para o estado ativo?")) return;
+        if (!confirm("Deseja devolver este pedido à lista?")) return;
         try {
             await apiFetch(`/pedidos/${id}/restaurar`, { method: "POST" });
             showToast("Pedido restaurado.", "success");
@@ -343,6 +375,8 @@
 
     radioNormal.addEventListener("change", alternarCampoEmergencia);
     radioEmergencia.addEventListener("change", alternarCampoEmergencia);
+
+    inputAeronave.addEventListener("change", atualizarAvisoAeronave);
 
     filterAeronave.addEventListener("change", atualizarTudo);
     filterStatus.addEventListener("change", atualizarTudo);

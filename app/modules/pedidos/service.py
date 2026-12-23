@@ -5,7 +5,6 @@ vida administrativo/logístico (feature_controle_pedidos.md v2.0, §4).
 """
 
 import uuid
-from datetime import datetime, timezone
 
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -24,23 +23,25 @@ from app.modules.pedidos.schemas import (
     PedidoUpdate,
 )
 from app.shared.core import exceptions as domain_exc
-from app.shared.core.db_utils import escape_like
+from app.shared.core.db_utils import contem_texto
 from app.shared.core.enums import StatusPedido, TipoPedido
+from app.shared.core.tempo import agora_utc, hoje_local
 
 _RELACOES_EAGER = (
     selectinload(Pedido.aeronave),
     selectinload(Pedido.solicitante),
     selectinload(Pedido.atendido_por),
     selectinload(Pedido.cancelado_por),
+    selectinload(Pedido.excluido_por),
+    selectinload(Pedido.restaurado_por),
 )
 
 
 def _to_out(pedido: Pedido) -> PedidoOut:
     """Monta o PedidoOut plano a partir do ORM.
 
-    Pressupõe que `aeronave`, `solicitante`, `atendido_por` e
-    `cancelado_por` já foram carregados (selectinload) — acessá-los sem
-    isso dispararia lazy-load síncrono sob AsyncSession (MissingGreenlet).
+    Pressupõe que as relações de `_RELACOES_EAGER` já foram carregadas —
+    acessá-las sem isso dispararia lazy-load síncrono sob AsyncSession (MissingGreenlet).
     """
     return PedidoOut(
         id=pedido.id,
@@ -61,6 +62,10 @@ def _to_out(pedido: Pedido) -> PedidoOut:
         solicitante_trigrama=pedido.solicitante.trigrama if pedido.solicitante else None,
         atendido_por_trigrama=pedido.atendido_por.trigrama if pedido.atendido_por else None,
         cancelado_por_trigrama=pedido.cancelado_por.trigrama if pedido.cancelado_por else None,
+        excluido_por_trigrama=pedido.excluido_por.trigrama if pedido.excluido_por else None,
+        data_exclusao=pedido.data_exclusao,
+        restaurado_por_trigrama=pedido.restaurado_por.trigrama if pedido.restaurado_por else None,
+        data_restauracao=pedido.data_restauracao,
         ativo=pedido.ativo,
         created_at=pedido.created_at,
     )
@@ -100,13 +105,12 @@ def _query_base(filtros: FiltroPedido | None):
         if filtros.aeronave_id:
             query = query.where(Pedido.aeronave_id == filtros.aeronave_id)
         if filtros.texto:
-            texto_like = f"%{escape_like(filtros.texto.lower())}%"
             query = query.outerjoin(Aeronave, Pedido.aeronave_id == Aeronave.id).where(
                 or_(
-                    func.lower(Pedido.numero_pedido).like(texto_like, escape="\\"),
-                    func.lower(Pedido.part_number).like(texto_like, escape="\\"),
-                    func.lower(Pedido.nomenclatura).like(texto_like, escape="\\"),
-                    func.lower(Aeronave.matricula).like(texto_like, escape="\\"),
+                    contem_texto(Pedido.numero_pedido, filtros.texto),
+                    contem_texto(Pedido.part_number, filtros.texto),
+                    contem_texto(Pedido.nomenclatura, filtros.texto),
+                    contem_texto(Aeronave.matricula, filtros.texto),
                 )
             )
 
@@ -119,6 +123,9 @@ async def criar_pedido(db: AsyncSession, dados: PedidoCreate, solicitante_id: uu
     RN-02: `numero_pedido` é informado manualmente pelo usuário — é o número
     emitido no sistema interno da FAB, apenas transcrito para o SAA29. O
     servidor não gera mais número nenhum; só garante unicidade.
+
+    Aeronave INATIVA é aceita: o material pode ser justamente para reativá-la.
+    A tela avisa (decisão do responsável, LC-75).
     """
     aeronave = await buscar_aeronave(db, dados.aeronave_id)
     if not aeronave:
@@ -139,8 +146,6 @@ async def criar_pedido(db: AsyncSession, dados: PedidoCreate, solicitante_id: uu
             f"Já existe um pedido com o número '{dados.numero_pedido}'."
         )
 
-    hoje = datetime.now(timezone.utc).date()
-
     pedido = Pedido(
         numero_pedido=dados.numero_pedido,
         aeronave_id=dados.aeronave_id,
@@ -151,7 +156,7 @@ async def criar_pedido(db: AsyncSession, dados: PedidoCreate, solicitante_id: uu
         quantidade=dados.quantidade,
         status=StatusPedido.PENDENTE.value,
         observacao=dados.observacao,
-        data_pedido=hoje,
+        data_pedido=hoje_local(),
         solicitante_id=solicitante_id,
     )
     try:
@@ -252,11 +257,11 @@ async def editar_pedido(db: AsyncSession, pedido_id: uuid.UUID, dados: PedidoUpd
         pedido.nomenclatura = dados.nomenclatura
     if dados.quantidade is not None:
         pedido.quantidade = dados.quantidade
-    if dados.observacao is not None:
+    if "observacao" in dados.model_fields_set:
         pedido.observacao = dados.observacao
     if dados.tipo_pedido is not None:
         pedido.tipo_pedido = dados.tipo_pedido.value
-    if dados.numero_emergencia is not None:
+    if "numero_emergencia" in dados.model_fields_set:
         pedido.numero_emergencia = dados.numero_emergencia
 
     # Reforça a coerência tipo/emergência após aplicar as mudanças (RN-03/RN-04).
@@ -293,7 +298,7 @@ async def atender_pedido(db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uui
         )
 
     pedido.status = StatusPedido.ATENDIDO.value
-    pedido.data_atendimento = datetime.now(timezone.utc)
+    pedido.data_atendimento = agora_utc()
     pedido.atendido_por_id = usuario_id
 
     await db.flush()
@@ -315,7 +320,7 @@ async def cancelar_pedido(
         )
 
     pedido.status = StatusPedido.CANCELADO.value
-    pedido.data_cancelamento = datetime.now(timezone.utc)
+    pedido.data_cancelamento = agora_utc()
     pedido.cancelado_por_id = usuario_id
     pedido.motivo_cancelamento = dados.motivo
 
@@ -324,7 +329,7 @@ async def cancelar_pedido(
     return pedido
 
 
-async def excluir_pedido(db: AsyncSession, pedido_id: uuid.UUID) -> Pedido:
+async def excluir_pedido(db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uuid.UUID) -> Pedido:
     """RN-13: soft delete. Idempotência — já inativo é conflito."""
     pedido = await _buscar_pedido_por_id(db, pedido_id, incluir_inativos=True)
     if not pedido:
@@ -334,11 +339,14 @@ async def excluir_pedido(db: AsyncSession, pedido_id: uuid.UUID) -> Pedido:
         raise domain_exc.ConflitoNegocioError("Pedido já está excluído.")
 
     pedido.ativo = False
+    pedido.excluido_por_id = usuario_id
+    pedido.data_exclusao = agora_utc()
     await db.flush()
+    await db.refresh(pedido, ["excluido_por"])
     return pedido
 
 
-async def restaurar_pedido(db: AsyncSession, pedido_id: uuid.UUID) -> Pedido:
+async def restaurar_pedido(db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uuid.UUID) -> Pedido:
     """RN-13: restaura um pedido soft-deleted. Idempotência — já ativo é conflito."""
     pedido = await _buscar_pedido_por_id(db, pedido_id, incluir_inativos=True)
     if not pedido:
@@ -348,5 +356,8 @@ async def restaurar_pedido(db: AsyncSession, pedido_id: uuid.UUID) -> Pedido:
         raise domain_exc.ConflitoNegocioError("Pedido já está ativo.")
 
     pedido.ativo = True
+    pedido.restaurado_por_id = usuario_id
+    pedido.data_restauracao = agora_utc()
     await db.flush()
+    await db.refresh(pedido, ["restaurado_por"])
     return pedido

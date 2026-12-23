@@ -19,7 +19,7 @@ Depois das 21h de Brasília, várias telas e cálculos já usavam o dia seguinte
 - [x] Vencimentos e Dashboard (5), na etapa 5
 - [x] Panes (6), na etapa 6
 - [x] Inspeções (7), na etapa 7
-- [ ] Encarregado e Pedidos (8). A tela do Encarregado mostra os horários 3 horas adiantados
+- [x] Encarregado e Pedidos (8), na etapa 8. A tela do Encarregado mostrava os horários 3 horas adiantados
 - [ ] Calendário (9)
 
 ## Verificação

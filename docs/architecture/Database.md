@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 22/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `d1f6b3c80a27` · **38 tabelas de domínio** · 46 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `e5a7c2f91b46` · **38 tabelas de domínio** · 47 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -498,6 +498,10 @@ Pedidos de material. Sem vínculo com o catálogo de equipamentos, por decisão 
 | `solicitante_id` | UUID | FK→usuarios.id(RESTRICT) · NN |
 | `atendido_por_id` | UUID | FK→usuarios.id(RESTRICT) |
 | `cancelado_por_id` | UUID | FK→usuarios.id(RESTRICT) |
+| `excluido_por_id` | UUID | FK→usuarios.id(RESTRICT) |
+| `data_exclusao` | DateTime tz | — |
+| `restaurado_por_id` | UUID | FK→usuarios.id(RESTRICT) |
+| `data_restauracao` | DateTime tz | — |
 | `ativo` | bool | NN · =True |
 | `created_at` | DateTime tz | NN |
 | `updated_at` | DateTime tz | — |
@@ -708,7 +712,7 @@ Restrições: Índice único parcial `uq_publicacoes_upload_jobs_ativo_unico`, o
 ## 15. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar d1f6b3c80a27
+python -m alembic heads       # deve mostrar e5a7c2f91b46
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```
 

@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 8 · Encarregado e Pedidos (aguardando decisões) |
-| **Branch** | `fix/etapa-08-encarregado-pedidos`, a criar a partir da `development` |
-| **Resolvidos** | 69 de 113. Em andamento: LC-93 e LC-94 (cada módulo adota na sua etapa) e LC-106 |
-| **Testes** | 995 (992 passam, 3 pulados sem o acervo de manuais) |
+| **Etapa atual** | 8 · Encarregado e Pedidos (aguardando validação) |
+| **Branch** | `fix/etapa-08-encarregado-pedidos` |
+| **Resolvidos** | 74 de 114. Em andamento: LC-93 (falta o Calendário), LC-94 (falta Publicações) e LC-106 |
+| **Testes** | 1018 (1015 passam, 3 pulados sem o acervo de manuais) |
 
 ## 2. Próximos passos
 
@@ -31,7 +31,9 @@
 - [x] Decisões, correções e fechamento técnico da etapa 7.
 - [x] Validação da etapa 7 pelo responsável.
 - [x] Merge na `development`.
-- [ ] Etapa 8, Encarregado e Pedidos. As decisões necessárias estão no [roadmap](ROADMAP_CORRECOES.md).
+- [x] Decisões, correções e fechamento técnico da etapa 8.
+- [ ] Validação da etapa 8 pelo responsável, pelo roteiro do [roadmap](ROADMAP_CORRECOES.md).
+- [ ] Merge na `development`.
 
 ## 3. Depende do responsável
 
@@ -51,3 +53,4 @@
 | 5 | 22/12/2026 | 22/12/2026 | 22/12/2026 | 10 achados resolvidos, entre eles LC-02 (alta), a data retroativa e os vencimentos no Calendário |
 | 6 | 22/12/2026 | 22/12/2026 | 22/12/2026 | 9 achados resolvidos e LC-37 com a lista de panes pronta. LC-113 encontrado, para a etapa 10 |
 | 7 | 22/12/2026 | 23/12/2026 | 23/12/2026 | 9 achados de Inspeções resolvidos; LC-14, LC-37 e LC-108 encerrados. Tem migration (`d1f6b3c80a27`) |
+| 8 | 23/12/2026 | — | — | 5 achados resolvidos. LC-114 encontrado, para a etapa 9. Tem migration (`e5a7c2f91b46`) |

@@ -292,6 +292,7 @@ Base: `/pedidos`
 
 - `numero_pedido` é digitado pelo usuário e único; repetição devolve 409.
 - `EMERGENCIA` exige `numero_emergencia`. Cancelar exige motivo. Só pedidos `PENDENTE` podem ser editados, atendidos ou cancelados.
+- Aeronave inativa é aceita; a tela avisa.
 - A lista devolve o total no cabeçalho `X-Total-Count`. Exportação limitada a 10/min.
 
 ## 13. Encarregado (ciência de alterações)
@@ -302,7 +303,12 @@ Base: `/api/v1/encarregado`
 |---|---|---|---|
 | GET | `/api/v1/encarregado/pendentes` | Todos | Listar alterações pendentes de ciência, agrupadas por categoria |
 | POST | `/api/v1/encarregado/ciencia` | Enc, Adm | Registrar ciência de um item (idempotente) |
+| POST | `/api/v1/encarregado/ciencia/lote` | Enc, Adm | Registrar ciência de todos os itens pendentes de uma categoria |
+| POST | `/api/v1/encarregado/ciencia/lote/desfazer` | Enc, Adm | Desfazer um lote de ciências |
 | DELETE | `/api/v1/encarregado/ciencia/{ciencia_id}` | Enc, Adm | Desfazer uma ciência já registrada |
+
+- `/pendentes` traz até 100 itens por categoria e o total real de cada uma. Não há prazo.
+- O lote recebe em `ate` o `consultado_em` de `/pendentes`: o que foi registrado depois continua pendente.
 
 - Mostra eventos dos últimos 90 dias, até 100 por categoria. A ciência vale para todos os usuários e pode ser desfeita.
 

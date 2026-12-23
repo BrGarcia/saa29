@@ -29,7 +29,7 @@ docs/
 │   └── adr/                  # Decisões de arquitetura
 │
 ├── backlog/                  # 📋 Trabalho aberto
-│   ├── achados_leitura_completa_2026-12.md  # ⚠️ Defeitos conhecidos (LC-01 a LC-113)
+│   ├── achados_leitura_completa_2026-12.md  # ⚠️ Defeitos conhecidos (LC-01 a LC-114)
 │   ├── correcoes/            # Plano e situação das correções, por etapa
 │   ├── modulo_publicacoes/   # Publicações: especificação, situação e dívidas
 │   ├── modulo_display/       # Tela para TV e tablet (proposta)

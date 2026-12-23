@@ -12,7 +12,7 @@ No SQLite, `lower` e `LIKE` só tratam letras sem acento. Procurar "ELÉTRICO" n
 
 - [x] Equipamentos (4), na etapa 4
 - [x] Panes (6), na etapa 6
-- [ ] Pedidos (8)
+- [x] Pedidos (8), na etapa 8
 - [ ] Publicações (10)
 
 ## Verificação

@@ -50,10 +50,10 @@ Férias, dispensas e serviços da equipe, junto com as entregas previstas das in
 Manuais técnicos da aeronave: navegação por manual e capítulo, busca por palavra no conteúdo e leitura na própria tela. Informe a mensagem CAS/EICAS para achar o procedimento do FIM. Boletins e normas ficam em **Avulsas**, e cada usuário pode marcar favoritos.
 
 ### 🧾 Central de Pedidos
-Acompanhamento dos pedidos de material. O número é o emitido pelo sistema da FAB; aqui ele é apenas transcrito. Marcar como atendido não altera o inventário.
+Acompanhamento dos pedidos de material. O número é o emitido pelo sistema da FAB; aqui ele é apenas transcrito. Marcar como atendido não altera o inventário. Pedido excluído pode ser restaurado em **Ver excluídos**.
 
 ### 👁️ Ciência de Alterações
-Lista o que mudou nos últimos 90 dias em panes, inspeções, inventário e vencimentos. O Encarregado marca ciência; os demais podem consultar.
+Lista o que mudou em panes, inspeções, inventário e vencimentos. O item fica ali até o Encarregado dar ciência, um a um ou com **Dar ciência em todos**, por categoria. Os demais podem consultar.
 
 ### 📱 Celular (`/m/`)
 Versão para a linha de voo. Cada aeronave tem quatro abas: Panes, Inspeções, Vencimentos e Inventário. Pode ser instalada na tela inicial, mas **precisa de conexão** para gravar.

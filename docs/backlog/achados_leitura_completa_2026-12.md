@@ -201,11 +201,11 @@ Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, j
 
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
-| LC-72 | 🔴 | MÉDIA | `encarregado/service.py:170` | Troca feita no mesmo dia mostra "— → SN novo", sem o serial que saiu. No dia seguinte funciona |
-| LC-73 | 🟠 | MÉDIA | `encarregado/service.py` | Acima de 100 itens por categoria, corta sem aviso; itens somem após 90 dias mesmo sem ciência |
-| LC-74 | 🟠 | BAIXA | `encarregado/service.py` | `dar_ciencia` não confere se o registro existe nem se o evento combina com a categoria |
-| LC-75 | 🟠 | BAIXA | `pedidos` | Aceita campos só com espaços e aeronave INATIVA; `observacao` não pode ser limpa; exclusão e restauração sem autor; datas em UTC |
-| LC-76 | 🟠 | BAIXA | `pedidos.js` (`atualizarTudo`) | Se a lista chegar antes do resumo, a paginação usa o total antigo |
+| LC-72 | 🔴 | MÉDIA | `encarregado/service.py:170` | **✅ Resolvido (etapa 8):** O cartão mostra o serial que saiu, mesmo em trocas no mesmo dia. [Registro](resolvidos/modulo_encarregado/LC-72_serial_que_saiu.md). *Antes:* Troca feita no mesmo dia mostra "— → SN novo", sem o serial que saiu. No dia seguinte funciona |
+| LC-73 | 🟠 | MÉDIA | `encarregado/service.py` | **✅ Resolvido (etapa 8):** Item fica até a ciência; total real, aviso de corte e botão "Dar ciência em todos". [Registro](resolvidos/modulo_encarregado/LC-73_itens_escondidos.md). *Antes:* Acima de 100 itens por categoria, corta sem aviso; itens somem após 90 dias mesmo sem ciência |
+| LC-74 | 🟠 | BAIXA | `encarregado/service.py` | **✅ Resolvido (etapa 8):** A ciência só é aceita para alteração que existe e está na lista. [Registro](resolvidos/modulo_encarregado/LC-74_ciencia_sem_registro.md). *Antes:* `dar_ciencia` não confere se o registro existe nem se o evento combina com a categoria |
+| LC-75 | 🟠 | BAIXA | `pedidos` | **✅ Resolvido (etapa 8):** Textos validados, aviso de aeronave inativa, observação apagável e autoria da exclusão. [Registro](resolvidos/modulo_pedidos/LC-75_validacao_e_autoria.md). *Antes:* Aceita campos só com espaços e aeronave INATIVA; `observacao` não pode ser limpa; exclusão e restauração sem autor; datas em UTC |
+| LC-76 | 🟠 | BAIXA | `pedidos.js` (`atualizarTudo`) | **✅ Resolvido (etapa 8):** A paginação usa o total da própria lista e ignora respostas atrasadas. [Registro](resolvidos/modulo_pedidos/LC-76_paginacao.md). *Antes:* Se a lista chegar antes do resumo, a paginação usa o total antigo |
 
 ## 12. Publicações
 
@@ -313,6 +313,13 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **Origem:** pedido do responsável em 22/12/2026, nas decisões da etapa 5. Não veio da leitura do código.
 - **Necessidade:** ver no Calendário, e por ele no Dashboard, o dia em que os itens vencem.
 
+### LC-114 · Gravação recusada com duas abas abertas 🔴
+- **Origem:** encontrado na etapa 8, no teste das telas. Não veio da leitura do código.
+- **Onde:** `app.js`, `apiFetch`. Vale para todas as telas do computador.
+- **O que acontece:** o cookie CSRF é comum às abas, mas cada página guarda o seu token. Depois que outra aba abre uma página, a gravação na primeira falha com "Erro de segurança (CSRF). Recarregue a página", e repetir não resolve. Reproduzido no Chrome.
+- **Impacto:** MÉDIA. Recarregar a página perde o que estava digitado.
+- **Sugestão:** buscar um token novo e repetir uma vez, como `postSessao` já faz desde o LC-28. A proteção não muda.
+
 ### LC-113 · Explorador de Publicações não troca de documento 🔴
 - **Origem:** encontrado na etapa 6, ao reaproveitar o PDF.js nas panes. Não veio da leitura do código.
 - **Onde:** `publicacoes_viewer.js:463`, e também `:439` e `:501`.
@@ -407,3 +414,8 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-37 | 6 e 7 | 22/12/2026 | Listas de panes e de inspeções paginadas, com o total | [registro](resolvidos/modulo_panes/LC-37_lista_paginada.md) |
 | LC-108 | 3, 4 e 7 | 22/12/2026 | As quatro divergências de permissão decididas pelo responsável | [registro](resolvidos/core_infra/LC-108_permissoes_por_perfil.md) |
 | LC-14 | 1 a 7 | 22/12/2026 | `escapeHtml` protege atributos e é usado em todas as telas apontadas | [registro](resolvidos/core_infra/LC-14_texto_sem_protecao_na_tela.md) |
+| LC-72 | 8 | 23/12/2026 | O cartão mostra o serial que saiu, mesmo em trocas no mesmo dia | [registro](resolvidos/modulo_encarregado/LC-72_serial_que_saiu.md) |
+| LC-73 | 8 | 23/12/2026 | Item fica até a ciência; total real, aviso de corte e botão "Dar ciência em todos" | [registro](resolvidos/modulo_encarregado/LC-73_itens_escondidos.md) |
+| LC-74 | 8 | 23/12/2026 | A ciência só é aceita para alteração que existe e está na lista | [registro](resolvidos/modulo_encarregado/LC-74_ciencia_sem_registro.md) |
+| LC-75 | 8 | 23/12/2026 | Textos validados, aviso de aeronave inativa, observação apagável e autoria da exclusão | [registro](resolvidos/modulo_pedidos/LC-75_validacao_e_autoria.md) |
+| LC-76 | 8 | 23/12/2026 | A paginação usa o total da própria lista e ignora respostas atrasadas | [registro](resolvidos/modulo_pedidos/LC-76_paginacao.md) |

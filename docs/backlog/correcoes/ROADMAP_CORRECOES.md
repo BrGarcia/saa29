@@ -1,4 +1,4 @@
-# Roadmap das correções (LC-01 a LC-113)
+# Roadmap das correções (LC-01 a LC-114)
 
 > **Criado em:** 22/12/2026 · **Problemas descritos em:** [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md)
 > **Situação e próximo passo:** [`NEXT_CORRECOES.md`](NEXT_CORRECOES.md)
@@ -17,8 +17,8 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 5 | Vencimentos | 10 | `fix/etapa-05-vencimentos` | **Concluída** em 22/12/2026 |
 | 6 | Panes | 9 | `fix/etapa-06-panes` | **Concluída** em 22/12/2026 |
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | **Concluída** em 23/12/2026 |
-| 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | Próxima: aguarda decisões |
-| 9 | Calendário | 3 | `fix/etapa-09-calendario` | Não iniciada |
+| 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | Em validação |
+| 9 | Calendário | 4 | `fix/etapa-09-calendario` | Não iniciada |
 | 10 | Publicações | 19 | `fix/etapa-10-publicacoes` | Não iniciada |
 | 11 | Limpeza final | 5 | `fix/etapa-11-limpeza` | Não iniciada |
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
@@ -330,22 +330,28 @@ Respondidas em 22/12/2026.
 **Objetivo:** Nenhuma alteração escondida do Encarregado.  
 **Registro em:** `resolvidos/modulo_encarregado/` e `resolvidos/modulo_pedidos/`
 
-**Decisões do responsável:**
+**Decisões do responsável (23/12/2026):**
 
-- LC-73: alterações sem ciência devem continuar visíveis depois de 90 dias?
+- LC-73: a alteração fica na tela até alguém dar ciência, com o botão "Dar ciência em todos" por categoria.
+- LC-75: pedido para aeronave inativa é aceito, com aviso.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-72 | Mostrar o número que saiu em troca feita no mesmo dia |
-| `[ ]` | LC-73 | Avisar o corte acima de 100 itens e aplicar a decisão sobre os 90 dias |
-| `[ ]` | LC-74 | Conferir se o registro existe antes de dar ciência |
-| `[ ]` | LC-75 | Validar textos e aeronave do pedido, permitir limpar a observação e registrar o autor da exclusão |
-| `[ ]` | LC-76 | Corrigir a paginação dos pedidos |
+| `[x]` | LC-72 | Mostrar o número que saiu em troca feita no mesmo dia |
+| `[x]` | LC-73 | Avisar o corte acima de 100 itens e aplicar a decisão sobre os 90 dias |
+| `[x]` | LC-74 | Conferir se o registro existe antes de dar ciência |
+| `[x]` | LC-75 | Validar textos e aeronave do pedido, permitir limpar a observação e registrar o autor da exclusão |
+| `[x]` | LC-76 | Corrigir a paginação dos pedidos |
 
 **Como validar:**
 
-- Trocar um equipamento, abrir a tela do Encarregado e dar ciência.
-- Criar, atender, excluir e restaurar um pedido.
+- Como Mantenedor, trocar um número de série no Inventário duas vezes. Como Encarregado, abrir **Ciência de Alterações**: os cartões mostram o serial que saiu e o que entrou, com o horário certo.
+- Dar ciência em um item e desfazer.
+- Clicar em **Dar ciência em todos** numa categoria, confirmar e desfazer.
+- Criar um pedido. Alterar e apagar a observação.
+- Escolher uma aeronave inativa, se houver, e conferir o aviso.
+- Excluir o pedido, marcar **Ver excluídos** e conferir quem excluiu e quando. Restaurar e atender.
+- Buscar o pedido sem acento.
 
 ### Etapa 9 · Calendário
 
@@ -357,6 +363,7 @@ Respondidas em 22/12/2026.
 | `[ ]` | LC-69 | Tratar data vazia ou sem fuso na edição |
 | `[ ]` | LC-70 | Mostrar os dias vizinhos, indicar eventos ocultos, corrigir a visão anual e avisar erros |
 | `[ ]` | LC-71 | Corrigir a acentuação e os caracteres corrompidos |
+| `[ ]` | LC-114 | Gravar sem erro com o sistema aberto em duas abas (vale para todas as telas) |
 
 **Como validar:**
 
@@ -464,6 +471,7 @@ Por decisão do responsável, em 22/12/2026, nada do que é só do celular é co
 | Achado | Até a etapa | Cuidado |
 |---|:-:|---|
 | LC-01 | 10 | Não publicar edições pela tela; usar a linha de comando com o acervo na pasta definitiva |
+| LC-114 | 9 | Com duas abas abertas, recarregar a página antes de preencher um formulário |
 | LC-113 | 10 | Recarregar a página para abrir outro PDF no explorador de Publicações |
 | LC-101 | 11 | Não executar `limpar_dados_producao.py` |
 

@@ -164,10 +164,14 @@ Exige número do documento e de 1 a 365 dias, somados ao prazo que está valendo
 2. `EMERGENCIA` exige `numero_emergencia`.
 3. `PENDENTE` pode ir a `ATENDIDO` ou `CANCELADO`, ambos finais. Cancelar exige motivo.
 4. Atender é só uma marcação: não altera o inventário.
+5. Aeronave inativa é aceita, com aviso na tela.
+6. A exclusão é reversível e guarda autor e data, assim como a restauração.
 
 ## 10. Encarregado
 
-Reúne conclusões de panes, execuções de tarefas, movimentações de inventário e eventos de vencimento dos últimos 90 dias. A ciência é única para todos, pode ser repetida sem erro e pode ser desfeita.
+Reúne conclusões de panes, execuções de tarefas, movimentações de inventário e eventos de vencimento. O item fica na tela até alguém dar ciência, sem prazo. A tela mostra os 100 mais recentes de cada categoria e o total. A carga inicial do inventário, sem autor, não entra.
+
+A ciência é única para todos, pode ser dada em uma categoria inteira, pode ser repetida sem erro e pode ser desfeita.
 
 ## 11. Padrões gerais
 
