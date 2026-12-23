@@ -11,6 +11,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 Commits da `development` que ainda não chegaram à `main`.
 
 ### Added
+- **Manuais:** motor de leitura do acervo, links entre PDFs, busca e códigos de falha do FIM, vindo do `manuais-a29`. Ainda sem telas. Exige `pip install -r requirements.txt` (ADR-006).
 - **Inventário:** conferência com a planilha do SILOMS, somente leitura, com impressão em PDF.
 - **Vencimentos no Calendário** e no quadro da semana do Dashboard, por aeronave e dia (LC-112).
 - **Vencimentos:** execução com data anterior à última, com confirmação e motivo (LC-111).

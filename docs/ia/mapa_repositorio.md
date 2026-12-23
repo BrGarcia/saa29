@@ -22,6 +22,7 @@ app:
 - modules/inspecoes/: integrated_backend_active_with_task_catalog_decoupling_export_pdf
 - modules/calendario/: calendar_events_api_and_business_logic_dpe_aggregation_safe_tz_sorting
 - modules/publicacoes/: acervo_catalog_search_fts5_avulsas_favoritos_edicoes_upload_jobs_m4_web
+- modules/manuais/: engine_from_manuais_a29 (leitura_pdf,varredura,indice,links,busca,falhas) no_routes_yet
 - modules/dashboard/: consolidated_operational_metrics_and_summary
 - modules/pedidos/: standalone_pedido_lifecycle
 - modules/encarregado/: change_acknowledgement
@@ -80,12 +81,14 @@ scripts:
 - seed/seed.py: single_seed_entrypoint (calls seed_*.py)
 - maintenance/: r2_manager, reset_admin, sanear_identificadores_equipamentos, limpar_dados_producao
 - publicacoes/: indexar, publicar, merge_data, zipar_disco
+- manuais/: varrer
 - gerar_pdf_checklist_delineamento.py, gerar_pdf_checklist_liberacao_eexd.py
 - DANGER: maintenance/limpar_dados_producao.py (LC-101)
 
 tests:
 - unit/: per_module_behavior
 - integration/: mobile, publicacoes_busca, publicacoes_upload_api
+- manuais/: motor_de_manuais_com_pdfs_sinteticos
 - security/: auth, csrf, refresh_token, panes, publicacoes_xss, exporter_injection
 - architecture/: layering_and_quality_rules
 - test_calendario.py, test_exporter.py

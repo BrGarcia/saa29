@@ -60,7 +60,8 @@ var/                    # Uploads, acervo e índices gerados (fora do Git)
 | `inspecoes` | `/inspecoes` | Tipos, catálogo de tarefas, execução e PDFs |
 | `calendario` | `/api/v1/calendario` | Eventos do efetivo e datas previstas de entrega (DPE) |
 | `dashboard` | `/dashboard` | Resumo da frota. Só leitura, sem tabelas |
-| `publicacoes` | `/publicacoes` | Acervo técnico, busca, FIM, avulsas e envio de edições |
+| `publicacoes` | `/publicacoes` | Acervo técnico, busca, FIM, avulsas e envio de edições. Será substituído por `manuais` |
+| `manuais` | sem rotas ainda | Links entre PDFs, busca e códigos de falha do FIM (etapa 10) |
 | `pedidos` | `/pedidos` | Pedidos de material |
 | `encarregado` | `/api/v1/encarregado` | Ciência das alterações feitas nos demais módulos |
 
@@ -146,6 +147,7 @@ erDiagram
 | [ADR-002](./adr/002-autenticacao-jwt.md) | JWT com renovação e blacklist |
 | [ADR-003](./adr/003-heranca-controles-vencimento.md) | Herança de controles no service |
 | [ADR-004](./adr/004-modulo-publicacoes.md) | Publicações: processamento isolado e índice por edição |
+| [ADR-006](./adr/006-modulo-manuais.md) | Manuais: motor do `manuais-a29`, sem PyMuPDF |
 
 O banco é **SQLite por decisão definitiva** (RN-14). Trechos de documentos antigos que citam PostgreSQL perderam a validade.
 

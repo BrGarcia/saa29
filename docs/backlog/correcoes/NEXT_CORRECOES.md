@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 10 · Publicações: incorporação do `manuais-a29` (plano aguardando aprovação) |
+| **Etapa atual** | 10 · Publicações: incorporação do `manuais-a29` (10.1 aguardando validação) |
 | **Branch** | `feature/etapa-10-manuais-a29` |
 | **Resolvidos** | 79 de 114. Em andamento: LC-94 (falta Publicações) e LC-106 |
-| **Testes** | 1031 (1028 passam, 3 pulados sem o acervo de manuais) |
+| **Testes** | 1191 (1187 passam, 4 pulados) |
 
 ## 2. Próximos passos
 
@@ -38,7 +38,10 @@
 - [x] Validação da etapa 9 pelo responsável.
 - [x] Merge na `development`.
 - [x] Plano da etapa 10, com testes de viabilidade: [`14_plano_incorporacao_manuais_a29.md`](../modulo_publicacoes/14_plano_incorporacao_manuais_a29.md).
-- [ ] Aprovação do plano e início da etapa 10.1.
+- [x] Aprovação do plano e início da etapa 10.1.
+- [x] Etapa 10.1: motor de leitura, busca, links e códigos de falha ([ADR-006](../../architecture/adr/006-modulo-manuais.md)).
+- [ ] Validação da etapa 10.1 pelo responsável.
+- [ ] Etapa 10.2: telas.
 
 ## 3. Depende do responsável
 

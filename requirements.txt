@@ -32,6 +32,9 @@ jinja2==3.1.5             # templates frontend
 # Escolhido em vez do PyMuPDF por licença: pypdfium2 é Apache-2.0/BSD-3, e o
 # PyMuPDF é AGPL — inviável aqui (ADR-004). Só é usado offline, pelo indexador.
 pypdfium2==5.12.1
+# Módulo Manuais (ADR-006): links e destinos dos PDFs, e tabelas do FIM.
+pikepdf==10.18.6           # MPL-2.0
+pdfplumber==0.11.9         # MIT
 
 # --- Utilitários ---
 python-dotenv==1.0.1

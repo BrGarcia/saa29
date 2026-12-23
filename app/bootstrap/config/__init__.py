@@ -155,6 +155,19 @@ class Settings(BaseSettings):
         )
     )
 
+    # --- Módulo Manuais (ADR-006) ---
+    manuais_acervo_dir: str = Field(
+        default="var/manuais/acervo",
+        description="Pasta dos PDFs dos manuais, uma subpasta por manual."
+    )
+    manuais_indice_dir: str = Field(
+        default="var/manuais/indice",
+        description=(
+            "Índice de busca, links e códigos de falha. Refeito por "
+            "`python -m scripts.manuais.varrer`; nunca fica dentro do acervo."
+        )
+    )
+
     # --- CORS / SEGURANÇA ---
     # Aceita lista via JSON ou string separada por vírgula
     allowed_origins: list[str] | str = ["*"]

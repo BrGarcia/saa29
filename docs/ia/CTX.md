@@ -46,6 +46,7 @@ entrypoints:
 - db_seed: scripts/seed/seed.py (single entry point; never on active db)
 - indexar_acervo: scripts/publicacoes/indexar.py
 - publicar_edicao: scripts/publicacoes/publicar.py
+- varrer_manuais: python -m scripts.manuais.varrer
 
 domains:
 - auth: usuarios, token_blacklist, token_refresh

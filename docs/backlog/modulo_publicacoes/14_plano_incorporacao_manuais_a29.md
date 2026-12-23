@@ -1,6 +1,6 @@
 # Incorporação do `manuais-a29` ao SAA29
 
-> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** plano, aguardando aprovação. Nenhum código escrito.
+> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** aprovado em 23/12/2026. Etapa 10.1 pronta, aguardando validação.
 
 ## 1. Decisão do responsável (23/12/2026)
 
@@ -39,7 +39,7 @@ Testes com o acervo real, em pasta temporária. Nada foi alterado no `manuais-a2
 - O **R2 guarda a cópia** do acervo. Um servidor novo baixa dali.
 - Motivo: links e índice precisam ler o arquivo, e buscar cada PDF na internet deixaria a consulta lenta.
 
-> **Antes da hospedagem:** a documentação do `manuais-a29` (restrição R-1) registra que os manuais trazem aviso de confidencialidade e de controle de exportação, e por isso exclui internet e serviço externo. VPS e R2 contrariam essa restrição. É preciso confirmar a autorização. Em localhost não há impedimento.
+> **Uso na internet:** os manuais trazem aviso de confidencialidade e de controle de exportação, e a documentação do `manuais-a29` (restrição R-1) excluía internet e serviço externo. Em 23/12/2026 o responsável confirmou ter autorização para esse uso. O acesso continua exigindo login.
 
 ## 5. Etapas
 
@@ -54,6 +54,16 @@ Cada uma tem a sua validação. O módulo atual continua funcionando até a 10.6
 | 10.5 | Procedimento do FIM nos detalhes da pane, link nas inspeções e publicações avulsas | Abrir uma pane e chegar ao procedimento |
 | 10.6 | Retirada do módulo antigo: telas, tabelas, scripts e registro de acesso, com backup | Suíte completa e conferência das telas |
 
+### Resultado da 10.1
+
+O motor está em `app/modules/manuais/`, sem PyMuPDF. A comparação com o programa original está no [ADR-006](../../architecture/adr/006-modulo-manuais.md). O acervo foi copiado para `var/manuais/acervo`, que o Git ignora.
+
+Ficaram para as próximas etapas:
+
+- **10.2:** testes das telas do programa original, que só fazem sentido com as telas prontas.
+- **10.4:** impedir duas leituras do acervo ao mesmo tempo em processos diferentes, e mostrar o andamento na tela. Hoje a trava só vale dentro de um processo.
+- **10.5, a decidir:** no índice do FIM, uma mensagem como `AVIONICS` cobre muitas linhas numa célula só. O programa original liga a mensagem apenas à primeira linha de cada trecho, e o SAA29 faz igual. O mecânico vê parte dos procedimentos, e não todos.
+
 ## 6. Achados da etapa 10
 
 | Achados | Destino |
@@ -67,7 +77,7 @@ O LC-79 (reativar edição arquivada) deixa de existir: a atualização passa a 
 
 ## 7. Cuidados
 
-- O `manuais-a29` tem 9 arquivos alterados sem commit. A cópia parte de um commit, para registrar a versão de origem.
+- A cópia partiu do commit `b07c790` do `manuais-a29`, de 23/12/2026.
 - Depois da junção haverá dois programas. O `manuais-a29` pode seguir como versão portátil, mas correção feita em um não chega sozinha ao outro.
 - Nenhum PDF nem texto de manual entra no Git. Os testes usam PDFs sintéticos.
 - As telas do celular continuam adiadas (etapa 13).
