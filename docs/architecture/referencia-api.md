@@ -148,12 +148,14 @@ Base: `/panes`
 | GET | `/panes/{pane_id}/anexos` | Todos | Listar anexos da pane |
 | DELETE | `/panes/{pane_id}/anexos/{anexo_id}` | Enc, Adm | Remover anexo da pane |
 | GET | `/panes/{pane_id}/anexos/{anexo_id}/download` | Todos | Baixar anexo autenticado |
-| POST | `/panes/{pane_id}/responsaveis` | Man, Enc, Adm | Adicionar responsável à pane |
+| POST | `/panes/{pane_id}/responsaveis` | Todos | Adicionar responsável à pane |
 | DELETE | `/panes/{pane_id}` | Enc, Adm | Soft delete de pane |
 | POST | `/panes/{pane_id}/restaurar` | Enc, Adm | Restaurar pane excluída |
 
 - `PUT /panes/{pane_id}`: `descricao` e `sistema_ata_id` só podem ser alterados por Enc, Insp e Adm. `status` não é aceito; use `concluir`.
-- O mantenedor só pode atribuir responsabilidade a si mesmo.
+- `sistema_ata_id: null` retira o sistema da pane. Campo ausente não muda nada. Código inexistente ou inativo responde `404`.
+- O responsável é informado só por `usuario_id` e precisa estar ativo (`409`).
+- `GET /panes/` devolve o total do filtro em `X-Total-Count`. `data_inicio` e `data_fim` são dias da unidade.
 - Exportação limitada a 10/min. O sistema afetado é informado por `sistema_ata_id`, da lista `GET /panes/sistemas`.
 
 ## 8. Inspeções

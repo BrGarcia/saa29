@@ -1,6 +1,6 @@
 # LC-110 · Indisponibilidades do efetivo sem tela
 
-> **Etapa:** 2 · **Em andamento desde:** 22/12/2026 · **Branch:** `fix/etapa-02-auth`
+> **Etapas:** 2 e 6 · **Resolvido em:** 22/12/2026 · **Branches:** `fix/etapa-02-auth` e `fix/etapa-06-panes`
 
 ## Problema
 O sistema tinha dois lugares para férias, serviço e dispensa: o Calendário, com tela, e uma API do Efetivo, sem tela e sem nenhum registro. Quem distribui o serviço não via quem estava fora da manutenção.
@@ -15,9 +15,7 @@ Decisão do responsável, em 22/12/2026: lançar **só no Calendário** e mostra
 - Eventos particulares, como consulta, só aparecem para o próprio militar, o Encarregado e o Administrador. Os demais veem "—", e não "Disponível", para não receber uma informação errada.
 - A API antiga, o módulo `app/modules/efetivo` e a tabela `indisponibilidades` foram removidos. A migration para, sem apagar nada, se encontrar algum registro real.
 
-**Falta:**
-
-- [ ] Avisar da indisponibilidade ao escolher o responsável pela pane, sem bloquear a escolha (etapa 6)
+- **Na etapa 6:** ao escolher o responsável por uma pane, a lista mostra a indisponibilidade ao lado do nome, e um aviso aparece abaixo. A escolha continua livre.
 
 ## Verificação
 `tests/test_calendario.py`: início e fim do dia no fuso da unidade, dois eventos no mesmo dia, evento excluído e evento particular. Migration testada em cópia do banco, na ida e na volta. Tela conferida no Chrome como Administrador e como Mantenedor.

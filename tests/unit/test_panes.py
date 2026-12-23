@@ -763,24 +763,25 @@ class TestAutorizacaoPanes:
         assert response.status_code == 403
 
     @pytest.mark.asyncio
-    async def test_adicionar_outro_responsavel_rejeitado_para_mantenedor(
+    async def test_adicionar_outro_responsavel_permitido_para_mantenedor(
         self,
         client: AsyncClient,
         dados_aeronave_valida: dict,
         usuario_e_token: dict,
         usuario_mantenedor_e_token: dict,
     ):
-        """MANTENEDOR tenta atribuir o ADMIN à pane -> Rejeitado."""
+        """MANTENEDOR atribui a pane a outro militar (LC-34)."""
         headers_admin = usuario_e_token["headers"]
         aeronave = await criar_aeronave(client, headers_admin, dados_aeronave_valida)
         pane = await criar_pane(client, headers_admin, aeronave["id"])
 
         response = await client.post(
             f"{PANES_URL}{pane['id']}/responsaveis",
-            json={"usuario_id": str(usuario_e_token["usuario"].id), "papel": "ADMINISTRADOR"},
+            json={"usuario_id": str(usuario_e_token["usuario"].id)},
             headers=usuario_mantenedor_e_token["headers"],
         )
-        assert response.status_code == 403
+        assert response.status_code == 201
+        assert response.json()["papel"] == "ADMINISTRADOR"
 
     @pytest.mark.asyncio
     async def test_adicionar_si_mesmo_permitido_para_mantenedor(
@@ -798,7 +799,7 @@ class TestAutorizacaoPanes:
         mantenedor = usuario_mantenedor_e_token["usuario"]
         response = await client.post(
             f"{PANES_URL}{pane['id']}/responsaveis",
-            json={"usuario_id": str(mantenedor.id), "papel": "MANTENEDOR"},
+            json={"usuario_id": str(mantenedor.id)},
             headers=usuario_mantenedor_e_token["headers"],
         )
         assert response.status_code == 201
@@ -848,6 +849,6 @@ class TestEndpointsAdicionais:
         aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
         pane = await criar_pane(client, headers, aeronave["id"])
         
-        payload = {"usuario_id": "00000000-0000-0000-0000-000000000000", "papel": "MANTENEDOR"}
+        payload = {"usuario_id": "00000000-0000-0000-0000-000000000000"}
         response = await client.post(f"{PANES_URL}{pane['id']}/responsaveis", json=payload, headers=headers)
-        assert response.status_code in [201, 404, 409, 422, 500]
+        assert response.status_code == 404

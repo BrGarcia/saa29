@@ -1,6 +1,6 @@
 # Achado avulso — visualização de anexo PDF em `panes` quebrada pelo `X-Frame-Options`
 
-> **Nota de 22/12/2026:** conferido no código: **segue aberto** (LC-10). A correção deve usar o PDF.js em `<canvas>`, sem mudar a CSP.
+> **Resolvido em 22/12/2026** (LC-10), com o PDF.js em `<canvas>` e sem mudar a CSP. Ver [`LC-10_anexo_em_pdf.md`](../resolvidos/modulo_panes/LC-10_anexo_em_pdf.md).
 
 > Registrado durante a implementação do M1 do módulo `publicacoes`
 > (`docs/backlog/modulo_publicacoes/04_plano_de_execucao.md`, M1 tarefa 11), que pedia
@@ -56,7 +56,7 @@
   melhora). MÉDIO na opção 3, que enfraquece uma proteção global.
 - **Precisa de teste antes?** NÃO para a opção 1 (é frontend puro sem cobertura hoje), mas vale um
   teste de que a rota de download continua devolvendo `application/pdf`.
-- **Status:** ⏳ ABERTO — registrado, não corrigido. Fora do escopo do M1 de `publicacoes`.
+- **Status:** ✅ resolvido na etapa 6 das correções.
 
 ---
 

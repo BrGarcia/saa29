@@ -17,7 +17,7 @@ Depois das 21h de Brasília, várias telas e cálculos já usavam o dia seguinte
 - [ ] Autenticação e efetivo (2)
 - [x] Equipamentos (4), na etapa 4. O Inventário também mostrava os horários 3 horas adiantados
 - [x] Vencimentos e Dashboard (5), na etapa 5
-- [ ] Panes (6)
+- [x] Panes (6), na etapa 6
 - [ ] Inspeções (7)
 - [ ] Encarregado e Pedidos (8). A tela do Encarregado mostra os horários 3 horas adiantados
 - [ ] Calendário (9)

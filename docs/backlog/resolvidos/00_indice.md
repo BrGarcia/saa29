@@ -13,7 +13,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-30_bloqueio_por_tentativas.md](modulo_auth/LC-30_bloqueio_por_tentativas.md) — Contagem zera ao fim do bloqueio e a mensagem não revela a conta.
 - [LC-31_troca_de_senha_e_trigrama.md](modulo_auth/LC-31_troca_de_senha_e_trigrama.md) — Trocar a senha encerra o acesso na hora; trigrama com 3 letras.
 - [LC-100_reset_admin.md](modulo_auth/LC-100_reset_admin.md) — Script pede a conta e a senha, desfaz o bloqueio e encerra as sessões.
-- [LC-110_indisponibilidades_no_calendario.md](modulo_auth/LC-110_indisponibilidades_no_calendario.md) — Indisponibilidades só no Calendário, visíveis na tela Efetivo; falta o aviso nas panes.
+- [LC-110_indisponibilidades_no_calendario.md](modulo_auth/LC-110_indisponibilidades_no_calendario.md) — Indisponibilidades só no Calendário, visíveis no Efetivo, no Dashboard e ao atribuir panes.
 - [badge_encarregado.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_auth/badge_encarregado.md)
 - [bug_login_csrf_producao.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_auth/bug_login_csrf_producao.md)
 - [feature_encarregado_alteracoes_pendentes.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_auth/feature_encarregado_alteracoes_pendentes.md)
@@ -101,6 +101,15 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [lista_sistema_ata2200.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_panes/lista_sistema_ata2200.md)
 - [otimizacao_imagens_panes.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_panes/otimizacao_imagens_panes.md)
 - [ux_pane_sistemas.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_panes/ux_pane_sistemas.md)
+- [LC-10_anexo_em_pdf.md](modulo_panes/LC-10_anexo_em_pdf.md) — PDF aberto na janela com o PDF.js, e botão Baixar.
+- [LC-32_sistema_ata_inexistente.md](modulo_panes/LC-32_sistema_ata_inexistente.md) — Resposta 404 com mensagem clara, na criação e na edição.
+- [LC-34_atribuir_responsavel.md](modulo_panes/LC-34_atribuir_responsavel.md) — Todos atribuem a qualquer militar ativo, ao criar e depois.
+- [LC-36_horarios_da_exportacao.md](modulo_panes/LC-36_horarios_da_exportacao.md) — Exportação, detalhes, filtros e código no horário da unidade.
+- [LC-37_lista_paginada.md](modulo_panes/LC-37_lista_paginada.md) — Lista de panes paginada, com o total; falta a de inspeções.
+- [LC-38_atalho_registrar_pane.md](modulo_panes/LC-38_atalho_registrar_pane.md) — O endereço abre o formulário; o botão do Dashboard segue oculto.
+- [LC-39_retirar_sistema_ata.md](modulo_panes/LC-39_retirar_sistema_ata.md) — A edição retira o sistema ATA.
+- [LC-40_papel_do_responsavel.md](modulo_panes/LC-40_papel_do_responsavel.md) — Campo retirado do pedido; vale a função do cadastro.
+- [LC-42_comentarios_postgresql.md](modulo_panes/LC-42_comentarios_postgresql.md) — Código e comentários só com SQLite.
 
 ### 7. `core_infra/` (Infraestrutura, Storage R2, Refatorações Globais e PWA Mobile)
 - [fix_srp_main.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/core_infra/fix_srp_main.md)

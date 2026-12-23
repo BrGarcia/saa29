@@ -52,7 +52,7 @@ Aeronave `INATIVA` não recebe pane nem inspeção. A escolha manual, a inativa�
 ### 3.1 Criar
 
 1. Recebe aeronave, descrição, sistema ATA e responsável opcional.
-2. Confere a aeronave (`404` se não existir).
+2. Confere a aeronave e o sistema ATA (`404` se não existirem) e o responsável, que precisa estar ativo (`409`).
 3. Troca descrição vazia por `AGUARDANDO EDICAO`.
 4. Grava a pane `ABERTA`, com autor e data, e atualiza o status da aeronave.
 
@@ -60,6 +60,8 @@ Aeronave `INATIVA` não recebe pane nem inspeção. A escolha manual, a inativa�
 
 - Só panes ativas e `ABERTA`.
 - Aceita `descricao`, `sistema_ata_id` e `comentarios`. Outros campos, como `status`, são recusados com `422`.
+- `sistema_ata_id: null` retira o sistema.
+- Depois de criada, a pane pode receber mais responsáveis, com a mesma regra da criação. A tela avisa se o militar está indisponível hoje, sem impedir.
 
 ### 3.3 Concluir
 

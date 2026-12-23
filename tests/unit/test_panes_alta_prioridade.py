@@ -34,7 +34,7 @@ from app.modules.panes import service
 from app.modules.panes.models import Anexo, PaneResponsavel
 from app.modules.panes.schemas import AdicionarResponsavel, PaneCreate, PaneUpdate
 from app.shared.core import exceptions as domain_exc
-from app.shared.core.enums import StatusAeronave, StatusPane, TipoPapel
+from app.shared.core.enums import StatusAeronave, StatusPane
 
 
 # ------------------------------------------------------------------ #
@@ -359,7 +359,7 @@ class TestRaceResponsaveis:
 
         with pytest.raises(domain_exc.ConflitoNegocioError, match="já é responsável"):
             await service.adicionar_responsavel(
-                db, pane.id, AdicionarResponsavel(usuario_id=usuario.id, papel=TipoPapel.MANTENEDOR)
+                db, pane.id, AdicionarResponsavel(usuario_id=usuario.id)
             )
 
     @pytest.mark.asyncio

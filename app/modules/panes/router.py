@@ -5,17 +5,18 @@ Endpoints de gestão de panes aeronáuticas.
 
 import asyncio
 import uuid
-from datetime import datetime
+from datetime import date
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, File, Request, UploadFile, Query, status, BackgroundTasks
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from app.shared.exporter import gerar_csv, gerar_xlsx
 from app.shared.core.limiter import limiter
+from app.shared.core.tempo import para_local
 
 from app.modules.panes import schemas, service
 from app.bootstrap.dependencies import (
-    DBSession, CurrentUser, ensure_role, ExecucaoPermitida, EncarregadoOuAdmin,
+    DBSession, CurrentUser, ensure_role, EncarregadoOuAdmin,
 )
 
 router = APIRouter()
@@ -67,6 +68,7 @@ async def criar_pane(
 async def listar_panes(
     db: DBSession,
     _: CurrentUser,
+    response: Response,
     texto: str | None = Query(default=None),
     # RISCO-11: parâmetro renomeado para não sombrear `fastapi.status`
     # importado neste módulo (usado em `status.HTTP_*` nos outros
@@ -74,13 +76,14 @@ async def listar_panes(
     # usada pelo frontend.
     status_filtro: schemas.StatusPane | None = Query(default=None, alias="status"),
     aeronave_id: uuid.UUID | None = Query(default=None),
-    data_inicio: datetime | None = Query(default=None),
-    data_fim: datetime | None = Query(default=None),
+    data_inicio: date | None = Query(default=None),
+    data_fim: date | None = Query(default=None),
     excluidas: bool = Query(default=False),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=1000),
 ) -> list[schemas.PaneListItem]:
-    """Lista panes com filtros opcionais (texto, status, aeronave, data) e paginação."""
+    """Lista panes com filtros opcionais (texto, status, aeronave, data) e paginação.
+    O total do filtro vai no cabeçalho `X-Total-Count`."""
     filtros = schemas.FiltroPane(
         texto=texto,
         status=status_filtro,
@@ -92,6 +95,7 @@ async def listar_panes(
         limit=limit,
     )
     panes = await service.listar_panes(db, filtros)
+    response.headers["X-Total-Count"] = str(await service.contar_panes(db, filtros))
     resposta: list[schemas.PaneListItem] = []
     for pane, sequencia, ano in panes:
         item = schemas.PaneListItem.model_validate(pane).model_dump()
@@ -113,8 +117,8 @@ async def exportar_panes(
     texto: str | None = Query(default=None),
     status_filtro: schemas.StatusPane | None = Query(default=None, alias="status"),
     aeronave_id: uuid.UUID | None = None,
-    data_inicio: datetime | None = Query(default=None),
-    data_fim: datetime | None = Query(default=None),
+    data_inicio: date | None = Query(default=None),
+    data_fim: date | None = Query(default=None),
 ):
     """Exporta relatórios de panes em formato CSV ou XLSX.
 
@@ -139,8 +143,8 @@ async def exportar_panes(
         codigo = f"{sequencia:03d}/{str(ano)[-2:]}"
         anv = pane.aeronave.matricula if pane.aeronave else ""
         desc = pane.descricao or ""
-        dt_ab = pane.data_abertura.strftime("%d/%m/%Y %H:%M") if pane.data_abertura else ""
-        dt_con = pane.data_conclusao.strftime("%d/%m/%Y %H:%M") if pane.data_conclusao else ""
+        dt_ab = para_local(pane.data_abertura).strftime("%d/%m/%Y %H:%M") if pane.data_abertura else ""
+        dt_con = para_local(pane.data_conclusao).strftime("%d/%m/%Y %H:%M") if pane.data_conclusao else ""
         rows.append([codigo, anv, pane.status, desc, dt_ab, dt_con])
 
     # RISCO-10: sem contagem total disponível, sinaliza truncamento via
@@ -221,7 +225,7 @@ async def editar_pane(
     domínio (`EntidadeNaoEncontradaError`/`ConflitoNegocioError`), que já
     carregam o status HTTP correto — sem string-matching de mensagem aqui.
     """
-    if dados.descricao is not None or dados.sistema_ata_id is not None:
+    if dados.descricao is not None or "sistema_ata_id" in dados.model_fields_set:
         ensure_role(usuario_atual, "ENCARREGADO", "INSPETOR", "ADMINISTRADOR")
 
     await service.editar_pane(db, pane_id, dados, usuario_atual.id)
@@ -419,22 +423,15 @@ async def adicionar_responsavel(
     pane_id: uuid.UUID,
     dados: schemas.AdicionarResponsavel,
     db: DBSession,
-    usuario_atual: ExecucaoPermitida,
+    _: CurrentUser,
 ) -> schemas.ResponsavelOut:
-    """Vincula um responsável à pane.
+    """Vincula um responsável à pane. Qualquer perfil pode atribuir a outro
+    militar, como já podia ao criar a pane (LC-34).
 
     BUG-03/MELHORIA-13: `service.adicionar_responsavel` agora levanta
     exceções de domínio (404/409 já corretos) em vez de `ValueError` —
     sem try/except aqui para adivinhar o status pelo texto.
     """
-    # GESTORES podem atribuir qualquer um. MANTENEDORES podem atribuir apenas a si mesmos.
-    if usuario_atual.funcao not in ["ENCARREGADO", "ADMINISTRADOR"]:
-        if usuario_atual.id != dados.usuario_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Acesso restrito: você só pode assumir responsabilidades para si mesmo.",
-            )
-
     resp = await service.adicionar_responsavel(db, pane_id, dados)
     return schemas.ResponsavelOut.model_validate(resp)
 

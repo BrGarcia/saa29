@@ -716,8 +716,7 @@ async def buscar_no_catalogo(
     acervo: o FTS de `search.buscar` indexa texto de PÁGINA, não nomes, então
     "AMM CHAPTER_21" ou "sangria.pdf" não voltam nada de lá.
 
-    `ilike` casa substring sem diferenciar caixa nos dois dialetos do projeto
-    (SQLite e Postgres) — sem sintaxe de operador para o usuário aprender, o
+    `ilike` casa substring sem diferenciar caixa — sem sintaxe de operador para o usuário aprender, o
     mesmo motivo por trás de `search.sanitizar_query` tokenizar em vez de
     expor MATCH cru.
     """

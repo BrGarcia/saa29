@@ -188,8 +188,7 @@ async def buscar_avulsas(
     """
     Busca por metadados — número, ano, tipo, ATA (join com `sistemas_ata`) e
     texto livre (LIKE em `titulo`/`ementa`, com `escape_like` para não deixar
-    `%`/`_` digitados pelo usuário virarem curinga — SEC-07, portável para
-    Postgres por não depender de FTS nenhum).
+    `%`/`_` digitados pelo usuário virarem curinga — SEC-07).
     """
     limit = min(max(limit, 1), LIMITE_MAXIMO_LISTAGEM)
     offset = max(offset, 0)

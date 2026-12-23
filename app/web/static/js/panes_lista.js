@@ -13,6 +13,8 @@
  * @property {{papel: string, trigrama?: string}[]} responsaveis
  */
 
+const paginacao = { skip: 0, limit: 25, total: 0 };
+
 // Carregamento de Panes
 /**
  * @returns {Promise<void>}
@@ -29,7 +31,7 @@ async function loadPanes() {
     const sts = filterStatus ? filterStatus.value : '';
     const aeronaveId = new URLSearchParams(window.location.search).get('aeronave_id');
 
-    let query = `/panes/?limit=50`;
+    let query = `/panes/?skip=${paginacao.skip}&limit=${paginacao.limit}`;
     if (txt) query += `&texto=${encodeURIComponent(txt)}`;
     if (aeronaveId) query += `&aeronave_id=${encodeURIComponent(aeronaveId)}`;
     
@@ -42,12 +44,16 @@ async function loadPanes() {
     try {
         /** @type {PaneListDTO[]} */
         // @ts-ignore
-        const panes = await apiFetch(query);
+        const panes = await apiFetch(query, { aoReceberTotal: (total) => { paginacao.total = total; } });
+
+        // A última página pode esvaziar depois de excluir ou concluir uma pane.
+        if (panes.length === 0 && paginacao.skip > 0 && paginacao.total > 0) {
+            paginacao.skip = Math.floor((paginacao.total - 1) / paginacao.limit) * paginacao.limit;
+            return loadPanes();
+        }
+        // @ts-ignore
+        renderizarPaginacao(paginacao, loadPanes);
         body.innerHTML = '';
-        
-        const userJson = localStorage.getItem("saa29_user");
-        const user = userJson ? JSON.parse(userJson) : {};
-        const funcao = user.funcao || '';
 
         if (panes.length === 0) {
             body.innerHTML = `<tr><td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Nenhum registro encontrado.</td></tr>`;
@@ -58,10 +64,6 @@ async function loadPanes() {
             let badgeClass = "badge-aberta";
             if(pane.status === "RESOLVIDA") badgeClass = "badge-resolvida";
             if(!pane.ativo) badgeClass = "badge-resolvida"; 
-            
-            const rawDate = pane.data_abertura ? pane.data_abertura : new Date().toISOString();
-            const dObj = new Date(rawDate);
-            const shortDate = dObj.toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
             
             const obsConclusao = pane.observacao_conclusao || "Sem ação corretiva registrada.";
             const statusName = pane.ativo ? (pane.status || "").replace("_", " ") : "EXCLUIDA";
@@ -114,7 +116,7 @@ async function loadPanes() {
     } catch (e) {
         console.error("Erro na busca de panes:", e);
         // @ts-ignore
-        body.innerHTML = `<tr><td colspan="5" style="padding: 2rem; text-align: center; color: var(--status-danger);">Falha na comunicação com a API: ${e.message}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="5" style="padding: 2rem; text-align: center; color: var(--status-danger);">Falha na comunicação com a API: ${escapeHtml(e.message)}</td></tr>`;
     }
 }
 
@@ -163,7 +165,7 @@ async function openSelecaoAeronaveModal() {
                 border-radius: var(--radius-md); padding: 1rem; width: 100%; aspect-ratio: 1/1;
                 transition: all 0.2s; color: var(--text-primary);
             `;
-            btn.innerHTML = `<span style="font-weight: 700; font-family: monospace; font-size: 1.1rem; color: ${colorVar}">${f.matricula}</span>`;
+            btn.innerHTML = `<span style="font-weight: 700; font-family: monospace; font-size: 1.1rem; color: ${colorVar}">${escapeHtml(f.matricula)}</span>`;
 
             btn.addEventListener('mouseover', () => {
                 btn.style.transform = 'translateY(-3px)';
@@ -232,33 +234,14 @@ async function openNuevaPaneModal(aeronaveId, matricula) {
     try {
         /** @type {HTMLSelectElement | null} */
         const sistemasInput = document.querySelector('#sistemaInput');
-        if(sistemasInput) {
-            // @ts-ignore
-            const sistemas = await apiFetch("/panes/sistemas");
-            sistemasInput.innerHTML = `<option value="">-- Selecione o Sistema --</option>`;
-            sistemas.forEach(s => {
-                const opt = document.createElement("option");
-                opt.value = s.id;
-                opt.innerText = `${s.codigo} - ${s.descricao}`;
-                sistemasInput.appendChild(opt);
-            });
-        }
+        // @ts-ignore
+        if(sistemasInput) await preencherSistemasAta(sistemasInput);
     } catch(e) { console.error("Falha ao carregar sistemas", e) }
 
     // Hydrate Mantenedores
     try {
         // @ts-ignore
-        const usuarios = await apiFetch("/auth/usuarios");
-        const responsaveisPermitidos = usuarios.filter(u => ["MANTENEDOR", "ENCARREGADO"].includes(u.funcao));
-        mantenedorResponsavelSelect.innerHTML = `<option value="">-- Não atribuir responsável --</option>`;
-        responsaveisPermitidos.forEach(u => {
-            const opt = document.createElement("option");
-            opt.value = u.id;
-            const designacao = [u.posto, u.nome].filter(Boolean).join(" ");
-            const detalhe = u.trigrama ? ` - ${u.trigrama}` : "";
-            opt.innerText = `${designacao}${detalhe}`;
-            mantenedorResponsavelSelect.appendChild(opt);
-        });
+        await preencherResponsaveis(mantenedorResponsavelSelect, "-- Não atribuir responsável --");
     } catch(e) { console.error(e) }
 }
 
@@ -289,17 +272,7 @@ async function openEditPaneModal(paneId) {
         
         // Depois carregamos a lista de Sistemas (geral)
         // @ts-ignore
-        const sistemas = await apiFetch("/panes/sistemas");
-        editSelect.innerHTML = `<option value="">-- Selecione o Sistema --</option>`;
-        sistemas.forEach(s => {
-            const opt = document.createElement("option");
-            opt.value = s.id;
-            opt.innerText = `${s.codigo} - ${s.descricao}`;
-            editSelect.appendChild(opt);
-        });
-
-        const val = pane.sistema_ata_id || "";
-        editSelect.value = val;
+        await preencherSistemasAta(editSelect, pane.sistema_ata);
         
         /** @type {HTMLInputElement | null} */
         const editPaneId = document.querySelector('#editPaneId');
@@ -496,7 +469,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const filterText = document.querySelector('#filter-text');
     /** @type {HTMLSelectElement | null} */
     const filterStatus = document.querySelector('#filter-status');
-    const btnRegistrar = document.querySelector('button.btn-primary');
+    const btnRegistrar = document.getElementById('btn-registrar-pane');
+    /** @type {HTMLSelectElement | null} */
+    const responsavelSelect = document.querySelector('#mantenedorResponsavelSelect');
+    const avisoIndisponivel = document.getElementById('aviso-indisponivel');
+    // Filtro novo volta à primeira página.
+    const filtrar = () => {
+        paginacao.skip = 0;
+        loadPanes();
+    };
     const formNovaPane = document.getElementById('formNovaPane');
     const formEditarPane = document.getElementById('formEditarPane');
 
@@ -504,14 +485,18 @@ document.addEventListener("DOMContentLoaded", () => {
         let filtroTimeout;
         filterText.addEventListener("input", () => {
             clearTimeout(filtroTimeout);
-            filtroTimeout = setTimeout(loadPanes, 250);
+            filtroTimeout = setTimeout(filtrar, 250);
         });
     }
     if (filterStatus) {
-        filterStatus.addEventListener("change", loadPanes);
+        filterStatus.addEventListener("change", filtrar);
     }
     if (btnRegistrar) {
         btnRegistrar.addEventListener('click', openSelecaoAeronaveModal);
+    }
+    if (responsavelSelect && avisoIndisponivel) {
+        // @ts-ignore
+        ligarAvisoIndisponivel(responsavelSelect, avisoIndisponivel);
     }
     if (formNovaPane) {
         formNovaPane.addEventListener('submit', handleCriarPane);
@@ -541,4 +526,12 @@ document.addEventListener("DOMContentLoaded", () => {
     window.restorePane = restorePane;
 
     loadPanes();
+
+    // Atalho "Registrar pane" do Dashboard. Sai do endereço para um F5 não reabrir.
+    const parametros = new URLSearchParams(window.location.search);
+    if (parametros.get('action') === 'new') {
+        parametros.delete('action');
+        window.history.replaceState(null, '', `/panes${parametros.size ? `?${parametros}` : ''}`);
+        openSelecaoAeronaveModal();
+    }
 });

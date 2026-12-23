@@ -112,7 +112,7 @@ A adoção estrita das **Regras 1 e 2** acima resolve definitivamente os atritos
 | `login.html` | ✅ | Formulário puro |
 | `dashboard.html` | ✅ | API |
 | `panes/lista.html` | ✅ | API |
-| `panes/detalhe.html` | ✅ com pendência | `data-pane-id`. O anexo em PDF ainda usa `<iframe>` (ver §4.1) |
+| `panes/detalhe.html` | ✅ | `data-pane-id`. Anexo em PDF em `<canvas>` |
 | `aeronaves.html` | ✅ | API |
 | `efetivo.html` | ✅ | API |
 | `inventario.html` | ✅ | API. Script separado para a conferência com o SILOMS |
@@ -132,7 +132,6 @@ Nenhuma delas permite executar script. O detalhe está em [`achados_leitura_comp
 | Achado | Problema | Correção que respeita a política |
 | :--- | :--- | :--- |
 | LC-09 | A prévia da foto no mobile usa `blob:`, que `img-src` não autoriza | Ler o arquivo como `data:`, já permitido |
-| LC-10 | O anexo em PDF da pane usa `<iframe>`, barrado por `X-Frame-Options: DENY` | Usar o PDF.js em `<canvas>`, como em Publicações |
 | LC-14 | Dados inseridos em `innerHTML` sem `escapeHtml` em algumas telas | Aplicar `escapeHtml`. A CSP barra o script, mas não o HTML injetado |
 
 > **Regra:** nenhuma pendência deve ser resolvida afrouxando a política. Em especial, `'unsafe-inline'`, `'unsafe-eval'` e `blob:` não entram em `script-src`.
@@ -170,9 +169,8 @@ O viewer de manuais (`app/web/templates/publicacoes/viewer.html`,
 PDF em `<canvas>` — nunca `<iframe>`/`<embed>`/`<object>` (decisão **D-F**,
 `docs/backlog/modulo_publicacoes/03_especificacao_tecnica.md` §4.4): o
 `X-Frame-Options: DENY` global bloqueia qualquer elemento que crie um
-*browsing context*, mesmo same-origin — confirmado como bug real e já
-presente no sistema em `panes_detalhe.js` (anexo tipo `DOCUMENTO`), registrado
-em `docs/backlog/revisor/achados_panes_iframe_pdf.md`.
+*browsing context*, mesmo same-origin — confirmado como bug real no
+anexo em PDF das panes, que hoje usa o mesmo PDF.js (`pdf_anexo.js`, LC-10).
 
 **Delta aplicado:** `worker-src 'self'` em `app/shared/middleware/security.py`.
 

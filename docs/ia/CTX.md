@@ -108,7 +108,7 @@ core_rules:
 
 current_focus:
 - docs_synced: 2026-12-22 (full code reading, module by module)
-- defects_registry: docs/backlog/achados_leitura_completa_2026-12.md (LC-01..LC-112; progress in section 18)
+- defects_registry: docs/backlog/achados_leitura_completa_2026-12.md (LC-01..LC-113; progress in section 18)
 - fix_plan: docs/backlog/correcoes/ROADMAP_CORRECOES.md (by module, one stage at a time); status: docs/backlog/correcoes/NEXT_CORRECOES.md
 - fix_workflow: one branch per stage from development (fix/etapa-NN-*); per finding: fix, test, resolvidos/<modulo>/LC-XX_*.md, update achados; merge to development only after user validation
 - csp: zero_inline_scripts_confirmed; pending LC-09..LC-14; never_relax_policy

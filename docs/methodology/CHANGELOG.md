@@ -14,6 +14,7 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Inventário:** conferência com a planilha do SILOMS, somente leitura, com impressão em PDF.
 - **Vencimentos no Calendário** e no quadro da semana do Dashboard, por aeronave e dia (LC-112).
 - **Vencimentos:** execução com data anterior à última, com confirmação e motivo (LC-111).
+- **Panes:** aviso de militar indisponível ao escolher o responsável (LC-110), responsáveis nos detalhes e botão Baixar no anexo.
 - **Publicações:** retomada do acompanhamento do envio ao recarregar `/configuracoes`.
 - **Documentação:** leitura completa do código em `docs/backlog/achados_leitura_completa_2026-12.md` e documentos atualizados com a situação de dezembro de 2026.
 
@@ -32,6 +33,8 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Inventário:** quem instalou e quem removeu ficam registrados separadamente. Exige `alembic upgrade head` (LC-43).
 - **Vencimentos:** a segunda prorrogação soma ao prazo já estendido, e cancelar volta à anterior (LC-55).
 - **Vencimentos:** a prorrogação avisa faltando 7 dias (LC-02).
+- **Panes:** todos os perfis atribuem a pane a qualquer militar ativo, ao criar e depois (LC-34).
+- **Panes:** lista paginada, com o total de registros (LC-37).
 - **Erros de validação:** as telas mostram o campo e o motivo (LC-41).
 - **Login:** depois de entrar, volta à página que o usuário tentou abrir (LC-29).
 - **`reset_admin.py`:** pede a conta e a senha, em vez de usar o `.env` (LC-100).
@@ -56,6 +59,7 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Inventário:** data da remoção, P/N conferido na instalação, ordem de exibição, horários, filtro e mensagens (LC-44 a LC-51, LC-93).
 - **Vencimentos:** a mesma situação na tela, no Dashboard e nos PDFs, calculada pela data (LC-02).
 - **Vencimentos:** posição inativa, posição vazia, nomes repetidos, consulta por item e carga de regras (LC-53, LC-54, LC-57 a LC-59, LC-107).
+- **Panes:** anexo em PDF abre na janela (LC-10); horários da exportação e dos detalhes (LC-36); sistema ATA pode ser retirado, e código inexistente tem mensagem clara (LC-32, LC-39).
 - **Core:** versão da API correta e mesmo banco padrão no `run_app.py` (LC-21, LC-22).
 
 ---

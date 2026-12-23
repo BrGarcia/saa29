@@ -105,7 +105,7 @@ Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RB
 - RN-04: a conclusão preenche a data automaticamente.
 - RN-05: descrição vazia vira `AGUARDANDO EDICAO`.
 - RN-06: as operações administrativas seguem a matriz de permissões.
-- RN-07: o Mantenedor só assume responsabilidade para si. *(Exceção na criação: LC-34)*
+- RN-07: qualquer perfil atribui a pane a si ou a outro militar ativo.
 - RN-08: campos únicos definidos no banco não aceitam repetição.
 - RN-09: a autenticação aceita o header `Authorization` e o cookie `saa29_token`.
 - RN-10: o logout invalida o token atual.

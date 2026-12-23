@@ -71,6 +71,12 @@
         <div>
             <p
                 style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem;">
+                Responsável</p>
+            <p id="det-responsaveis" style="font-weight: 600; color: var(--text-primary);">---</p>
+        </div>
+        <div>
+            <p
+                style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem;">
                 Data de Abertura</p>
             <p id="det-data" style="font-weight: 600; color: var(--text-primary);">---</p>
         </div>
@@ -276,6 +282,7 @@
                 <select id="mantenedorSelect" class="form-input" required>
                     <option value="">Carregando efetivo...</option>
                 </select>
+                <p id="aviso-indisponivel" role="status" hidden style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--status-warning);"></p>
             </div>
             <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1.5rem;">
                 <button type="button" class="btn btn-outline" id="btn-cancel-modal-delegar">Cancelar</button>
@@ -293,6 +300,7 @@
         <div
             style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid var(--border-color); background: rgba(0,0,0,0.2);">
             <h3 style="font-size: 1rem; color: var(--text-primary); margin: 0;">Visualização de Evidência</h3>
+            <a id="anexo-baixar" class="btn btn-outline" download style="margin-left: auto; margin-right: 0.75rem; padding: 0.25rem 0.75rem; font-size: 0.8rem;">Baixar</a>
             <button id="btn-close-modal-anexo" class="btn-icon"
                 style="background: var(--bg-tertiary); width: 32px; height: 32px;" title="Fechar">
                 <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -301,7 +309,7 @@
             </button>
         </div>
         <div id="anexo-content"
-            style="flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; min-height: 400px; background: #000;">
+            style="flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; min-height: 400px; background: #000; color: #fff;">
             <p style="color: var(--text-secondary);">Carregando conteúdo...</p>
         </div>
     </div>
@@ -310,5 +318,7 @@
 
 {% block scripts %}
 <div id="pane-data" data-pane-id="{{ pane_id }}" style="display: none;"></div>
+<script src="/static/js/situacao_efetivo.js"></script>
+<script src="/static/js/panes_comum.js"></script>
 <script src="/static/js/panes_detalhe.js"></script>
 {% endblock %}

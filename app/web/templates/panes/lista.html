@@ -25,7 +25,7 @@
     </div>
 
     <!-- Nova Pane -->
-    <button class="btn btn-primary">
+    <button class="btn btn-primary" id="btn-registrar-pane">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14m-7-7h14"/></svg>
         Registrar Pane
     </button>
@@ -54,7 +54,7 @@
                 <th style="padding: 1rem; font-weight: 600;">Aeronave</th>
                 <th style="padding: 1rem; font-weight: 600;">Pane</th>
                 <th style="padding: 1rem; font-weight: 600;">Status</th>
-                <th style="padding: 1rem; font-weight: 600;">Responsavel</th>
+                <th style="padding: 1rem; font-weight: 600;">Responsável</th>
                 <th style="padding: 1rem; font-weight: 600; text-align: center;">Ação</th>
             </tr>
         </thead>
@@ -62,11 +62,15 @@
             <tr><td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Recuperando telemetria...</td></tr>
         </tbody>
     </table>
+    <div class="pagination-bar">
+        <div id="pagination-info">—</div>
+        <div class="pagination-controls" id="pagination-controls"></div>
+    </div>
 </div>
 
 <!-- Custom Modal para Nova Pane (Escondido initially) -->
 <div id="modal-nova-pane" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center;">
-    <div class="card glass-panel" style="width: 100%; max-width: 500px; margin: 1rem;">
+    <div class="card glass-panel" style="width: 100%; max-width: 500px; margin: 1rem; max-height: 95vh; overflow-y: auto;">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1.5rem;">
             <h3 style="margin: 0; font-size: 1.25rem;">Nova Ocorrência</h3>
             <button class="btn-icon" id="btn-close-modal-nova-pane"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
@@ -93,11 +97,12 @@
                 <textarea id="descricaoInput" name="descricao" class="form-input" rows="3" placeholder="Detalhes do problema reportado..."></textarea>
             </div>
 
-            <div class="form-group" data-role="ENCARREGADO">
+            <div class="form-group">
                 <label class="form-label">Responsável (Opcional)</label>
                 <select id="mantenedorResponsavelSelect" name="mantenedor_responsavel_id" class="form-input">
                     <option value="">-- Não atribuir responsável --</option>
                 </select>
+                <p id="aviso-indisponivel" role="status" hidden style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--status-warning);"></p>
             </div>
 
             <div class="form-group">
@@ -145,5 +150,8 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/situacao_efetivo.js"></script>
+<script src="/static/js/panes_comum.js"></script>
+<script src="/static/js/paginacao.js"></script>
 <script src="/static/js/panes_lista.js"></script>
 {% endblock %}

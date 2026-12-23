@@ -316,6 +316,10 @@ async function apiFetch(endpoint, options = {}) {
             throw new Error(errMsg);
         }
 
+        // Total de registros das listas paginadas, para quem pediu.
+        const total = response.headers.get("X-Total-Count");
+        if (options.aoReceberTotal && total !== null) options.aoReceberTotal(Number(total));
+
         return data;
     } catch (error) {
         // @ts-ignore

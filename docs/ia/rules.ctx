@@ -4,7 +4,7 @@
 - RN-03: Edit Pane only if ABERTA.
 - RN-04: Conclude Pane sets data_conclusao.
 - RN-05: RBAC (matriz completa: docs/architecture/RBAC.md; divergências a decidir: LC-108):
-  - MANTENEDOR: Register Panes, Add Anexo, Execute Vencimentos/Inspections, Self-Assign responsibility.
+  - MANTENEDOR: Register Panes, Add Anexo, Execute Vencimentos/Inspections, Assign pane responsibility to any active user.
   - ENCARREGADO: CRUD (most), Assign any responsibility, Manage Inspections, Extend Vencimentos, Create/Edit Avulsas, Manage Pedidos (criar/editar/atender/cancelar/excluir/restaurar).
   - INSPETOR: Validate Inspections, Control Vencimentos, View Aircraft Status, Upload Publication Editions, Manage Pedidos (criar/editar/atender/cancelar/excluir/restaurar).
   - ADMINISTRADOR: Manage Efetivo (Users), Global Configs, Register Aircraft, Activate Publication Editions.

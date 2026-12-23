@@ -19,9 +19,6 @@
     const filterExcluidos = document.getElementById("filter-excluidos");
     const searchInput = document.getElementById("search-input");
 
-    const paginationInfo = document.getElementById("pagination-info");
-    const paginationControls = document.getElementById("pagination-controls");
-
     const modalPedido = document.getElementById("modal-pedido");
     const formPedido = document.getElementById("form-pedido");
     const modalPedidoTitulo = document.getElementById("modal-pedido-titulo");
@@ -143,49 +140,6 @@
         return div;
     }
 
-    function mudarPagina(pagina) {
-        estado.skip = (pagina - 1) * estado.limit;
-        carregarPedidos();
-    }
-
-    function renderPaginacao() {
-        const totalPaginas = Math.max(1, Math.ceil(estado.total / estado.limit));
-        const paginaAtual = Math.floor(estado.skip / estado.limit) + 1;
-
-        const inicio = estado.total === 0 ? 0 : estado.skip + 1;
-        const fim = Math.min(estado.skip + estado.limit, estado.total);
-        paginationInfo.textContent = `Mostrando ${inicio}–${fim} de ${estado.total} registros`;
-
-        paginationControls.innerHTML = "";
-
-        const btnAnterior = document.createElement("button");
-        btnAnterior.className = "page-btn";
-        btnAnterior.textContent = "‹";
-        btnAnterior.disabled = paginaAtual <= 1;
-        btnAnterior.addEventListener("click", () => mudarPagina(paginaAtual - 1));
-        paginationControls.appendChild(btnAnterior);
-
-        const janela = 5;
-        let inicioJanela = Math.max(1, paginaAtual - Math.floor(janela / 2));
-        const fimJanela = Math.min(totalPaginas, inicioJanela + janela - 1);
-        inicioJanela = Math.max(1, fimJanela - janela + 1);
-
-        for (let p = inicioJanela; p <= fimJanela; p++) {
-            const btn = document.createElement("button");
-            btn.className = "page-btn" + (p === paginaAtual ? " active" : "");
-            btn.textContent = String(p);
-            btn.addEventListener("click", () => mudarPagina(p));
-            paginationControls.appendChild(btn);
-        }
-
-        const btnProximo = document.createElement("button");
-        btnProximo.className = "page-btn";
-        btnProximo.textContent = "›";
-        btnProximo.disabled = paginaAtual >= totalPaginas;
-        btnProximo.addEventListener("click", () => mudarPagina(paginaAtual + 1));
-        paginationControls.appendChild(btnProximo);
-    }
-
     async function carregarResumo() {
         try {
             const params = montarParams(false);
@@ -212,7 +166,7 @@
             } else {
                 lista.forEach((pedido) => body.appendChild(renderPedido(pedido, modoExcluidos)));
             }
-            renderPaginacao();
+            renderizarPaginacao(estado, carregarPedidos);
         } catch (e) {
             body.innerHTML = '<div class="estado-vazio">Falha ao carregar pedidos.</div>';
         }

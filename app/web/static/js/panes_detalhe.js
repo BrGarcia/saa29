@@ -5,7 +5,8 @@
  * @property {string} id
  * @property {string} codigo
  * @property {string} [sistema_ata_id]
- * @property {{descricao: string, codigo: string}} [sistema_ata]
+ * @property {{id: string, descricao: string, codigo: string}} [sistema_ata]
+ * @property {{trigrama?: string}[]} responsaveis
  * @property {string} descricao
  * @property {{posto: string, nome: string}} [criador]
  * @property {string} data_abertura
@@ -27,6 +28,19 @@ let ehGestorGlobal = false;
 /** @type {string | null} */
 let PANE_ID = null;
 let paneSomenteLeitura = false;
+/** Sistema ATA gravado na pane, para a janela de edição. */
+/** @type {PaneDetalheDTO["sistema_ata"] | null} */
+let sistemaAtual = null;
+/** @type {{trigrama?: string}[]} */
+let responsaveis = [];
+
+/**
+ * @returns {void}
+ */
+function mostrarResponsaveis() {
+    const campo = document.getElementById("det-responsaveis");
+    if (campo) campo.textContent = responsaveis.map((r) => r.trigrama || "S/T").join(", ") || "Nenhum";
+}
 
 /**
  * @returns {void}
@@ -53,9 +67,10 @@ async function carregarDetalhe() {
         const detSistema = document.getElementById("det-sistema");
         if(detSistema) {
             detSistema.innerText = pane.sistema_ata ? pane.sistema_ata.descricao : "Não especificado";
-            // Guardamos o id para usar na edição se necessário
-            detSistema.dataset.id = pane.sistema_ata_id || "";
         }
+        sistemaAtual = pane.sistema_ata || null;
+        responsaveis = pane.responsaveis;
+        mostrarResponsaveis();
 
         // M3 (módulo publicacoes): procedimentos do FIM do ATA da pane.
         carregarProcedimentosFimDaPane(pane.sistema_ata ? pane.sistema_ata.codigo : null);
@@ -171,10 +186,8 @@ async function carregarDetalhe() {
             }
         } else if (pane.status === "ABERTA") {
             if(btnConc) btnConc.style.display = "block";
-            if (ehGestorGlobal) {
-                if(btnDelegar) btnDelegar.style.display = "block";
-                if(btnEditOcorrencia) btnEditOcorrencia.style.display = "block";
-            }
+            if(btnDelegar) btnDelegar.style.display = "block";
+            if(ehGestorGlobal && btnEditOcorrencia) btnEditOcorrencia.style.display = "block";
             if(resInput) resInput.value = pane.observacao_conclusao || "";
         }
 
@@ -323,9 +336,6 @@ async function enviarConclusao(e) {
     } catch (e) { }
 }
 
-/** @type {any[]} */
-let usuariosParaDelegar = [];
-
 /**
  * @returns {Promise<void>}
  */
@@ -344,18 +354,9 @@ async function openDelegarModal() {
     select.innerHTML = '<option value="">Carregando...</option>';
     try {
         // @ts-ignore
-        const usuarios = await apiFetch("/auth/usuarios");
-        usuariosParaDelegar = usuarios;
-        const possiveis = usuarios.filter(u => u.funcao === "MANTENEDOR" || u.funcao === "ENCARREGADO");
-        select.innerHTML = '<option value="">-- Selecione o Servidor --</option>';
-        possiveis.forEach(u => {
-            const opt = document.createElement("option");
-            opt.value = u.id;
-            opt.innerText = `${u.posto} ${u.nome} (${u.especialidade})`;
-            select.appendChild(opt);
-        });
+        await preencherResponsaveis(select, "-- Selecione o militar --");
     } catch (e) {
-        select.innerHTML = '<option value="">Falha ao carregar servidores.</option>';
+        select.innerHTML = '<option value="">Falha ao carregar o efetivo.</option>';
     }
 }
 
@@ -382,15 +383,14 @@ async function enviarDelegacao(e) {
     const mantId = select ? select.value : "";
     if (!mantId) return;
 
-    const usuarioSelecionado = usuariosParaDelegar.find(u => u.id === mantId);
-    const papelAtribuir = usuarioSelecionado ? usuarioSelecionado.funcao : "MANTENEDOR";
-
     try {
         // @ts-ignore
-        await apiFetch(`/panes/${PANE_ID}/responsaveis`, {
+        const novo = await apiFetch(`/panes/${PANE_ID}/responsaveis`, {
             method: "POST",
-            body: { usuario_id: mantId, papel: papelAtribuir }
+            body: { usuario_id: mantId }
         });
+        responsaveis.push(novo);
+        mostrarResponsaveis();
         // @ts-ignore
         showToast("Pane delegada com sucesso.", "success");
         closeDelegarModal();
@@ -414,17 +414,11 @@ async function openEditarModal() {
     
     try {
         // @ts-ignore
-        const sistemas = await apiFetch("/panes/sistemas");
-        editSistema.innerHTML = '<option value="">-- Selecione o Sistema --</option>';
-        sistemas.forEach(s => {
-            const opt = document.createElement("option");
-            opt.value = s.id;
-            opt.innerText = `${s.codigo} - ${s.descricao}`;
-            editSistema.appendChild(opt);
-        });
-        const detSistema = document.getElementById("det-sistema");
-        editSistema.value = detSistema ? (detSistema.dataset.id || "") : "";
-    } catch(e) { console.error(e) }
+        await preencherSistemasAta(editSistema, sistemaAtual);
+    } catch(e) {
+        // Sem a lista, salvar retiraria o sistema da pane.
+        return;
+    }
 
     /** @type {HTMLTextAreaElement | null} */
     const editDescricao = document.querySelector("#editDescricao");
@@ -590,11 +584,15 @@ async function abrirAnexo(anexoId, tipoAnexo) {
 
     try {
         const downloadUrl = `/panes/${PANE_ID}/anexos/${anexoId}/download`;
+        /** @type {HTMLAnchorElement | null} */
+        const linkBaixar = document.querySelector("#anexo-baixar");
+        if (linkBaixar) linkBaixar.href = downloadUrl;
 
         if (tipoAnexo === "IMAGEM") {
             anexoContent.innerHTML = `<img src="${downloadUrl}" style="max-width: 100%; max-height: 80vh; object-fit: contain; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">`;
         } else if (tipoAnexo === "DOCUMENTO") {
-            anexoContent.innerHTML = `<iframe src="${downloadUrl}" style="width: 100%; height: 80vh; border: none;"></iframe>`;
+            const { mostrarPdf } = await import("/static/js/pdf_anexo.js");
+            await mostrarPdf(downloadUrl, anexoContent);
         } else {
             anexoContent.innerHTML = `
                 <div style="text-align: center; color: var(--text-primary);">
@@ -605,9 +603,8 @@ async function abrirAnexo(anexoId, tipoAnexo) {
         }
     } catch (e) {
         console.error(e);
-        // @ts-ignore
-        showToast("Falha ao abrir anexo.", "error");
-        closeAnexoModal();
+        // O botão "Baixar" continua disponível na janela.
+        anexoContent.textContent = "Não foi possível mostrar o arquivo. Use o botão Baixar.";
     }
 }
 
@@ -777,6 +774,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const btnDelegar = document.getElementById('btn-delegar');
     if(btnDelegar) btnDelegar.addEventListener('click', openDelegarModal);
+
+    const selectDelegar = /** @type {HTMLSelectElement | null} */ (document.getElementById('mantenedorSelect'));
+    const avisoIndisponivel = document.getElementById('aviso-indisponivel');
+    // @ts-ignore
+    if (selectDelegar && avisoIndisponivel) ligarAvisoIndisponivel(selectDelegar, avisoIndisponivel);
 
     const btnEditOcorr = document.getElementById('btn-edit-ocorrencia');
     if(btnEditOcorr) btnEditOcorr.addEventListener('click', openEditarModal);

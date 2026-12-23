@@ -86,7 +86,6 @@ class ManualEdicao(Base):
             "status",
             unique=True,
             sqlite_where=text("status = 'VIGENTE'"),
-            postgresql_where=text("status = 'VIGENTE'"),
         ),
     )
 
@@ -520,14 +519,14 @@ class PublicacaoFavorito(Base):
 
     **Correção da revisão de pré-implementação** (achado B1): o desenho
     original usava PK composta com `documento_id`/`avulsa_id` nullable, que é
-    inválido em SQL padrão (coluna de PK não pode ser nullable — falha no
-    Postgres; no SQLite "funciona" por um quirk histórico e aceita duplicatas
-    silenciosamente, porque `NULL != NULL` na comparação de chave).
+    inválido em SQL padrão (coluna de PK não pode ser nullable). O SQLite
+    aceita por um quirk histórico e deixa passar duplicatas em silêncio,
+    porque `NULL != NULL` na comparação de chave.
 
     Redesenhado com PK surrogate (`id`) + `CheckConstraint` XOR garantindo
     exatamente um alvo preenchido + duas `UniqueConstraint` separadas — NULLs
-    são distintos em UNIQUE tanto no SQLite quanto no Postgres, então
-    duplicatas reais são bloqueadas e os NULLs não conflitam entre si.
+    são distintos em UNIQUE no SQLite, então duplicatas reais são bloqueadas
+    e os NULLs não conflitam entre si.
     """
 
     __tablename__ = "publicacoes_favoritos"
@@ -576,7 +575,6 @@ class PublicacoesUploadJob(Base):
             text("1"),
             unique=True,
             sqlite_where=text("status IN ('ENVIANDO', 'AGUARDANDO_PROCESSAMENTO', 'PROCESSANDO')"),
-            postgresql_where=text("status IN ('ENVIANDO', 'AGUARDANDO_PROCESSAMENTO', 'PROCESSANDO')"),
         ),
     )
 

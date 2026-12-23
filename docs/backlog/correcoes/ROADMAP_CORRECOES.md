@@ -1,4 +1,4 @@
-# Roadmap das correções (LC-01 a LC-112)
+# Roadmap das correções (LC-01 a LC-113)
 
 > **Criado em:** 22/12/2026 · **Problemas descritos em:** [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md)
 > **Situação e próximo passo:** [`NEXT_CORRECOES.md`](NEXT_CORRECOES.md)
@@ -15,16 +15,16 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 3 | Aeronaves | 4 | `fix/etapa-03-aeronaves` | **Concluída** em 22/12/2026 |
 | 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | **Concluída** em 22/12/2026 |
 | 5 | Vencimentos | 10 | `fix/etapa-05-vencimentos` | **Concluída** em 22/12/2026 |
-| 6 | Panes | 9 | `fix/etapa-06-panes` | Próxima: aguarda decisões |
+| 6 | Panes | 9 | `fix/etapa-06-panes` | Corrigida em 22/12/2026, aguarda validação |
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | Não iniciada |
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | Não iniciada |
 | 9 | Calendário | 3 | `fix/etapa-09-calendario` | Não iniciada |
-| 10 | Publicações | 18 | `fix/etapa-10-publicacoes` | Não iniciada |
+| 10 | Publicações | 19 | `fix/etapa-10-publicacoes` | Não iniciada |
 | 11 | Limpeza final | 5 | `fix/etapa-11-limpeza` | Não iniciada |
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
 | 13 | Mobile | 5 | `fix/etapa-13-mobile` | Adiada até resolver as pendências críticas |
 
-São 111 achados nas etapas. O **LC-108** (permissões por perfil) é decidido em partes, nas etapas 3, 4 e 7, e termina na etapa 7.
+São 112 achados nas etapas. O **LC-108** (permissões por perfil) é decidido em partes, nas etapas 3, 4 e 7, e termina na etapa 7.
 
 **Por que esta ordem:** Aeronaves e Usuários são a base de quase todas as tabelas. Equipamentos depende dos dois e sustenta Vencimentos. Inspeções usa Panes, Equipamentos e Vencimentos. Calendário e Publicações são os menos essenciais.
 
@@ -153,7 +153,7 @@ Respondidas em 22/12/2026.
 | `[x]` | LC-30 | Zerar o contador ao fim do bloqueio e não revelar se a conta existe |
 | `[x]` | LC-31 | Invalidar o acesso atual ao trocar a senha; limitar `observacao` e exigir trigrama de 3 letras |
 | `[x]` | LC-100 | Fazer o `reset_admin.py` pedir a conta, limpar o bloqueio e revogar as sessões |
-| `[~]` | LC-110 | Aplicar a decisão sobre as indisponibilidades |
+| `[x]` | LC-110 | Aplicar a decisão sobre as indisponibilidades |
 
 **Como validar:**
 
@@ -266,25 +266,28 @@ O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferi
 
 **Decisões do responsável:**
 
-- LC-34: o Mantenedor pode atribuir uma pane a outra pessoa ao criá-la?
+- LC-34: **o Mantenedor atribui a outro militar, ao criar a pane e depois.** Respondida em 22/12/2026.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-32 | Responder com mensagem clara quando o sistema ATA não existir |
-| `[ ]` | LC-34 | Aplicar a mesma regra de atribuição na criação e na edição, só para usuários ativos |
-| `[ ]` | LC-110 | Avisar que o militar está indisponível ao escolher o responsável, sem bloquear (parte final) |
-| `[ ]` | LC-36 | Exportar com o horário de Brasília |
-| `[ ]` | LC-37 | Paginar a lista de panes. A de inspeções é corrigida na etapa 7 |
-| `[ ]` | LC-10 | Exibir o anexo em PDF sem `<iframe>` |
-| `[ ]` | LC-38 | Fazer o atalho "Registrar pane" abrir o formulário |
-| `[ ]` | LC-39 | Permitir retirar o sistema ATA de uma pane |
-| `[ ]` | LC-40 | Tornar `papel` útil ou retirá-lo |
-| `[ ]` | LC-42 | Corrigir comentários que citam PostgreSQL |
+| `[x]` | LC-32 | Responder com mensagem clara quando o sistema ATA não existir |
+| `[x]` | LC-34 | Aplicar a mesma regra de atribuição na criação e na edição, só para usuários ativos |
+| `[x]` | LC-110 | Avisar que o militar está indisponível ao escolher o responsável, sem bloquear (parte final) |
+| `[x]` | LC-36 | Exportar com o horário de Brasília |
+| `[~]` | LC-37 | Paginar a lista de panes. A de inspeções é corrigida na etapa 7 |
+| `[x]` | LC-10 | Exibir o anexo em PDF sem `<iframe>` |
+| `[x]` | LC-38 | Fazer o atalho "Registrar pane" abrir o formulário |
+| `[x]` | LC-39 | Permitir retirar o sistema ATA de uma pane |
+| `[x]` | LC-40 | Tornar `papel` útil ou retirá-lo |
+| `[x]` | LC-42 | Corrigir comentários que citam PostgreSQL |
 
 **Como validar:**
 
-- Criar, editar, concluir e exportar uma pane.
-- Abrir um PDF anexado.
+- Como Mantenedor, registrar uma pane para outro militar e, depois, delegá-la a mais um. Um militar com evento hoje no Calendário aparece com o aviso.
+- Como Encarregado, editar a pane e escolher "Sem sistema definido".
+- Anexar um PDF, visualizar e baixar.
+- Conferir o total da lista e a hora de abertura nos detalhes.
+- Exportar por `/panes/export?format=xlsx`. Não há botão na tela.
 
 ### Etapa 7 · Inspeções
 
@@ -305,6 +308,7 @@ O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferi
 | `[ ]` | LC-62 | Não incluir tarefa desativada e avisar quando o tipo não tiver tarefas |
 | `[ ]` | LC-61 | Exportar todas as linhas ou avisar o corte |
 | `[ ]` | LC-65 | Corrigir trigrama vazio, horário e ordem do inventário no PDF; renomear a coluna "SILOMS" |
+| `[ ]` | LC-37 | Paginar a lista de inspeções, com o componente já usado em Panes e Pedidos (parte final) |
 | `[ ]` | LC-66 | Mostrar o aviso "Sem duração cadastrada" |
 | `[ ]` | LC-67 | Ajustar o texto da confirmação à RN-15 |
 | `[ ]` | LC-68 | Remover o template antigo sem rota |
@@ -362,6 +366,7 @@ O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferi
 
 | | Achado | Correção prevista |
 |:-:|---|---|
+| `[ ]` | LC-113 | Trocar de documento no explorador sem erro |
 | `[ ]` | LC-01 | Mover os PDFs para a pasta definitiva antes de limpar a temporária |
 | `[ ]` | LC-06 | Não derrubar envio em andamento quando um worker inicia |
 | `[ ]` | LC-77 | Registrar a falha e encerrar o job com mensagem |
@@ -452,6 +457,7 @@ Por decisão do responsável, em 22/12/2026, nada do que é só do celular é co
 | Achado | Até a etapa | Cuidado |
 |---|:-:|---|
 | LC-01 | 10 | Não publicar edições pela tela; usar a linha de comando com o acervo na pasta definitiva |
+| LC-113 | 10 | Recarregar a página para abrir outro PDF no explorador de Publicações |
 | LC-101 | 11 | Não executar `limpar_dados_producao.py` |
 
 ## 5. Verificação em aberto: planilha real do SILOMS

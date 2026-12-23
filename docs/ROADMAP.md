@@ -21,7 +21,7 @@ v5.0: Ecossistema Total    ░░ Visão Final (IA & Supply)
 
 *Atualizado em 22/12/2026. O ciclo de refatoração FABLE 5, que ocupava esta seção, foi concluído em agosto de 2026.*
 
-Correção dos achados LC-01 a LC-112, **por módulo e uma etapa por vez**, começando pelo core.
+Correção dos achados LC-01 a LC-113, **por módulo e uma etapa por vez**, começando pelo core.
 
 - **Plano e etapas:** [`backlog/correcoes/ROADMAP_CORRECOES.md`](backlog/correcoes/ROADMAP_CORRECOES.md)
 - **Situação e próximo passo:** [`backlog/correcoes/NEXT_CORRECOES.md`](backlog/correcoes/NEXT_CORRECOES.md)

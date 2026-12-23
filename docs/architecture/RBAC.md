@@ -30,12 +30,9 @@ Os nomes canônicos ficam em `app/modules/auth/roles.py`. O enum `TipoPapel` (`a
 | Função | Man | Enc | Insp | Adm |
 |---|:--:|:--:|:--:|:--:|
 | Consultar, registrar, concluir, anexar arquivos e exportar | ✅ | ✅ | ✅ | ✅ |
-| Assumir responsabilidade | ✅ | ✅ | ❌ | ✅ |
-| Atribuir responsabilidade a terceiros ¹ | ❌ | ✅ | ❌ | ✅ |
+| Assumir ou atribuir a outro militar ativo, ao criar e depois | ✅ | ✅ | ✅ | ✅ |
 | Editar descrição e sistema ATA | ❌ | ✅ | ✅ | ✅ |
 | Remover anexo, excluir e restaurar pane | ❌ | ✅ | ❌ | ✅ |
-
-¹ Na **criação** da pane essa restrição ainda não é aplicada (achado LC-34).
 
 ### Aeronaves
 

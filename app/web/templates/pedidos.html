@@ -142,37 +142,6 @@
     .cell-emergencia { font-family: monospace; font-size: 0.8rem; color: var(--status-danger); font-weight: 600; }
     .cell-muted { color: var(--text-secondary); font-size: 0.8rem; }
 
-    /* ---- Paginação ---- */
-    .pagination-bar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 1rem 1.25rem;
-        font-size: 0.8rem;
-        color: var(--text-secondary);
-        flex-wrap: wrap;
-        gap: 0.5rem;
-    }
-    .pagination-controls { display: flex; gap: 0.25rem; }
-    .page-btn {
-        width: 30px;
-        height: 30px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid var(--border-color);
-        border-radius: var(--radius-md);
-        background: transparent;
-        color: var(--text-secondary);
-        cursor: pointer;
-        font-size: 0.8rem;
-        font-weight: 500;
-        transition: var(--transition);
-    }
-    .page-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
-    .page-btn.active { background: var(--primary-color); color: #fff; border-color: var(--primary-color); }
-    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
     .estado-vazio {
         padding: 3rem;
         text-align: center;
@@ -374,5 +343,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/paginacao.js"></script>
 <script src="/static/js/pedidos.js"></script>
 {% endblock %}

@@ -2,7 +2,7 @@
 migrations/env.py
 Ambiente Alembic para o projeto SAA29.
 Suporta migração síncrona (padrão Alembic) e async (via asyncio.run).
-Compatível com SQLite (render_as_batch) e PostgreSQL.
+O banco do projeto é só SQLite (RN-14), daí o render_as_batch.
 """
 
 import asyncio

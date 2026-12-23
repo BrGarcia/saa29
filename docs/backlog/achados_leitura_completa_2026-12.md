@@ -93,7 +93,7 @@ A varredura de templates e JavaScript próprio **não encontrou** script inline,
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
 | LC-09 | 🟠 | MÉDIA | `static/js/mobile/panes_mobile.js:131` | A prévia da foto usa `blob:`, que `img-src` não autoriza: a imagem aparece quebrada. A foto é enviada normalmente. Sugestão que não afrouxa a CSP: ler o arquivo como `data:`, já permitido |
-| LC-10 | 🟠 | MÉDIA | `static/js/panes_detalhe.js:597` | `<iframe>` de anexo PDF bloqueado por `X-Frame-Options: DENY`. Já registrado em `revisor/achados_panes_iframe_pdf.md`, segue aberto |
+| LC-10 | 🟠 | MÉDIA | `static/js/panes_detalhe.js:597` | **✅ Resolvido (etapa 6):** PDF aberto na janela com o PDF.js, e botão Baixar. [Registro](resolvidos/modulo_panes/LC-10_anexo_em_pdf.md). *Antes:* `<iframe>` de anexo PDF bloqueado por `X-Frame-Options: DENY`. Já registrado em `revisor/achados_panes_iframe_pdf.md`, segue aberto |
 | LC-11 | 🔴 | MÉDIA | `app/bootstrap/main.py:117-147` | **✅ Resolvido (etapa 1):** CSP enviada em todas as respostas, inclusive 403, 400 e 500. [Registro](resolvidos/core_infra/LC-11_csp_nas_respostas_de_erro.md). *Antes:* Respostas geradas por middlewares externos saem sem CSP. Observado no 403 do CSRF; pela ordem, vale também para o 400 de host inválido e o 500 genérico |
 | LC-12 | 🔴 | BAIXA | `main.py:91-92` | **✅ Resolvido (etapa 1):** `/docs`, `/redoc` e `/openapi.json` desativados. [Registro](resolvidos/core_infra/LC-12_tela_docs_desativada.md). *Antes:* `/docs` depende de CDN e script inline, ambos proibidos pela CSP; a tela tende a ficar em branco. Só existe com `APP_DEBUG=true` |
 | LC-13 | ⚪ | BAIXA | `static/sw.js`, `index.css:2` | **✅ Resolvido (etapa 1):** Service Worker não intermedeia mais a fonte externa. [Registro](resolvidos/core_infra/LC-13_fonte_com_service_worker.md). *Antes:* Com o Service Worker ativo, a fonte do Google pode ser barrada por `connect-src` |
@@ -134,17 +134,17 @@ Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, j
 
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
-| LC-32 | 🔴 | MÉDIA | `panes/service.py:211,452` | Sistema ATA inexistente gera erro 500 em vez de 404 ou 422 |
+| LC-32 | 🔴 | MÉDIA | `panes/service.py:211,452` | **✅ Resolvido (etapa 6):** Resposta 404 com mensagem clara, na criação e na edição. [Registro](resolvidos/modulo_panes/LC-32_sistema_ata_inexistente.md). *Antes:* Sistema ATA inexistente gera erro 500 em vez de 404 ou 422 |
 | LC-33 | 🔴 | MÉDIA | `aeronaves.html:56-58`, `aeronaves.js:98` | **✅ Resolvido (etapa 3):** Formulário mostra todas as situações e só envia a que mudou. [Registro](resolvidos/modulo_aeronaves/LC-33_editar_aeronave_parada.md). *Antes:* Editar aeronave ESTOCADA ou INATIVA envia status vazio e dá 422 |
-| LC-34 | 🟠 | MÉDIA | `panes/service.py:169` | Ao criar uma pane, qualquer perfil pode atribuí-la a terceiros, o que a rota `POST /panes/{id}/responsaveis` (`panes/router.py:427-432`) proíbe ao mantenedor. Não verifica se o usuário está ativo |
+| LC-34 | 🟠 | MÉDIA | `panes/service.py:169` | **✅ Resolvido (etapa 6):** Todos atribuem a qualquer militar ativo, ao criar e depois. [Registro](resolvidos/modulo_panes/LC-34_atribuir_responsavel.md). *Antes:* Ao criar uma pane, qualquer perfil pode atribuí-la a terceiros, o que a rota `POST /panes/{id}/responsaveis` (`panes/router.py:427-432`) proíbe ao mantenedor. Não verifica se o usuário está ativo |
 | LC-35 | 🟠 | MÉDIA | `aeronaves/service.py:52-93,145` | **✅ Resolvido (etapa 3):** Escolha manual respeitada, inspeção trava a situação e a reativação recalcula. [Registro](resolvidos/modulo_aeronaves/LC-35_situacao_da_aeronave.md). *Antes:* A reativação não recalcula o status por panes e inspeções; a edição aceita status manual contra a RN-15 |
-| LC-36 | 🟠 | MÉDIA | `panes/router.py:142-143` | Exportação com horários em UTC, 3 h adiantados |
-| LC-37 | 🟠 | MÉDIA | `panes_lista.js:32`, `inspecoes.js` | A lista para em 50 registros, sem paginação nem aviso |
-| LC-38 | 🟠 | BAIXA | `dashboard.js:113` | "Registrar pane" abre `/panes?action=new`, mas a página ignora o parâmetro e só mostra a lista |
-| LC-39 | 🟠 | BAIXA | `panes/service.py` (edição) | Não é possível remover o sistema ATA de uma pane |
-| LC-40 | 🟠 | BAIXA | `panes/schemas.py:95,154` | `papel` é obrigatório, mas ignorado |
+| LC-36 | 🟠 | MÉDIA | `panes/router.py:142-143` | **✅ Resolvido (etapa 6):** Exportação, detalhes, filtros e código no horário da unidade. [Registro](resolvidos/modulo_panes/LC-36_horarios_da_exportacao.md). *Antes:* Exportação com horários em UTC, 3 h adiantados |
+| LC-37 | 🟠 | MÉDIA | `panes_lista.js:32`, `inspecoes.js` | **⏳ Em andamento (etapa 6):** Lista de panes paginada, com o total; falta a de inspeções. [Registro](resolvidos/modulo_panes/LC-37_lista_paginada.md). *Antes:* A lista para em 50 registros, sem paginação nem aviso |
+| LC-38 | 🟠 | BAIXA | `dashboard.js:113` | **✅ Resolvido (etapa 6):** O endereço abre o formulário; o botão do Dashboard segue oculto. [Registro](resolvidos/modulo_panes/LC-38_atalho_registrar_pane.md). *Antes:* "Registrar pane" abre `/panes?action=new`, mas a página ignora o parâmetro e só mostra a lista |
+| LC-39 | 🟠 | BAIXA | `panes/service.py` (edição) | **✅ Resolvido (etapa 6):** A edição retira o sistema ATA. [Registro](resolvidos/modulo_panes/LC-39_retirar_sistema_ata.md). *Antes:* Não é possível remover o sistema ATA de uma pane |
+| LC-40 | 🟠 | BAIXA | `panes/schemas.py:95,154` | **✅ Resolvido (etapa 6):** Campo retirado do pedido; vale a função do cadastro. [Registro](resolvidos/modulo_panes/LC-40_papel_do_responsavel.md). *Antes:* `papel` é obrigatório, mas ignorado |
 | LC-41 | 🟠 | BAIXA | `aeronaves/service.py:197` | **✅ Resolvido (etapa 3):** A API diz qual campo está vazio, e a tela mostra o motivo. [Registro](resolvidos/modulo_aeronaves/LC-41_mensagem_campo_vazio.md). *Antes:* Campo obrigatório nulo gera a mensagem falsa "já cadastrados" |
-| LC-42 | 🟠 | BAIXA | `panes`, `publicacoes` | Comentários citam PostgreSQL como destino, contra a RN-14 |
+| LC-42 | 🟠 | BAIXA | `panes`, `publicacoes` | **✅ Resolvido (etapa 6):** Código e comentários só com SQLite. [Registro](resolvidos/modulo_panes/LC-42_comentarios_postgresql.md). *Antes:* Comentários citam PostgreSQL como destino, contra a RN-14 |
 
 ## 7. Equipamentos e inventário
 
@@ -292,7 +292,7 @@ O terceiro ponto é o mais sensível, porque a separação entre quem executa e 
 - **Sugestão:** considerar em estoque o item sem instalação ativa, como o módulo do encarregado já faz, ou atualizar o status nas duas operações.
 
 ### LC-110 · Indisponibilidades do efetivo sem tela 🟠
-- **⏳ Em andamento (22/12/2026, etapa 2):** Indisponibilidades só no Calendário, visíveis na tela Efetivo; falta o aviso nas panes. [Registro](resolvidos/modulo_auth/LC-110_indisponibilidades_no_calendario.md).
+- **✅ Resolvido (22/12/2026, etapas 2 e 6):** Indisponibilidades só no Calendário, visíveis no Efetivo, no Dashboard e ao atribuir panes. [Registro](resolvidos/modulo_auth/LC-110_indisponibilidades_no_calendario.md).
 - **Onde:** rotas de `/efetivo`; nenhum arquivo de `app/web` as utiliza.
 - **Impacto:** BAIXA. O controle existe só pela API, e a tabela está vazia no banco local. Na prática, férias e dispensas são lançadas no Calendário.
 - **Sugestão:** decidir se o Calendário substitui esse recurso ou se falta criar a tela.
@@ -310,6 +310,13 @@ O terceiro ponto é o mais sensível, porque a separação entre quem executa e 
 - **✅ Resolvido (22/12/2026, etapa 5):** Vencimentos aparecem no Calendário e no Dashboard, agrupados por aeronave e dia. [Registro](resolvidos/modulo_vencimentos/LC-112_vencimentos_no_calendario.md).
 - **Origem:** pedido do responsável em 22/12/2026, nas decisões da etapa 5. Não veio da leitura do código.
 - **Necessidade:** ver no Calendário, e por ele no Dashboard, o dia em que os itens vencem.
+
+### LC-113 · Explorador de Publicações não troca de documento 🔴
+- **Origem:** encontrado na etapa 6, ao reaproveitar o PDF.js nas panes. Não veio da leitura do código.
+- **Onde:** `publicacoes_viewer.js:463`, e também `:439` e `:501`.
+- **O que acontece:** o código chama `documento.destroy()`, que não existe mais na versão instalada do PDF.js (6.2.108). Conferido no Chrome: a função é `undefined`. Pela leitura, abrir um segundo PDF no explorador gera erro antes da troca. O primeiro abre.
+- **Impacto:** MÉDIA. Até a correção, recarregar a página para abrir outro documento.
+- **Sugestão:** guardar a tarefa de carga e chamar `destroy()` nela, como em `pdf_anexo.js`.
 
 ---
 
@@ -377,3 +384,12 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-107 | 5 | 22/12/2026 | Um só nome, `DESINSTALADO`, na API e nas telas | [registro](resolvidos/modulo_vencimentos/LC-107_posicao_sem_equipamento.md) |
 | LC-111 | 5 | 22/12/2026 | Data anterior aceita com confirmação e motivo, para quem registra execução | [registro](resolvidos/modulo_vencimentos/LC-111_data_retroativa.md) |
 | LC-112 | 5 | 22/12/2026 | Vencimentos aparecem no Calendário e no Dashboard, agrupados por aeronave e dia | [registro](resolvidos/modulo_vencimentos/LC-112_vencimentos_no_calendario.md) |
+| LC-10 | 6 | 22/12/2026 | PDF aberto na janela com o PDF.js, e botão Baixar | [registro](resolvidos/modulo_panes/LC-10_anexo_em_pdf.md) |
+| LC-32 | 6 | 22/12/2026 | Resposta 404 com mensagem clara, na criação e na edição | [registro](resolvidos/modulo_panes/LC-32_sistema_ata_inexistente.md) |
+| LC-34 | 6 | 22/12/2026 | Todos atribuem a qualquer militar ativo, ao criar e depois | [registro](resolvidos/modulo_panes/LC-34_atribuir_responsavel.md) |
+| LC-36 | 6 | 22/12/2026 | Exportação, detalhes, filtros e código no horário da unidade | [registro](resolvidos/modulo_panes/LC-36_horarios_da_exportacao.md) |
+| LC-38 | 6 | 22/12/2026 | O endereço abre o formulário; o botão do Dashboard segue oculto | [registro](resolvidos/modulo_panes/LC-38_atalho_registrar_pane.md) |
+| LC-39 | 6 | 22/12/2026 | A edição retira o sistema ATA | [registro](resolvidos/modulo_panes/LC-39_retirar_sistema_ata.md) |
+| LC-40 | 6 | 22/12/2026 | Campo retirado do pedido; vale a função do cadastro | [registro](resolvidos/modulo_panes/LC-40_papel_do_responsavel.md) |
+| LC-42 | 6 | 22/12/2026 | Código e comentários só com SQLite | [registro](resolvidos/modulo_panes/LC-42_comentarios_postgresql.md) |
+| LC-110 | 2 e 6 | 22/12/2026 | Indisponibilidades só no Calendário, visíveis no Efetivo, no Dashboard e ao atribuir panes | [registro](resolvidos/modulo_auth/LC-110_indisponibilidades_no_calendario.md) |
