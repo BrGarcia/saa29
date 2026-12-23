@@ -527,7 +527,7 @@ async def test_cancelar_inspecao_sucesso(db: AsyncSession):
     tipo, _ = await criar_tipo_com_tarefas(db, obrigatorias=1)
     inspecao = await abrir_inspecao_teste(db, usuario, aeronave, tipo.id)
 
-    cancelada = await service.cancelar_inspecao(db, inspecao.id)
+    cancelada = await service.cancelar_inspecao(db, inspecao.id, usuario.id)
     assert cancelada.status == StatusInspecao.CANCELADA.value
 
     # Aeronave deve voltar a ser DISPONIVEL

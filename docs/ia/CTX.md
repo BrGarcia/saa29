@@ -14,7 +14,7 @@ project:
 - status: architecture_stabilized_ddd_active
 - version: 1.5.0
 - test_status: 877_collected (874 passed, 3 skipped), ruff_clean
-- db_state: active_db_preserve (alembic head c9a2d7e45f18, 45 migrations)
+- db_state: active_db_preserve (alembic head d1f6b3c80a27, 46 migrations)
 
 operational_constraints:
 - active_database_in_use: true
@@ -82,17 +82,17 @@ core_rules:
 - RN-12: controle_association_propagates_to_existing_items
 - RN-13: periodicidade_meses_defined_per_modelo_controle_pair
 - RN-V01: execucao_desativa_prorrogacao_ativa (RN-14 in rules.ctx = sqlite_only)
-- RN-I01: abrir_inspecao_instancia_tarefas_template
+- RN-I01: abrir_inspecao_instancia_tarefas_template (only active catalog tasks; type without tasks = warning, not blocked)
 - RN-I02: concluir_inspecao_exige_tarefas_obrigatorias_resolvidas
 - RN-I03: primeira_tarefa_resolvida_muda_status_para_EM_ANDAMENTO
-- RN-I04: tarefa_CONCLUIDA_exige_executor_e_data_execucao
+- RN-I04: tarefa_CONCLUIDA_exige_executor_e_data_execucao (any role executes; executado_por may be another user, lancado_por = session user)
 - RN-I05: inspecao_CONCLUIDA_ou_CANCELADA_nao_editavel
 - RN-I07: bloqueia_duplicidade_ativa_por_aeronave_tipo
 - RN-I08: tarefas_extras_manuais_via_frontend_completed
 - RN-I09: auditoria_checklist_coluna_atualizacao_trigrama_completed
 - RN-I10: desacoplamento_tarefas_catalogo_global_completed
 - RN-I11: DPE_calculada_pela_maior_duracao_dos_tipos (DPE = inicio + max_duracao_tipos, permite override manual)
-- RN-I12: captura_auditoria_trigrama_persistente_na_inspecao (aberto_por_trigrama, concluido_por_trigrama)
+- RN-I12: captura_auditoria_trigrama_persistente_na_inspecao (aberto_por_trigrama, concluido_por_trigrama, cancelado_por_trigrama + data_cancelamento)
 - RN-P01: fts5_search_isolated_by_edition_catalog (catalog.<rotulo>.db resolved by VIGENTE status)
 - RN-P02: upload_job_single_flight_lock (max 1 active job: ENVIANDO, AGUARDANDO_PROCESSAMENTO or PROCESSANDO)
 - RN-P03: zip_security_validation (zip_slip_containment_check, zip_bomb_ratio_entry_limits, extension_allowlist)
@@ -111,8 +111,8 @@ current_focus:
 - defects_registry: docs/backlog/achados_leitura_completa_2026-12.md (LC-01..LC-113; progress in section 18)
 - fix_plan: docs/backlog/correcoes/ROADMAP_CORRECOES.md (by module, one stage at a time); status: docs/backlog/correcoes/NEXT_CORRECOES.md
 - fix_workflow: one branch per stage from development (fix/etapa-NN-*); per finding: fix, test, resolvidos/<modulo>/LC-XX_*.md, update achados; merge to development only after user validation
-- csp: zero_inline_scripts_confirmed; pending LC-09..LC-14; never_relax_policy
-- pending_user_decisions: rbac_divergences (LC-108) (each decided in its stage)
+- csp: zero_inline_scripts_confirmed; pending LC-09; never_relax_policy
+- pending_user_decisions: see ROADMAP_CORRECOES.md, stages 8+ (rbac_divergences LC-108 decided)
 - stack_decision: stay on Python (Node.js migration discarded 2026-12-22)
 - branch_state: development ahead of origin/main only by siloms inventory check, upload resume, cancel fix and docs (always compare with origin/main); merge requires manual db backup confirmation
 - next: docs/methodology/NEXT.md

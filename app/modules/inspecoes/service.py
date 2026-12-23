@@ -8,7 +8,7 @@ import logging
 import uuid
 from datetime import datetime, timezone, timedelta
 
-from sqlalchemy import case, func, select
+from sqlalchemy import Select, case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -19,6 +19,7 @@ from app.modules.inspecoes import schemas
 from app.modules.inspecoes.models import Inspecao, InspecaoEventoTipo, InspecaoTarefa, TarefaTemplate, TipoInspecao, TarefaCatalogo
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusAeronave, StatusInspecao, StatusTarefaInspecao
+from app.shared.core.tempo import agora_utc
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +35,11 @@ STATUS_ATIVOS = {
 
 # Teto de segurança para listagens paginadas (mesmo padrão de equipamentos.service.LIMITE_MAXIMO_LISTAGEM)
 LIMITE_MAXIMO_LISTAGEM = 200
+
+
+def _em_utc(valor: datetime | None) -> datetime | None:
+    """O SQLite guarda a hora sem o fuso: grava-se sempre em UTC (ADR-005)."""
+    return valor.astimezone(timezone.utc) if valor and valor.tzinfo else valor
 
 
 def _normalizar_codigo(codigo: str) -> str:
@@ -125,6 +131,17 @@ async def listar_tipos_inspecao(db: AsyncSession, incluir_inativos: bool = False
         query = query.where(TipoInspecao.ativo.is_(True))
     result = await db.execute(query)
     return list(result.scalars().all())
+
+
+async def contar_tarefas_por_tipo(db: AsyncSession) -> dict[uuid.UUID, int]:
+    """Quantas tarefas ativas cada tipo de inspeção tem cadastradas (LC-62)."""
+    result = await db.execute(
+        select(TarefaTemplate.tipo_inspecao_id, func.count())
+        .join(TarefaTemplate.tarefa_catalogo)
+        .where(TarefaCatalogo.ativa.is_(True))
+        .group_by(TarefaTemplate.tipo_inspecao_id)
+    )
+    return {tipo_id: total for tipo_id, total in result.all()}
 
 
 async def buscar_tipo_inspecao(
@@ -368,10 +385,36 @@ async def reordenar_tarefas_template(
     return await listar_tarefas_template(db, tipo_id)
 
 
+def _filtrar_inspecoes(query: Select, filtros: schemas.FiltroInspecao) -> Select:
+    """Aplica os filtros da lista, sem ordem nem página."""
+    if filtros.aeronave_id:
+        query = query.where(Inspecao.aeronave_id == filtros.aeronave_id)
+    if filtros.tipo_inspecao_id:
+        # `any` em vez de join: uma inspeção com o vínculo repetido (BUG-04)
+        # não aparece nem é contada duas vezes (MELHORIA-11).
+        query = query.where(Inspecao.tipos_aplicados.any(TipoInspecao.id == filtros.tipo_inspecao_id))
+    if filtros.status:
+        query = query.where(Inspecao.status == filtros.status.value)
+    return query
+
+
+async def contar_inspecoes(db: AsyncSession, filtros: schemas.FiltroInspecao) -> int:
+    """Total de inspeções do filtro, para a paginação da lista (LC-37)."""
+    query = _filtrar_inspecoes(select(func.count(Inspecao.id)), filtros)
+    return (await db.execute(query)).scalar_one()
+
+
 async def listar_inspecoes(
     db: AsyncSession,
     filtros: schemas.FiltroInspecao | None = None,
+    *,
+    todas: bool = False,
 ) -> list[Inspecao]:
+    """Inspeções do filtro, da mais nova para a mais antiga.
+
+    `todas` ignora a página: é a exportação, que não pode sair cortada (LC-61).
+    """
+    filtros = filtros or schemas.FiltroInspecao()
     # RISCO-07: sem `Inspecao.tarefas` no eager-load — o único consumidor
     # (calcular_progresso, via router) só precisa de duas contagens por
     # inspeção, não das linhas completas de tarefa (título, descrição,
@@ -380,18 +423,9 @@ async def listar_inspecoes(
         selectinload(Inspecao.aeronave),
         selectinload(Inspecao.tipos_aplicados),
     )
-    if filtros:
-        if filtros.aeronave_id:
-            query = query.where(Inspecao.aeronave_id == filtros.aeronave_id)
-        if filtros.tipo_inspecao_id:
-            # MELHORIA-11: .distinct() evita linhas repetidas se a inspeção
-            # tiver mais de um vínculo para o mesmo tipo (cenário do BUG-04).
-            query = query.join(Inspecao.tipos_aplicados).where(TipoInspecao.id == filtros.tipo_inspecao_id).distinct()
-        if filtros.status:
-            query = query.where(Inspecao.status == filtros.status.value)
+    query = _filtrar_inspecoes(query, filtros)
+    if not todas:
         query = query.offset(filtros.skip).limit(min(filtros.limit, LIMITE_MAXIMO_LISTAGEM))
-    else:
-        query = query.limit(LIMITE_MAXIMO_LISTAGEM)
 
     # MELHORIA-11: desempate por `id` — sem isso, duas inspeções abertas no
     # mesmo instante podem ter ordem instável entre páginas.
@@ -435,7 +469,9 @@ async def buscar_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> Inspecao 
             selectinload(Inspecao.tipos_aplicados),
             selectinload(Inspecao.aberto_por),
             selectinload(Inspecao.concluido_por),
+            selectinload(Inspecao.cancelado_por),
             selectinload(Inspecao.tarefas).selectinload(InspecaoTarefa.executado_por),
+            selectinload(Inspecao.tarefas).selectinload(InspecaoTarefa.lancado_por),
         )
     )
     return result.scalar_one_or_none()
@@ -489,15 +525,15 @@ async def abrir_inspecao(
     if ativa.scalars().first():
         raise domain_exc.ConflitoNegocioError("Ja existe inspecao ativa com um dos tipos selecionados para esta aeronave.")
 
-    # MELHORIA-10: valida a disponibilidade de templates ANTES de qualquer
-    # db.add/mutação de estado (aeronave.status) — antes, essa checagem só
-    # acontecia depois da Inspecao já criada e da aeronave já movida para
-    # INSPECAO, dependendo do rollback automático de get_db() para não deixar
-    # a aeronave presa nesse status com uma inspeção órfã.
+    # Tarefa desativada no catálogo não entra em inspeção nova. Tipo sem tarefas
+    # é permitido: a tela avisa, e as tarefas podem ser incluídas depois (LC-62).
     res_templates = await db.execute(
         select(TarefaTemplate)
         .options(selectinload(TarefaTemplate.tarefa_catalogo))
-        .where(TarefaTemplate.tipo_inspecao_id.in_([t.id for t in tipos]))
+        .where(
+            TarefaTemplate.tipo_inspecao_id.in_([t.id for t in tipos]),
+            TarefaTemplate.tarefa_catalogo.has(TarefaCatalogo.ativa.is_(True)),
+        )
         .order_by(TarefaTemplate.ordem)
     )
     templates_por_tipo: dict[uuid.UUID, list[TarefaTemplate]] = {}
@@ -507,13 +543,10 @@ async def abrir_inspecao(
     # pelo cliente), depois por `ordem` dentro de cada tipo.
     templates = [tmpl for tipo in tipos for tmpl in templates_por_tipo.get(tipo.id, [])]
 
-    if not templates:
-        raise domain_exc.ConflitoNegocioError("Os tipos de inspecao nao possuem tarefas template cadastradas.")
-
     inspecao = Inspecao(
         aeronave_id=dados.aeronave_id,
         status=StatusInspecao.ABERTA.value,
-        data_inicio=dados.data_inicio or datetime.now(timezone.utc),
+        data_inicio=_em_utc(dados.data_inicio) or agora_utc(),
         observacoes=dados.observacoes,
         aberto_por_id=aberto_por_id,
         aberto_por_trigrama=usuario.trigrama,
@@ -521,7 +554,7 @@ async def abrir_inspecao(
 
     # Calculo da DPE (Data Prevista de Encerramento)
     if dados.data_fim_prevista:
-        inspecao.data_fim_prevista = dados.data_fim_prevista
+        inspecao.data_fim_prevista = _em_utc(dados.data_fim_prevista)
     else:
         duracao_maxima = max((t.duracao_dias for t in tipos), default=0)
         if duracao_maxima > 0:
@@ -532,6 +565,8 @@ async def abrir_inspecao(
     for tipo in tipos:
         db.add(InspecaoEventoTipo(inspecao_id=inspecao.id, tipo_inspecao_id=tipo.id))
 
+    if aeronave.status != StatusAeronave.INSPECAO:
+        aeronave.status_anterior_inspecao = aeronave.status
     aeronave.status = StatusAeronave.INSPECAO.value
 
     # DÚVIDA-08 (achados_inspecoes.md), respondida pelo desenvolvedor: a
@@ -647,6 +682,12 @@ async def atualizar_tarefa_inspecao(
     dados: schemas.InspecaoTarefaUpdate,
     usuario_padrao_id: uuid.UUID | None = None,
 ) -> InspecaoTarefa:
+    """Atualiza a execução de uma tarefa.
+
+    Um militar pode lançar a tarefa feita por outro, informando
+    `executado_por_id`. Sem ele, o executor é `usuario_padrao_id`, o usuário da
+    sessão, que também fica gravado como quem lançou (LC-64).
+    """
     result = await db.execute(
         select(InspecaoTarefa)
         .where(InspecaoTarefa.id == tarefa_id)
@@ -660,7 +701,6 @@ async def atualizar_tarefa_inspecao(
 
     changes = dados.model_dump(exclude_unset=True)
     status_novo = dados.status
-    executor_id = dados.executado_por_id or usuario_padrao_id
     # BUG-02 (achados_inspecoes.md): só carimbar executor/data na TRANSIÇÃO de
     # status — sem isso, reeditar uma tarefa já concluída (ex.: só para trocar
     # a observação, reenviando o mesmo status) apagava o registro original de
@@ -668,17 +708,21 @@ async def atualizar_tarefa_inspecao(
     transicionou = tarefa.status != status_novo.value
 
     if status_novo in {StatusTarefaInspecao.CONCLUIDA, StatusTarefaInspecao.NA}:
+        executor_id = dados.executado_por_id or (usuario_padrao_id if transicionou else tarefa.executado_por_id)
         if not executor_id:
             raise domain_exc.ConflitoNegocioError("Executor obrigatorio para atualizar tarefa.")
-        executor = await _buscar_usuario(db, executor_id)
-        if not executor:
-            raise domain_exc.EntidadeNaoEncontradaError("Executor nao encontrado ou inativo.")
-        if transicionou or dados.executado_por_id is not None:
+        if transicionou or executor_id != tarefa.executado_por_id:
+            # Só na mudança: reeditar a observação continua possível depois que
+            # o executor deixa o efetivo.
+            if not await _buscar_usuario(db, executor_id):
+                raise domain_exc.EntidadeNaoEncontradaError("Executor nao encontrado ou inativo.")
             tarefa.executado_por_id = executor_id
+            tarefa.lancado_por_id = usuario_padrao_id
         if transicionou:
-            tarefa.data_execucao = datetime.now(timezone.utc)
+            tarefa.data_execucao = agora_utc()
     elif status_novo == StatusTarefaInspecao.PENDENTE:
         tarefa.executado_por_id = None
+        tarefa.lancado_por_id = None
         tarefa.data_execucao = None
 
     tarefa.status = status_novo.value
@@ -717,7 +761,10 @@ async def _buscar_tarefa_com_relacoes(db: AsyncSession, tarefa_id: uuid.UUID) ->
     result = await db.execute(
         select(InspecaoTarefa)
         .where(InspecaoTarefa.id == tarefa_id)
-        .options(selectinload(InspecaoTarefa.executado_por))
+        .options(selectinload(InspecaoTarefa.executado_por), selectinload(InspecaoTarefa.lancado_por))
+        # A tarefa já está na sessão: sem isto, o executor recém-trocado voltaria
+        # com o nome antigo.
+        .execution_options(populate_existing=True)
     )
     return result.scalar_one_or_none()
 
@@ -745,7 +792,7 @@ async def concluir_inspecao(
         raise domain_exc.ConflitoNegocioError("Inspecao possui tarefas obrigatorias pendentes.")
 
     inspecao.status = StatusInspecao.CONCLUIDA.value
-    inspecao.data_conclusao = datetime.now(timezone.utc)
+    inspecao.data_conclusao = agora_utc()
     # Atribui o objeto (não só o FK cru): mantém `inspecao.concluido_por` já
     # populado em memória, sem precisar de um refetch só para essa relação —
     # `usuario` já foi carregado acima.
@@ -766,12 +813,22 @@ async def concluir_inspecao(
     return inspecao
 
 
-async def cancelar_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> Inspecao:
+async def cancelar_inspecao(
+    db: AsyncSession, inspecao_id: uuid.UUID, cancelado_por_id: uuid.UUID
+) -> Inspecao:
     inspecao = await buscar_inspecao(db, inspecao_id)
     if not inspecao:
         raise domain_exc.EntidadeNaoEncontradaError("Inspecao nao encontrada.")
     _garantir_inspecao_editavel(inspecao)
+
+    usuario = await _buscar_usuario(db, cancelado_por_id)
+    if not usuario:
+        raise domain_exc.EntidadeNaoEncontradaError("Usuario de cancelamento nao encontrado ou inativo.")
+
     inspecao.status = StatusInspecao.CANCELADA.value
+    inspecao.data_cancelamento = agora_utc()
+    inspecao.cancelado_por = usuario
+    inspecao.cancelado_por_trigrama = usuario.trigrama
 
     await db.flush()
     if inspecao.aeronave_id:

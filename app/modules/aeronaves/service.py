@@ -84,6 +84,8 @@ async def alternar_status_aeronave(
     Ao reativar, a situação é recalculada pelo que está aberto agora: inspeção
     ativa, depois pane aberta. `status_anterior_inativacao` só mantém ESTOCADA e
     INDISPONIVEL: reativar nunca libera sozinho uma aeronave que estava parada.
+    ESTOCADA também vale quando era a situação antes de uma inspeção encerrada
+    com a aeronave inativa (LC-63).
 
     Raises:
         EntidadeNaoEncontradaError: aeronave inexistente.
@@ -97,12 +99,14 @@ async def alternar_status_aeronave(
         tem_pane, tem_inspecao = await buscar_pendencias(db, aeronave_id)
         if tem_inspecao:
             aeronave.status = StatusAeronave.INSPECAO
-        elif anterior == StatusAeronave.ESTOCADA:
+        elif StatusAeronave.ESTOCADA in (anterior, aeronave.status_anterior_inspecao):
             aeronave.status = StatusAeronave.ESTOCADA
         elif tem_pane or anterior == StatusAeronave.INDISPONIVEL:
             aeronave.status = StatusAeronave.INDISPONIVEL
         else:
             aeronave.status = StatusAeronave.DISPONIVEL
+        if not tem_inspecao:
+            aeronave.status_anterior_inspecao = None
         aeronave.status_anterior_inativacao = None
     else:
         aeronave.status_anterior_inativacao = aeronave.status

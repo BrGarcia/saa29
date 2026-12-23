@@ -14,11 +14,11 @@ Depois das 21h de Brasília, várias telas e cálculos já usavam o dia seguinte
 
 **Falta adotar nos módulos**, cada um na sua etapa:
 
-- [ ] Autenticação e efetivo (2)
+- [x] Autenticação e efetivo (2). Conferido na etapa 7: não usa data sem fuso
 - [x] Equipamentos (4), na etapa 4. O Inventário também mostrava os horários 3 horas adiantados
 - [x] Vencimentos e Dashboard (5), na etapa 5
 - [x] Panes (6), na etapa 6
-- [ ] Inspeções (7)
+- [x] Inspeções (7), na etapa 7
 - [ ] Encarregado e Pedidos (8). A tela do Encarregado mostra os horários 3 horas adiantados
 - [ ] Calendário (9)
 

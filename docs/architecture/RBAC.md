@@ -70,10 +70,10 @@ A prorrogação exige o número do documento. A execução com data anterior à 
 | Função | Man | Enc | Insp | Adm |
 |---|:--:|:--:|:--:|:--:|
 | Consultar, emitir PDFs e exportar | ✅ | ✅ | ✅ | ✅ |
-| Executar tarefa do checklist ² | ✅ | ✅ | ✅ | ✅ |
+| Executar tarefa do checklist, inclusive em nome de outro militar | ✅ | ✅ | ✅ | ✅ |
 | Adicionar tarefa avulsa | ✅ | ✅ | ✅ | ✅ |
 | Abrir, editar, concluir e cancelar inspeção | ❌ | ✅ | ✅ | ✅ |
-| Gerenciar tipos, modelos e catálogo de tarefas ² | ❌ | ✅ | ❌ | ✅ |
+| Gerenciar tipos, modelos e catálogo de tarefas ¹ | ❌ | ✅ | ❌ | ✅ |
 
 A tarefa avulsa é liberada a todos por ser requisito de segurança de voo.
 
@@ -105,7 +105,7 @@ O envio de edição fica em `/configuracoes`, que só abre para o Administrador;
 | Ver alterações pendentes de ciência | ✅ | ✅ | ✅ | ✅ |
 | Registrar ou desfazer ciência | ❌ | ✅ | ❌ | ✅ |
 
-² Difere da regra documentada antes desta revisão. Qual das duas vale é uma decisão pendente do responsável pelo projeto: ver **LC-108** em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
+¹ A tela fica em `/configuracoes`, que só abre para o Administrador; ao Encarregado resta a API. Decisões sobre permissões em [`LC-108`](../backlog/resolvidos/core_infra/LC-108_permissoes_por_perfil.md).
 
 ## 3. Implementação
 
@@ -149,7 +149,8 @@ As rotas de `app/web/pages/` exigem sessão antes de renderizar. Só `/configura
 | Alteração de PN, slot e item | `auditoria_dados_mestres`, com antes e depois |
 | Execução de vencimento | `execucoes_vencimento_historico` |
 | Prorrogação | `prorrogacoes_vencimento.registrado_por_id` |
-| Execução de tarefa de inspeção | `inspecao_tarefas.executado_por_id` |
+| Abertura, conclusão e cancelamento de inspeção | `inspecoes.aberto_por_id`, `concluido_por_id` e `cancelado_por_id`, com as datas |
+| Execução de tarefa de inspeção | `inspecao_tarefas.executado_por_id` (quem executou) e `lancado_por_id` (quem registrou) |
 | Instalação e remoção | `instalacoes.usuario_id` (quem instalou) e `instalacoes.removido_por_id` (quem removeu) |
 | Abertura de documento técnico | `publicacoes_acessos` |
 

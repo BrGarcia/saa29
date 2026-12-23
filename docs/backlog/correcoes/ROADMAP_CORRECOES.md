@@ -16,7 +16,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | **Concluída** em 22/12/2026 |
 | 5 | Vencimentos | 10 | `fix/etapa-05-vencimentos` | **Concluída** em 22/12/2026 |
 | 6 | Panes | 9 | `fix/etapa-06-panes` | **Concluída** em 22/12/2026 |
-| 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | Próxima: aguarda decisões |
+| 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | Corrigida em 22/12/2026, aguarda validação |
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | Não iniciada |
 | 9 | Calendário | 3 | `fix/etapa-09-calendario` | Não iniciada |
 | 10 | Publicações | 19 | `fix/etapa-10-publicacoes` | Não iniciada |
@@ -24,7 +24,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
 | 13 | Mobile | 5 | `fix/etapa-13-mobile` | Adiada até resolver as pendências críticas |
 
-São 112 achados nas etapas. O **LC-108** (permissões por perfil) é decidido em partes, nas etapas 3, 4 e 7, e termina na etapa 7.
+São 112 achados nas etapas. O **LC-108** (permissões por perfil) foi decidido em partes, nas etapas 3, 4 e 7.
 
 **Por que esta ordem:** Aeronaves e Usuários são a base de quase todas as tabelas. Equipamentos depende dos dois e sustenta Vencimentos. Inspeções usa Panes, Equipamentos e Vencimentos. Calendário e Publicações são os menos essenciais.
 
@@ -101,7 +101,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 **Objetivo:** Firmar a base e criar o padrão único que os módulos seguintes vão usar.  
 **Registro em:** `resolvidos/core_infra/`
 
-> Os achados LC-14, LC-93 e LC-94 só são dados como resolvidos quando o último módulo adotar o padrão. Até lá ficam como **em andamento**.
+> Os achados LC-93 e LC-94 só são dados como resolvidos quando o último módulo adotar o padrão. Até lá ficam como **em andamento**.
 
 **Decisões do responsável:**
 
@@ -116,7 +116,7 @@ Respondidas em 22/12/2026.
 | `[x]` | LC-20 | Ligar as chaves estrangeiras nos testes. **É o primeiro item**, porque pode revelar outros erros |
 | `[~]` | LC-93 | Criar uma função única de data e hora local no servidor e outra no navegador. Cada módulo passa a usá-la na sua etapa |
 | `[~]` | LC-94 | Criar busca que ignore acento e maiúsculas no SQLite. Cada módulo a adota na sua etapa |
-| `[~]` | LC-14 | Padronizar a proteção de texto na tela (`escapeHtml` ou `textContent`). Cada tela é corrigida na etapa do seu módulo |
+| `[x]` | LC-14 | Padronizar a proteção de texto na tela (`escapeHtml` ou `textContent`). Cada tela é corrigida na etapa do seu módulo |
 | `[x]` | LC-11 | Enviar a CSP também nas respostas de erro geradas por middlewares |
 | `[x]` | LC-12 | Tratar a tela `/docs`, sem afrouxar a CSP |
 | `[x]` | LC-13 | Verificar no navegador se a fonte é bloqueada; se for, servi-la localmente |
@@ -274,7 +274,7 @@ O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferi
 | `[x]` | LC-34 | Aplicar a mesma regra de atribuição na criação e na edição, só para usuários ativos |
 | `[x]` | LC-110 | Avisar que o militar está indisponível ao escolher o responsável, sem bloquear (parte final) |
 | `[x]` | LC-36 | Exportar com o horário de Brasília |
-| `[~]` | LC-37 | Paginar a lista de panes. A de inspeções é corrigida na etapa 7 |
+| `[x]` | LC-37 | Paginar a lista de panes. A de inspeções é corrigida na etapa 7 |
 | `[x]` | LC-10 | Exibir o anexo em PDF sem `<iframe>` |
 | `[x]` | LC-38 | Fazer o atalho "Registrar pane" abrir o formulário |
 | `[x]` | LC-39 | Permitir retirar o sistema ATA de uma pane |
@@ -296,27 +296,34 @@ O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferi
 
 **Decisões do responsável:**
 
-- LC-108, partes 3 e 4: o Inspetor pode executar tarefa do checklist? Quem gerencia tipos e catálogo?
-- LC-64: um usuário pode lançar tarefa em nome de outro?
-- LC-62: abrir inspeção de tipo sem tarefas deve ser bloqueado ou só avisado?
+Respondidas em 22/12/2026.
+
+- LC-108, parte 3: **o Inspetor pode executar tarefa do checklist.** O nome de quem executou fica registrado.
+- LC-108, parte 4: **tipos e catálogo ficam como estão.** A API aceita Encarregado e Administrador; a tela é só do Administrador.
+- LC-64: **um militar pode lançar a tarefa feita por outro.** Fica registrado também quem lançou.
+- LC-62: **abrir inspeção de tipo sem tarefas só avisa,** sem bloquear.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-60 | Tratar o texto digitado antes de colocá-lo no PDF |
-| `[ ]` | LC-64 | Registrar quem cancelou, quando, e quem lançou cada tarefa |
-| `[ ]` | LC-63 | Devolver a aeronave ESTOCADA à situação anterior |
-| `[ ]` | LC-62 | Não incluir tarefa desativada e avisar quando o tipo não tiver tarefas |
-| `[ ]` | LC-61 | Exportar todas as linhas ou avisar o corte |
-| `[ ]` | LC-65 | Corrigir trigrama vazio, horário e ordem do inventário no PDF; renomear a coluna "SILOMS" |
-| `[ ]` | LC-37 | Paginar a lista de inspeções, com o componente já usado em Panes e Pedidos (parte final) |
-| `[ ]` | LC-66 | Mostrar o aviso "Sem duração cadastrada" |
-| `[ ]` | LC-67 | Ajustar o texto da confirmação à RN-15 |
-| `[ ]` | LC-68 | Remover o template antigo sem rota |
+| `[x]` | LC-60 | Tratar o texto digitado antes de colocá-lo no PDF |
+| `[x]` | LC-64 | Registrar quem cancelou, quando, e quem lançou cada tarefa |
+| `[x]` | LC-63 | Devolver a aeronave ESTOCADA à situação anterior |
+| `[x]` | LC-62 | Não incluir tarefa desativada e avisar quando o tipo não tiver tarefas |
+| `[x]` | LC-61 | Exportar todas as linhas ou avisar o corte |
+| `[x]` | LC-65 | Corrigir trigrama vazio, horário e ordem do inventário no PDF; renomear a coluna "SILOMS" |
+| `[x]` | LC-37 | Paginar a lista de inspeções, com o componente já usado em Panes e Pedidos (parte final) |
+| `[x]` | LC-66 | Mostrar o aviso "Sem duração cadastrada" |
+| `[x]` | LC-67 | Ajustar o texto da confirmação à RN-15 |
+| `[x]` | LC-68 | Remover o template antigo sem rota |
 
 **Como validar:**
 
-- Abrir, executar, concluir e cancelar inspeções.
-- Imprimir a Ordem de Inspeção e o checklist com textos contendo `<` e acentos.
+- Abrir uma inspeção do tipo ESP: o aviso "sem tarefas" aparece, e a abertura funciona.
+- Abrir uma inspeção do tipo Y com `<b>teste` nas observações.
+- Lançar uma tarefa em seu nome e outra com um colega em **Executado por**. A segunda mostra "lançado por".
+- Imprimir a Ordem de Inspeção e o checklist. O texto sai como foi digitado, e a última página traz "S/N no SAA29".
+- Cancelar a inspeção: a tela mostra quem cancelou e quando, e o aviso informa a situação da aeronave.
+- Na lista, conferir o total no rodapé.
 
 ### Etapa 8 · Encarregado e Pedidos
 

@@ -132,7 +132,6 @@ Nenhuma delas permite executar script. O detalhe está em [`achados_leitura_comp
 | Achado | Problema | Correção que respeita a política |
 | :--- | :--- | :--- |
 | LC-09 | A prévia da foto no mobile usa `blob:`, que `img-src` não autoriza | Ler o arquivo como `data:`, já permitido |
-| LC-14 | Dados inseridos em `innerHTML` sem `escapeHtml` em algumas telas | Aplicar `escapeHtml`. A CSP barra o script, mas não o HTML injetado |
 
 > **Regra:** nenhuma pendência deve ser resolvida afrouxando a política. Em especial, `'unsafe-inline'`, `'unsafe-eval'` e `blob:` não entram em `script-src`.
 

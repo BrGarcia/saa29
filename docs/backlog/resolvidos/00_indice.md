@@ -94,6 +94,15 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [imprimir_os_inspecao.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_inspecoes/imprimir_os_inspecao.md)
 - [remover_tarefa_inspecao.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_inspecoes/remover_tarefa_inspecao.md)
 - [tarefas_mudanca_status.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_inspecoes/tarefas_mudanca_status.md)
+- [LC-60_texto_digitado_no_pdf.md](modulo_inspecoes/LC-60_texto_digitado_no_pdf.md) — Texto tratado nos dois PDFs; textos longos continuam na página seguinte.
+- [LC-61_exportacao_cortada.md](modulo_inspecoes/LC-61_exportacao_cortada.md) — Exportação traz todas as inspeções do filtro.
+- [LC-62_tarefa_desativada_e_tipo_sem_tarefas.md](modulo_inspecoes/LC-62_tarefa_desativada_e_tipo_sem_tarefas.md) — Tarefa desativada não entra; tipo sem tarefas só avisa.
+- [LC-63_aeronave_estocada.md](modulo_inspecoes/LC-63_aeronave_estocada.md) — A aeronave estocada volta a estocada ao fim da inspeção.
+- [LC-64_autoria_do_cancelamento_e_do_lancamento.md](modulo_inspecoes/LC-64_autoria_do_cancelamento_e_do_lancamento.md) — Autor e data do cancelamento, campo "Executado por" e registro de quem lançou.
+- [LC-65_pdf_trigrama_horario_e_ordem.md](modulo_inspecoes/LC-65_pdf_trigrama_horario_e_ordem.md) — Nome na falta do trigrama, horário local, ordem do Inventário e colunas com o nome certo.
+- [LC-66_aviso_sem_duracao.md](modulo_inspecoes/LC-66_aviso_sem_duracao.md) — Aviso visível abaixo do campo DPE.
+- [LC-67_texto_da_confirmacao.md](modulo_inspecoes/LC-67_texto_da_confirmacao.md) — A confirmação segue a RN-15, e o aviso informa a situação da aeronave.
+- [LC-68_template_sem_rota.md](modulo_inspecoes/LC-68_template_sem_rota.md) — Arquivo removido.
 
 ### 6. `modulo_panes/` (Registro de Panes, Imagens e Código ATA 2200)
 - [bug_editar_pane.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_panes/bug_editar_pane.md)
@@ -105,7 +114,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-32_sistema_ata_inexistente.md](modulo_panes/LC-32_sistema_ata_inexistente.md) — Resposta 404 com mensagem clara, na criação e na edição.
 - [LC-34_atribuir_responsavel.md](modulo_panes/LC-34_atribuir_responsavel.md) — Todos atribuem a qualquer militar ativo, ao criar e depois.
 - [LC-36_horarios_da_exportacao.md](modulo_panes/LC-36_horarios_da_exportacao.md) — Exportação, detalhes, filtros e código no horário da unidade.
-- [LC-37_lista_paginada.md](modulo_panes/LC-37_lista_paginada.md) — Lista de panes paginada, com o total; falta a de inspeções.
+- [LC-37_lista_paginada.md](modulo_panes/LC-37_lista_paginada.md) — listas de panes e de inspeções paginadas, com o total.
 - [LC-38_atalho_registrar_pane.md](modulo_panes/LC-38_atalho_registrar_pane.md) — O endereço abre o formulário; o botão do Dashboard segue oculto.
 - [LC-39_retirar_sistema_ata.md](modulo_panes/LC-39_retirar_sistema_ata.md) — A edição retira o sistema ATA.
 - [LC-40_papel_do_responsavel.md](modulo_panes/LC-40_papel_do_responsavel.md) — Campo retirado do pedido; vale a função do cadastro.
@@ -124,7 +133,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-20_chaves_estrangeiras_nos_testes.md](core_infra/LC-20_chaves_estrangeiras_nos_testes.md) — Chaves estrangeiras ligadas na suíte; nenhum erro novo na aplicação.
 - [LC-93_fuso_horario.md](core_infra/LC-93_fuso_horario.md) — Base única de fuso criada (ADR-005); cada módulo a adota na sua etapa.
 - [LC-94_busca_com_acento.md](core_infra/LC-94_busca_com_acento.md) — Função de busca sem acento criada; cada módulo a adota na sua etapa.
-- [LC-14_texto_sem_protecao_na_tela.md](core_infra/LC-14_texto_sem_protecao_na_tela.md) — `escapeHtml` passou a proteger atributos; cada tela é corrigida na sua etapa.
+- [LC-14_texto_sem_protecao_na_tela.md](core_infra/LC-14_texto_sem_protecao_na_tela.md) — `escapeHtml` protege atributos e é usado em todas as telas apontadas.
 - [LC-11_csp_nas_respostas_de_erro.md](core_infra/LC-11_csp_nas_respostas_de_erro.md) — CSP enviada em todas as respostas, inclusive 403, 400 e 500.
 - [LC-12_tela_docs_desativada.md](core_infra/LC-12_tela_docs_desativada.md) — `/docs`, `/redoc` e `/openapi.json` desativados.
 - [LC-15_pagina_sem_sessao.md](core_infra/LC-15_pagina_sem_sessao.md) — Páginas de detalhe sem sessão levam ao login; a API segue com JSON 401.
@@ -137,6 +146,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-23_shared_sem_dependencia_de_modulos.md](core_infra/LC-23_shared_sem_dependencia_de_modulos.md) — `app/shared` não importa mais módulos; `print` trocado por log.
 - [LC-24_biblioteca_de_tokens.md](core_infra/LC-24_biblioteca_de_tokens.md) — `python-jose` trocada por `PyJWT`; sessões abertas continuam valendo.
 - [LC-25_gravacao_antes_da_tarefa_de_fundo.md](core_infra/LC-25_gravacao_antes_da_tarefa_de_fundo.md) — Anexo gravado antes de agendar o tratamento da imagem.
+- [LC-108_permissoes_por_perfil.md](core_infra/LC-108_permissoes_por_perfil.md) — as quatro divergências decididas pelo responsável.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)

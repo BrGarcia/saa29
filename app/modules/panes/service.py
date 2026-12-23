@@ -125,7 +125,8 @@ async def sincronizar_status_aeronave(
     3. Com pane aberta ➔ INDISPONIVEL, se a pane acabou de surgir (`pane_nova`)
        ou se a inspeção acabou de terminar. Fora disso mantém a situação, porque
        o responsável pode ter liberado a aeronave com a pane em aberto (LC-35).
-       ESTOCADA é preservada.
+       ESTOCADA é preservada, e a aeronave que estava ESTOCADA antes da
+       inspeção volta a ESTOCADA quando ela termina (LC-63).
     4. Sem pendência ➔ DISPONIVEL, se estava INDISPONIVEL ou em INSPEÇÃO.
 
     Item #3 (relatorio_panes_service.md): usa `with_for_update` para reduzir a
@@ -144,12 +145,16 @@ async def sincronizar_status_aeronave(
 
     if tem_inspecao:
         aeronave.status = StatusAeronave.INSPECAO
+    elif saindo_de_inspecao and aeronave.status_anterior_inspecao == StatusAeronave.ESTOCADA:
+        aeronave.status = StatusAeronave.ESTOCADA
     elif tem_pane:
         if saindo_de_inspecao or (pane_nova and aeronave.status != StatusAeronave.ESTOCADA):
             aeronave.status = StatusAeronave.INDISPONIVEL
     elif saindo_de_inspecao or aeronave.status == StatusAeronave.INDISPONIVEL:
         aeronave.status = StatusAeronave.DISPONIVEL
 
+    if not tem_inspecao:
+        aeronave.status_anterior_inspecao = None
     await db.flush()
 
 

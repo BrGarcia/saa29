@@ -41,7 +41,7 @@ Mostra qual equipamento (S/N) está em cada posição da aeronave, com instalaç
 Prazos de calibração e teste de cada equipamento. O aviso começa 30 dias antes. Se o prazo precisar de extensão, o Encarregado ou o Inspetor registra a prorrogação com o número do documento.
 
 ### 📅 Inspeções
-Revisões programadas (Y, A, C e outras), com lista de tarefas e data prevista de entrega (DPE). Permite imprimir a Ordem de Inspeção e o checklist.
+Revisões programadas (Y, A, C e outras), com lista de tarefas e data prevista de entrega (DPE). Permite imprimir a Ordem de Inspeção e o checklist. Ao lançar uma tarefa feita por um colega, escolha o nome dele em **Executado por**.
 
 ### 🗓️ Calendário
 Férias, dispensas e serviços da equipe, junto com as entregas previstas das inspeções. Eventos particulares aparecem sem detalhes para os colegas.
@@ -68,12 +68,12 @@ Cadastros do sistema. Só o Administrador acessa.
 ### 🔧 Mantenedor
 *   **O que faz:** registra e conclui panes, executa tarefas de inspeção, instala e remove equipamentos e registra a execução de vencimentos.
 *   **O que é esperado:** registro fiel e detalhado. Boas fotos ajudam o diagnóstico.
-*   **O que não pode fazer:** editar a descrição de uma pane já criada, atribuir panes a colegas, abrir inspeções ou alterar configurações.
+*   **O que não pode fazer:** editar a descrição de uma pane já criada, abrir inspeções ou alterar configurações.
 
 ### 🛡️ Inspetor
 *   **O que faz:** abre, acompanha, conclui e cancela inspeções; prorroga vencimentos; cuida de pedidos e de publicações avulsas.
 *   **O que é esperado:** rigor na conferência. É a última barreira de segurança antes do voo.
-*   **O que não deve fazer:** executar as tarefas que vai fiscalizar. O sistema ainda não bloqueia isso, portanto a separação depende da equipe.
+*   **Atenção:** pode executar tarefas do checklist, porque o efetivo é reduzido. O nome de quem executou fica registrado.
 
 ### 📋 Encarregado
 *   **O que faz:** distribui panes, coordena inspeções, corrige o inventário, inativa aeronaves e dá ciência das alterações.
@@ -104,7 +104,7 @@ A tabela completa está em [`RBAC.md`](../architecture/RBAC.md).
 1.  Em **Inspeções**, abra a inspeção da aeronave.
 2.  Confira se as tarefas obrigatórias estão **Concluídas** ou marcadas como **N/A**.
 3.  Conclua a inspeção.
-4.  A aeronave volta a **Disponível** somente se não houver pane aberta nem outra inspeção ativa. Com pane aberta, ela fica **Indisponível**.
+4.  A aeronave volta a **Disponível** somente se não houver pane aberta nem outra inspeção ativa. Com pane aberta, ela fica **Indisponível**. O sistema informa a situação ao concluir.
 
 ### "Fiz a calibração de um equipamento"
 1.  Em **Vencimentos**, localize a aeronave e o equipamento.

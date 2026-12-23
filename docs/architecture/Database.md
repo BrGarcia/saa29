@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 22/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `c9a2d7e45f18` · **38 tabelas de domínio** · 45 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `d1f6b3c80a27` · **38 tabelas de domínio** · 46 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -96,6 +96,7 @@ Células da frota.
 | `modelo` | String(50) | NN · =A-29 |
 | `status` | Enum(20) | NN · =DISPONIVEL |
 | `status_anterior_inativacao` | Enum(20) | — |
+| `status_anterior_inspecao` | Enum(20) | — |
 | `horas_voo_total` | Float | NN · =0.0 |
 | `data_inicio_operacao` | Date | — |
 | `horas_atualizadas_em` | DateTime tz | — |
@@ -395,6 +396,9 @@ Inspeções abertas nas aeronaves.
 | `aberto_por_trigrama` | String(10) | — |
 | `concluido_por_id` | UUID | FK→usuarios.id(RESTRICT) |
 | `concluido_por_trigrama` | String(10) | — |
+| `data_cancelamento` | DateTime tz | — |
+| `cancelado_por_id` | UUID | FK→usuarios.id(RESTRICT) |
+| `cancelado_por_trigrama` | String(10) | — |
 | `created_at` | DateTime tz | NN |
 | `updated_at` | DateTime tz | — |
 
@@ -428,6 +432,7 @@ Cópia das tarefas no momento da abertura, com a execução.
 | `observacao_execucao` | Text | — |
 | `executado_por_id` | UUID | FK→usuarios.id(RESTRICT) |
 | `data_execucao` | DateTime tz | — |
+| `lancado_por_id` | UUID | FK→usuarios.id(RESTRICT) |
 | `pane_id` | UUID | FK→panes.id(SET NULL) |
 | `created_at` | DateTime tz | NN |
 | `updated_at` | DateTime tz | — |
@@ -693,17 +698,17 @@ Restrições: Índice único parcial `uq_publicacoes_upload_jobs_ativo_unico`, o
 
 ## 14. Regras que dependem dos dados
 
-- **Status da aeronave (RN-15):** `INATIVA` só muda pela reativação. Fora dela, inspeção ativa prevalece. Abrir pane grava `INDISPONIVEL`, mas a aeronave pode ser liberada à mão com a pane aberta. `ESTOCADA` é preservada quando uma pane é aberta. Regras completas em [`SPECS.md`](../core/SPECS.md).
+- **Status da aeronave (RN-15):** `INATIVA` só muda pela reativação. Fora dela, inspeção ativa prevalece. Abrir pane grava `INDISPONIVEL`, mas a aeronave pode ser liberada à mão com a pane aberta. `ESTOCADA` é preservada quando uma pane é aberta e volta ao fim da inspeção. Regras completas em [`SPECS.md`](../core/SPECS.md).
 - **Status de vencimento:** a coluna `controle_vencimentos.status` só é atualizada quando há execução. Todas as telas e PDFs usam o valor calculado na leitura, pela data e pela prorrogação ativa. Não use a coluna.
 - **Herança de controles:** criar uma regra para um PN cria o controle nos itens existentes; um item novo herda as regras do seu PN.
-- **Inspeção:** a abertura une as tarefas dos tipos escolhidos, sem repetir, e copia o conteúdo para `inspecao_tarefas`. Mudanças posteriores no catálogo não alteram inspeções abertas.
+- **Inspeção:** a abertura une as tarefas dos tipos escolhidos, sem repetir, e copia o conteúdo para `inspecao_tarefas`. Tarefa desativada no catálogo não entra. Mudanças posteriores no catálogo não alteram inspeções abertas.
 - **DPE:** data de início mais a maior duração entre os tipos aplicados, com ajuste manual permitido.
 - **Autoria da remoção:** `usuario_id` é quem instalou e `removido_por_id`, quem removeu. Nas remoções anteriores a 22/12/2026 só existe `usuario_id`, que pode ser qualquer um dos dois.
 
 ## 15. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar c9a2d7e45f18
+python -m alembic heads       # deve mostrar d1f6b3c80a27
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```
 

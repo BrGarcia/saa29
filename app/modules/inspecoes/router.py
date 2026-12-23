@@ -16,6 +16,7 @@ from app.bootstrap.dependencies import CurrentUser, DBSession, EncarregadoOuAdmi
 from app.modules.inspecoes import schemas, service, pdf_service
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusInspecao
+from app.shared.core.tempo import para_local
 from app.shared.exporter import gerar_csv, gerar_xlsx
 
 router = APIRouter()
@@ -23,16 +24,22 @@ router = APIRouter()
 
 @router.get(
     "/tipos",
-    response_model=list[schemas.TipoInspecaoOut],
+    response_model=list[schemas.TipoInspecaoListItem],
     summary="Listar tipos de inspecao",
 )
 async def listar_tipos_inspecao(
     db: DBSession,
     _: CurrentUser,
     incluir_inativos: bool = Query(default=False),
-) -> list[schemas.TipoInspecaoOut]:
+) -> list[schemas.TipoInspecaoListItem]:
     tipos = await service.listar_tipos_inspecao(db, incluir_inativos=incluir_inativos)
-    return [schemas.TipoInspecaoOut.model_validate(tipo) for tipo in tipos]
+    totais = await service.contar_tarefas_por_tipo(db)
+    return [
+        schemas.TipoInspecaoListItem.model_validate(tipo).model_copy(
+            update={"total_tarefas": totais.get(tipo.id, 0)}
+        )
+        for tipo in tipos
+    ]
 
 
 @router.post(
@@ -251,6 +258,7 @@ async def atualizar_tarefa_inspecao(
 )
 async def listar_inspecoes(
     db: DBSession,
+    response: Response,
     _: CurrentUser,
     aeronave_id: uuid.UUID | None = Query(default=None),
     tipo_inspecao_id: uuid.UUID | None = Query(default=None),
@@ -258,6 +266,8 @@ async def listar_inspecoes(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=1000),
 ) -> list[schemas.InspecaoListItem]:
+    """Lista inspeções, até 200 por página. O total do filtro vai no cabeçalho
+    `X-Total-Count`."""
     filtros = schemas.FiltroInspecao(
         aeronave_id=aeronave_id,
         tipo_inspecao_id=tipo_inspecao_id,
@@ -265,6 +275,7 @@ async def listar_inspecoes(
         skip=skip,
         limit=limit,
     )
+    response.headers["X-Total-Count"] = str(await service.contar_inspecoes(db, filtros))
     inspecoes = await service.listar_inspecoes(db, filtros)
     contagens = await service.contar_tarefas_por_inspecao(db, [i.id for i in inspecoes])
     resposta: list[schemas.InspecaoListItem] = []
@@ -290,14 +301,9 @@ async def exportar_inspecoes(
     aeronave_id: uuid.UUID | None = Query(default=None),
     status_inspecao: StatusInspecao | None = Query(default=None, alias="status"),
 ):
-    """Exporta lista de inspecoes em CSV ou XLSX."""
-    filtros = schemas.FiltroInspecao(
-        aeronave_id=aeronave_id,
-        status=status_inspecao,
-        skip=0,
-        limit=1000,
-    )
-    inspecoes = await service.listar_inspecoes(db, filtros)
+    """Exporta todas as inspecoes do filtro em CSV ou XLSX."""
+    filtros = schemas.FiltroInspecao(aeronave_id=aeronave_id, status=status_inspecao)
+    inspecoes = await service.listar_inspecoes(db, filtros, todas=True)
     contagens = await service.contar_tarefas_por_inspecao(db, [i.id for i in inspecoes])
     headers = ["Aeronave", "Tipo Inspeção", "Status", "Data Início", "Data Prevista (DPE)", "Progresso %"]
     rows = []
@@ -309,10 +315,10 @@ async def exportar_inspecoes(
         # relacionamento real é `tipos_aplicados` (lista); toda chamada a
         # este endpoint levantava AttributeError -> 500.
         tipo = ", ".join(t.nome for t in insp.tipos_aplicados) if insp.tipos_aplicados else ""
-        dt_ini = insp.data_inicio.strftime("%d/%m/%Y") if insp.data_inicio else ""
+        dt_ini = para_local(insp.data_inicio).strftime("%d/%m/%Y") if insp.data_inicio else ""
         # BUG-01: `insp.dpe` também nunca existiu — o campo se chama
         # `data_fim_prevista`.
-        dt_dpe = insp.data_fim_prevista.strftime("%d/%m/%Y") if insp.data_fim_prevista else ""
+        dt_dpe = para_local(insp.data_fim_prevista).strftime("%d/%m/%Y") if insp.data_fim_prevista else ""
         rows.append([anv, tipo, insp.status.value if hasattr(insp.status, "value") else str(insp.status), dt_ini, dt_dpe, f"{percentual:.1f}%"])
 
     if fmt == "xlsx":
@@ -443,9 +449,9 @@ async def concluir_inspecao(
 async def cancelar_inspecao(
     inspecao_id: uuid.UUID,
     db: DBSession,
-    _: EncarregadoInspetorOuAdmin,
+    usuario_atual: EncarregadoInspetorOuAdmin,
 ) -> schemas.InspecaoOut:
-    inspecao = await service.cancelar_inspecao(db, inspecao_id)
+    inspecao = await service.cancelar_inspecao(db, inspecao_id, usuario_atual.id)
     return schemas.InspecaoOut.model_validate(inspecao)
 
 

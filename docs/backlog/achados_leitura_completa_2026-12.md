@@ -97,7 +97,7 @@ A varredura de templates e JavaScript próprio **não encontrou** script inline,
 | LC-11 | 🔴 | MÉDIA | `app/bootstrap/main.py:117-147` | **✅ Resolvido (etapa 1):** CSP enviada em todas as respostas, inclusive 403, 400 e 500. [Registro](resolvidos/core_infra/LC-11_csp_nas_respostas_de_erro.md). *Antes:* Respostas geradas por middlewares externos saem sem CSP. Observado no 403 do CSRF; pela ordem, vale também para o 400 de host inválido e o 500 genérico |
 | LC-12 | 🔴 | BAIXA | `main.py:91-92` | **✅ Resolvido (etapa 1):** `/docs`, `/redoc` e `/openapi.json` desativados. [Registro](resolvidos/core_infra/LC-12_tela_docs_desativada.md). *Antes:* `/docs` depende de CDN e script inline, ambos proibidos pela CSP; a tela tende a ficar em branco. Só existe com `APP_DEBUG=true` |
 | LC-13 | ⚪ | BAIXA | `static/sw.js`, `index.css:2` | **✅ Resolvido (etapa 1):** Service Worker não intermedeia mais a fonte externa. [Registro](resolvidos/core_infra/LC-13_fonte_com_service_worker.md). *Antes:* Com o Service Worker ativo, a fonte do Google pode ser barrada por `connect-src` |
-| LC-14 | 🟠 | MÉDIA | `aeronaves.js:27`, `configuracoes.js` (prévia XLSX), `vencimentos.js`, `inventario.js`, `inspecoes.js`, `inspecao_detalhe.js` | **⏳ Em andamento (etapa 1):** `escapeHtml` passou a proteger atributos; cada tela é corrigida na sua etapa. [Registro](resolvidos/core_infra/LC-14_texto_sem_protecao_na_tela.md). *Antes:* Dados inseridos em `innerHTML` ou atributo sem `escapeHtml`. A CSP impede a execução de script, mas não a injeção de HTML |
+| LC-14 | 🟠 | MÉDIA | `aeronaves.js:27`, `configuracoes.js` (prévia XLSX), `vencimentos.js`, `inventario.js`, `inspecoes.js`, `inspecao_detalhe.js` | **✅ Resolvido (etapas 1 a 7):** `escapeHtml` protege atributos e é usado em todas as telas apontadas. [Registro](resolvidos/core_infra/LC-14_texto_sem_protecao_na_tela.md). *Antes:* Dados inseridos em `innerHTML` ou atributo sem `escapeHtml`. A CSP impede a execução de script, mas não a injeção de HTML |
 
 ---
 
@@ -139,7 +139,7 @@ Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, j
 | LC-34 | 🟠 | MÉDIA | `panes/service.py:169` | **✅ Resolvido (etapa 6):** Todos atribuem a qualquer militar ativo, ao criar e depois. [Registro](resolvidos/modulo_panes/LC-34_atribuir_responsavel.md). *Antes:* Ao criar uma pane, qualquer perfil pode atribuí-la a terceiros, o que a rota `POST /panes/{id}/responsaveis` (`panes/router.py:427-432`) proíbe ao mantenedor. Não verifica se o usuário está ativo |
 | LC-35 | 🟠 | MÉDIA | `aeronaves/service.py:52-93,145` | **✅ Resolvido (etapa 3):** Escolha manual respeitada, inspeção trava a situação e a reativação recalcula. [Registro](resolvidos/modulo_aeronaves/LC-35_situacao_da_aeronave.md). *Antes:* A reativação não recalcula o status por panes e inspeções; a edição aceita status manual contra a RN-15 |
 | LC-36 | 🟠 | MÉDIA | `panes/router.py:142-143` | **✅ Resolvido (etapa 6):** Exportação, detalhes, filtros e código no horário da unidade. [Registro](resolvidos/modulo_panes/LC-36_horarios_da_exportacao.md). *Antes:* Exportação com horários em UTC, 3 h adiantados |
-| LC-37 | 🟠 | MÉDIA | `panes_lista.js:32`, `inspecoes.js` | **⏳ Em andamento (etapa 6):** Lista de panes paginada, com o total; falta a de inspeções. [Registro](resolvidos/modulo_panes/LC-37_lista_paginada.md). *Antes:* A lista para em 50 registros, sem paginação nem aviso |
+| LC-37 | 🟠 | MÉDIA | `panes_lista.js:32`, `inspecoes.js` | **✅ Resolvido (etapas 6 e 7):** Listas de panes e de inspeções paginadas, com o total. [Registro](resolvidos/modulo_panes/LC-37_lista_paginada.md). *Antes:* A lista para em 50 registros, sem paginação nem aviso |
 | LC-38 | 🟠 | BAIXA | `dashboard.js:113` | **✅ Resolvido (etapa 6):** O endereço abre o formulário; o botão do Dashboard segue oculto. [Registro](resolvidos/modulo_panes/LC-38_atalho_registrar_pane.md). *Antes:* "Registrar pane" abre `/panes?action=new`, mas a página ignora o parâmetro e só mostra a lista |
 | LC-39 | 🟠 | BAIXA | `panes/service.py` (edição) | **✅ Resolvido (etapa 6):** A edição retira o sistema ATA. [Registro](resolvidos/modulo_panes/LC-39_retirar_sistema_ata.md). *Antes:* Não é possível remover o sistema ATA de uma pane |
 | LC-40 | 🟠 | BAIXA | `panes/schemas.py:95,154` | **✅ Resolvido (etapa 6):** Campo retirado do pedido; vale a função do cadastro. [Registro](resolvidos/modulo_panes/LC-40_papel_do_responsavel.md). *Antes:* `papel` é obrigatório, mas ignorado |
@@ -179,15 +179,15 @@ Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, j
 
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
-| LC-60 | 🔴 | MÉDIA | `pdf_service.py:247,294,302` | Texto digitado entra no PDF sem escape. Uma tag mal fechada, como `<b>`, impede gerar a Ordem de Inspeção (erro 500), e `<img src>` faz o servidor tentar abrir o arquivo indicado. Um `<` isolado funciona. Os mesmos textos não afetaram o Checklist |
-| LC-61 | 🟠 | MÉDIA | `inspecoes/router.py:298`, `service.py:36,392` | A exportação pede 1000 linhas, mas o serviço corta em 200, sem aviso |
-| LC-62 | 🟠 | MÉDIA | `service.py:444` | A abertura inclui tarefa de catálogo desativada; tipo sem tarefas entra sem aviso |
-| LC-63 | 🟠 | MÉDIA | conclusão e cancelamento | Aeronave ESTOCADA volta como DISPONIVEL |
-| LC-64 | 🟠 | MÉDIA | `service.py:769,663-677` | O cancelamento não registra autor nem data; qualquer usuário pode lançar tarefa em nome de outro, sem registro de quem lançou |
-| LC-65 | 🟠 | BAIXA | `pdf_service.py:297,304` | Trigrama ausente imprime "None"; datas em UTC; inventário sem ordem definida |
-| LC-66 | 🟠 | BAIXA | `inspecoes.js` (DPE) | O aviso "Sem duração cadastrada" vai para um campo de data, que o descarta: o usuário não o vê |
-| LC-67 | 🟠 | BAIXA | `inspecao_detalhe.js` | A confirmação promete retorno a DISPONIVEL, mas a RN-15 é quem decide |
-| LC-68 | 🟠 | BAIXA | `templates/inspecoes.html` | Template antigo "EM IMPLEMENTAÇÃO", sem rota; a página real é `inspecoes/lista.html` |
+| LC-60 | 🔴 | MÉDIA | `pdf_service.py:247,294,302` | **✅ Resolvido (etapa 7):** Texto tratado nos dois PDFs; textos longos continuam na página seguinte. [Registro](resolvidos/modulo_inspecoes/LC-60_texto_digitado_no_pdf.md). *Antes:* Texto digitado entra no PDF sem escape. Uma tag mal fechada, como `<b>`, impede gerar a Ordem de Inspeção (erro 500), e `<img src>` faz o servidor tentar abrir o arquivo indicado. Um `<` isolado funciona. Os mesmos textos não afetaram o Checklist |
+| LC-61 | 🟠 | MÉDIA | `inspecoes/router.py:298`, `service.py:36,392` | **✅ Resolvido (etapa 7):** Exportação traz todas as inspeções do filtro. [Registro](resolvidos/modulo_inspecoes/LC-61_exportacao_cortada.md). *Antes:* A exportação pede 1000 linhas, mas o serviço corta em 200, sem aviso |
+| LC-62 | 🟠 | MÉDIA | `service.py:444` | **✅ Resolvido (etapa 7):** Tarefa desativada não entra; tipo sem tarefas só avisa. [Registro](resolvidos/modulo_inspecoes/LC-62_tarefa_desativada_e_tipo_sem_tarefas.md). *Antes:* A abertura inclui tarefa de catálogo desativada; tipo sem tarefas entra sem aviso |
+| LC-63 | 🟠 | MÉDIA | conclusão e cancelamento | **✅ Resolvido (etapa 7):** A aeronave estocada volta a estocada ao fim da inspeção. [Registro](resolvidos/modulo_inspecoes/LC-63_aeronave_estocada.md). *Antes:* Aeronave ESTOCADA volta como DISPONIVEL |
+| LC-64 | 🟠 | MÉDIA | `service.py:769,663-677` | **✅ Resolvido (etapa 7):** Autor e data do cancelamento, campo "Executado por" e registro de quem lançou. [Registro](resolvidos/modulo_inspecoes/LC-64_autoria_do_cancelamento_e_do_lancamento.md). *Antes:* O cancelamento não registra autor nem data; qualquer usuário pode lançar tarefa em nome de outro, sem registro de quem lançou |
+| LC-65 | 🟠 | BAIXA | `pdf_service.py:297,304` | **✅ Resolvido (etapa 7):** Nome na falta do trigrama, horário local, ordem do Inventário e colunas com o nome certo. [Registro](resolvidos/modulo_inspecoes/LC-65_pdf_trigrama_horario_e_ordem.md). *Antes:* Trigrama ausente imprime "None"; datas em UTC; inventário sem ordem definida |
+| LC-66 | 🟠 | BAIXA | `inspecoes.js` (DPE) | **✅ Resolvido (etapa 7):** Aviso visível abaixo do campo DPE. [Registro](resolvidos/modulo_inspecoes/LC-66_aviso_sem_duracao.md). *Antes:* O aviso "Sem duração cadastrada" vai para um campo de data, que o descarta: o usuário não o vê |
+| LC-67 | 🟠 | BAIXA | `inspecao_detalhe.js` | **✅ Resolvido (etapa 7):** A confirmação segue a RN-15, e o aviso informa a situação da aeronave. [Registro](resolvidos/modulo_inspecoes/LC-67_texto_da_confirmacao.md). *Antes:* A confirmação promete retorno a DISPONIVEL, mas a RN-15 é quem decide |
+| LC-68 | 🟠 | BAIXA | `templates/inspecoes.html` | **✅ Resolvido (etapa 7):** Arquivo removido. [Registro](resolvidos/modulo_inspecoes/LC-68_template_sem_rota.md). *Antes:* Template antigo "EM IMPLEMENTAÇÃO", sem rota; a página real é `inspecoes/lista.html` |
 
 ## 10. Calendário
 
@@ -272,17 +272,19 @@ A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publi
 - **Impacto:** MÉDIA. No desktop, a posição vazia conta como "pendente", o contador de incompletos fica sempre em 0 e o texto "NÃO INSTALADO" nunca aparece. O mobile usa o nome certo.
 - **Sugestão:** adotar um só nome nos dois lados.
 
-### LC-108 · Permissões da API diferentes da matriz de RBAC, decisão pendente 🟠
+### LC-108 · Permissões da API diferentes da matriz de RBAC 🟠
+- **✅ Resolvido (22/12/2026, etapas 3, 4 e 7):** As quatro divergências foram decididas pelo responsável. [Registro](resolvidos/core_infra/LC-108_permissoes_por_perfil.md).
+
 A matriz anterior de `docs/architecture/RBAC.md` descrevia a intenção; o código faz outra coisa em quatro pontos. O documento agora mostra o comportamento real.
 
 | Ação | Regra documentada antes | O que a API faz |
 |---|---|---|
 | Ativar ou inativar aeronave | Inspetor pode | Só Encarregado e Administrador. **Decidido em 22/12/2026: fica assim** |
 | Ajustar número de série no inventário | Mantenedor pode | **Decidido em 22/12/2026: o Mantenedor pode,** inclusive transferir de outra aeronave. Corrigido na etapa 4 |
-| Executar tarefa do checklist | Inspetor **não** pode | Qualquer usuário autenticado |
-| Gerenciar tipos e catálogo de inspeção | Só Administrador | Encarregado e Administrador, mas a tela só abre para o Administrador |
+| Executar tarefa do checklist | Inspetor **não** pode | Qualquer usuário autenticado. **Decidido em 22/12/2026: fica assim** |
+| Gerenciar tipos e catálogo de inspeção | Só Administrador | Encarregado e Administrador, mas a tela só abre para o Administrador. **Decidido em 22/12/2026: fica assim** |
 
-O terceiro ponto é o mais sensível, porque a separação entre quem executa e quem fiscaliza é um princípio declarado do sistema.
+No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é reduzido. O nome de quem executou fica registrado.
 
 ### LC-109 · Não é possível instalar equipamento pelo celular 🟠
 - **Onde:** `app/modules/equipamentos/service.py:820-877`; `app/web/static/js/mobile/inventario_mobile.js:133`
@@ -393,3 +395,15 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-40 | 6 | 22/12/2026 | Campo retirado do pedido; vale a função do cadastro | [registro](resolvidos/modulo_panes/LC-40_papel_do_responsavel.md) |
 | LC-42 | 6 | 22/12/2026 | Código e comentários só com SQLite | [registro](resolvidos/modulo_panes/LC-42_comentarios_postgresql.md) |
 | LC-110 | 2 e 6 | 22/12/2026 | Indisponibilidades só no Calendário, visíveis no Efetivo, no Dashboard e ao atribuir panes | [registro](resolvidos/modulo_auth/LC-110_indisponibilidades_no_calendario.md) |
+| LC-60 | 7 | 22/12/2026 | Texto tratado nos dois PDFs; textos longos continuam na página seguinte | [registro](resolvidos/modulo_inspecoes/LC-60_texto_digitado_no_pdf.md) |
+| LC-61 | 7 | 22/12/2026 | Exportação traz todas as inspeções do filtro | [registro](resolvidos/modulo_inspecoes/LC-61_exportacao_cortada.md) |
+| LC-62 | 7 | 22/12/2026 | Tarefa desativada não entra; tipo sem tarefas só avisa | [registro](resolvidos/modulo_inspecoes/LC-62_tarefa_desativada_e_tipo_sem_tarefas.md) |
+| LC-63 | 7 | 22/12/2026 | A aeronave estocada volta a estocada ao fim da inspeção | [registro](resolvidos/modulo_inspecoes/LC-63_aeronave_estocada.md) |
+| LC-64 | 7 | 22/12/2026 | Autor e data do cancelamento, campo "Executado por" e registro de quem lançou | [registro](resolvidos/modulo_inspecoes/LC-64_autoria_do_cancelamento_e_do_lancamento.md) |
+| LC-65 | 7 | 22/12/2026 | Nome na falta do trigrama, horário local, ordem do Inventário e colunas com o nome certo | [registro](resolvidos/modulo_inspecoes/LC-65_pdf_trigrama_horario_e_ordem.md) |
+| LC-66 | 7 | 22/12/2026 | Aviso visível abaixo do campo DPE | [registro](resolvidos/modulo_inspecoes/LC-66_aviso_sem_duracao.md) |
+| LC-67 | 7 | 22/12/2026 | A confirmação segue a RN-15, e o aviso informa a situação da aeronave | [registro](resolvidos/modulo_inspecoes/LC-67_texto_da_confirmacao.md) |
+| LC-68 | 7 | 22/12/2026 | Arquivo removido | [registro](resolvidos/modulo_inspecoes/LC-68_template_sem_rota.md) |
+| LC-37 | 6 e 7 | 22/12/2026 | Listas de panes e de inspeções paginadas, com o total | [registro](resolvidos/modulo_panes/LC-37_lista_paginada.md) |
+| LC-108 | 3, 4 e 7 | 22/12/2026 | As quatro divergências de permissão decididas pelo responsável | [registro](resolvidos/core_infra/LC-108_permissoes_por_perfil.md) |
+| LC-14 | 1 a 7 | 22/12/2026 | `escapeHtml` protege atributos e é usado em todas as telas apontadas | [registro](resolvidos/core_infra/LC-14_texto_sem_protecao_na_tela.md) |

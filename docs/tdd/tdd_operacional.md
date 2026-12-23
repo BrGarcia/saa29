@@ -25,4 +25,4 @@ Documentação de testes para o ciclo de vida operacional da frota e manutençã
 ---
 
 ## 2. Falhas Identificadas / Dívida Técnica
-- Achados de 12/2026: LC-03 e LC-32 a LC-42 resolvidos, salvo a paginação de inspeções (LC-37), em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
+- Achados de 12/2026: LC-03, LC-32 a LC-42 e LC-60 a LC-68 resolvidos, em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).

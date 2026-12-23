@@ -192,7 +192,10 @@ Base: `/inspecoes`
 | POST | `/inspecoes/{inspecao_id}/tarefas` | Todos | Adicionar tarefa avulsa a inspeção |
 
 - Não existe exclusão física: tipos e tarefas do catálogo são desativados.
+- `GET /inspecoes/tipos` informa em `total_tarefas` quantas tarefas ativas cada tipo tem.
+- `GET /inspecoes/` devolve até 200 por página e o total do filtro em `X-Total-Count`. `/inspecoes/export` traz todas.
 - `PUT /inspecoes/tarefas/{tarefa_id}` atualiza a execução; a primeira tarefa resolvida leva a inspeção a `EM_ANDAMENTO`.
+- `executado_por_id` é opcional e vale o usuário da sessão. Quem registrou aparece em `lancado_por`.
 
 ## 9. Calendário
 

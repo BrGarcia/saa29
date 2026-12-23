@@ -77,6 +77,12 @@ class Aeronave(Base):
         "achados_aeronaves.md) — ponto de partida do recálculo feito ao "
         "reativar via toggle-status.",
     )
+    status_anterior_inspecao: Mapped[StatusAeronave | None] = mapped_column(
+        Enum(StatusAeronave, native_enum=False, length=20),
+        nullable=True,
+        comment="Situação antes da inspeção em curso (LC-63): a aeronave ESTOCADA "
+        "volta a ESTOCADA quando a inspeção termina.",
+    )
 
     # --- Controle de Horas e Tempo ---
     horas_voo_total: Mapped[float] = mapped_column(

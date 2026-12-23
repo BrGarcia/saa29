@@ -7,9 +7,11 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
+
 from app.shared.core.enums import StatusInspecao, StatusTarefaInspecao
-from pydantic import ConfigDict, Field
+from app.shared.core.tempo import DataHoraLocal
+
 
 class AeronaveResumo(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -17,6 +19,7 @@ class AeronaveResumo(BaseModel):
     id: uuid.UUID
     matricula: str
     serial_number: str | None = None
+    status: str | None = None
 
 
 class UsuarioResumo(BaseModel):
@@ -53,8 +56,14 @@ class TipoInspecaoOut(BaseModel):
     descricao: str | None
     duracao_dias: int
     ativo: bool
-    created_at: datetime
-    updated_at: datetime | None
+    created_at: DataHoraLocal
+    updated_at: DataHoraLocal | None
+
+
+class TipoInspecaoListItem(TipoInspecaoOut):
+    """Tipo com a quantidade de tarefas que uma inspeção nova receberia (LC-62)."""
+
+    total_tarefas: int = 0
 
 
 class TarefaCatalogoCreate(BaseModel):
@@ -85,8 +94,8 @@ class TarefaCatalogoOut(BaseModel):
     manual: str | None
     codigo_tarefa: str | None
     ativa: bool
-    created_at: datetime
-    updated_at: datetime | None
+    created_at: DataHoraLocal
+    updated_at: DataHoraLocal | None
 
 
 class TarefaTemplateCreate(BaseModel):
@@ -108,7 +117,7 @@ class TarefaTemplateOut(BaseModel):
     tarefa_catalogo_id: uuid.UUID
     ordem: int
     obrigatoria: bool
-    created_at: datetime
+    created_at: DataHoraLocal
     tarefa_catalogo: TarefaCatalogoOut | None = None
 
 
@@ -175,10 +184,12 @@ class InspecaoTarefaOut(BaseModel):
     observacao_execucao: str | None
     executado_por_id: uuid.UUID | None
     executado_por: UsuarioResumo | None = None
-    data_execucao: datetime | None
+    data_execucao: DataHoraLocal | None
+    lancado_por_id: uuid.UUID | None = None
+    lancado_por: UsuarioResumo | None = None
     pane_id: uuid.UUID | None = None
-    created_at: datetime
-    updated_at: datetime | None
+    created_at: DataHoraLocal
+    updated_at: DataHoraLocal | None
 
 
 class InspecaoOut(BaseModel):
@@ -189,10 +200,11 @@ class InspecaoOut(BaseModel):
     aeronave: AeronaveResumo | None = None
     tipos_aplicados: list[TipoInspecaoOut] = []
     status: StatusInspecao
-    data_abertura: datetime
-    data_inicio: datetime
-    data_fim_prevista: datetime | None
-    data_conclusao: datetime | None
+    data_abertura: DataHoraLocal
+    data_inicio: DataHoraLocal
+    data_fim_prevista: DataHoraLocal | None
+    data_conclusao: DataHoraLocal | None
+    data_cancelamento: DataHoraLocal | None = None
     observacoes: str | None
     aberto_por_id: uuid.UUID
     aberto_por_trigrama: str | None = None
@@ -200,8 +212,11 @@ class InspecaoOut(BaseModel):
     concluido_por_id: uuid.UUID | None
     concluido_por_trigrama: str | None = None
     concluido_por: UsuarioResumo | None = None
-    created_at: datetime
-    updated_at: datetime | None
+    cancelado_por_id: uuid.UUID | None = None
+    cancelado_por_trigrama: str | None = None
+    cancelado_por: UsuarioResumo | None = None
+    created_at: DataHoraLocal
+    updated_at: DataHoraLocal | None
     tarefas: list[InspecaoTarefaOut] = []
 
 
@@ -213,10 +228,10 @@ class InspecaoListItem(BaseModel):
     aeronave: AeronaveResumo | None = None
     tipos_aplicados: list[TipoInspecaoOut] = []
     status: StatusInspecao
-    data_abertura: datetime
-    data_inicio: datetime
-    data_fim_prevista: datetime | None
-    data_conclusao: datetime | None
+    data_abertura: DataHoraLocal
+    data_inicio: DataHoraLocal
+    data_fim_prevista: DataHoraLocal | None
+    data_conclusao: DataHoraLocal | None
     observacoes: str | None
     aberto_por_trigrama: str | None = None
     concluido_por_trigrama: str | None = None

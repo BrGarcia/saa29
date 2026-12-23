@@ -41,7 +41,7 @@ Registra o access token na blacklist, revoga a sessão e apaga os cookies. Respo
 | Escolha manual, sem inspeção ativa | `DISPONIVEL`, `INDISPONIVEL` ou `ESTOCADA`, mesmo com pane aberta. Vale até a próxima pane |
 | Concluir ou excluir pane, restando outra | Não muda |
 | Concluir ou excluir a última pane | `DISPONIVEL`, se estava `INDISPONIVEL` |
-| Encerrar a última inspeção | `INDISPONIVEL` com pane aberta; senão, `DISPONIVEL` |
+| Encerrar a última inspeção | `ESTOCADA` se já era; `INDISPONIVEL` com pane aberta; senão, `DISPONIVEL` |
 | Inativar | `INATIVA`. A inspeção ativa continua aberta |
 | Reativar | Recalculado: `INSPEÇÃO` com inspeção ativa; `ESTOCADA` se já era; `INDISPONIVEL` com pane aberta ou se já era; senão, `DISPONIVEL` |
 
@@ -138,11 +138,11 @@ Exige número do documento e de 1 a 365 dias, somados ao prazo que está valendo
 
 ## 6. Inspeções
 
-1. A abertura recebe a aeronave e um ou mais tipos, e copia as tarefas dos modelos sem repetir. Não pode haver duas inspeções ativas do mesmo tipo na mesma aeronave.
+1. A abertura recebe a aeronave e um ou mais tipos, e copia as tarefas ativas dos modelos, sem repetir. Tipo sem tarefas só gera aviso. Não pode haver duas inspeções ativas do mesmo tipo na mesma aeronave.
 2. A data prevista de entrega soma ao início a maior duração entre os tipos e aceita ajuste manual.
-3. A primeira tarefa resolvida leva a inspeção a `EM_ANDAMENTO`.
+3. A primeira tarefa resolvida leva a inspeção a `EM_ANDAMENTO`. Qualquer perfil executa tarefas e pode lançar a que foi feita por outro militar: ficam gravados quem executou e quem lançou.
 4. A conclusão exige todas as tarefas obrigatórias resolvidas (`CONCLUIDA` ou `N/A`).
-5. Inspeção concluída ou cancelada não pode ser editada.
+5. Inspeção concluída ou cancelada não pode ser editada, e guarda quem a encerrou e quando.
 6. Conclusão e cancelamento recalculam o status da aeronave.
 
 ## 7. Calendário
