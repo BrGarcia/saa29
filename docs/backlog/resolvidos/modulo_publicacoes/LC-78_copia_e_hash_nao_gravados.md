@@ -11,4 +11,4 @@ O código antigo foi removido na etapa 10.6. Conferência no módulo novo:
 Não há mais edições. Cada PDF é conferido com o MD5 declarado pela Embraer, e cada revisão guardada pode ser apagada pela tela. A cópia no R2 é um arquivo por manual, com o registro do que já foi enviado.
 
 ## Verificação
-`test_md5_errado_nao_entra_e_os_outros_entram`, `test_apagar_uma_revisao_guardada` e `tests/manuais/test_copia_r2.py` (R2 simulado; o real fica para a etapa 11).
+`test_md5_errado_nao_entra_e_os_outros_entram`, `test_apagar_uma_revisao_guardada` e `tests/manuais/test_copia_r2.py` (R2 simulado). No R2 real, em 23/12/2026: 52 pacotes enviados e baixados, com os 12.727 arquivos idênticos.

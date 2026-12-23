@@ -60,8 +60,8 @@
 - [ ] **PDFs do módulo antigo** (`var/publicacoes`): decidir o que fazer com a pasta. A [comparação](../modulo_publicacoes/14_plano_incorporacao_manuais_a29.md#comparação-com-os-pdfs-antigos) está feita: os manuais novos têm a revisão mais recente de cada um.
 - [ ] **Pasta `scratch/`:** decidir sobre a chave de acesso à VPS e os dois scripts de senha guardados nela, fora do Git.
 - [ ] **Entre as etapas 10 e 11, ou antes, se possível:** trazer uma planilha real do SILOMS, guardada **fora da pasta do projeto**, para a [verificação em aberto](ROADMAP_CORRECOES.md#5-verificação-em-aberto-planilha-real-do-siloms).
-- [ ] **Etapa 11:** com as chaves novas, testar no R2 real a cópia dos manuais (`python -m scripts.manuais.r2 enviar` e `baixar`).
-- [ ] **Etapa 11 (LC-106):** revogar as chaves do R2 e criar novas; confirmar que nenhuma conta usa as três senhas que estavam nos documentos.
+- [x] **Etapa 11:** cópia dos manuais testada no R2 real, com a chave nova, em 23/12/2026.
+- [ ] **Etapa 11 (LC-106):** chave nova do R2 criada e em uso. Falta apagar a antiga na Cloudflare e confirmar que nenhuma conta usa as três senhas que estavam nos documentos.
 - [ ] **Antes do lançamento final (LC-106):** limpar o histórico do Git, mantido até lá por segurança. O passo a passo está em [`LC-106_credenciais_em_documentos.md`](../resolvidos/core_infra/LC-106_credenciais_em_documentos.md).
 
 ## 4. Registro das etapas

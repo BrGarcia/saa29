@@ -12,8 +12,9 @@ Os mesmos valores continuam no histórico do Git, inclusive em arquivos que já 
 
 **Na etapa 11, por decisão do responsável**, porque o projeto ainda não guarda dado sensível:
 
-1. Revogar as chaves do R2 e criar novas.
-2. Confirmar que nenhuma conta usa as senhas expostas.
+1. Criar chaves novas do R2: **feito em 23/12/2026**. Estão só no `.env`. A cópia dos manuais foi enviada e baixada de volta, com os 12.727 arquivos idênticos.
+2. Apagar a chave antiga na Cloudflare: pendente.
+3. Confirmar que nenhuma conta usa as senhas expostas: pendente.
 
 **Antes do lançamento final:** limpar o histórico do Git (abaixo). Até lá ele é mantido, por segurança, por decisão do responsável em 22/12/2026.
 
