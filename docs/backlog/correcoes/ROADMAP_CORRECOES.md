@@ -13,8 +13,8 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 1 | Core e pontos que atravessam o sistema | 16 | `fix/etapa-01-core` | **Concluída** em 22/12/2026 |
 | 2 | Autenticação e usuários | 7 | `fix/etapa-02-auth` | **Concluída** em 22/12/2026 |
 | 3 | Aeronaves | 4 | `fix/etapa-03-aeronaves` | **Concluída** em 22/12/2026 |
-| 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | Corrigida em 22/12/2026, aguarda validação |
-| 5 | Vencimentos | 9 | `fix/etapa-05-vencimentos` | Não iniciada |
+| 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | **Concluída** em 22/12/2026 |
+| 5 | Vencimentos | 9 | `fix/etapa-05-vencimentos` | Próxima: aguarda decisões |
 | 6 | Panes | 9 | `fix/etapa-06-panes` | Não iniciada |
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | Não iniciada |
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | Não iniciada |
@@ -448,7 +448,6 @@ Por decisão do responsável, em 22/12/2026, nada do que é só do celular é co
 
 | Achado | Até a etapa | Cuidado |
 |---|:-:|---|
-| LC-04 | 4 | Não fazer a carga inicial pela planilha |
 | LC-02 | 5 | Conferir vencimentos pela tela de Vencimentos, e não pelo painel nem pela Ordem de Inspeção impressa |
 | LC-111 | 5 | Ao trocar a bateria, lançar direto a data de fabricação, e não a da instalação |
 | LC-01 | 10 | Não publicar edições pela tela; usar a linha de comando com o acervo na pasta definitiva |

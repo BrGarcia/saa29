@@ -6,8 +6,8 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 4 · Equipamentos e inventário (corrigida, aguardando validação) |
-| **Branch** | `fix/etapa-04-equipamentos`, só nesta máquina |
+| **Etapa atual** | 5 · Vencimentos (aguardando decisões) |
+| **Branch** | `fix/etapa-05-vencimentos`, a criar a partir da `development` |
 | **Resolvidos** | 38 de 111. Em andamento: LC-14, LC-93, LC-94 (cada módulo adota na sua etapa), LC-106 e LC-110 (falta o aviso nas panes, etapa 6) |
 | **Testes** | 936 (933 passam, 3 pulados sem o acervo de manuais) |
 
@@ -20,12 +20,13 @@
 - [x] Validação da etapa 3 pelo responsável.
 - [x] Merge na `development`.
 - [x] Decisões, correções e fechamento técnico da etapa 4.
-- [ ] Validação da etapa 4 pelo responsável, pelo roteiro do [roadmap](ROADMAP_CORRECOES.md).
-- [ ] Merge na `development`.
+- [x] Validação da etapa 4 pelo responsável.
+- [x] Merge na `development`.
+- [ ] Etapa 5, Vencimentos. As decisões necessárias estão no [roadmap](ROADMAP_CORRECOES.md).
 
 ## 3. Depende do responsável
 
-- [ ] **Entre as etapas 10 e 11, ou já na etapa 4 se possível:** trazer uma planilha real do SILOMS, guardada **fora da pasta do projeto**, para a [verificação em aberto](ROADMAP_CORRECOES.md#5-verificação-em-aberto-planilha-real-do-siloms).
+- [ ] **Entre as etapas 10 e 11, ou antes, se possível:** trazer uma planilha real do SILOMS, guardada **fora da pasta do projeto**, para a [verificação em aberto](ROADMAP_CORRECOES.md#5-verificação-em-aberto-planilha-real-do-siloms).
 - [ ] **Etapa 11 (LC-106):** revogar as chaves do R2 e criar novas; confirmar que nenhuma conta usa as três senhas que estavam nos documentos.
 - [ ] **Antes do lançamento final (LC-106):** limpar o histórico do Git, mantido até lá por segurança. O passo a passo está em [`LC-106_credenciais_em_documentos.md`](../resolvidos/core_infra/LC-106_credenciais_em_documentos.md).
 
@@ -37,4 +38,4 @@
 | 1 | 22/12/2026 | 22/12/2026 | 22/12/2026 | 13 achados resolvidos. LC-14, LC-93 e LC-94 com a base pronta. Achados só do celular foram para a etapa 13 |
 | 2 | 22/12/2026 | 22/12/2026 | 22/12/2026 | LC-27 a LC-31 e LC-100 resolvidos. LC-110 termina na etapa 6 |
 | 3 | 22/12/2026 | 22/12/2026 | 22/12/2026 | LC-03, LC-33, LC-35 e LC-41 resolvidos |
-| 4 | 22/12/2026 | | | 12 achados resolvidos, entre eles a carga por planilha (LC-04) |
+| 4 | 22/12/2026 | 22/12/2026 | 22/12/2026 | 12 achados resolvidos, entre eles a carga por planilha (LC-04) |
