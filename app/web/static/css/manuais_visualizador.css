@@ -1,8 +1,10 @@
 /* Ajustes do SAA29 dentro do visualizador PDF.js (carregado por integracao.js na moldura). */
 
-/* Anotação que não é guardada enganaria quem anota: as ferramentas voltam quando forem por
- * militar. "Abrir" leria um arquivo do computador, fora do acervo. */
-#editorModeButtons, #editorModeSeparator, #secondaryOpenFile { display: none !important; }
+/* Imagem, assinatura e comentário não voltam numa nova sessão: ficam escondidos, para ninguém
+ * anotar algo que some. "Abrir" leria um arquivo do computador, fora do acervo. */
+#editorStamp, #editorSignature, #editorComment,
+#editorStampButton, #editorSignatureButton, #editorCommentButton,
+#signaturePropertiesSeparator, #secondaryOpenFile { display: none !important; }
 
 /* Rodapé de cópia não controlada (impressao.js). A página encolhe para o rodapé caber
  * embaixo dela, sem cobrir o conteúdo. Só existe na impressão. */

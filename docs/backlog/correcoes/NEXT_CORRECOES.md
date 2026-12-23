@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 10 · Publicações: incorporação do `manuais-a29` (10.2 aguardando validação) |
+| **Etapa atual** | 10 · Publicações: incorporação do `manuais-a29` (10.3 aguardando validação) |
 | **Branch** | `feature/etapa-10-manuais-a29` |
 | **Resolvidos** | 80 de 114. Em andamento: LC-106 |
-| **Testes** | 1301 (1297 passam, 4 pulados) e mais 51 no Chrome |
+| **Testes** | 1352 (1348 passam, 4 pulados) e mais 68 no Chrome |
 
 ## 2. Próximos passos
 
@@ -42,8 +42,10 @@
 - [x] Etapa 10.1: motor de leitura, busca, links e códigos de falha ([ADR-006](../../architecture/adr/006-modulo-manuais.md)).
 - [x] Validação da etapa 10.1 pelo responsável.
 - [x] Etapa 10.2: telas, em `/manuais`.
-- [ ] Validação da etapa 10.2 pelo responsável.
-- [ ] Etapa 10.3: favoritos, recentes e anotações por militar.
+- [x] Validação da etapa 10.2 pelo responsável.
+- [x] Etapa 10.3: favoritos, recentes e anotações por militar. Tem migration (`c7f3a1e84d62`).
+- [ ] Validação da etapa 10.3 pelo responsável.
+- [ ] Etapa 10.4: atualização dos manuais pelo navegador, com cópia no R2.
 
 ## 3. Depende do responsável
 

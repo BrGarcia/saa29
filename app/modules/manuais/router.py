@@ -1,4 +1,5 @@
-"""Telas e API dos manuais do A-29, em /manuais. Só leitura; exigem login.
+"""Telas e API dos manuais do A-29, em /manuais. Exigem login e só leem o acervo; o que cada
+militar guarda está em `router_pessoal`.
 
 As funções são síncronas de propósito: leem o índice e os PDFs com `sqlite3` e bibliotecas
 bloqueantes, e o FastAPI as executa fora do laço de eventos.
@@ -8,63 +9,29 @@ from __future__ import annotations
 
 import re
 import urllib.parse
-from functools import lru_cache
-from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
-from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from app.bootstrap.config import get_settings
 from app.bootstrap.dependencies import get_current_user
 
-from . import busca, catalogo, falhas, indice, links, service
-from .config import COLECOES, PREFIXO, ROTULO_COLECAO
+from . import busca, catalogo, falhas, indice, links, router_pessoal, service
+from .comum import AcervoAtual, tela
+from .config import COLECOES, PREFIXO
+from .router_pessoal import Pessoais, PosicaoGuardada
 from .service import Acervo
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
+router.include_router(router_pessoal.router)
 
 COOKIE_COLECAO = "manuais_colecao"  # a última aba usada na página inicial
 PASSO_DA_BUSCA = 20
 
-templates = Jinja2Templates(directory="app/web/templates")
-templates.env.filters.update(
-    url=service.url,
-    revisao=service.revisao,
-    milhar=service.milhar,
-    data_br=catalogo.data_br,
-)
-templates.env.globals.update(
-    selos=catalogo.selos,
-    sigla=catalogo.sigla,
-    ROTULO_COLECAO=ROTULO_COLECAO,
-    TIPO_FALHA=service.TIPO_FALHA,
-    PASTA_AVULSOS=indice.PASTA_AVULSOS,
-)
-
-
-@lru_cache
-def _acervo_das_configuracoes() -> Acervo:
-    s = get_settings()
-    return Acervo.abrir(s.manuais_acervo_dir, s.manuais_indice_dir)
-
-
-def obter_acervo() -> Acervo:
-    return _acervo_das_configuracoes()
-
-
-AcervoAtual = Annotated[Acervo, Depends(obter_acervo)]
-
 
 class PedidoDeItens(BaseModel):
     documentos: list[str] = Field(default_factory=list, max_length=service.MAX_ITENS)
-
-
-def _tela(request: Request, tela: str, status: int = 200, /, **dados) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request, f"manuais/{tela}.html", {"request": request, **dados}, status_code=status
-    )
 
 
 def _mudou_para(endereco: str) -> RedirectResponse:
@@ -113,7 +80,7 @@ def _nao_encontrado(
             )
         if manual_do_link and sugeridos and sugeridos[0].manual_id != manual_do_link.id:
             manual_do_link = None  # nenhum no manual do link: vieram de outros
-    return _tela(
+    return tela(
         request,
         "erro",
         404,
@@ -130,7 +97,7 @@ def _nao_encontrado(
 
 
 @router.get("", response_class=HTMLResponse)
-def inicio(request: Request, ac: AcervoAtual, colecao: str | None = None):
+def inicio(request: Request, ac: AcervoAtual, eu: Pessoais, colecao: str | None = None):
     """As três coleções. A aba vem de ?colecao=, senão é a última usada."""
     pedida = colecao if colecao in COLECOES else None
     lembrada = request.cookies.get(COOKIE_COLECAO)
@@ -139,9 +106,10 @@ def inicio(request: Request, ac: AcervoAtual, colecao: str | None = None):
         contagem = indice.contagem_por_colecao(con)
         lista = indice.manuais(con, ac.categorias, atual)
         andamento = service.andamento(con)
-    resposta = _tela(
+    resposta = tela(
         request,
         "inicio",
+        eu=eu,
         atual=atual,
         contagem=contagem,
         total=sum(contagem.values()),
@@ -163,7 +131,7 @@ def inicio(request: Request, ac: AcervoAtual, colecao: str | None = None):
 
 
 @router.get("/manual/{pasta}", response_class=HTMLResponse)
-def manual(request: Request, ac: AcervoAtual, pasta: str):
+def manual(request: Request, ac: AcervoAtual, eu: Pessoais, pasta: str):
     """Capítulos do manual, com o nome por extenso."""
     with ac.conexao() as con:
         m = indice.manual(con, ac.categorias, pasta)
@@ -174,11 +142,11 @@ def manual(request: Request, ac: AcervoAtual, pasta: str):
         return _nao_encontrado(request, ac, pasta, "manual")
     if m.pasta != pasta:
         return _mudou_para(service.url_manual(m.pasta))
-    return _tela(request, "manual", m=m, capitulos=capitulos, documentos=docs, trilha=[])
+    return tela(request, "manual", eu=eu, m=m, capitulos=capitulos, documentos=docs, trilha=[])
 
 
 @router.get("/manual/{pasta}/{caminho:path}", response_class=HTMLResponse)
-def capitulo(request: Request, ac: AcervoAtual, pasta: str, caminho: str):
+def capitulo(request: Request, ac: AcervoAtual, eu: Pessoais, pasta: str, caminho: str):
     """Subcapítulos e documentos do capítulo, com título oficial e selo de revisão."""
     caminho = caminho.strip("/")
     with ac.conexao() as con:
@@ -192,8 +160,15 @@ def capitulo(request: Request, ac: AcervoAtual, pasta: str, caminho: str):
         return _nao_encontrado(request, ac, f"{pasta}/{caminho}", "capítulo")
     if (m.pasta, cap.caminho) != (pasta, caminho):
         return _mudou_para(service.url_manual(m.pasta, cap.caminho))
-    return _tela(
-        request, "manual", m=m, cap=cap, capitulos=subcapitulos, documentos=docs, trilha=trilha
+    return tela(
+        request,
+        "manual",
+        eu=eu,
+        m=m,
+        cap=cap,
+        capitulos=subcapitulos,
+        documentos=docs,
+        trilha=trilha,
     )
 
 
@@ -201,7 +176,9 @@ def capitulo(request: Request, ac: AcervoAtual, pasta: str, caminho: str):
 
 
 @router.get("/doc/{caminho:path}", response_class=HTMLResponse)
-def documento(request: Request, ac: AcervoAtual, caminho: str):
+def documento(
+    request: Request, ac: AcervoAtual, eu: Pessoais, posicao: PosicaoGuardada, caminho: str
+):
     achado = ac.localizar_pdf(caminho)
     if achado is None:
         return _nao_encontrado(request, ac, caminho)
@@ -217,9 +194,11 @@ def documento(request: Request, ac: AcervoAtual, caminho: str):
             if m is not None and len(partes) > 2:
                 trilha = indice.trilha_do_capitulo(con, m.id, "/".join(partes[1:-1]))
     nome = achado.rsplit("/", 1)[-1]
-    return _tela(
+    return tela(
         request,
         "doc",
+        eu=eu,
+        posicao=posicao,
         caminho=achado,
         nome=nome,
         titulo=d.titulo if d else catalogo.titulo_pelo_nome(nome),
@@ -248,7 +227,7 @@ def arquivo(ac: AcervoAtual, caminho: str) -> Response:
 @router.get("/lado", response_class=HTMLResponse)
 def lado(request: Request, a: str = PREFIXO, b: str = PREFIXO):
     """Duas telas de manuais lado a lado, cada uma numa moldura."""
-    return _tela(
+    return tela(
         request, "lado", a=service.endereco_interno(a), b=service.endereco_interno(b)
     )
 
@@ -262,7 +241,7 @@ def revisoes(request: Request, ac: AcervoAtual):
     with ac.conexao() as con:
         linhas = indice.revisoes(con, ac.categorias)
     por_colecao = [(c, [x for x in linhas if x.manual.colecao == c]) for c in COLECOES]
-    return _tela(
+    return tela(
         request,
         "revisoes",
         por_colecao=[(c, lista) for c, lista in por_colecao if lista],
@@ -291,7 +270,7 @@ def revisoes_do_manual(request: Request, ac: AcervoAtual, pasta: str, selo: str 
         return _mudou_para(
             f"{PREFIXO}/revisoes/{service.url(m.pasta)}" + (f"?selo={selo}" if selo else "")
         )
-    return _tela(request, "revisoes_manual", m=m, s=situacao, grupos=grupos, selo=selo)
+    return tela(request, "revisoes_manual", m=m, s=situacao, grupos=grupos, selo=selo)
 
 
 # ----------------------------------------------------------------------------- busca
@@ -331,7 +310,7 @@ def pagina_busca(
         "categoria": filtros.categoria,
     }
     escolhidos = {k: v for k, v in escolhidos.items() if v is not None}
-    return _tela(
+    return tela(
         request,
         "busca",
         q=q,

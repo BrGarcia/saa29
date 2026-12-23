@@ -1,10 +1,11 @@
 {% extends "manuais/_leitura.html" %}
 {% block titulo %}{{ titulo }} — Manuais{% endblock %}
 {% block classe %}leitor{% endblock %}
-{% block atributos %} data-caminho="{{ caminho }}" data-manual="{{ m.nome_curto if m else '' }}" data-rodape="{{ rodape }}" data-revisao="{{ revisao_texto }}" data-nome="{{ nome }}"{% endblock %}
+{% block atributos %} data-caminho="{{ caminho }}" data-usuario="{{ eu.usuario_id }}" data-posicao="{{ posicao }}" data-manual="{{ m.nome_curto if m else '' }}" data-rodape="{{ rodape }}" data-revisao="{{ revisao_texto }}" data-nome="{{ nome }}"{% endblock %}
 {% block corpo %}
 <header class="barra">
   {% set atual = titulo %}{% include "manuais/_trilha.html" %}
+  {% set tipo, item = "doc", caminho %}{% include "manuais/_estrela.html" %}
   <span class="rev" id="revisao">{% if m %}{{ m.revisao|revisao }}{% else %}fora do índice{% endif %}</span>
   <button type="button" class="botao-barra" id="abrir-referencias" aria-controls="referencias"
     aria-expanded="false" title="Quem este documento cita e quem o cita">Referências</button>
@@ -33,4 +34,6 @@
 <script src="/static/js/manuais/integracao.js"></script>
 <script src="/static/js/manuais/referencias.js"></script>
 <script src="/static/js/manuais/impressao.js"></script>
+<script src="/static/js/manuais/pessoal.js"></script>
+<script src="/static/js/manuais/anotacoes.js"></script>
 {% endblock %}

@@ -21,6 +21,7 @@ import app.modules.aeronaves.models
 import app.modules.panes.models
 import app.modules.calendario.models
 import app.modules.publicacoes.models
+import app.modules.manuais.models
 import app.modules.pedidos.models
 import app.modules.encarregado.models
 

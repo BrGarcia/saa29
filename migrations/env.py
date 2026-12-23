@@ -29,6 +29,7 @@ import app.modules.panes.models        # noqa: F401
 import app.modules.inspecoes.models    # noqa: F401
 import app.modules.calendario.models   # noqa: F401
 import app.modules.publicacoes.models  # noqa: F401
+import app.modules.manuais.models  # noqa: F401
 import app.modules.pedidos.models      # noqa: F401
 # Sem este import, Base.metadata não conhece `encarregado_ciencias` e TODA
 # migration gerada por --autogenerate vinha com `op.drop_table(...)` dela.

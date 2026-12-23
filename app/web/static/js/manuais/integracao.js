@@ -7,10 +7,11 @@
  *      de GoToR), pergunta ao servidor a página e o ponto e posiciona;
  *   3. mantém no endereço de cima a posição de leitura (#page=N&zoom=...), para que o botão
  *      voltar devolva o leitor ao ponto em que estava e o endereço possa ser copiado;
- *   4. nos links para outro PDF, mostra ao passar o mouse o título do documento de destino, e
+ *   4. sem nada no fragmento, retoma o ponto em que o militar parou, guardado por pessoal.js;
+ *   5. nos links para outro PDF, mostra ao passar o mouse o título do documento de destino, e
  *      marca os que apontam para arquivo ausente;
- *   5. Shift+clique num link para outro PDF abre o destino ao lado (lado.js);
- *   6. adapta o visualizador ao SAA29: renova a sessão quando ela vence no meio da leitura e
+ *   6. Shift+clique num link para outro PDF abre o destino ao lado (lado.js);
+ *   7. adapta o visualizador ao SAA29: renova a sessão quando ela vence no meio da leitura e
  *      troca as imagens blob:, que a CSP proíbe, por data:.
  */
 (() => {
@@ -232,15 +233,13 @@
     janela.document.head.append(estilo);
     // O endereço-base contra o qual os links para outro PDF são resolvidos.
     opcoes.set("docBaseUrl", urlDoc);
-    // Sem página no endereço, abre na primeira. O PDF.js retomaria a última posição lida neste
-    // navegador, que pode ser a de outro militar.
+    // O PDF.js retomaria a última posição lida neste navegador, que pode ser a de outro militar.
+    // Quem retoma é este arquivo, com a posição guardada para quem entrou.
     opcoes.set("viewOnLoad", 1);
     opcoes.set("disablePreferences", true);
     opcoes.set("localeProperties", { lang: "pt-BR" });
     // 1 = claro, 2 = escuro: o tema do SAA29, não o do sistema operacional.
     opcoes.set("viewerCssTheme", document.documentElement.dataset.theme === "dark" ? 2 : 1);
-    // -1 = sem ferramentas de anotação, até elas serem guardadas por militar.
-    opcoes.set("annotationEditorMode", -1);
     aplicativo = janela.PDFViewerApplication;
     aplicativo.initializedPromise.then(() => {
       aplicativo.eventBus.on("updateviewarea", registrarPosicao);
@@ -270,7 +269,7 @@
         }
         dicas(camada).catch(() => {});
       });
-      aplicativo.eventBus.on("pagesinit", () => aplicarFragmento(location.hash, destinoDeChegada), {
+      aplicativo.eventBus.on("pagesinit", () => aplicarFragmento(inicial, destinoDeChegada), {
         once: true,
       });
     });
@@ -284,7 +283,8 @@
   });
 
   // Chegada: a consulta ao servidor sai em paralelo com o carregamento do visualizador.
-  const chegada = lerFragmento(location.hash);
+  const inicial = location.hash || document.body.dataset.posicao || "";
+  const chegada = lerFragmento(inicial);
   const destinoDeChegada =
     chegada.tipo === "nome" || chegada.tipo === "pagina" ? consultarDestino(chegada) : null;
   destinoDeChegada?.catch(() => {}); // o erro é tratado em aplicarFragmento

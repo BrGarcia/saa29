@@ -11,7 +11,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 Commits da `development` que ainda não chegaram à `main`.
 
 ### Added
-- **Manuais:** novo módulo em `/manuais`, vindo do `manuais-a29`: catálogo, leitura, links entre PDFs, referências, lado a lado, busca com código de falha do FIM, revisões e impressão. Exige `pip install -r requirements.txt` e `python -m scripts.manuais.varrer` (ADR-006).
+- **Manuais:** novo módulo em `/manuais`, vindo do `manuais-a29`: catálogo, leitura, links entre PDFs, referências, lado a lado, busca com código de falha do FIM, revisões e impressão. Favoritos, histórico e anotações ficam no banco, por militar. Exige `pip install -r requirements.txt`, `alembic upgrade head` (`c7f3a1e84d62`) e `python -m scripts.manuais.varrer` (ADR-006).
 - **Inventário:** conferência com a planilha do SILOMS, somente leitura, com impressão em PDF.
 - **Vencimentos no Calendário** e no quadro da semana do Dashboard, por aeronave e dia (LC-112).
 - **Vencimentos:** execução com data anterior à última, com confirmação e motivo (LC-111).

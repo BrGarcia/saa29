@@ -25,7 +25,9 @@ Ele lê os PDFs com o PyMuPDF, de licença AGPL-3.0. Essa licença exige entrega
 
 6. **As telas ficam em `/manuais`** e usam o visualizador oficial do PDF.js 6.5.438, sem alteração, em `app/web/static/vendor/pdfjs/`. Os ajustes do SAA29 ficam em arquivos próprios.
 7. **O visualizador abre numa moldura.** Só as telas de manuais, o visualizador e o login que volta para elas aceitam moldura, e apenas do próprio SAA29.
-8. **Nada pessoal é guardado no navegador**, porque os computadores são compartilhados.
+8. **O que é de cada militar fica no banco**, e não no navegador, porque os computadores são compartilhados. A exceção é temporária: ao sair da página, a anotação ainda não confirmada fica copiada no navegador, no nome de quem anotou, até a próxima tela dele confirmar o envio.
+9. **Anotações vão ao servidor uma a uma**, cada qual com o seu código. Assim duas abas no mesmo documento não se sobrescrevem, e repetir um envio não duplica.
+10. **Cada gravação informa o militar da página** (`X-Manuais-Usuario`). Se outro entrou no mesmo navegador, o servidor recusa com 409.
 
 Continuam valendo do ADR-004 o índice separado do banco e a leitura do acervo fora do servidor. Edições inteiras e índice por edição deixam de existir quando o módulo antigo sair (etapa 10.6).
 

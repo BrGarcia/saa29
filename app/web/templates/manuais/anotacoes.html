@@ -1,0 +1,20 @@
+{% extends "manuais/_catalogo.html" %}
+{% from "manuais/_item.html" import linha %}
+{% block titulo %}Minhas anotações — Manuais{% endblock %}
+{% block corpo %}
+<header class="barra"><nav class="trilha" aria-label="Trilha"><a href="/manuais">Manuais</a> <span class="sep" aria-hidden="true">›</span> <strong>Minhas anotações</strong></nav></header>
+<div class="lista" id="anotacoes">
+  <h1>Minhas anotações</h1>
+  <p class="nota">Realces, notas e desenhos que você fez com as ferramentas do visualizador. Só você os vê, em
+    qualquer computador em que entrar no SAA29. O PDF do manual nunca é alterado.</p>
+  {% if lista %}
+  <ul class="itens documentos">{% for i in lista %}{{ linha(i, "anotacoes", "Apagar as anotações deste documento", confirmar=true) }}{% endfor %}</ul>
+  {% else %}
+  <p class="nota">Nenhuma anotação ainda. Abra um documento e use o realce, o texto ou o desenho, no alto à direita do
+    visualizador.</p>
+  {% endif %}
+  <p class="nota"><a class="botao-texto" href="/manuais/api/anotacoes/exportar" download>Exportar</a> ·
+    <label class="botao-texto">Importar<input class="oculto" type="file" accept=".json" data-importar="anotacoes"></label></p>
+  <div data-resultado role="status"></div>
+</div>
+{% endblock %}

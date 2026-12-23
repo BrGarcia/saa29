@@ -47,7 +47,7 @@ Revisões programadas (Y, A, C e outras), com lista de tarefas e data prevista d
 Férias, dispensas e serviços da equipe, junto com as entregas previstas das inspeções. Eventos particulares aparecem sem detalhes para os colegas.
 
 ### 📚 Publicações
-Manuais técnicos da aeronave, no ícone **Manuais** do menu: navegação por manual e capítulo, leitura na própria tela e links que levam de um manual ao outro. A busca aceita palavra, código ATA, P/N ou código de falha, como `ADC 001`, e mostra o procedimento do FIM. **Lado a lado** abre dois documentos juntos. Boletins e normas ficam em **Publicações avulsas**.
+Manuais técnicos da aeronave, no ícone **Manuais** do menu: navegação por manual e capítulo, leitura na própria tela e links que levam de um manual ao outro. A busca aceita palavra, código ATA, P/N ou código de falha, como `ADC 001`, e mostra o procedimento do FIM. **Lado a lado** abre dois documentos juntos. A estrela guarda manuais e documentos em **Favoritos**, e **Recentes** reabre cada um na página em que você parou. Realces, notas e desenhos feitos no visualizador são guardados sozinhos. Favoritos, histórico e anotações são só seus, em qualquer computador. Boletins e normas ficam em **Publicações avulsas**.
 
 ### 🧾 Central de Pedidos
 Acompanhamento dos pedidos de material. O número é o emitido pelo sistema da FAB; aqui ele é apenas transcrito. Marcar como atendido não altera o inventário. Pedido excluído pode ser restaurado em **Ver excluídos**.

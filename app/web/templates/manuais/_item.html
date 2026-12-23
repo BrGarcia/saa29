@@ -1,0 +1,13 @@
+{# Uma linha das listas pessoais. `o_que` diz o que o × apaga; `confirmar`, se pede um segundo clique. #}
+{% macro _texto(i, com_manual) %}
+    <span class="nome">{% if com_manual and i.manual %}<strong>{{ i.manual }}</strong> · {% endif %}{{ i.nome }}</span>
+    {%- if i.revisao %}<span class="rev">{{ i.revisao }}</span>{% endif %}
+    {%- if i.dica %}<span class="quando">{{ i.dica }}</span>{% endif %}
+{% endmacro %}
+{% macro linha(i, o_que, rotulo, com_manual=true, confirmar=false) %}
+<li class="com-acao" data-busca="{{ (i.nome ~ ' ' ~ i.manual)|lower }}">
+  {% if i.url %}<a href="{{ i.url }}">{{ _texto(i, com_manual) }}</a>{% else %}<div class="orfao">{{ _texto(i, com_manual) }}</div>{% endif %}
+  <button type="button" class="remover" data-remover="{{ o_que }}" data-tipo="{{ i.tipo }}" data-caminho="{{ i.caminho }}"
+    {%- if confirmar %} data-confirmar="Apagar?"{% endif %} title="{{ rotulo }}" aria-label="{{ rotulo }}: {{ i.nome }}">×</button>
+</li>
+{% endmacro %}

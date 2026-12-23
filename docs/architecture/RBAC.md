@@ -90,6 +90,7 @@ A tarefa avulsa é liberada a todos por ser requisito de segurança de voo.
 | Função | Man | Enc | Insp | Adm |
 |---|:--:|:--:|:--:|:--:|
 | Manuais (`/manuais`): consultar, buscar, abrir, imprimir e baixar | ✅ | ✅ | ✅ | ✅ |
+| Manuais: favoritar, anotar e ver o próprio histórico | ✅ | ✅ | ✅ | ✅ |
 | Módulo anterior: consultar, buscar, abrir documentos e marcar favoritos | ✅ | ✅ | ✅ | ✅ |
 | Cadastrar e editar publicação avulsa e seus anexos | ❌ | ✅ | ✅ | ✅ |
 | Enviar edição do acervo | ❌ | ❌ | ✅ | ✅ |
@@ -97,7 +98,7 @@ A tarefa avulsa é liberada a todos por ser requisito de segurança de voo.
 
 O envio de edição fica em `/configuracoes`, que só abre para o Administrador; ao Inspetor, na prática, resta a API.
 
-A consulta em `/manuais` não é registrada, por decisão do responsável. O registro de aberturas vale só para o módulo anterior.
+Em `/manuais`, favoritos, histórico e anotações são de cada militar: ninguém vê nem altera os de outro, nem o Administrador pela tela. A consulta não é registrada, por decisão do responsável; o histórico guarda só a última leitura de cada documento, e o próprio militar pode limpá-lo. O registro de aberturas vale só para o módulo anterior.
 
 ### Pedidos e ciência do encarregado
 

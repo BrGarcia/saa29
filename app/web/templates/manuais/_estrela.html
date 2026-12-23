@@ -1,0 +1,5 @@
+{# Estrela de favorito. Recebe `tipo` (manual, capitulo ou doc) e `item`, o caminho no acervo. #}
+{% set ligada = (tipo, item) in eu.favoritos %}
+<button type="button" class="estrela" data-fav-tipo="{{ tipo }}" data-fav-caminho="{{ item }}"
+  aria-pressed="{{ 'true' if ligada else 'false' }}" title="{{ 'Tirar dos favoritos' if ligada else 'Favoritar' }}">
+  <span aria-hidden="true">{{ "★" if ligada else "☆" }}</span><span class="rotulo">{{ "Favorito" if ligada else "Favoritar" }}</span></button>

@@ -2,6 +2,7 @@
 
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -37,28 +38,79 @@ def indice_pronto(acervo, tmp_path_factory) -> Path:
     return pasta
 
 
-@pytest.fixture()
-def abrir_telas():
-    """`abrir_telas(acervo, indice)` → cliente das telas, já com login."""
-    from fastapi.testclient import TestClient
+@pytest.fixture(scope="session")
+def _banco_pronto(tmp_path_factory):
+    """Banco com as tabelas e dois militares, copiado para cada teste."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
 
-    from app.bootstrap.dependencies import get_current_user
+    import app.bootstrap.main  # noqa: F401 (registra todos os modelos)
+    from app.bootstrap.database import Base
+    from app.modules.auth.models import Usuario
+
+    arquivo = tmp_path_factory.mktemp("banco") / "modelo.db"
+    engine = create_engine(f"sqlite:///{arquivo.as_posix()}")
+    Base.metadata.create_all(engine)
+    militares = {
+        tri: Usuario(
+            nome=tri, posto="3S", funcao="MANTENEDOR", username=tri.lower(), trigrama=tri,
+            senha_hash="x",
+        )
+        for tri in ("ANA", "BIA")
+    }
+    with Session(engine, expire_on_commit=False) as sessao:
+        sessao.add_all(militares.values())
+        sessao.commit()
+    engine.dispose()
+    return arquivo, militares
+
+
+@pytest.fixture()
+def abrir_telas(_banco_pronto, tmp_path_factory):
+    """`abrir_telas(acervo, indice)` → cliente das telas, já com login de ANA.
+
+    `cliente.entrar("BIA")` troca o militar da sessão.
+    """
+    from fastapi.testclient import TestClient
+    from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    from app.bootstrap.database import _register_sqlite_pragmas
+    from app.bootstrap.dependencies import get_current_user, get_db
     from app.bootstrap.main import app
-    from app.modules.manuais.router import obter_acervo
+    from app.modules.manuais.comum import obter_acervo
     from app.modules.manuais.service import Acervo
     from app.shared.middleware.csrf import TESTING_CSRF_BYPASS_SECRET
+
+    modelo, militares = _banco_pronto
+    banco = tmp_path_factory.mktemp("telas") / "banco.db"
+    shutil.copyfile(modelo, banco)
+    # cada pedido abre e fecha a sua conexão: o cliente de teste usa outro laço de eventos
+    engine = create_async_engine(f"sqlite+aiosqlite:///{banco.as_posix()}", poolclass=NullPool)
+    _register_sqlite_pragmas(engine)
+    atual = {"usuario": militares["ANA"]}
+
+    async def sessao():
+        async with AsyncSession(engine, expire_on_commit=False, autoflush=False) as s:
+            yield s
+            await s.commit()
 
     def abrir(data, indice, impressao=None):
         ac = Acervo.abrir(data, indice, impressao)
         app.dependency_overrides[obter_acervo] = lambda: ac
-        app.dependency_overrides[get_current_user] = lambda: None
-        return TestClient(
+        app.dependency_overrides[get_current_user] = lambda: atual["usuario"]
+        app.dependency_overrides[get_db] = sessao
+        cliente = TestClient(
             app, follow_redirects=False, headers={"X-Skip-CSRF": TESTING_CSRF_BYPASS_SECRET}
         )
+        cliente.militares = militares
+        cliente.banco = banco
+        cliente.entrar = lambda tri: atual.update(usuario=militares[tri])
+        return cliente
 
     yield abrir
-    app.dependency_overrides.pop(obter_acervo, None)
-    app.dependency_overrides.pop(get_current_user, None)
+    for dependencia in (obter_acervo, get_current_user, get_db):
+        app.dependency_overrides.pop(dependencia, None)
 
 
 @pytest.fixture()
@@ -83,8 +135,9 @@ async def preparar():
     async with get_engine().begin() as con:
         await con.run_sync(Base.metadata.create_all)
     async with get_session_factory()() as s:
-        s.add(Usuario(nome="Leitor", posto="3S", funcao="MANTENEDOR", username="leitor",
-                      trigrama="LEI", senha_hash=hash_senha("%s")))
+        for nome in ("leitor", "outro"):
+            s.add(Usuario(nome=nome, posto="3S", funcao="MANTENEDOR", username=nome,
+                          trigrama=nome[:3].upper(), senha_hash=hash_senha("%s")))
         await s.commit()
     await dispose_engine()
 
@@ -152,29 +205,71 @@ def navegador():
         nav.close()
 
 
-def entrar(pagina, endereco):
+def entrar(pagina, endereco, usuario="leitor"):
     """Login pela tela."""
     pagina.goto(endereco + "/login")
-    pagina.fill("#username", "leitor")
+    pagina.fill("#username", usuario)
     pagina.fill("#password", SENHA)
     pagina.click("button[type=submit]")
     pagina.wait_for_url("**/dashboard")
 
 
-@pytest.fixture(scope="session")
-def sessao(navegador, servidor):
-    """Cookies e dados locais de um login: a tela de login limita as tentativas por minuto."""
+def _sessao(navegador, servidor, usuario):
     contexto = navegador.new_context()
-    entrar(contexto.new_page(), servidor)
+    entrar(contexto.new_page(), servidor, usuario)
     estado = contexto.storage_state()
     contexto.close()
     return estado
 
 
+@pytest.fixture(scope="session")
+def sessao(navegador, servidor):
+    """Cookies e dados locais de um login: a tela de login limita as tentativas por minuto."""
+    return _sessao(navegador, servidor, "leitor")
+
+
+@pytest.fixture(scope="session")
+def sessao_do_outro(navegador, servidor):
+    return _sessao(navegador, servidor, "outro")
+
+
+def _esvaziar(contexto, servidor):
+    """O servidor é o mesmo para todos os testes: apaga o que o anterior deixou."""
+    api = contexto.request
+    csrf = lambda: {  # noqa: E731
+        "X-CSRF-Token": re.search(
+            r'name="csrf-token" content="([^"]+)"', api.get(servidor + "/manuais/favoritos").text()
+        ).group(1)
+    }
+    assert api.delete(servidor + "/manuais/api/leituras", headers=csrf()).ok
+    favoritos = api.get(servidor + "/manuais/api/favoritos/exportar").json()["favoritos"]
+    for x in favoritos:
+        qual = {"tipo": x["tipo"], "caminho": x["id"]}
+        assert api.delete(
+            servidor + "/manuais/api/favoritos", params=qual, headers=csrf()
+        ).ok
+    for doc in api.get(servidor + "/manuais/api/anotacoes/exportar").json()["anotacoes"]:
+        assert api.delete(
+            servidor + "/manuais/api/anotacoes", params={"doc": doc}, headers=csrf()
+        ).ok
+
+
 @pytest.fixture()
-def pagina(navegador, sessao):
-    """Uma aba já com login. Falha se a CSP ou a regra de moldura barrar alguma coisa."""
+def trocar_de_militar(pagina, sessao_do_outro):
+    """`trocar_de_militar()`: no mesmo navegador, sai um e entra outro."""
+
+    def trocar():
+        pagina.context.clear_cookies()
+        pagina.context.add_cookies(sessao_do_outro["cookies"])
+
+    return trocar
+
+
+@pytest.fixture()
+def pagina(navegador, servidor, sessao):
+    """Uma aba já com login e sem nada guardado. Falha se a CSP barrar alguma coisa."""
     contexto = navegador.new_context(locale="pt-BR", storage_state=sessao)
+    _esvaziar(contexto, servidor)
     pag = contexto.new_page()
     pag.set_default_timeout(10000)
     barrados = []

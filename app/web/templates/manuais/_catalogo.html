@@ -5,11 +5,12 @@
 {% block head %}<link rel="stylesheet" href="/static/css/manuais.css">
     <script src="/static/js/manuais/moldura.js"></script>{% endblock %}
 {% block content %}
-<div class="manuais">
+<div class="manuais"{% if eu %} data-usuario="{{ eu.usuario_id }}"{% endif %}>
 {% block corpo %}{% endblock %}
 </div>
 {% endblock %}
 {% block scripts %}
 <script src="/static/js/manuais/lado.js"></script>
 <script src="/static/js/manuais/busca.js"></script>
+<script src="/static/js/manuais/pessoal.js"></script>
 {% endblock %}

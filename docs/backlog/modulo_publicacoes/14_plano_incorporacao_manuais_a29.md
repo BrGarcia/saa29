@@ -1,6 +1,6 @@
 # Incorporação do `manuais-a29` ao SAA29
 
-> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** aprovado em 23/12/2026. Etapa 10.1 validada. Etapa 10.2 pronta, aguardando validação.
+> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** aprovado em 23/12/2026. Etapas 10.1 e 10.2 validadas. Etapa 10.3 pronta, aguardando validação.
 
 ## 1. Decisão do responsável (23/12/2026)
 
@@ -78,6 +78,23 @@ Mudanças em relação ao programa original:
 - Um documento abre sempre na primeira página. O original retomava a última posição guardada no navegador, que aqui pode ser a de outro militar. A retomada volta na 10.3, por militar.
 - As ferramentas de anotação do visualizador ficam escondidas até a 10.3.
 - As telas não atualizam sozinhas durante uma leitura do acervo. Isso entra na 10.4.
+
+### Resultado da 10.3
+
+Favoritos, recentes, histórico e anotações ficam no banco, por militar, em três tabelas novas. Cada um vê e altera só o que é seu, em qualquer computador. **Exige `alembic upgrade head`.**
+
+- **Favoritos:** estrela em manuais, capítulos e documentos. Há exportação e importação, inclusive do arquivo do programa antigo (`DATA-ALX.txt`).
+- **Recentes e histórico:** o documento reabre na página em que o militar parou.
+- **Anotações:** realce, nota e desenho, guardados sozinhos em poucos segundos. O PDF não é alterado. Se o arquivo mudar numa revisão nova, a tela avisa para conferir as posições.
+- **Troca de militar:** se outro entra no mesmo navegador, a página que ficou aberta não grava no nome dele.
+- **Saída sem envio confirmado:** ao fechar a página, a anotação que faltava enviar fica copiada no navegador. A próxima tela de manuais que o mesmo militar abrir ali confirma o envio e apaga a cópia.
+
+Mudanças em relação ao programa original:
+
+- O histórico guarda **uma linha por documento**, com a data da última leitura, até 500. O original guardava cada abertura. Assim ele serve para voltar ao que se lia, sem virar registro de acesso. Só o próprio militar o vê, e pode limpar.
+- Imagem, assinatura e comentário do visualizador ficam escondidos, porque não voltam ao reabrir. O original já fazia assim.
+
+Limitação herdada: a impressão só leva as anotações das páginas que já apareceram na tela.
 
 ## 6. Achados da etapa 10
 

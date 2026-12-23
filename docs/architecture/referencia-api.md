@@ -231,7 +231,7 @@ Base: `/dashboard`
 
 ### Manuais
 
-Base: `/manuais`. Todas as rotas são de consulta e exigem login.
+Base: `/manuais`. Todas as rotas exigem login. As que gravam mexem só no que é do militar da sessão e recusam com 409 a página aberta por outro (`X-Manuais-Usuario`).
 
 | Método | Rota | Permissão | Descrição |
 |---|---|---|---|
@@ -248,6 +248,12 @@ Base: `/manuais`. Todas as rotas são de consulta e exigem login.
 | GET | `/manuais/api/destino` | Todos | Página e ponto a que um link leva |
 | GET | `/manuais/api/links` | Todos | O que o documento cita e quem o cita |
 | POST | `/manuais/api/itens` | Todos | Título e revisão de vários documentos. Só leitura |
+| GET | `/manuais/favoritos`, `/recentes`, `/historico` e `/anotacoes` | O próprio | Telas do militar |
+| PUT, DELETE | `/manuais/api/favoritos` | O próprio | Marca e desmarca (`tipo`, `caminho`) |
+| PUT, DELETE | `/manuais/api/leituras` | O próprio | Registra a abertura ou a posição; apaga uma leitura (`doc`) ou todas |
+| GET, PUT, DELETE | `/manuais/api/anotacoes` | O próprio | Lê, grava as diferenças (`novas`, `mudadas`, `apagadas`) e apaga as de um documento |
+| GET | `/manuais/api/favoritos/exportar` e `/anotacoes/exportar` | O próprio | Arquivo JSON |
+| POST | `/manuais/api/favoritos/importar` e `/anotacoes/importar` | O próprio | Arquivo de até 20 MB |
 
 ### Módulo anterior e avulsas
 

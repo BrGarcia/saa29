@@ -289,25 +289,11 @@ def test_miniaturas_aparecem_sob_a_csp(pagina, servidor):
     assert imagem.evaluate("async (i) => (await i.decode(), i.naturalWidth)") > 0
 
 
-def test_ferramentas_de_anotacao_ficam_escondidas_ate_serem_por_militar(pagina, servidor):
-    v = abrir(pagina, servidor + B)
-    for botao in ("#editorFreeTextButton", "#editorHighlightButton", "#editorInkButton"):
-        assert v.locator(botao).is_hidden(), botao
-
-
 def test_tema_do_saa29_vale_no_visualizador(pagina, servidor):
     pagina.goto(servidor + "/manuais")
     pagina.evaluate("localStorage.setItem('saa29_theme', 'dark')")
     v = abrir(pagina, servidor + B)
     assert v.locator("html").evaluate("e => getComputedStyle(e).colorScheme") == "dark"
-
-
-def test_documento_sem_pagina_no_endereco_abre_na_primeira(pagina, servidor):
-    """O computador é de todos: não retoma onde outro militar parou."""
-    abrir(pagina, servidor + B + "#page=4")
-    pagina.goto(servidor + "/manuais")
-    abrir(pagina, servidor + B)
-    assert pagina_atual(pagina) == 1
 
 
 def test_baixar_o_pdf(pagina, servidor, acervo):

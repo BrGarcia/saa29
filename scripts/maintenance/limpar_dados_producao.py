@@ -29,6 +29,7 @@ import app.modules.panes.models        # noqa: F401
 import app.modules.inspecoes.models    # noqa: F401
 import app.modules.calendario.models   # noqa: F401
 import app.modules.publicacoes.models  # noqa: F401
+import app.modules.manuais.models  # noqa: F401
 
 from app.modules.inspecoes.models import Inspecao, InspecaoTarefa, InspecaoEventoTipo, TarefaTemplate, TarefaCatalogo
 from app.modules.panes.models import Pane, Anexo, PaneResponsavel

@@ -247,7 +247,7 @@ def test_mobile_rotas_m_nao_duplicadas():
 
     paths_mobile = [
         r.path for r in full_app.routes
-        if getattr(r, "path", "").startswith("/m") and getattr(r, "path", "") != "/m/publicacoes"
+        if (getattr(r, "path", "") + "/").startswith("/m/") and getattr(r, "path", "") != "/m/publicacoes"
     ]
     contagem = Counter(paths_mobile)
     duplicadas = {p: c for p, c in contagem.items() if c > 1}

@@ -57,6 +57,26 @@
 .aba .n { color: var(--suave); font-weight: 400; }
 .aba[aria-current="page"] { background: var(--barra); border-color: var(--barra); color: #fff; }
 .aba[aria-current="page"] .n { color: var(--barra-elo); }
+.aba.pessoal { border-style: dashed; }
+
+/* favoritos, recentes, histórico e anotações */
+.estrela { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 12px; border: 1px solid var(--borda); border-radius: 22px; background: transparent; color: var(--texto); font: inherit; font-size: 14px; cursor: pointer; flex: none; }
+.estrela:hover, .estrela[aria-pressed="true"] { background: var(--realce); }
+.estrela [aria-hidden] { font-size: 20px; line-height: 1; color: #b8860b; }
+[data-theme="dark"] .estrela [aria-hidden] { color: #ffd65a; }
+.em-lado .barra .estrela .rotulo { display: none; }
+.itens li.com-acao { display: flex; align-items: stretch; }
+.itens li.com-acao > a, .itens .orfao { flex: 1 1 auto; min-width: 0; }
+.itens .orfao { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; padding: 10px 14px; color: var(--suave); }
+.itens .quando { color: var(--suave); font-size: 13px; }
+.itens .remover { flex: none; min-width: 44px; min-height: 44px; border: 0; border-left: 1px solid var(--borda); background: none; color: var(--suave); font-size: 20px; cursor: pointer; }
+.itens .remover:hover { background: var(--realce); color: var(--texto); }
+.itens .remover.armado { font-size: 13px; color: #8a1c13; background: #fde2e1; padding: 0 8px; }
+.campo-filtro input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--borda); border-radius: 6px; font: inherit; background: var(--cartao); color: var(--texto); }
+.grupo-fav h3 { font-size: .9rem; margin: 1em 0 .3em; color: var(--suave); }
+a.botao-texto, label.botao-texto { display: inline-flex; align-items: center; position: relative; }
+label.botao-texto:focus-within { outline: 2px solid var(--barra); outline-offset: 2px; }
+.fora-do-acervo { padding-left: 1.2em; font-size: 14px; color: var(--suave); }
 
 /* visualizador */
 body.leitor, body.lado { height: 100vh; height: 100dvh; }
@@ -71,6 +91,7 @@ body.leitor .trilha .atual { overflow: hidden; text-overflow: ellipsis; white-sp
   body.leitor .trilha { flex-wrap: nowrap; }
   body.leitor .trilha .atual { min-width: 0; }
   .barra .rev { font-size: 12px; }
+  .barra .estrela .rotulo { display: none; }  /* no celular, só a estrela */
   /* filtros da busca: cada um na sua linha, o seletor ocupa o que sobra (nunca além da tela) */
   .filtros label { flex: 1 1 100%; }
   .filtros select { width: 0; }

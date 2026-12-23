@@ -1,0 +1,21 @@
+{% extends "manuais/_catalogo.html" %}
+{% from "manuais/_item.html" import linha %}
+{% block titulo %}Histórico — Manuais{% endblock %}
+{% block corpo %}
+<header class="barra"><nav class="trilha" aria-label="Trilha"><a href="/manuais">Manuais</a> <span class="sep" aria-hidden="true">›</span> <strong>Histórico</strong></nav></header>
+<div class="lista" id="historico">
+  <h1>Histórico</h1>
+  {% if grupos %}
+  <p class="nota">Os últimos {{ MAX_LEITURAS }} documentos que você abriu, pela data da última leitura. Só você vê esta lista.
+    <button type="button" class="botao-texto" data-remover="leituras" data-confirmar="Clique de novo para apagar todo o histórico">Limpar histórico</button></p>
+  <p class="campo-filtro"><label class="oculto" for="filtro">Filtrar o histórico</label>
+    <input id="filtro" type="search" placeholder="Filtrar por título ou manual" autocomplete="off" data-filtro></p>
+  {% for dia, itens in grupos %}
+  <section data-grupo><h2>{{ dia }}</h2>
+    <ul class="itens documentos">{% for i in itens %}{{ linha(i, "leituras", "Tirar do histórico") }}{% endfor %}</ul></section>
+  {% endfor %}
+  {% else %}
+  <p class="nota">Nenhum documento aberto ainda.</p>
+  {% endif %}
+</div>
+{% endblock %}

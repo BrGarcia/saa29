@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
-> **Sincronizado com o código em 22/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `a6c1e9d27b84` · **38 tabelas de domínio** · 49 migrations em cadeia linear.
+> **Sincronizado com o código em 23/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
+> **Revisão do Alembic (head):** `c7f3a1e84d62` · **41 tabelas de domínio** · 50 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -29,6 +29,7 @@
 | Pedidos | `app/modules/pedidos` | `pedidos` |
 | Encarregado | `app/modules/encarregado` | `encarregado_ciencias` |
 | Publicações | `app/modules/publicacoes` | `manuais_edicoes`, `manuais`, `manuais_documentos`, `manuais_fim_map`, `publicacoes_acessos`, `publicacoes_avulsas`, `publicacao_avulsa_anexos`, `publicacao_avulsa_aeronaves`, `publicacoes_favoritos`, `publicacoes_upload_jobs` |
+| Manuais | `app/modules/manuais` | `manuais_favoritos`, `manuais_leituras`, `manuais_anotacoes` |
 | Dashboard | `app/modules/dashboard` | Nenhuma: só lê os demais |
 
 ## 3. Autenticação
@@ -699,7 +700,54 @@ Envio e processamento de edições. Só um pode estar ativo.
 
 Restrições: Índice único parcial `uq_publicacoes_upload_jobs_ativo_unico`, onde `status IN ('ENVIANDO', 'AGUARDANDO_PROCESSAMENTO', 'PROCESSANDO')`.
 
-## 14. Regras que dependem dos dados
+## 14. Manuais
+
+O que cada militar guarda em `/manuais`. O catálogo, os links e o texto da busca ficam no índice do módulo (`var/manuais/indice`), fora do Alembic. `caminho` é o do acervo, com a caixa real; `titulo` e `manual` são cópias, para a lista continuar legível se o documento sair do acervo. Excluir o usuário apaga as linhas dele.
+
+### 14.1 `manuais_favoritos`
+
+| Coluna | Tipo | Restrições |
+|---|---|---|
+| `id` | UUID | PK |
+| `usuario_id` | UUID | NN, FK→`usuarios.id` (CASCADE) |
+| `tipo` | VARCHAR | NN; `manual`, `capitulo` ou `doc` |
+| `caminho`, `titulo`, `manual` | VARCHAR | NN |
+| `created_at` | DATETIME | NN |
+
+Único por `usuario_id`, `tipo` e `caminho`.
+
+### 14.2 `manuais_leituras`
+
+Uma linha por documento, com a última leitura. Não é registro de cada abertura. Guarda até 500 por militar.
+
+| Coluna | Tipo | Restrições |
+|---|---|---|
+| `id` | UUID | PK |
+| `usuario_id` | UUID | NN, FK→`usuarios.id` (CASCADE) |
+| `caminho`, `titulo`, `manual` | VARCHAR | NN |
+| `posicao` | VARCHAR | NN; página e zoom, no formato do PDF.js |
+| `aberto_em` | DATETIME | NN |
+
+Único por `usuario_id` e `caminho`.
+
+### 14.3 `manuais_anotacoes`
+
+Uma linha por realce, nota ou desenho.
+
+| Coluna | Tipo | Restrições |
+|---|---|---|
+| `id` | UUID | PK |
+| `usuario_id` | UUID | NN, FK→`usuarios.id` (CASCADE) |
+| `uid` | VARCHAR | NN; código gerado no navegador, que evita duplicar um envio repetido |
+| `caminho`, `titulo`, `manual` | VARCHAR | NN |
+| `pagina` | INTEGER | NN |
+| `dados` | TEXT | NN; a anotação em JSON, no formato do PDF.js |
+| `fingerprint` | VARCHAR | NN; identidade do PDF anotado, para avisar quando a revisão muda |
+| `updated_at` | DATETIME | NN |
+
+Único por `usuario_id` e `uid`.
+
+## 15. Regras que dependem dos dados
 
 - **Status da aeronave (RN-15):** `INATIVA` só muda pela reativação. Fora dela, inspeção ativa prevalece. Abrir pane grava `INDISPONIVEL`, mas a aeronave pode ser liberada à mão com a pane aberta. `ESTOCADA` é preservada quando uma pane é aberta e volta ao fim da inspeção. Regras completas em [`SPECS.md`](../core/SPECS.md).
 - **Status de vencimento:** a coluna `controle_vencimentos.status` só é atualizada quando há execução. Todas as telas e PDFs usam o valor calculado na leitura, pela data e pela prorrogação ativa. Não use a coluna.
@@ -708,10 +756,10 @@ Restrições: Índice único parcial `uq_publicacoes_upload_jobs_ativo_unico`, o
 - **DPE:** data de início mais a maior duração entre os tipos aplicados, com ajuste manual permitido.
 - **Autoria da remoção:** `usuario_id` é quem instalou e `removido_por_id`, quem removeu. Nas remoções anteriores a 22/12/2026 só existe `usuario_id`, que pode ser qualquer um dos dois.
 
-## 15. Como conferir este documento
+## 16. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar a6c1e9d27b84
+python -m alembic heads       # deve mostrar c7f3a1e84d62
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```
 

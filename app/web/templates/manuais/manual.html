@@ -5,6 +5,8 @@
 <div class="lista">
   <div class="cabeca">
     <h1>{% if m.sigla %}<span class="sigla">{{ m.sigla }}</span> {% endif %}{{ m.descricao }}</h1>
+    {% if cap %}{% set tipo, item = "capitulo", m.pasta ~ "/" ~ cap.caminho %}{% else %}{% set tipo, item = "manual", m.pasta %}{% endif %}
+    {% include "manuais/_estrela.html" %}
     <p class="revisao">Revisão <strong{% if m.revisao.aprox %} title="data do arquivo mais recente"{% endif %}>{{ m.revisao|revisao }}</strong>
       <span class="nota">· {{ ROTULO_COLECAO[m.colecao] }} · {{ m.categoria.nome }}
       {%- if not cap %} · <a href="/manuais/revisoes/{{ m.pasta|url }}">o que mudou nesta revisão</a>{% endif %}</span></p>

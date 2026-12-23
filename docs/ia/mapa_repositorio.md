@@ -22,7 +22,7 @@ app:
 - modules/inspecoes/: integrated_backend_active_with_task_catalog_decoupling_export_pdf
 - modules/calendario/: calendar_events_api_and_business_logic_dpe_aggregation_safe_tz_sorting
 - modules/publicacoes/: acervo_catalog_search_fts5_avulsas_favoritos_edicoes_upload_jobs_m4_web
-- modules/manuais/: engine_from_manuais_a29 (leitura_pdf,varredura,indice,links,busca,falhas,service,router)
+- modules/manuais/: engine_from_manuais_a29 (leitura_pdf,varredura,indice,links,busca,falhas,service,comum,router) + por_militar (models,pessoal,router_pessoal)
 - modules/dashboard/: consolidated_operational_metrics_and_summary
 - modules/pedidos/: standalone_pedido_lifecycle
 - modules/encarregado/: change_acknowledgement
@@ -36,7 +36,7 @@ app:
 - web/templates/: one_per_page + panes/, inspecoes/, manuais/, publicacoes/, mobile/
 - web/static/js/: app, auth_check, aeronaves, calendario, configuracoes, configuracoes_inventario, configuracoes_publicacoes, dashboard, efetivo, encarregado, inspecao_detalhe, inspecoes, inventario, login, panes_detalhe, panes_lista, pedidos, publicacoes, publicacoes_avulsas, publicacoes_explorador, publicacoes_viewer, vencimentos, mobile/*_mobile, pdfjs/
 - web/static/css/: index.css,manuais.css,manuais_visualizador.css,publicacoes.css,mobile.css
-- web/static/js/manuais/: moldura,integracao,impressao,referencias,lado,busca
+- web/static/js/manuais/: moldura,integracao,impressao,referencias,lado,busca,pessoal,anotacoes
 - web/static/vendor/pdfjs/: visualizador_oficial_6.5.438 (nao_editar)
 
 app/modules/publicacoes:

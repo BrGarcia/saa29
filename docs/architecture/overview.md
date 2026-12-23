@@ -42,7 +42,7 @@ app/
     ├── pages/          # Rotas HTML do desktop e do mobile (/m/)
     ├── templates/      # Jinja2
     └── static/         # CSS, JS, PDF.js e Service Worker
-migrations/             # Alembic: 49 revisões, head a6c1e9d27b84
+migrations/             # Alembic: 50 revisões, head c7f3a1e84d62
 scripts/                # Banco, carga inicial, manutenção, publicações e PDFs
 tests/                  # Unidade, integração, segurança e arquitetura
 var/                    # Uploads, acervo e índices gerados (fora do Git)
@@ -61,7 +61,7 @@ var/                    # Uploads, acervo e índices gerados (fora do Git)
 | `calendario` | `/api/v1/calendario` | Eventos do efetivo e datas previstas de entrega (DPE) |
 | `dashboard` | `/dashboard` | Resumo da frota. Só leitura, sem tabelas |
 | `publicacoes` | `/publicacoes` | Acervo técnico, busca, FIM, avulsas e envio de edições. Será substituído por `manuais` |
-| `manuais` | `/manuais` | Catálogo, leitura, links entre PDFs, lado a lado, busca e códigos de falha do FIM |
+| `manuais` | `/manuais` | Catálogo, leitura, links entre PDFs, lado a lado, busca, códigos de falha do FIM, favoritos e anotações por militar |
 | `pedidos` | `/pedidos` | Pedidos de material |
 | `encarregado` | `/api/v1/encarregado` | Ciência das alterações feitas nos demais módulos |
 
