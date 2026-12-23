@@ -192,36 +192,12 @@ async def test_mobile_inspecao_checklist_autenticado_retorna_200_html(db: AsyncS
 
 
 @pytest.mark.asyncio
-async def test_mobile_publicacoes_requer_autenticacao(db: AsyncSession):
-    app = criar_app_mobile(db, usuario=None)
+async def test_menu_do_celular_abre_os_manuais(db: AsyncSession):
+    app = criar_app_mobile(db, usuario=await criar_usuario_teste(db))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client:
-        response = await client.get("/m/publicacoes")
-    assert response.status_code == 401
-
-
-@pytest.mark.asyncio
-async def test_mobile_publicacoes_usa_classes_mobile_nao_desktop(db: AsyncSession):
-    """Etapa 7 §8.1: `mobile/publicacoes.html` deve usar as classes de
-    `mobile.css` (fundo escuro, contraste correto por herança de cor do
-    corpo) em vez de `.card`/`.form-input`/`.btn` do desktop, que exigiam
-    `style="color: var(--text-primary)"` inline para compensar o fundo
-    branco herdado sobre a casca escura do mobile."""
-    usuario = await criar_usuario_teste(db)
-    app = criar_app_mobile(db, usuario=usuario)
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client:
-        response = await client.get("/m/publicacoes")
-
-    assert response.status_code == 200
-    html_content = response.text
-    assert "mobile-card" in html_content
-    assert "mobile-input" in html_content
-    assert "mobile-select" in html_content
-    assert "btn-mobile-action" in html_content
-    assert 'class="card"' not in html_content
-    assert 'class="form-input"' not in html_content
-    assert 'class="btn btn-primary"' not in html_content
-    assert 'class="btn btn-outline"' not in html_content
+        response = await client.get("/m/")
+    assert '<a href="/manuais" class="mobile-drawer-item">' in response.text
+    assert "/m/publicacoes" not in response.text
 
 
 @pytest.mark.asyncio
@@ -247,7 +223,7 @@ def test_mobile_rotas_m_nao_duplicadas():
 
     paths_mobile = [
         r.path for r in full_app.routes
-        if (getattr(r, "path", "") + "/").startswith("/m/") and getattr(r, "path", "") != "/m/publicacoes"
+        if (getattr(r, "path", "") + "/").startswith("/m/")
     ]
     contagem = Counter(paths_mobile)
     duplicadas = {p: c for p, c in contagem.items() if c > 1}

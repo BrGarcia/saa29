@@ -1,6 +1,6 @@
 # Incorporação do `manuais-a29` ao SAA29
 
-> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** aprovado em 23/12/2026. Etapas 10.1 a 10.3 validadas. Etapa 10.4 pronta, aguardando validação.
+> **Etapa 10** · **Data:** 23/12/2026 · **Situação:** aprovado em 23/12/2026. Etapas 10.1 a 10.4 validadas. Etapas 10.5 e 10.6 prontas, aguardando validação.
 
 ## 1. Decisão do responsável (23/12/2026)
 
@@ -43,7 +43,7 @@ Testes com o acervo real, em pasta temporária. Nada foi alterado no `manuais-a2
 
 ## 5. Etapas
 
-Cada uma tem a sua validação. O módulo atual continua funcionando até a 10.6.
+Cada uma tem a sua validação.
 
 | Etapa | Conteúdo | Como validar |
 |:-:|---|---|
@@ -128,11 +128,27 @@ As revisões guardadas não são apagadas sozinhas. A tela mostra quanto ocupam.
 
 Os títulos do FIM às vezes trazem palavras coladas (`ESTÁTICAPRIMÁRIA`). Eles vêm assim nos arquivos da Embraer.
 
+### Resultado da 10.6
+
+| Parte | O que aconteceu |
+|---|---|
+| Telas, busca, visualizador e envio por ZIP antigos | Removidos, com os scripts e testes deles |
+| Sete tabelas do módulo antigo | Removidas na migration `b8e4d2c6a913`. A volta recria as tabelas, vazias |
+| Registro de quem consulta | Removido |
+| Publicações avulsas | Mantidas em `/publicacoes/avulsas`. A estrela de favorito saiu: só a tela antiga listava os favoritos |
+| Configurações | O cartão **Manuais e Publicações** leva a **Atualizar Manuais** e a **Publicações Avulsas** |
+| Endereços antigos, inclusive `/m/publicacoes` | Levam a `/manuais`; a busca (`?q=`) é mantida |
+| Menu do celular | Abre os manuais novos |
+| Código antigo | Fica na etiqueta Git `modulo-publicacoes-antigo` |
+| PDFs antigos, em `var/publicacoes` | **Não foram tocados.** Só saem com a autorização do responsável |
+
+Cada achado foi conferido no módulo novo. O LC-86 (índice danificado dava erro 500) também acontecia nele, e foi corrigido.
+
 ## 6. Achados da etapa 10
 
 | Achados | Destino |
 |---|---|
-| LC-01, LC-06, LC-26, LC-77 a LC-84, LC-86 a LC-91 e LC-113 | Encerrados com a retirada do módulo antigo (10.6). Cada um é conferido no módulo novo antes |
+| LC-01, LC-06, LC-26, LC-77 a LC-84, LC-86 a LC-91 e LC-113 | Encerrados na 10.6, com um registro para cada um em `resolvidos/modulo_publicacoes/` |
 | LC-85 | Corrigido na 10.5: as publicações avulsas continuam no SAA29 |
 | LC-94 | Encerrado na 10.2 |
 

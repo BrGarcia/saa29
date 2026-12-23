@@ -247,7 +247,7 @@ Nenhuma das duas é necessária para o caminho recomendado na §4, que já funci
 - [`11_achados_disco_completo.md`](11_achados_disco_completo.md) — base factual dos discos.
 - [`esboco_processamento_publicacoes.md`](esboco_processamento_publicacoes.md) — rascunho anterior;
   ver §0 para onde este documento diverge dele, verificado em código.
-- [`../../guides/operacao_publicacoes.md`](../../guides/operacao_publicacoes.md) — o runbook cujo
+- [`../../legacy/publicacoes/operacao_publicacoes.md`](../../legacy/publicacoes/operacao_publicacoes.md) — o runbook cujo
   fluxo local→VPS este documento reaproveita, só trocando `rsync` por download do snapshot R2 (§4).
 - [`../../architecture/adr/004-modulo-publicacoes.md`](../../architecture/adr/004-modulo-publicacoes.md)
   — decisão 1 (por que `catalog.db` nunca abre via SQLAlchemy) e decisão 2 (indexação roda em

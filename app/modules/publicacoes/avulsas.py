@@ -1,11 +1,7 @@
 """
 app/modules/publicacoes/avulsas.py
-Regras de negócio do acervo B — BO/BS/NPO/BT.
-
-Independente do M1: fala só com o banco principal, nunca com `catalog.db`
-nem `pypdfium2`. `service.py` cobre o acervo A (manuais) e o transversal
-(auditoria); este arquivo cobre cadastro, vigência, substituição e busca por
-metadados das publicações avulsas.
+Regras das publicações avulsas (BO, BS, NPO, BT): cadastro, vigência,
+substituição, anexos e busca.
 """
 
 from __future__ import annotations
@@ -41,15 +37,11 @@ LIMITE_MAXIMO_LISTAGEM = 100
 def construir_snippet(texto: str, termo: str, *, janela: int = 60) -> str:
     """
     Trecho de `texto` ao redor da primeira ocorrência de `termo`, com o termo
-    delimitado por sentinelas `\\x02`/`\\x03` — mesma receita do `catalog.db`
-    (`search.py`), nunca `<mark>` cru.
+    delimitado por sentinelas `\\x02`/`\\x03`, nunca `<mark>` cru.
 
-    `ementa`/`titulo` são entrada de usuário e vão direto para a resposta da
-    API de busca — é o mesmo risco que o snippet do acervo A tem (achado B8),
-    só que aqui o texto nem passa por FTS: a busca é `ILIKE` no banco
-    principal. O cliente escapa a resposta inteira e só então troca os
-    sentinelas por `<mark>` (mesma função `snippetSeguro` de `publicacoes.js`,
-    reaproveitada para os dois acervos).
+    `ementa` e `titulo` são digitados pelo usuário e vão direto para a resposta.
+    O cliente escapa tudo e só então troca os sentinelas por `<mark>`
+    (`snippetSeguro`, em `publicacoes_avulsas.js`).
     """
     match = re.search(re.escape(termo), texto, re.IGNORECASE)
     if match is None:

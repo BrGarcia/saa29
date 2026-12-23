@@ -60,7 +60,7 @@ var/                    # Uploads, acervo e índices gerados (fora do Git)
 | `inspecoes` | `/inspecoes` | Tipos, catálogo de tarefas, execução e PDFs |
 | `calendario` | `/api/v1/calendario` | Eventos do efetivo e datas previstas de entrega (DPE) |
 | `dashboard` | `/dashboard` | Resumo da frota. Só leitura, sem tabelas |
-| `publicacoes` | `/publicacoes` | Acervo técnico, busca, FIM, avulsas e envio de edições. Será substituído por `manuais` |
+| `publicacoes` | `/publicacoes` | Publicações avulsas: BO, BS, NPO e BT, com anexos e aplicabilidade |
 | `manuais` | `/manuais` | Catálogo, leitura, links entre PDFs, lado a lado, busca, códigos de falha do FIM, favoritos e anotações por militar, e atualização do acervo |
 | `pedidos` | `/pedidos` | Pedidos de material |
 | `encarregado` | `/api/v1/encarregado` | Ciência das alterações feitas nos demais módulos |
@@ -133,9 +133,6 @@ erDiagram
     TAREFAS_CATALOGO ||--o{ TAREFAS_TEMPLATE : "origina"
     INSPECOES ||--o{ INSPECAO_TAREFAS : "executa"
 
-    MANUAIS_EDICOES ||--o{ MANUAIS : "reúne"
-    MANUAIS ||--o{ MANUAIS_DOCUMENTOS : "contém"
-    MANUAIS_EDICOES ||--o{ MANUAIS_FIM_MAP : "mapeia"
     PUBLICACOES_AVULSAS ||--o{ PUBLICACAO_AVULSA_ANEXOS : "tem"
 ```
 
@@ -146,7 +143,7 @@ erDiagram
 | [ADR-001](./adr/001-stack-tecnologica.md) | Tecnologias principais e persistência |
 | [ADR-002](./adr/002-autenticacao-jwt.md) | JWT com renovação e blacklist |
 | [ADR-003](./adr/003-heranca-controles-vencimento.md) | Herança de controles no service |
-| [ADR-004](./adr/004-modulo-publicacoes.md) | Publicações: processamento isolado e índice por edição |
+| [ADR-004](./adr/004-modulo-publicacoes.md) | Publicações: substituído pelo ADR-006 |
 | [ADR-006](./adr/006-modulo-manuais.md) | Manuais: motor do `manuais-a29`, sem PyMuPDF |
 
 O banco é **SQLite por decisão definitiva** (RN-14). Trechos de documentos antigos que citam PostgreSQL perderam a validade.

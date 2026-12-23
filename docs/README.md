@@ -31,7 +31,7 @@ docs/
 ├── backlog/                  # 📋 Trabalho aberto
 │   ├── achados_leitura_completa_2026-12.md  # ⚠️ Defeitos conhecidos (LC-01 a LC-114)
 │   ├── correcoes/            # Plano e situação das correções, por etapa
-│   ├── modulo_publicacoes/   # Publicações: especificação, situação e dívidas
+│   ├── modulo_publicacoes/   # Manuais e publicações: plano da troca (14) e histórico do módulo antigo
 │   ├── modulo_display/       # Tela para TV e tablet (proposta)
 │   ├── modulo_whatsapp/      # Avisos por WhatsApp (estudo)
 │   ├── modulo_mobile/        # Pendências do mobile
@@ -41,7 +41,7 @@ docs/
 │   └── resolvidos/           # Histórico do que foi concluído
 │
 ├── core/                     # 📚 Requisitos (SRS.md) e especificação (SPECS.md)
-├── guides/                   # 🛠️ Desenvolvimento, testes, segurança, R2 e publicações
+├── guides/                   # 🛠️ Desenvolvimento, testes, segurança e R2
 ├── ia/                       # 🧠 Contexto compacto para modelos de IA
 ├── legacy/                   # 📦 Histórico, sem vigência
 ├── manual/                   # 📖 Manual do usuário e guia de HTTPS

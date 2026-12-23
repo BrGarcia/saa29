@@ -49,8 +49,7 @@ def aplicar_headers_seguranca(headers: MutableHeaders, moldura_propria: bool = F
         "img-src 'self' data: https://*.r2.cloudflarestorage.com; "
         "connect-src 'self' https://*.r2.cloudflarestorage.com; "
         "frame-src 'self' https://*.r2.cloudflarestorage.com; "
-        # Delta do viewer de PDF do módulo publicacoes (M1): o PDF.js
-        # vendorizado instancia o worker via `new Worker(workerSrc, {type:
+        # Anexo em PDF e visualizador dos manuais: o PDF.js instancia o worker via `new Worker(workerSrc, {type:
         # "module"})` apontando para um arquivo same-origin
         # (`/static/js/pdfjs/pdf.worker.min.mjs`), nunca um Blob — por
         # isso `'self'` basta, sem precisar de `blob:`. Sem `worker-src`

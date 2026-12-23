@@ -26,7 +26,7 @@ O sistema garante que:
 4.  **Inventário:** qual equipamento, com número de série, está em cada posição de cada aeronave. Inclui importação por planilha e cadastro de posições e itens com trilha de auditoria.
 5.  **Vencimentos:** prazos de calibração e teste por equipamento, com alerta 30 dias antes (7 na prorrogação), prorrogação justificada, histórico de execuções e exibição no Calendário.
 6.  **Calendário e efetivo:** férias, dispensas e serviços da equipe, com proteção de eventos particulares, e as entregas previstas das inspeções.
-7.  **Publicações:** consulta aos manuais técnicos, com árvore de navegação, busca no conteúdo, visualizador de PDF, favoritos, boletins avulsos e procedimentos do FIM a partir da mensagem de falha.
+7.  **Manuais e publicações:** consulta aos manuais técnicos, com links entre eles, busca no conteúdo e por código de falha, lado a lado, favoritos e anotações por militar, e atualização pelo navegador. Os boletins avulsos (BO, BS, NPO, BT) têm cadastro próprio.
 8.  **Pedidos:** acompanhamento de pedidos de material, normais e de emergência. O número é o emitido pelo sistema da FAB, digitado pelo usuário.
 9.  **Encarregado:** lista das alterações recentes em panes, inspeções, inventário e vencimentos, para o encarregado dar ciência.
 10. **Mobile (`/m/`):** interface para a linha de voo, instalável no celular. Exige conexão para gravar.

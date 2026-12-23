@@ -62,10 +62,14 @@
 
   <section id="acervo">
     <h2>Acervo</h2>
+    {% if contagens is none %}
+    <p class="faixa" role="alert">O índice da busca está danificado e as telas de manuais não abrem. Os PDFs não foram afetados. Use <strong>Verificar acervo</strong> para refazê-lo.</p>
+    {% else %}
     <p>{{ contagens.manuais }} manuais, {{ contagens.documentos|milhar }} documentos,
       {{ contagens.paginas|milhar }} páginas e {{ contagens.links|milhar }} links.
       {%- if contagens.a_indexar %} A busca ainda não lê {{ contagens.a_indexar|milhar }} documentos.{% endif %}
       {%- if tem_relatorio %} <a href="/manuais/atualizar/relatorio" target="_blank" rel="noopener">Relatório da última leitura</a>{% endif %}</p>
+    {% endif %}
     <p><button type="button" class="botao-barra" data-acao="verificar">Verificar acervo</button>
       <span class="nota">Use se alguém mexeu na pasta dos manuais direto no servidor.</span></p>
     {% if r2_configurado %}

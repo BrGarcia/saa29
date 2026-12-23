@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 23/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `c7f3a1e84d62` · **41 tabelas de domínio** · 50 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `b8e4d2c6a913` · **34 tabelas de domínio** · 50 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -10,7 +10,7 @@
 - Chaves primárias são UUID gerados na aplicação e gravados como 32 dígitos hexadecimais, sem hífens. `token_blacklist` usa o próprio `jti`.
 - `created_at` e `updated_at` são preenchidos automaticamente.
 - `aeronaves.status` guarda o **nome** do enum (`INSPECAO`), embora a API mostre o valor (`INSPEÇÃO`).
-- O índice de busca das publicações (`var/publicacoes/catalog.<rotulo>.db`) é um SQLite à parte, fora do Alembic, e pode ser refeito por reindexação.
+- O índice dos manuais (`var/manuais/indice/catalog.db`) é um SQLite à parte, fora do Alembic. **Verificar acervo**, em `/manuais/atualizar`, o refaz.
 - O banco local está em uso: faça uma cópia do arquivo antes de qualquer migração ou ajuste manual.
 
 **Legenda:** PK = chave primária · FK→ = chave estrangeira, com a ação de exclusão entre parênteses · NN = obrigatório · `=x` = valor padrão.
@@ -28,7 +28,7 @@
 | Calendário | `app/modules/calendario` | `event_types`, `calendar_events` |
 | Pedidos | `app/modules/pedidos` | `pedidos` |
 | Encarregado | `app/modules/encarregado` | `encarregado_ciencias` |
-| Publicações | `app/modules/publicacoes` | `manuais_edicoes`, `manuais`, `manuais_documentos`, `manuais_fim_map`, `publicacoes_acessos`, `publicacoes_avulsas`, `publicacao_avulsa_anexos`, `publicacao_avulsa_aeronaves`, `publicacoes_favoritos`, `publicacoes_upload_jobs` |
+| Publicações avulsas | `app/modules/publicacoes` | `publicacoes_avulsas`, `publicacao_avulsa_anexos`, `publicacao_avulsa_aeronaves` |
 | Manuais | `app/modules/manuais` | `manuais_favoritos`, `manuais_leituras`, `manuais_anotacoes` |
 | Dashboard | `app/modules/dashboard` | Nenhuma: só lê os demais |
 
@@ -523,98 +523,11 @@ Ciência dada a uma alteração. `registro_id` aponta para a linha de origem, se
 
 Restrições: UNIQUE(categoria, evento, registro_id).
 
-## 13. Publicações
+## 13. Publicações avulsas
 
-### 13.1 `manuais_edicoes`
+As sete tabelas do módulo antigo de manuais saíram na migration `b8e4d2c6a913`.
 
-Edições do acervo. Só uma pode estar `VIGENTE`.
-
-| Coluna | Tipo | Restrições |
-|---|---|---|
-| `id` | UUID | PK |
-| `rotulo` | String(20) | UNIQUE · NN |
-| `data_publicacao` | DateTime tz | NN |
-| `snapshot_key` | String(255) | — |
-| `hash_sha256` | String(64) | — |
-| `status` | Enum(20) | NN · =AGUARDANDO_ATIVACAO |
-| `publicado_por_id` | UUID | FK→usuarios.id(RESTRICT) |
-| `relatorio_diff` | Text | — |
-| `created_at` | DateTime tz | NN |
-| `updated_at` | DateTime tz | — |
-
-Restrições: Índice único parcial `uq_manuais_edicoes_vigente_unica` em (status), onde `status = 'VIGENTE'`.
-
-### 13.2 `manuais`
-
-Manuais de cada edição, separados por origem.
-
-| Coluna | Tipo | Restrições |
-|---|---|---|
-| `id` | UUID | PK |
-| `edicao_id` | UUID | FK→manuais_edicoes.id(CASCADE) · NN |
-| `codigo` | String(40) | NN |
-| `origem` | Enum(20) | NN · =MANUTENCAO |
-| `descricao_pt` | String(200) | NN |
-| `categoria` | String(60) | NN · =Outros |
-| `path` | String(255) | NN |
-| `revisao` | String(10) | — |
-| `revisao_data` | Date | — |
-| `created_at` | DateTime tz | NN |
-| `updated_at` | DateTime tz | — |
-
-Restrições: UNIQUE(edicao_id, origem, codigo).
-
-### 13.3 `manuais_documentos`
-
-PDFs de cada manual.
-
-| Coluna | Tipo | Restrições |
-|---|---|---|
-| `id` | UUID | PK |
-| `manual_id` | UUID | FK→manuais.id(CASCADE) · NN |
-| `capitulo` | String(80) | NN |
-| `ata_codigo` | String(4) | — |
-| `file_key` | String(500) | NN |
-| `titulo` | String(300) | NN |
-| `sort_order` | int | NN · =9999 |
-| `paginas` | int | — |
-| `has_text` | bool | NN · =True |
-| `revision_status` | Enum(20) | NN · =DESCONHECIDO |
-| `hash_sha256` | String(64) | — |
-| `created_at` | DateTime tz | NN |
-| `updated_at` | DateTime tz | — |
-
-Restrições: UNIQUE(manual_id, file_key).
-
-### 13.4 `manuais_fim_map`
-
-Mensagem CAS/EICAS para procedimento do FIM, por edição.
-
-| Coluna | Tipo | Restrições |
-|---|---|---|
-| `id` | UUID | PK |
-| `edicao_id` | UUID | FK→manuais_edicoes.id(CASCADE) · NN |
-| `mensagem` | String(20) | NN |
-| `procedimento` | String(30) | NN |
-| `documento_id` | UUID | FK→manuais_documentos.id(SET NULL) |
-
-Restrições: UNIQUE(edicao_id, mensagem).
-
-### 13.5 `publicacoes_acessos`
-
-Auditoria de abertura de documentos.
-
-| Coluna | Tipo | Restrições |
-|---|---|---|
-| `id` | UUID | PK |
-| `usuario_id` | UUID | FK→usuarios.id(CASCADE) · NN |
-| `documento_id` | UUID | FK→manuais_documentos.id(SET NULL) |
-| `documento_titulo` | String(300) | NN |
-| `edicao_id` | UUID | FK→manuais_edicoes.id(RESTRICT) · NN |
-| `pagina` | int | — |
-| `quando` | DateTime tz | NN |
-
-### 13.6 `publicacoes_avulsas`
+### 13.1 `publicacoes_avulsas`
 
 Boletins e normas avulsas.
 
@@ -639,7 +552,7 @@ Boletins e normas avulsas.
 
 Restrições: UNIQUE(tipo, numero, ano).
 
-### 13.7 `publicacao_avulsa_anexos`
+### 13.2 `publicacao_avulsa_anexos`
 
 Arquivos das avulsas.
 
@@ -653,52 +566,14 @@ Arquivos das avulsas.
 | `principal` | bool | NN · =False |
 | `created_at` | DateTime tz | NN |
 
-### 13.8 `publicacao_avulsa_aeronaves`
+### 13.3 `publicacao_avulsa_aeronaves`
 
-Aplicabilidade da avulsa por aeronave.
+Aplicabilidade da avulsa por aeronave. Sem nenhuma linha, vale para a frota inteira.
 
 | Coluna | Tipo | Restrições |
 |---|---|---|
 | `avulsa_id` | UUID | PK · FK→publicacoes_avulsas.id(CASCADE) |
 | `aeronave_id` | UUID | PK · FK→aeronaves.id(CASCADE) |
-
-### 13.9 `publicacoes_favoritos`
-
-Favoritos de cada usuário: um documento ou uma avulsa.
-
-| Coluna | Tipo | Restrições |
-|---|---|---|
-| `id` | UUID | PK |
-| `usuario_id` | UUID | FK→usuarios.id(CASCADE) · NN |
-| `documento_id` | UUID | FK→manuais_documentos.id(CASCADE) |
-| `avulsa_id` | UUID | FK→publicacoes_avulsas.id(CASCADE) |
-| `created_at` | DateTime tz | NN |
-
-Restrições: UNIQUE(usuario_id, avulsa_id); UNIQUE(usuario_id, documento_id).
-
-### 13.10 `publicacoes_upload_jobs`
-
-Envio e processamento de edições. Só um pode estar ativo.
-
-| Coluna | Tipo | Restrições |
-|---|---|---|
-| `id` | UUID | PK |
-| `rotulo` | String(20) | NN |
-| `status` | Enum(24) | NN · =ENVIANDO |
-| `modo_processamento` | Enum(8) | NN · =AGENDADO |
-| `etapa` | String(100) | — |
-| `progresso_pct` | int | NN · =0 |
-| `erro` | Text | — |
-| `file_key` | String(500) | NN |
-| `upload_id_r2` | String(200) | — |
-| `tamanho_declarado` | bigint | NN · =0 |
-| `edicao_id` | UUID | FK→manuais_edicoes.id(SET NULL) |
-| `criado_por_id` | UUID | FK→usuarios.id(RESTRICT) · NN |
-| `processo_pid` | int | — |
-| `created_at` | DateTime tz | NN |
-| `updated_at` | DateTime tz | NN |
-
-Restrições: Índice único parcial `uq_publicacoes_upload_jobs_ativo_unico`, onde `status IN ('ENVIANDO', 'AGUARDANDO_PROCESSAMENTO', 'PROCESSANDO')`.
 
 ## 14. Manuais
 
@@ -759,8 +634,6 @@ Uma linha por realce, nota ou desenho.
 ## 16. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar c7f3a1e84d62
+python -m alembic heads       # deve mostrar b8e4d2c6a913
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```
-
-Divergência conhecida: `docs/backlog/modulo_publicacoes/divergencia_schema_upload_jobs.md`.

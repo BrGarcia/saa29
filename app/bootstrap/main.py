@@ -41,6 +41,8 @@ from app.modules.inspecoes.router import router as inspecoes_router
 from app.modules.calendario.router import router as calendario_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.publicacoes.router import router as publicacoes_router
+from app.modules.manuais.comum import responder_indice_danificado
+from app.modules.manuais.indice import IndiceDanificado
 from app.modules.manuais.router import router as manuais_router
 from app.modules.pedidos.router import router as pedidos_router
 from app.modules.encarregado.router import router as encarregado_router
@@ -61,11 +63,11 @@ API_PREFIXES = [
     "/auth/", "/aeronaves/", "/equipamentos/", "/vencimentos/",
     "/panes/", "/inspecoes/", "/api/v1/calendario/", "/dashboard/",
     # ATENÇÃO: "/publicacoes/api/", NUNCA "/publicacoes/". O módulo serve
-    # páginas HTML no mesmo prefixo (/publicacoes, /publicacoes/viewer/...);
+    # páginas HTML no mesmo prefixo (/publicacoes/avulsas);
     # registrar o prefixo curto aqui faria o handler global devolver JSON 401
     # para elas em vez de redirecionar para /login — o mesmo bug que o
     # calendário já causou, e por isso todo endpoint JSON do módulo vive sob
-    # o sub-prefixo /api/ (03_especificacao_tecnica.md §3, risco R20).
+    # o sub-prefixo /api/.
     "/publicacoes/api/",
     # Mesmo padrão: as telas vivem em /manuais; só a API e os PDFs respondem JSON.
     "/manuais/api/", "/manuais/arquivo/",
@@ -104,6 +106,7 @@ def create_app() -> FastAPI:
     # 2. Exception Handlers (Redirects UI e Rate Limits)
     from app.shared.core.exceptions import setup_exception_handlers
     setup_exception_handlers(app, api_prefixes=API_PREFIXES)
+    app.add_exception_handler(IndiceDanificado, responder_indice_danificado)
 
     # 3. Middlewares e Rotas
     _register_middlewares(app)
@@ -189,9 +192,7 @@ class _EstaticosRevalidados(StaticFiles):
     modificação e a serve SEM perguntar nada ao servidor. Um deploy que troca
     um `.js` fica então invisível para quem já visitou a página — e o estrago
     não é "a tela não atualizou": JS velho encontrando HTML novo quebra de
-    formas difíceis de diagnosticar (aconteceu de verdade aqui, com o
-    `publicacoes_viewer.js` pré-refactor chamando `getDocument({url:
-    undefined})` sobre o `lista.html` novo).
+    formas difíceis de diagnosticar (já aconteceu aqui).
 
     `no-cache` NÃO desliga o cache — o arquivo continua guardado, só passa a
     ser revalidado por `If-None-Match`. O caso comum vira um 304 vazio, que é

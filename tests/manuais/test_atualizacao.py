@@ -3,9 +3,11 @@
 O "pendrive" é uma pasta temporária com PDFs sintéticos, enviada como o navegador envia.
 """
 
+import contextlib
 import json
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import time
@@ -500,6 +502,28 @@ def test_verificar_ve_o_que_mudou_na_pasta(cli, lugar):
     assert atualizacao.historico(lugar, 1)[0]["leitura"]["novos"] == 1
     assert "NA_MAO" in cli.get("/manuais/manual/MAN_A_0001/CHAPTER_01").text
     assert "elat" in cli.get("/manuais/atualizar/relatorio").text
+
+
+@pytest.mark.parametrize("inteiro", [True, False], ids=["arquivo todo", "só o meio"])
+def test_indice_danificado_avisa_e_se_refaz(cli, lugar, inteiro):
+    """LC-86: nada de erro 500; "Verificar acervo" conserta."""
+    arquivo = lugar.index / "catalog.db"
+    with contextlib.closing(sqlite3.connect(arquivo)) as con:
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    bruto = arquivo.read_bytes()
+    lixo = b"lixo" * (len(bruto) // 4)
+    arquivo.write_bytes(lixo if inteiro else bruto[:4096] + lixo[4096:])
+
+    r = cli.get("/manuais")
+    assert r.status_code == 503 and "Verificar acervo" in r.text
+    r = cli.get("/manuais/api/busca", params={"q": "sangria"})
+    assert r.status_code == 503 and "danificado" in r.json()["detail"]
+    r = cli.get("/manuais/atualizar")
+    assert r.status_code == 200 and "está danificado" in r.text
+
+    assert cli.post(API + "acervo/verificar").status_code == 202
+    assert "MAN_A_0001" in cli.get("/manuais").text
+    assert "está danificado" not in cli.get("/manuais/atualizar").text
 
 
 def test_primeiro_envio_com_o_acervo_vazio(abrir_telas, pendrive, tmp_path):

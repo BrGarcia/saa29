@@ -13,7 +13,7 @@ mesmo termo.
 1. O servidor NUNCA emite `<mark>` (ou qualquer tag) — só os sentinelas de
    controle `\\x02`/`\\x03` ao redor do termo casado. Isto é o que este
    arquivo verifica diretamente, sobre a resposta HTTP real.
-2. O cliente (`publicacoes.js:snippetSeguro`) escapa o snippet INTEIRO com
+2. O cliente (`publicacoes_avulsas.js:snippetSeguro`) escapa o snippet INTEIRO com
    `escapeHtml` e só DEPOIS troca os sentinelas por `<mark>`. Um JSON com
    `<img...>` dentro de uma string não executa nada por si só — o risco só
    existiria se o cliente inserisse esse texto em `innerHTML` sem escapar
@@ -21,7 +21,7 @@ mesmo termo.
    verificada aqui **simulando exatamente o mesmo algoritmo** (escapar tudo,
    só então trocar sentinela por tag) e afirmando que o resultado não contém
    mais nenhuma tag executável — é a prova de que o contrato funciona quando
-   o cliente faz a sua parte, que é o que `publicacoes.js` faz.
+   o cliente faz a sua parte, que é o que `publicacoes_avulsas.js` faz.
 """
 
 import html
@@ -49,7 +49,7 @@ def payload_com_xss_na_ementa(*, numero: str = "999-24-0001") -> dict:
 
 def renderizar_como_o_cliente(snippet: str) -> str:
     """
-    Reproduz `publicacoes.js:snippetSeguro` em Python:
+    Reproduz `publicacoes_avulsas.js:snippetSeguro` em Python:
 
         escapeHtml(snippet).replaceAll('\\x02', '<mark>').replaceAll('\\x03', '</mark>')
 

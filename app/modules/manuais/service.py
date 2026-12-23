@@ -118,16 +118,22 @@ class Acervo:
     @contextmanager
     def conexao(self) -> Iterator[sqlite3.Connection]:
         """O índice; antes da primeira varredura, um índice vazio que não é gravado."""
-        if (self.pasta_indice / indice.ARQUIVO).exists():
-            con = indice.conectar(self.pasta_indice)
-        else:
-            con = sqlite3.connect(":memory:", check_same_thread=False)
-            con.row_factory = sqlite3.Row
-            con.executescript(indice.ESQUEMA)
+        con = None
         try:
+            if (self.pasta_indice / indice.ARQUIVO).exists():
+                con = indice.conectar(self.pasta_indice)
+            else:
+                con = sqlite3.connect(":memory:", check_same_thread=False)
+                con.row_factory = sqlite3.Row
+                con.executescript(indice.ESQUEMA)
             yield con
+        except sqlite3.DatabaseError as erro:
+            if indice.danificado(erro):
+                raise indice.IndiceDanificado(str(erro)) from erro
+            raise
         finally:
-            con.close()
+            if con is not None:
+                con.close()
 
     def codigos_de_falha(self) -> falhas.IndiceDeFalhas | None:
         """Os códigos de falha do FIM, relidos só quando o arquivo muda; None sem ele."""

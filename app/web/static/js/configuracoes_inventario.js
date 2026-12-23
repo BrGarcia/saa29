@@ -2,8 +2,7 @@
  * app/web/static/js/configuracoes_inventario.js
  * Gestão de slots de inventário e consulta da trilha de auditoria.
  *
- * Arquivo separado de configuracoes.js pelo mesmo motivo de
- * configuracoes_publicacoes.js: o principal já passa de 1900 linhas.
+ * Arquivo separado de configuracoes.js, que já passa de 1900 linhas.
  *
  * CSP: a política do projeto é `script-src 'self'` sem 'unsafe-inline'.
  * Nenhum handler pode ser atribuído por onclick no HTML — todos são

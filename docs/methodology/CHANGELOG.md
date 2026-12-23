@@ -20,11 +20,13 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Inspeções:** campo "Executado por", registro de quem lançou a tarefa e de quem cancelou a inspeção. Exige `alembic upgrade head` (LC-64).
 - **Ciência de Alterações:** botão "Dar ciência em todos", por categoria, com Desfazer (LC-73).
 - **Pedidos:** autor e data da exclusão e da restauração. Exige `alembic upgrade head` (LC-75).
-- **Publicações:** retomada do acompanhamento do envio ao recarregar `/configuracoes`.
 - **Documentação:** leitura completa do código em `docs/backlog/achados_leitura_completa_2026-12.md` e documentos atualizados com a situação de dezembro de 2026.
 
 ### Changed
-- **Menu:** o ícone de publicações abre os manuais novos. O módulo anterior segue em `/publicacoes` até a etapa 10.6.
+- **Menu:** o ícone de publicações abre os manuais novos, também no celular.
+- **Panes:** o cartão do FIM leva ao procedimento pela mensagem de falha e lista todos os do ATA (LC-89).
+- **Inspeções:** o link da tarefa abre a busca dos manuais novos.
+- **Publicações avulsas:** edição na tela, com situação, sucessora e aeronaves (LC-85).
 - **Publicações avulsas:** a busca ignora acento e maiúsculas (LC-94).
 - **Ciência de Alterações:** o item fica na tela até alguém dar ciência, sem prazo de 90 dias, e o total é o real (LC-73).
 - **Pedidos:** aeronave inativa é aceita, com aviso (LC-75).
@@ -51,6 +53,8 @@ Commits da `development` que ainda não chegaram à `main`.
 - **`reset_admin.py`:** pede a conta e a senha, em vez de usar o `.env` (LC-100).
 
 ### Removed
+- **Módulo antigo de manuais:** telas, busca, visualizador, envio por ZIP, scripts `scripts/publicacoes` e registro de acesso. `/publicacoes` leva a `/manuais`. Exige `alembic upgrade head` (`b8e4d2c6a913`), que apaga sete tabelas; faça uma cópia do banco antes.
+- **Publicações avulsas:** a estrela de favorito, que nenhuma tela listava.
 - **API `/efetivo/`** e tabela `indisponibilidades`, que não tinham tela. Exige `alembic upgrade head` (LC-110).
 
 ### Security
@@ -61,6 +65,8 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Login:** a mensagem não revela mais se a conta existe (LC-30).
 
 ### Fixed
+- **Manuais:** índice danificado mostra o que fazer, e **Verificar acervo** o refaz (LC-86).
+- **Publicações avulsas:** aeronave inexistente ou repetida, aplicabilidade invisível e dois anexos principais (LC-85).
 - **Publicações:** o botão Cancelar volta a funcionar ao retomar um envio agendado.
 - **Sessão:** detalhes de pane e de inspeção, sem sessão, levam ao login (LC-15).
 - **Sessão:** sair com o acesso vencido, usar duas abas e navegar depois de 15 minutos (LC-27, LC-28, LC-29).

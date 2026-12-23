@@ -151,12 +151,13 @@ Exige número do documento e de 1 a 365 dias, somados ao prazo que está valendo
 - Evento privado de outra pessoa aparece como "Particular", sem observações, para quem não é Encarregado nem Administrador.
 - As entregas previstas das inspeções e os vencimentos aparecem apenas para leitura. O vencimento é agrupado por aeronave e dia.
 
-## 8. Publicações
+## 8. Manuais e publicações
 
-- Só uma edição está `VIGENTE`, e ela define o índice de busca em uso.
-- Publicar cria a edição como `AGUARDANDO_ATIVACAO`. Ativar é uma decisão do Administrador, e reverter é ativar a anterior.
-- O envio pela tela é em partes e aceita dois modos: `AGENDADO`, processado à noite, e `IMEDIATO`. O processamento roda em outro processo.
-- Hoje, a publicação pela tela apaga os PDFs ao final (LC-01). Use a linha de comando: [`operacao_publicacoes.md`](../guides/operacao_publicacoes.md).
+- Todos consultam os manuais em `/manuais`. A consulta não é registrada.
+- Administrador, Inspetor e Encarregado atualizam, um manual por vez ou vários juntos. O manual que sai fica guardado, e dá para voltar a ele.
+- Só uma operação no acervo por vez.
+- Nos detalhes da pane, a mensagem de falha leva ao procedimento do FIM. Sem mensagem, a tela lista todos os do ATA da pane.
+- Publicação avulsa (BO, BS, NPO, BT) sem aeronave marcada vale para a frota inteira. Ela não pode substituir a si mesma, e só um anexo é o principal.
 
 ## 9. Pedidos
 

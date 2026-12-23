@@ -841,13 +841,11 @@ def _reler(lugar: Lugar, reg: dict) -> None:
 def _links_ausentes(lugar: Lugar) -> int | None:
     if not (lugar.index / indice.ARQUIVO).exists():
         return None
-    con = indice.conectar(lugar.index)
     try:
-        return con.execute("SELECT COUNT(*) FROM links WHERE resolucao = 'ausente'").fetchone()[0]
-    except Exception:  # índice ainda sem as tabelas
+        with contextlib.closing(indice.conectar(lugar.index)) as con:
+            return con.execute("SELECT COUNT(*) FROM links WHERE resolucao = 'ausente'").fetchone()[0]
+    except Exception:  # índice danificado ou ainda sem as tabelas
         return None
-    finally:
-        con.close()
 
 
 def situacao(lugar: Lugar, disparar: Callable[[Lugar, dict], None]) -> dict | None:

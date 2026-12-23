@@ -2,7 +2,7 @@
 
 > **Nota de 22/12/2026:** fluxo **implementado**. Este é o planejamento original. Falta mover os arquivos extraídos para o acervo definitivo (LC-01).
 
-> Documento de planejamento e backlog técnico para a funcionalidade de envio e atualização do acervo de manuais pela interface Web no SAA29, conforme especificado em [docs/guides/sugestao_envio.md](../../guides/sugestao_envio.md).
+> Documento de planejamento e backlog técnico para a funcionalidade de envio e atualização do acervo de manuais pela interface Web no SAA29, conforme especificado em [docs/guides/sugestao_envio.md](../../legacy/publicacoes/sugestao_envio.md).
 
 ---
 
@@ -84,7 +84,7 @@ Antes de abrir o endpoint de upload web, os seguintes achados prioritários de [
 
 ## 5. Rastreabilidade & Referências
 
-- [sugestao_envio.md](../../guides/sugestao_envio.md) — Guia consolidado da proposta de envio web.
-- [opcoes_upload_inspetor.md](../../guides/opcoes_upload_inspetor.md) — Comparativo original das opções de arquitetura.
-- [envio_publicacoes_zip.md](../../guides/envio_publicacoes_zip.md) — Documentação histórica das restrições de upload HTTP.
+- [sugestao_envio.md](../../legacy/publicacoes/sugestao_envio.md) — Guia consolidado da proposta de envio web.
+- [opcoes_upload_inspetor.md](../../legacy/publicacoes/opcoes_upload_inspetor.md) — Comparativo original das opções de arquitetura.
+- [envio_publicacoes_zip.md](../../legacy/publicacoes/envio_publicacoes_zip.md) — Documentação histórica das restrições de upload HTTP.
 - [ACHADOS.md](dividas/ACHADOS.md) — Relatório de dívidas e achados de revisão do módulo.

@@ -24,8 +24,8 @@ prompt_docs_sync:
 prompt_db_safety:
 > Before any database change, assume the current database is in active use, preserve all existing pane records, create a backup of the original database first, and never reset or reseed the active database.
 
-prompt_publicacoes_web_upload:
-> When working on publicacoes web upload, ensure single-flight lock on PublicacoesUploadJob, Zip-Slip path containment, Zip Bomb limits, R2/local presigned upload, worker subprocess isolation, and CSP compliance without inline scripts.
+prompt_manuais_atualizacao:
+> When working on the manuals update (`app/modules/manuais`), keep one operation at a time (OS lock), never touch the live acervo before size/type/MD5 checks, keep the replaced manual restorable, and respect the CSP. No manual PDF or text goes into Git.
 
 prompt_frontend_csp:
 > CRITICAL: This project uses a strict Content-Security-Policy (script-src 'self'). NEVER use inline scripts (`<script>...</script>`) or inline event handlers (e.g., `onclick="..."`) in HTML templates. ALWAYS use `addEventListener` in external `.js` files. To pass data from Jinja to JS, use `<meta name="...">` or `data-*` attributes on HTML elements, then read them in JS.

@@ -4,14 +4,14 @@ Este diretório centraliza a documentação de todos os testes do sistema, organ
 
 ## 1. Situação geral
 
-> Atualizado em 22/12/2026. A suíte tem **877 testes**: 874 passam e 3 são pulados quando falta o acervo de manuais. A cobertura percentual não foi medida nesta revisão.
+> Atualizado em 23/12/2026. A suíte tem **1.199 testes**, sem contar os de navegador: 1.198 passam e 1 é pulado. A cobertura percentual não foi medida nesta revisão.
 
 | Domínio | Documento | Arquivos principais |
 | :--- | :--- | :--- |
 | **Auth e usuários** | [tdd_auth.md](tdd_auth.md) | `unit/test_auth*.py`, `security/` |
 | **Operacional** | [tdd_operacional.md](tdd_operacional.md) | `unit/test_aeronaves*.py`, `unit/test_panes*.py`, `unit/test_inspecoes*.py` |
 | **Logística** | [tdd_logistica.md](tdd_logistica.md) | `unit/test_equipamentos*.py`, `unit/test_inventario.py`, `unit/test_gestao_inventario.py`, `unit/test_vencimentos*.py` |
-| **Publicações** | — | `unit/test_publicacoes_*.py`, `integration/test_publicacoes_*.py` |
+| **Manuais e publicações** | — | `manuais/`, `unit/test_publicacoes_avulsas.py` |
 | **Pedidos, efetivo, encarregado, calendário, dashboard e mobile** | — | `unit/test_pedidos.py`, `test_encarregado.py`, `test_dashboard.py`, `test_mobile.py`; `tests/test_calendario.py` |
 
 **Lacunas conhecidas:** a suíte roda sem chaves estrangeiras (LC-20) e não pega os defeitos de [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md). Cada correção deve começar por um teste que reproduza o achado.

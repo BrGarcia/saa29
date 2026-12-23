@@ -1,6 +1,6 @@
 # ADR-006: Módulo `manuais`, a partir do `manuais-a29`
 
-**Data:** 23/12/2026 · **Status:** aceito · **Substitui em parte:** [ADR-004](004-modulo-publicacoes.md)
+**Data:** 23/12/2026 · **Status:** aceito · **Substitui:** [ADR-004](004-modulo-publicacoes.md)
 
 ## Contexto
 
@@ -34,7 +34,7 @@ Ele lê os PDFs com o PyMuPDF, de licença AGPL-3.0. Essa licença exige entrega
 14. **As travas são do sistema operacional** (`app/modules/manuais/trava.py`), e não um arquivo de PID: se o processo morre, soltam-se sozinhas.
 15. **No R2, um `.tar` por manual.** São 52 pacotes em vez de 12.727 arquivos, e a unidade é a mesma da atualização.
 
-Continuam valendo do ADR-004 o índice separado do banco e a leitura do acervo fora do servidor. Edições inteiras e índice por edição deixam de existir quando o módulo antigo sair (etapa 10.6).
+Continuam valendo do ADR-004 o índice separado do banco e a leitura do acervo fora do servidor. Edições inteiras e índice por edição deixaram de existir em 23/12/2026, com a retirada do módulo antigo (etapa 10.6). A etiqueta Git `modulo-publicacoes-antigo` marca a última versão dele.
 
 ## Verificação
 

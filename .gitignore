@@ -87,8 +87,3 @@ data/
 *.PDF
 *.zip
 
-# Exceção deliberada: a amostra mínima que o CI precisa para exercitar a busca
-# full-text com PDF de verdade (4 arquivos, 168 KB, copiados do acervo). Sem
-# ela, todo o módulo publicacoes deixaria de ser testado em pipeline.
-!tests/fixtures/fim/
-!tests/fixtures/fim/*.PDF

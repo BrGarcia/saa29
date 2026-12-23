@@ -12,8 +12,7 @@ controls:
 - cors_restricted
 - strict_csp_script_src_self_no_inline
 - upload_type_and_size_validation
-- zip_slip_path_containment_validation
-- zip_bomb_ratio_and_entry_limit_validation
+- manuals_upload_path_validation (origem.py)
 - single_flight_upload_lock
 - local_or_r2_storage_abstraction
 - bcrypt_sha256_pre_hash_protection
@@ -24,10 +23,9 @@ transport_rules:
 - token_read_order: header_then_cookie
 
 upload_rules:
-- allowed_ext: jpg,jpeg,png,heic,heif,pdf (anexos); zip (edições de publicações, fluxo próprio)
+- allowed_ext: jpg,jpeg,png,heic,heif,pdf (anexos); manuais: PDF com conferência de tipo e MD5
 - block_path_traversal: true
 - validate_real_type: true
-- validate_zip_security: true
 
 sensitive_env:
 - APP_SECRET_KEY
@@ -38,7 +36,6 @@ sensitive_env:
 security_docs:
 - docs/guides/SECURITY.md
 - docs/guides/cloudflare_r2.md
-- docs/guides/sugestao_envio.md
 - docs/architecture/referencia-api.md
 - docs/architecture/RBAC.md
 

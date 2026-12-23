@@ -25,6 +25,7 @@
 ## 2. Prioridade ALTA
 
 ### LC-01 · Publicar uma edição pela tela apaga os PDFs publicados 🔴
+- **✅ Resolvido (23/12/2026, etapa 10):** A atualização move os PDFs para o acervo e guarda o manual anterior. [Registro](resolvidos/modulo_publicacoes/LC-01_publicacao_apagava_os_pdfs.md).
 - **Onde:** `scripts/publicacoes/publicar.py:630` (`shutil.rmtree(staging_dir)`), com `scripts/publicacoes/indexar.py:418`
 - **O que acontece:** o ZIP é extraído em `var/publicacoes/staging/<job>/Manuais/`, a indexação grava esse caminho em `Manual.path` e, no final, o script apaga a pasta. O job termina como CONCLUÍDO.
 - **Observado:** publicação de um ZIP de teste retornou código 0, com 4 documentos no catálogo e nenhum arquivo no disco.
@@ -65,6 +66,7 @@
 - **Sugestão:** restaurar só quando não houver banco local. **Resolver antes de reativar qualquer hospedagem.**
 
 ### LC-06 · Iniciar um worker derruba uploads em andamento 🟠
+- **✅ Resolvido (23/12/2026, etapa 10):** Só a operação sem processo vivo é recuperada na partida. [Registro](resolvidos/modulo_publicacoes/LC-06_envio_derrubado_ao_iniciar.md).
 - **Onde:** `app/bootstrap/tasks.py:170-183` (`recuperar_jobs_upload_interrompidos`)
 - **O que acontece:** a rotina roda na partida de **cada** worker e marca todo job `ENVIANDO` como falho, abortando o envio.
 - **Impacto:** com 2 workers reciclados a cada 1000 requisições, ou com `reload=True` no desenvolvimento, um envio de vários GB pode cair no meio.
@@ -116,7 +118,7 @@ A varredura de templates e JavaScript próprio **não encontrou** script inline,
 | LC-23 | 🟠 | BAIXA | `shared/core/helpers.py:8-9`, `bootstrap/seed.py:32,44` | **✅ Resolvido (etapa 1):** `app/shared` não importa mais módulos; `print` trocado por log. [Registro](resolvidos/core_infra/LC-23_shared_sem_dependencia_de_modulos.md). *Antes:* `shared` importa módulos de domínio; uso de `print` |
 | LC-24 | ⚪ | MÉDIA | `requirements.txt` | **✅ Resolvido (etapa 1):** `python-jose` trocada por `PyJWT`; sessões abertas continuam valendo. [Registro](resolvidos/core_infra/LC-24_biblioteca_de_tokens.md). *Antes:* `python-jose` 3.3.0 tem CVEs conhecidos; `asyncpg` instalado apesar da RN-14 |
 | LC-25 | ⚪ | MÉDIA | `get_db` | **✅ Resolvido (etapa 1):** Anexo gravado antes de agendar o tratamento da imagem. [Registro](resolvidos/core_infra/LC-25_gravacao_antes_da_tarefa_de_fundo.md). *Antes:* Ao atualizar o FastAPI para 0.118+, a ordem entre commit e tarefas de fundo muda e o processamento de imagem pode não achar o registro |
-| LC-26 | 🟠 | BAIXA | `shared/core/storage.py:122-145` | No modo local, `upload_id` vira nome de pasta sem validação, a lista de partes é ignorada e cada parte é lida inteira em memória. Exige inspetor ou administrador |
+| LC-26 | 🟠 | BAIXA | `shared/core/storage.py:122-145` | **✅ Resolvido (etapa 10):** Envio antigo removido; o novo confere código, lista e tamanho. [Registro](resolvidos/modulo_publicacoes/LC-26_partes_locais_sem_validacao.md). *Antes:* No modo local, `upload_id` vira nome de pasta sem validação, a lista de partes é ignorada e cada parte é lida inteira em memória. Exige inspetor ou administrador |
 
 ## 5. Autenticação e efetivo
 
@@ -211,21 +213,21 @@ Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, j
 
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
-| LC-77 | 🟠 | MÉDIA | `publicar.py` | Falha no inventário, na indexação ou no snapshot encerra o processo e deixa o job em PROCESSANDO para sempre, sem mensagem |
-| LC-78 | 🔴 | MÉDIA | `publicar.py`, `models.py` | `snapshot_key` e `hash_sha256` nunca são gravados; excluir a edição não apaga o snapshot |
-| LC-79 | 🟠 | MÉDIA | `publicacoes/service.py:391-401` | Edição ARQUIVADA não pode ser reativada; a mensagem manda republicar, mas republicar devolve a mesma linha arquivada |
-| LC-80 | 🟠 | MÉDIA | `service.py:1302` | A limpeza derruba envio ativo há mais de 60 min quando outro usuário inicia um novo, pois o envio de partes não atualiza `updated_at` |
-| LC-81 | 🔴 | MÉDIA | `router.py:464` | Cada pedido parcial do mesmo PDF grava uma linha de acesso (3 pedidos, 3 linhas). Como o PDF.js lê em partes, a auditoria pode ficar inflada |
-| LC-82 | 🟠 | MÉDIA | `router.py:544-576`, `service.py:252-254` | A exclusão apaga arquivos antes do commit; excluir a VIGENTE faz a busca cair no índice legado |
-| LC-83 | 🟠 | MÉDIA | cancelamento | Cancelar em PROCESSANDO encerra o PID gravado sem conferir se ainda é o processo certo; não limpa ZIP nem staging |
-| LC-84 | 🟠 | MÉDIA | `configuracoes_publicacoes.js` | Envio ativo em outra aba aparece como "Envio interrompido"; ETag ausente vira valor inventado e a conclusão falha com erro obscuro |
-| LC-85 | 🟠 | MÉDIA | avulsas | Aeronave inexistente ou repetida dá 500; `aplicabilidade` nunca é exibida nem editável; aceita substituir por si mesma; permite vários anexos principais |
-| LC-86 | 🟠 | BAIXA | `search.py:183` | Índice corrompido gera 500 |
-| LC-87 | 🟠 | BAIXA | `router.py:995-1014` | `local-parte` não confere job nem status |
-| LC-88 | 🟠 | BAIXA | `publicacoes_explorador.js` | Abrir documento pela busca deixa a trilha e a árvore no lugar errado; ordenar não atualiza a árvore |
-| LC-89 | 🟠 | BAIXA | `service.py:1001` | Resultados do FIM por ATA param em 20, sem aviso |
-| LC-90 | ⚪ | BAIXA | `publicacoes_viewer.js` | Clique durante o desenho da página é descartado |
-| LC-91 | 🟠 | BAIXA | `indexar.py`, `merge_data.py`, `catalog.py` | Índice gravado antes da transação do banco; relatório de mesclagem dentro do acervo vira "manual"; nome `FIM1741` fixo |
+| LC-77 | 🟠 | MÉDIA | `publicar.py` | **✅ Resolvido (etapa 10):** Toda falha encerra a operação e mostra o motivo. [Registro](resolvidos/modulo_publicacoes/LC-77_falha_deixava_o_envio_preso.md). *Antes:* Falha no inventário, na indexação ou no snapshot encerra o processo e deixa o job em PROCESSANDO para sempre, sem mensagem |
+| LC-78 | 🔴 | MÉDIA | `publicar.py`, `models.py` | **✅ Resolvido (etapa 10):** MD5 conferido por arquivo; revisão guardada pode ser apagada. [Registro](resolvidos/modulo_publicacoes/LC-78_copia_e_hash_nao_gravados.md). *Antes:* `snapshot_key` e `hash_sha256` nunca são gravados; excluir a edição não apaga o snapshot |
+| LC-79 | 🟠 | MÉDIA | `publicacoes/service.py:391-401` | **✅ Resolvido (etapa 10):** Botão "Voltar a esta revisão" repõe o manual guardado. [Registro](resolvidos/modulo_publicacoes/LC-79_edicao_arquivada_nao_voltava.md). *Antes:* Edição ARQUIVADA não pode ser reativada; a mensagem manda republicar, mas republicar devolve a mesma linha arquivada |
+| LC-80 | 🟠 | MÉDIA | `service.py:1302` | **✅ Resolvido (etapa 10):** Cada parte recebida renova o prazo do envio. [Registro](resolvidos/modulo_publicacoes/LC-80_limpeza_derrubava_envio_ativo.md). *Antes:* A limpeza derruba envio ativo há mais de 60 min quando outro usuário inicia um novo, pois o envio de partes não atualiza `updated_at` |
+| LC-81 | 🔴 | MÉDIA | `router.py:464` | **✅ Resolvido (etapa 10):** Sem registro de consulta; tabela removida. [Registro](resolvidos/modulo_publicacoes/LC-81_acesso_contado_por_parte.md). *Antes:* Cada pedido parcial do mesmo PDF grava uma linha de acesso (3 pedidos, 3 linhas). Como o PDF.js lê em partes, a auditoria pode ficar inflada |
+| LC-82 | 🟠 | MÉDIA | `router.py:544-576`, `service.py:252-254` | **✅ Resolvido (etapa 10):** Retirar só move o manual; apagar vale para o guardado. [Registro](resolvidos/modulo_publicacoes/LC-82_exclusao_antes_de_confirmar.md). *Antes:* A exclusão apaga arquivos antes do commit; excluir a VIGENTE faz a busca cair no índice legado |
+| LC-83 | 🟠 | MÉDIA | cancelamento | **✅ Resolvido (etapa 10):** Cancelar só vale durante o envio e limpa os temporários. [Registro](resolvidos/modulo_publicacoes/LC-83_cancelar_encerrava_processo_errado.md). *Antes:* Cancelar em PROCESSANDO encerra o PID gravado sem conferir se ainda é o processo certo; não limpa ZIP nem staging |
+| LC-84 | 🟠 | MÉDIA | `configuracoes_publicacoes.js` | **✅ Resolvido (etapa 10):** A situação vem do servidor, igual em todas as abas. [Registro](resolvidos/modulo_publicacoes/LC-84_envio_em_outra_aba.md). *Antes:* Envio ativo em outra aba aparece como "Envio interrompido"; ETag ausente vira valor inventado e a conclusão falha com erro obscuro |
+| LC-85 | 🟠 | MÉDIA | avulsas | **✅ Resolvido (etapa 10):** Dados conferidos, aplicabilidade visível e editável, um só anexo principal. [Registro](resolvidos/modulo_publicacoes/LC-85_publicacoes_avulsas.md). *Antes:* Aeronave inexistente ou repetida dá 500; `aplicabilidade` nunca é exibida nem editável; aceita substituir por si mesma; permite vários anexos principais |
+| LC-86 | 🟠 | BAIXA | `search.py:183` | **✅ Resolvido (etapa 10):** Aviso com o que fazer, e "Verificar acervo" refaz o índice. [Registro](resolvidos/modulo_publicacoes/LC-86_indice_corrompido.md). *Antes:* Índice corrompido gera 500 |
+| LC-87 | 🟠 | BAIXA | `router.py:995-1014` | **✅ Resolvido (etapa 10):** Só aceita partes de um envio aberto e aprovado. [Registro](resolvidos/modulo_publicacoes/LC-87_parte_sem_conferir_o_envio.md). *Antes:* `local-parte` não confere job nem status |
+| LC-88 | 🟠 | BAIXA | `publicacoes_explorador.js` | **✅ Resolvido (etapa 10):** A trilha é montada a partir do próprio documento. [Registro](resolvidos/modulo_publicacoes/LC-88_trilha_e_arvore_erradas.md). *Antes:* Abrir documento pela busca deixa a trilha e a árvore no lugar errado; ordenar não atualiza a árvore |
+| LC-89 | 🟠 | BAIXA | `service.py:1001` | **✅ Resolvido (etapa 10):** A pane mostra todos os procedimentos do ATA, com o total. [Registro](resolvidos/modulo_publicacoes/LC-89_fim_cortado_em_20.md). *Antes:* Resultados do FIM por ATA param em 20, sem aviso |
+| LC-90 | ⚪ | BAIXA | `publicacoes_viewer.js` | **✅ Resolvido (etapa 10):** Visualizador oficial do PDF.js no lugar do antigo. [Registro](resolvidos/modulo_publicacoes/LC-90_clique_perdido.md). *Antes:* Clique durante o desenho da página é descartado |
+| LC-91 | 🟠 | BAIXA | `indexar.py`, `merge_data.py`, `catalog.py` | **✅ Resolvido (etapa 10):** Uma fonte só; pasta sem PDF não vira manual; qualquer FIM serve. [Registro](resolvidos/modulo_publicacoes/LC-91_indice_e_banco_fora_de_sincronia.md). *Antes:* Índice gravado antes da transação do banco; relatório de mesclagem dentro do acervo vira "manual"; nome `FIM1741` fixo |
 | LC-92 | 🟠 | BAIXA | `mobile/publicacoes.html` | Os links de manual levam a páginas do layout desktop |
 
 A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publicacoes/divergencia_schema_upload_jobs.md`.
@@ -322,6 +324,7 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **Sugestão:** buscar um token novo e repetir uma vez, como `postSessao` já faz desde o LC-28. A proteção não muda.
 
 ### LC-113 · Explorador de Publicações não troca de documento 🔴
+- **✅ Resolvido (23/12/2026, etapa 10):** Cada documento abre na própria página. [Registro](resolvidos/modulo_publicacoes/LC-113_trocar_de_documento.md).
 - **Origem:** encontrado na etapa 6, ao reaproveitar o PDF.js nas panes. Não veio da leitura do código.
 - **Onde:** `publicacoes_viewer.js:463`, e também `:439` e `:501`.
 - **O que acontece:** o código chama `documento.destroy()`, que não existe mais na versão instalada do PDF.js (6.2.108). Conferido no Chrome: a função é `undefined`. Pela leitura, abrir um segundo PDF no explorador gera erro antes da troca. O primeiro abre.
@@ -425,3 +428,22 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-71 | 9 | 23/12/2026 | Acentuação corrigida na tela, nas mensagens e nos tipos gravados; teste impede caracteres corrompidos | [registro](resolvidos/modulo_calendario/LC-71_acentuacao.md) |
 | LC-114 | 9 | 23/12/2026 | A tela renova o token e repete a gravação uma vez; a proteção não muda | [registro](resolvidos/core_infra/LC-114_gravar_com_duas_abas.md) |
 | LC-93 | 1 a 9 | 23/12/2026 | Base única de fuso, adotada em todos os módulos | [registro](resolvidos/core_infra/LC-93_fuso_horario.md) |
+| LC-01 | 10 | 23/12/2026 | A atualização move os PDFs para o acervo e guarda o manual anterior | [registro](resolvidos/modulo_publicacoes/LC-01_publicacao_apagava_os_pdfs.md) |
+| LC-06 | 10 | 23/12/2026 | Só a operação sem processo vivo é recuperada na partida | [registro](resolvidos/modulo_publicacoes/LC-06_envio_derrubado_ao_iniciar.md) |
+| LC-26 | 10 | 23/12/2026 | Envio antigo removido; o novo confere código, lista e tamanho | [registro](resolvidos/modulo_publicacoes/LC-26_partes_locais_sem_validacao.md) |
+| LC-77 | 10 | 23/12/2026 | Toda falha encerra a operação e mostra o motivo | [registro](resolvidos/modulo_publicacoes/LC-77_falha_deixava_o_envio_preso.md) |
+| LC-78 | 10 | 23/12/2026 | MD5 conferido por arquivo; revisão guardada pode ser apagada | [registro](resolvidos/modulo_publicacoes/LC-78_copia_e_hash_nao_gravados.md) |
+| LC-79 | 10 | 23/12/2026 | Botão "Voltar a esta revisão" repõe o manual guardado | [registro](resolvidos/modulo_publicacoes/LC-79_edicao_arquivada_nao_voltava.md) |
+| LC-80 | 10 | 23/12/2026 | Cada parte recebida renova o prazo do envio | [registro](resolvidos/modulo_publicacoes/LC-80_limpeza_derrubava_envio_ativo.md) |
+| LC-81 | 10 | 23/12/2026 | Sem registro de consulta; tabela removida | [registro](resolvidos/modulo_publicacoes/LC-81_acesso_contado_por_parte.md) |
+| LC-82 | 10 | 23/12/2026 | Retirar só move o manual; apagar vale para o guardado | [registro](resolvidos/modulo_publicacoes/LC-82_exclusao_antes_de_confirmar.md) |
+| LC-83 | 10 | 23/12/2026 | Cancelar só vale durante o envio e limpa os temporários | [registro](resolvidos/modulo_publicacoes/LC-83_cancelar_encerrava_processo_errado.md) |
+| LC-84 | 10 | 23/12/2026 | A situação vem do servidor, igual em todas as abas | [registro](resolvidos/modulo_publicacoes/LC-84_envio_em_outra_aba.md) |
+| LC-85 | 10 | 23/12/2026 | Dados conferidos, aplicabilidade visível e editável, um só anexo principal | [registro](resolvidos/modulo_publicacoes/LC-85_publicacoes_avulsas.md) |
+| LC-86 | 10 | 23/12/2026 | Aviso com o que fazer, e "Verificar acervo" refaz o índice | [registro](resolvidos/modulo_publicacoes/LC-86_indice_corrompido.md) |
+| LC-87 | 10 | 23/12/2026 | Só aceita partes de um envio aberto e aprovado | [registro](resolvidos/modulo_publicacoes/LC-87_parte_sem_conferir_o_envio.md) |
+| LC-88 | 10 | 23/12/2026 | A trilha é montada a partir do próprio documento | [registro](resolvidos/modulo_publicacoes/LC-88_trilha_e_arvore_erradas.md) |
+| LC-89 | 10 | 23/12/2026 | A pane mostra todos os procedimentos do ATA, com o total | [registro](resolvidos/modulo_publicacoes/LC-89_fim_cortado_em_20.md) |
+| LC-90 | 10 | 23/12/2026 | Visualizador oficial do PDF.js no lugar do antigo | [registro](resolvidos/modulo_publicacoes/LC-90_clique_perdido.md) |
+| LC-91 | 10 | 23/12/2026 | Uma fonte só; pasta sem PDF não vira manual; qualquer FIM serve | [registro](resolvidos/modulo_publicacoes/LC-91_indice_e_banco_fora_de_sincronia.md) |
+| LC-113 | 10 | 23/12/2026 | Cada documento abre na própria página | [registro](resolvidos/modulo_publicacoes/LC-113_trocar_de_documento.md) |

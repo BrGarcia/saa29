@@ -121,8 +121,8 @@ A adoção estrita das **Regras 1 e 2** acima resolve definitivamente os atritos
 | `calendario.html` | ✅ | API |
 | `pedidos.html` | ✅ | API |
 | `encarregado.html` | ✅ | API |
-| `configuracoes.html` | ✅ | API. Scripts separados para inventário e publicações |
-| `publicacoes/*.html` | ✅ | API, `data-*` e parte renderizada no servidor. PDF em `<canvas>` |
+| `configuracoes.html` | ✅ | API. Script separado para inventário |
+| `publicacoes/avulsas.html` | ✅ | API |
 | `manuais/*.html` | ✅ | `data-*` e parte renderizada no servidor. PDF no visualizador do PDF.js, em moldura (ver §6) |
 | `mobile/*.html` (`/m/`) | ✅ com pendência | API e `data-*`. Prévia de foto usa `blob:` (ver §4.1) |
 
@@ -161,16 +161,13 @@ worker-src 'self'
 
 ---
 
-## 5. Delta do viewer de PDF (módulo `publicacoes`, M1)
+## 5. PDF em `<canvas>` (anexos das panes)
 
-O viewer de manuais (`app/web/templates/publicacoes/viewer.html`,
-`app/web/static/js/publicacoes_viewer.js`) usa PDF.js vendorizado
-(`app/web/static/js/pdfjs/`, ver `README.md` daquela pasta) para renderizar o
-PDF em `<canvas>` — nunca `<iframe>`/`<embed>`/`<object>` (decisão **D-F**,
-`docs/backlog/modulo_publicacoes/03_especificacao_tecnica.md` §4.4): o
+O anexo em PDF das panes (`pdf_anexo.js`, LC-10) usa o PDF.js vendorizado em
+`app/web/static/js/pdfjs/` (ver `README.md` daquela pasta) e desenha em
+`<canvas>`, nunca em `<iframe>`, `<embed>` ou `<object>`: o
 `X-Frame-Options: DENY` global bloqueia qualquer elemento que crie um
-*browsing context*, mesmo same-origin — confirmado como bug real no
-anexo em PDF das panes, que hoje usa o mesmo PDF.js (`pdf_anexo.js`, LC-10).
+*browsing context*, mesmo same-origin.
 
 **Delta aplicado:** `worker-src 'self'` em `app/shared/middleware/security.py`.
 
@@ -193,9 +190,7 @@ Se uma atualização do PDF.js gerar violação, documente o ajuste nesta mesma 
 
 **Outros dois pontos já cobertos sem mudança de CSP:**
 - `connect-src 'self'` já existia e cobre o `fetch()` que o PDF.js faz para
-  baixar o PDF (`/publicacoes/doc/{id}/pdf`) e o `fetch()` do próprio
-  `apiFetch` para os metadados (`/publicacoes/api/documentos/{id}`) — ambos
-  same-origin.
+  baixar o PDF, sempre same-origin.
 - `script-src 'self'` já cobre o `<script type="module">` que importa o
   build do PDF.js — módulos ES seguem a mesma diretiva de scripts clássicos,
   sem exceção própria de CSP.

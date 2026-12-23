@@ -20,8 +20,8 @@
 - RN-C01: Calendario censura eventos private de terceiros para usuarios sem ENCARREGADO/ADMINISTRADOR; backend retorna title=Particular e notes=None.
 - RN-C02: Calendario agrega DPE de inspecoes como source=inspecao read-only; nao ha fonte de tarefas (To-Do).
 - RN-C03: Calendario: datetime de entrada sem fuso = hora da unidade, convertido para UTC (entrada_em_utc).
-- RN-P01: Publicacoes: Busca FTS5 isolada por edicao (catalog.<rotulo>.db). Edicao VIGENTE no banco resolve o arquivo de indice ativo.
-- RN-P02: Single-Flight Lock de Upload: No maximo 1 job de upload em status ENVIANDO ou PROCESSANDO ativo simultaneamente (uq_publicacoes_upload_jobs_ativo_unico). AGUARDANDO_PROCESSAMENTO também conta como ativo.
+- RN-P01: Manuais: um acervo em uso, atualizado manual a manual; a revisao que sai fica guardada e pode voltar.
+- RN-P02: Uma operacao no acervo de manuais por vez, com trava do sistema operacional (app/modules/manuais/trava.py).
 - RN-P03: Ativacao de Edicao: Apenas ADMINISTRADOR pode ativar edicao (POST /api/edicoes/{id}/ativar). INSPETOR e ADMINISTRADOR podem enviar edicoes.
 - RN-P04: Validacao de ZIP: Protecao obrigatoria contra Zip-Slip (is_relative_to), Zip Bomb (max entradas e ratio) e allowlist de extensoes.
 - RN-15: Hierarquia de Status de Aeronaves: Abertura de pane em aeronave DISPONIVEL transiciona status para INDISPONIVEL no banco de dados. Aeronaves em INSPECAO, INATIVA ou ESTOCADA preservam seu status. Conclusão de panes reverte para DISPONIVEL somente quando restarem zero panes e zero inspeções ativas. Aeronave ESTOCADA volta a ESTOCADA ao fim da inspeção. Sincronização garantida via service e safety net SQL direto no router.

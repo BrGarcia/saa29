@@ -92,14 +92,10 @@ A tarefa avulsa é liberada a todos por ser requisito de segurança de voo.
 | Manuais (`/manuais`): consultar, buscar, abrir, imprimir e baixar | ✅ | ✅ | ✅ | ✅ |
 | Manuais: favoritar, anotar e ver o próprio histórico | ✅ | ✅ | ✅ | ✅ |
 | Manuais: atualizar, voltar a uma revisão, retirar e verificar o acervo | ❌ | ✅ | ✅ | ✅ |
-| Módulo anterior: consultar, buscar, abrir documentos e marcar favoritos | ✅ | ✅ | ✅ | ✅ |
 | Cadastrar e editar publicação avulsa e seus anexos | ❌ | ✅ | ✅ | ✅ |
-| Enviar edição do acervo | ❌ | ❌ | ✅ | ✅ |
-| Ativar, arquivar e excluir edição; excluir avulsa | ❌ | ❌ | ❌ | ✅ |
+| Excluir publicação avulsa | ❌ | ❌ | ❌ | ✅ |
 
-O envio de edição fica em `/configuracoes`, que só abre para o Administrador; ao Inspetor, na prática, resta a API.
-
-Em `/manuais`, favoritos, histórico e anotações são de cada militar: ninguém vê nem altera os de outro, nem o Administrador pela tela. A consulta não é registrada, por decisão do responsável; o histórico guarda só a última leitura de cada documento, e o próprio militar pode limpá-lo. O registro de aberturas vale só para o módulo anterior.
+Em `/manuais`, favoritos, histórico e anotações são de cada militar: ninguém vê nem altera os de outro, nem o Administrador pela tela. A consulta não é registrada, por decisão do responsável; o histórico guarda só a última leitura de cada documento, e o próprio militar pode limpá-lo.
 
 ### Pedidos e ciência do encarregado
 
@@ -157,7 +153,6 @@ As rotas de `app/web/pages/` exigem sessão antes de renderizar. Só `/configura
 | Abertura, conclusão e cancelamento de inspeção | `inspecoes.aberto_por_id`, `concluido_por_id` e `cancelado_por_id`, com as datas |
 | Execução de tarefa de inspeção | `inspecao_tarefas.executado_por_id` (quem executou) e `lancado_por_id` (quem registrou) |
 | Instalação e remoção | `instalacoes.usuario_id` (quem instalou) e `instalacoes.removido_por_id` (quem removeu) |
-| Abertura de documento técnico | `publicacoes_acessos` |
 
 ## 5. Diretrizes
 

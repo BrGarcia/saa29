@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from app.bootstrap.config import get_settings
 
 from . import catalogo, indice, service
-from .config import ROTULO_COLECAO
+from .config import PREFIXO, ROTULO_COLECAO
 from .service import Acervo
+
+logger = logging.getLogger(__name__)
 
 templates = Jinja2Templates(directory="app/web/templates")
 templates.env.filters.update(
@@ -42,6 +45,15 @@ def obter_acervo() -> Acervo:
 
 
 AcervoAtual = Annotated[Acervo, Depends(obter_acervo)]
+
+
+async def responder_indice_danificado(request: Request, erro: Exception) -> Response:
+    """503 com o que fazer, em vez de erro interno (LC-86)."""
+    logger.error("[Manuais] Índice danificado: %s", erro)
+    if request.url.path.startswith((f"{PREFIXO}/api/", f"{PREFIXO}/arquivo/")):
+        detalhe = "O índice dos manuais está danificado. Use Atualizar → Verificar acervo."
+        return JSONResponse({"detail": detalhe}, status_code=503)
+    return tela(request, "danificado", 503)
 
 
 def tela(request: Request, nome_da_tela: str, status: int = 200, /, **dados) -> HTMLResponse:

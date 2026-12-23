@@ -6,9 +6,9 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 10 · Publicações: incorporação do `manuais-a29` (10.4 aguardando validação) |
+| **Etapa atual** | 10 · Publicações: incorporação do `manuais-a29` (10.5 e 10.6 aguardando validação) |
 | **Branch** | `feature/etapa-10-manuais-a29` |
-| **Resolvidos** | 80 de 114. Em andamento: LC-106 |
+| **Resolvidos** | 99 de 114. Em andamento: LC-106 |
 | **Testes** | 1438 (1434 passam, 4 pulados) e mais 73 no Chrome |
 
 ## 2. Próximos passos
@@ -46,11 +46,15 @@
 - [x] Etapa 10.3: favoritos, recentes e anotações por militar. Tem migration (`c7f3a1e84d62`).
 - [x] Validação da etapa 10.3 pelo responsável.
 - [x] Etapa 10.4: atualização dos manuais pelo navegador, com volta à revisão anterior e cópia no R2.
-- [ ] Validação da etapa 10.4 pelo responsável.
-- [ ] Etapa 10.5: procedimento do FIM na pane, link nas inspeções e publicações avulsas.
+- [x] Validação da etapa 10.4 pelo responsável.
+- [x] Etapa 10.5: procedimento do FIM na pane, link nas inspeções e publicações avulsas.
+- [x] Etapa 10.6: retirada do módulo antigo. Tem migration (`b8e4d2c6a913`).
+- [ ] Validação das etapas 10.5 e 10.6 pelo responsável.
+- [ ] Merge da etapa 10 na `development`.
 
 ## 3. Depende do responsável
 
+- [ ] **PDFs do módulo antigo** (`var/publicacoes`): autorizar a exclusão depois de conferir que os manuais novos têm tudo.
 - [ ] **Entre as etapas 10 e 11, ou antes, se possível:** trazer uma planilha real do SILOMS, guardada **fora da pasta do projeto**, para a [verificação em aberto](ROADMAP_CORRECOES.md#5-verificação-em-aberto-planilha-real-do-siloms).
 - [ ] **Etapa 11:** com as chaves novas, testar no R2 real a cópia dos manuais (`python -m scripts.manuais.r2 enviar` e `baixar`).
 - [ ] **Etapa 11 (LC-106):** revogar as chaves do R2 e criar novas; confirmar que nenhuma conta usa as três senhas que estavam nos documentos.

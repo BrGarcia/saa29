@@ -197,7 +197,7 @@ alembic upgrade head
 ```
 
 > [!WARNING]
-> **Nunca altere uma migração já aplicada.** Revise a recém-gerada antes de aplicar: o `--autogenerate` inclui hoje duas mudanças indevidas em `publicacoes_upload_jobs`, explicadas em [`divergencia_schema_upload_jobs.md`](../backlog/modulo_publicacoes/divergencia_schema_upload_jobs.md).
+> **Nunca altere uma migração já aplicada.** Revise a recém-gerada antes de aplicar.
 
 ---
 

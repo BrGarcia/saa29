@@ -93,8 +93,8 @@ async def test_segunda_aba_nao_derruba_a_sessao(client, db, sessao):
 
 @pytest.mark.asyncio
 async def test_login_recebe_a_pagina_pedida(client):
-    resposta = await client.get("/publicacoes/viewer/abc?pagina=3&q=a b", headers={"Accept": "text/html"})
-    assert resposta.headers["location"] == "/login?voltar=/publicacoes/viewer/abc%3Fpagina%3D3%26q%3Da%2520b"
+    resposta = await client.get("/manuais/busca?pagina=3&q=a b", headers={"Accept": "text/html"})
+    assert resposta.headers["location"] == "/login?voltar=/manuais/busca%3Fpagina%3D3%26q%3Da%2520b"
 
 
 # --- LC-30: bloqueio por tentativas ---------------------------------------- #

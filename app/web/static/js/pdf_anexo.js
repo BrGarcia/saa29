@@ -2,7 +2,7 @@
  * Mostra um PDF anexado, página por página, em <canvas> (LC-10).
  *
  * `X-Frame-Options: DENY` impede qualquer <iframe>, mesmo do próprio sistema.
- * O PDF.js é o mesmo do módulo Publicações; a CSP não muda.
+ * A CSP não muda.
  */
 import { GlobalWorkerOptions, getDocument } from "/static/js/pdfjs/pdf.min.mjs";
 

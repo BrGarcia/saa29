@@ -47,7 +47,7 @@ python scripts/run_app.py
 | `scripts/maintenance/r2_manager.py` | Backup e restauração do banco no R2 |
 | `scripts/maintenance/reset_admin.py` | Redefine a senha do administrador indicado, desfaz o bloqueio e encerra as sessões |
 | `scripts/maintenance/sanear_identificadores_equipamentos.py` | Normaliza identificadores de equipamentos |
-| `scripts/publicacoes/{indexar,publicar,merge_data,zipar_disco}.py` | Acervo técnico: ver [`operacao_publicacoes.md`](operacao_publicacoes.md) |
+| `python -m scripts.manuais.varrer` | Lê os PDFs dos manuais e refaz a busca, os links e os códigos de falha |
 | `scripts/start.sh` | Entrada do contêiner. Não é usado em `localhost` |
 
 > ⚠️ **Não execute sobre o banco em uso:**
@@ -124,7 +124,7 @@ Variaveis relevantes do `.env.example`:
 - `AUTH_LOGIN_RATE_LIMIT`
 - `FORCE_SECURE_COOKIES`
 - `ENABLE_DEV_SEEDS`, `ENABLE_TEST_USERS`
-- `PUBLICACOES_*` (acervo, índice, limites e retenção)
+- `MANUAIS_ACERVO_DIR`, `MANUAIS_INDICE_DIR` e `PUBLICACOES_AVULSAS_MAX_UPLOAD_MB`
 - `UPLOAD_DIR`
 - `MAX_UPLOAD_SIZE_MB`
 - `STORAGE_BACKEND`

@@ -168,3 +168,22 @@ def test_menu_do_saa29_leva_aos_manuais_e_marca_a_tela_atual(cliente):
     menu = cliente.get("/manuais").text.split('aria-label="Manuais"')[1].split(">")[0]
     assert "var(--primary-color)" in menu
     assert 'href="/publicacoes/avulsas"' in cliente.get("/manuais").text
+
+
+@pytest.mark.parametrize(
+    "antigo, novo",
+    [
+        ("/publicacoes", "/manuais"),
+        ("/publicacoes?q=sangria do motor", "/manuais/busca?q=sangria+do+motor"),
+        ("/publicacoes/viewer/0f3c?page=2", "/manuais"),
+        ("/publicacoes/manuais/FIM_1741/CHAPTER_34?origem=MANUTENCAO", "/manuais"),
+        ("/m/publicacoes", "/manuais"),
+    ],
+)
+def test_enderecos_do_modulo_anterior_levam_aos_manuais(cliente, antigo, novo):
+    r = cliente.get(antigo)
+    assert (r.status_code, r.headers["location"]) == (307, novo)
+
+
+def test_publicacoes_avulsas_continuam_no_mesmo_endereco(cliente):
+    assert "Publicações avulsas" in cliente.get("/publicacoes/avulsas").text

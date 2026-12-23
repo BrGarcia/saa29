@@ -5,7 +5,7 @@ root:
 - data/: runtime_or_input_data
 - docs/: official_docs
 - migrations/: alembic_history
-- scripts/: ops_bootstrap_seed_maintenance_publicacoes
+- scripts/: ops_bootstrap_seed_maintenance_manuais
 - static/: leftover_not_used (real: app/web/static)
 - templates/: leftover_not_used (real: app/web/templates)
 - tests/: automated_tests
@@ -21,7 +21,7 @@ app:
 - modules/vencimentos/: temporal_intelligence_maintenance_rules_extensions
 - modules/inspecoes/: integrated_backend_active_with_task_catalog_decoupling_export_pdf
 - modules/calendario/: calendar_events_api_and_business_logic_dpe_aggregation_safe_tz_sorting
-- modules/publicacoes/: acervo_catalog_search_fts5_avulsas_favoritos_edicoes_upload_jobs_m4_web
+- modules/publicacoes/: avulsas (BO,BS,NPO,BT) crud_anexos_aplicabilidade
 - modules/manuais/: engine_from_manuais_a29 (leitura_pdf,varredura,indice,links,busca,falhas,service,comum,router) + por_militar (models,pessoal,router_pessoal) + atualizacao (origem,atualizacao,copia_r2,trava,router_atualizacao)
 - modules/dashboard/: consolidated_operational_metrics_and_summary
 - modules/pedidos/: standalone_pedido_lifecycle
@@ -34,20 +34,17 @@ app:
 - bootstrap/config/: split_config_package (__init__.py=app_settings, image.py=image_pipeline_constants)
 - web/pages/: router.py (desktop), mobile_router.py (/m/)
 - web/templates/: one_per_page + panes/, inspecoes/, manuais/, publicacoes/, mobile/
-- web/static/js/: app, auth_check, aeronaves, calendario, configuracoes, configuracoes_inventario, configuracoes_publicacoes, dashboard, efetivo, encarregado, inspecao_detalhe, inspecoes, inventario, login, panes_detalhe, panes_lista, pedidos, publicacoes, publicacoes_avulsas, publicacoes_explorador, publicacoes_viewer, vencimentos, mobile/*_mobile, pdfjs/
-- web/static/css/: index.css,manuais.css,manuais_visualizador.css,publicacoes.css,mobile.css
+- web/static/js/: app, auth_check, aeronaves, calendario, configuracoes, configuracoes_inventario, dashboard, efetivo, encarregado, inspecao_detalhe, inspecoes, inventario, login, panes_detalhe, panes_lista, pedidos, publicacoes_avulsas, vencimentos, mobile/*_mobile, pdfjs/
+- web/static/css/: index.css,manuais.css,manuais_visualizador.css,mobile.css
 - web/static/js/manuais/: moldura,integracao,impressao,referencias,lado,busca,pessoal,anotacoes,atualizar
 - web/static/vendor/pdfjs/: visualizador_oficial_6.5.438 (nao_editar)
 
 app/modules/publicacoes:
 - __init__.py: passive_package
-- models.py: ManualEdicao,ManualDocumento,ManualFimMap,PublicacaoAvulsa,PublicacaoFavorito,PublicacoesUploadJob,PublicacaoAcesso
-- schemas.py: pydantic_contracts_for_catalog_search_avulsas_edicoes_uploads
-- catalog.py: lucene_and_fim_index_parser_and_database_builder
-- search.py: sqlite3_fts5_bm25_search_engine_with_snippet_sentinels
-- avulsas.py: avulsas_crud_vigencia_and_snippet_building
-- service.py: business_logic_edicoes_favoritos_status_caminho_indice
-- router.py: api_router_fully_registered_with_upload_endpoints_and_pdf_streaming
+- models.py: PublicacaoAvulsa,PublicacaoAvulsaAnexo,PublicacaoAvulsaAeronave
+- schemas.py: pydantic_contracts
+- avulsas.py: crud_vigencia_substituicao_anexos_busca
+- router.py: api_and_attachment_endpoints
 
 app/modules/inspecoes:
 - __init__.py: passive_package
@@ -82,14 +79,13 @@ scripts:
 - db/init_db.py: bootstrap_admin_frota
 - seed/seed.py: single_seed_entrypoint (calls seed_*.py)
 - maintenance/: r2_manager, reset_admin, sanear_identificadores_equipamentos, limpar_dados_producao
-- publicacoes/: indexar, publicar, merge_data, zipar_disco
 - manuais/: varrer, r2 (copia), operar (chamado pelo servidor)
 - gerar_pdf_checklist_delineamento.py, gerar_pdf_checklist_liberacao_eexd.py
 - DANGER: maintenance/limpar_dados_producao.py (LC-101)
 
 tests:
 - unit/: per_module_behavior
-- integration/: mobile, publicacoes_busca, publicacoes_upload_api
+- integration/: mobile
 - manuais/: motor_e_telas_de_manuais_com_pdfs_sinteticos; navegador/ usa Chrome via Playwright (opcional)
 - security/: auth, csrf, refresh_token, panes, publicacoes_xss, exporter_injection
 - architecture/: layering_and_quality_rules
@@ -100,7 +96,7 @@ docs:
 - core/: source_of_truth_specs (SRS.md, SPECS.md)
 - ia/: ai_context_layer (CTX.md, *.ctx files, glossario.md, mapa_repositorio.md, prompts_base.md, prompt_codex.md)
 - summaries/: condensed_human_docs (PROJECT_SUMMARY.md, SRS_SUMMARY.md, SPECS_SUMMARY.md, MODEL_DB_SUMMARY.md)
-- guides/: development, tests, security, r2, publicacoes
+- guides/: development, tests, security, r2
 - methodology/: NEXT, CSP, CHANGELOG, ESTADO_ATUAL_E_FUTURO, merge_main
 - backlog/: achados_leitura_completa_2026-12.md, modulo_publicacoes/, modulo_display/, modulo_whatsapp/, resolvidos/
 

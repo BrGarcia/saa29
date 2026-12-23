@@ -257,6 +257,7 @@ Base: `/manuais`. Todas as rotas exigem login. As que gravam mexem só no que é
 | GET | `/manuais/api/andamento` | Todos | Documentos que a busca já lê; `null` quando lê todos |
 | GET | `/manuais/atualizar` e `/atualizar/relatorio` | Enc., Insp. e Adm. | Tela de atualização; relatório da última leitura |
 | GET | `/manuais/api/atualizacao` | Enc., Insp. e Adm. | Operação em curso |
+| GET | `/manuais/api/falhas` | Todos | Procedimentos do FIM de uma mensagem (`q`) ou de um capítulo (`ata`), para a tela da pane |
 | POST | `/manuais/api/atualizacao/comparar` | Enc., Insp. e Adm. | O que a pasta escolhida mudaria. Não grava |
 | POST | `/manuais/api/atualizacao` | Enc., Insp. e Adm. | Abre o envio dos manuais escolhidos |
 | POST | `/manuais/api/atualizacao/{id}/partes` | Enc., Insp. e Adm. | Pedaços de arquivos, até 16 MB por pedido. Repetir é seguro |
@@ -264,28 +265,14 @@ Base: `/manuais`. Todas as rotas exigem login. As que gravam mexem só no que é
 | POST | `/manuais/api/acervo/verificar`, `/copiar`, `/retirar` e `/voltar` | Enc., Insp. e Adm. | Relê o acervo, copia para o R2, retira um manual ou volta a uma revisão. 409 se houver outra operação |
 | DELETE | `/manuais/api/guardados` | Enc., Insp. e Adm. | Apaga uma revisão guardada (`guardado`, `pasta`) |
 
-### Módulo anterior e avulsas
+Com o índice danificado, `/manuais` responde 503 e diz como refazê-lo.
+
+### Publicações avulsas
 
 Base: `/publicacoes`
 
 | Método | Rota | Permissão | Descrição |
 |---|---|---|---|
-| GET | `/publicacoes/api/busca` | Todos | Busca full-text no acervo de manuais |
-| GET | `/publicacoes/api/fim` | Todos | Mensagem de falha (CAS) → procedimento do FIM |
-| GET | `/publicacoes/api/fim/por-ata/{ata_codigo}` | Todos | Procedimentos do FIM para um código ATA |
-| GET | `/publicacoes/api/status` | Todos | Estado do índice e do catálogo |
-| GET | `/publicacoes/api/documentos/{doc_id}` | Todos | Metadados de um documento, para o cabeçalho do viewer |
-| GET | `/publicacoes/api/manuais` | Todos | Manuais da edição vigente, para o índice do acervo |
-| GET | `/publicacoes/api/manuais/{codigo}/capitulos` | Todos | Capítulos de um manual da edição vigente |
-| GET | `/publicacoes/api/manuais/{codigo}/documentos` | Todos | Documentos de um manual da edição vigente (opcionalmente por capítulo) |
-| GET | `/publicacoes/api/catalogo/busca` | Todos | Busca por NOME e CAMINHO no catálogo (não por conteúdo) |
-| GET | `/publicacoes/doc/{doc_id}/pdf` | Todos | Entrega o PDF de um documento do acervo |
-| GET | `/publicacoes/api/edicoes` | Adm | Edições do acervo, com estado do índice de cada uma |
-| GET | `/publicacoes/api/edicoes/{edicao_id}/relatorio` | Adm | Relatório de diff gravado na publicação |
-| POST | `/publicacoes/api/edicoes/{edicao_id}/ativar` | Adm | Tornar esta a edição vigente (reverter = ativar a anterior) |
-| POST | `/publicacoes/api/edicoes/{edicao_id}/arquivar` | Adm | Arquivar edição (libera os artefatos de disco para descarte) |
-| DELETE | `/publicacoes/api/edicoes/{edicao_id}` | Adm | Excluir edição em definitivo (linha + auditoria + snapshot + índice) |
-| GET | `/publicacoes/api/duplicacao` | Adm | Sobreposição por hash entre a edição vigente e a anterior |
 | GET | `/publicacoes/api/avulsas` | Todos | Busca de publicações avulsas por metadados |
 | GET | `/publicacoes/api/avulsas/{avulsa_id}` | Todos | Detalhe de uma publicação avulsa |
 | POST | `/publicacoes/api/avulsas` | Enc, Insp, Adm | Cadastrar publicação avulsa |
@@ -293,23 +280,10 @@ Base: `/publicacoes`
 | DELETE | `/publicacoes/api/avulsas/{avulsa_id}` | Adm | Excluir publicação avulsa (soft delete) |
 | POST | `/publicacoes/api/avulsas/{avulsa_id}/anexos` | Enc, Insp, Adm | Upload de anexo (PDF/imagem escaneada) |
 | GET | `/publicacoes/avulsas/{avulsa_id}/anexo/{anexo_id}` | Todos | Entrega o anexo de uma publicação avulsa |
-| GET | `/publicacoes/api/favoritos` | Todos | Favoritos do usuário logado |
-| POST | `/publicacoes/api/favoritos` | Todos | Favoritar um documento do acervo A ou uma publicação avulsa |
-| DELETE | `/publicacoes/api/favoritos/{favorito_id}` | Todos | Remover favorito |
-| GET | `/publicacoes/api/ferramentas/{nome_arquivo}` | Insp, Adm | Baixar script auxiliar (ex.: zipar disco inteiro antes do envio) |
-| POST | `/publicacoes/api/edicoes/uploads` | Insp, Adm | Iniciar upload de nova edição (.zip) |
-| POST | `/publicacoes/api/edicoes/uploads/{job_id}/partes` | Insp, Adm | Obter URL pré-assinada para upload da parte N |
-| POST | `/publicacoes/api/edicoes/uploads/local-parte` | Insp, Adm | Endpoint dev local para upload de partes (LocalStorageService) |
-| PUT | `/publicacoes/api/edicoes/uploads/local-parte` | Insp, Adm | Endpoint dev local para upload de partes (LocalStorageService) |
-| POST | `/publicacoes/api/edicoes/uploads/{job_id}/concluir` | Insp, Adm | Concluir upload das partes e iniciar processamento em segundo plano |
-| POST | `/publicacoes/api/edicoes/uploads/{job_id}/cancelar` | Insp, Adm | Cancelar upload/processamento de edição |
-| GET | `/publicacoes/api/edicoes/uploads/{job_id}` | Insp, Adm | Consultar status de um job de upload |
-| GET | `/publicacoes/api/edicoes/uploads` | Insp, Adm | Listar últimos jobs de upload |
 
-- Limites: busca 30/min, busca no catálogo 60/min, anexo de avulsa 10/min, início de envio 5/hora.
-- Só pode haver um envio de edição ativo por vez. O modo padrão é `AGENDADO` (processa no horário noturno); o outro é `IMEDIATO`.
-- `local-parte` só tem uso com `STORAGE_BACKEND=local`; com R2, o navegador envia cada parte direto ao bucket.
-- Reverter uma edição é ativar a anterior.
+- Anexo de avulsa: 10/min, até `PUBLICACOES_AVULSAS_MAX_UPLOAD_MB`.
+- `aplicabilidade` vazia significa frota inteira. Na edição, só muda o campo enviado.
+- `/publicacoes`, `/publicacoes/viewer/...`, `/publicacoes/manuais/...` e `/m/publicacoes` redirecionam para `/manuais`.
 
 ## 12. Pedidos
 

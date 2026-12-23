@@ -1,6 +1,6 @@
 # Índice — Documentação de Apoio do Módulo `publicacoes`
 
-> **Nota de 22/12/2026:** para saber a situação atual, leia primeiro a nota no topo de [`08_status_de_implementacao.md`](08_status_de_implementacao.md) e o LC-01 de [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md).
+> **Nota de 23/12/2026:** o módulo antigo foi retirado. O documento vigente é o [plano 14](14_plano_incorporacao_manuais_a29.md); os demais são histórico.
 
 > Mapa de leitura desta pasta. `docs/backlog/manuais/` permanece **apenas como referência** do
 > projeto externo que originou a ideia — não editar aquela pasta; toda decisão vigente mora aqui.

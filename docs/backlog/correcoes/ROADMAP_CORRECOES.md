@@ -19,7 +19,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | **Concluída** em 23/12/2026 |
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | **Concluída** em 23/12/2026 |
 | 9 | Calendário | 4 | `fix/etapa-09-calendario` | **Concluída** em 23/12/2026 |
-| 10 | Publicações | 19 | `feature/etapa-10-manuais-a29` | Próxima: plano aguarda aprovação |
+| 10 | Publicações | 19 | `feature/etapa-10-manuais-a29` | Pronta: aguarda a validação de 10.5 e 10.6 |
 | 11 | Limpeza final | 5 | `fix/etapa-11-limpeza` | Não iniciada |
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
 | 13 | Mobile | 5 | `fix/etapa-13-mobile` | Adiada até resolver as pendências críticas |
@@ -388,25 +388,25 @@ Respondidas em 22/12/2026.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-113 | Trocar de documento no explorador sem erro |
-| `[ ]` | LC-01 | Mover os PDFs para a pasta definitiva antes de limpar a temporária |
-| `[ ]` | LC-06 | Não derrubar envio em andamento quando um worker inicia |
-| `[ ]` | LC-77 | Registrar a falha e encerrar o job com mensagem |
-| `[ ]` | LC-78 | Gravar o snapshot e o hash, e apagá-los com a edição |
-| `[ ]` | LC-79 | Corrigir a mensagem sobre edição arquivada |
-| `[ ]` | LC-80 | Não limpar envio que ainda está ativo |
-| `[ ]` | LC-81 | Contar uma abertura por documento, e não por parte lida |
-| `[ ]` | LC-82 | Apagar os arquivos só depois do commit e proteger a edição vigente |
-| `[ ]` | LC-83 | Conferir o processo antes de encerrá-lo e limpar os arquivos temporários |
-| `[ ]` | LC-84 | Tratar envio aberto em outra aba e ETag ausente |
-| `[ ]` | LC-85 | Validar publicações avulsas e exibir a aplicabilidade |
-| `[ ]` | LC-26 | Encerrar com a retirada do envio antigo (10.6) |
-| `[ ]` | LC-87 | Encerrar com a retirada do envio antigo (10.6) |
-| `[ ]` | LC-86 | Avisar quando o índice estiver corrompido |
-| `[ ]` | LC-88 | Corrigir a trilha e a árvore ao abrir pela busca |
-| `[ ]` | LC-89 | Avisar o corte de 20 resultados do FIM |
-| `[ ]` | LC-90 | Não perder clique durante o desenho da página |
-| `[ ]` | LC-91 | Sincronizar índice e banco, ignorar relatórios e não fixar o nome do FIM |
+| `[x]` | LC-113 | Trocar de documento no explorador sem erro |
+| `[x]` | LC-01 | Mover os PDFs para a pasta definitiva antes de limpar a temporária |
+| `[x]` | LC-06 | Não derrubar envio em andamento quando um worker inicia |
+| `[x]` | LC-77 | Registrar a falha e encerrar o job com mensagem |
+| `[x]` | LC-78 | Gravar o snapshot e o hash, e apagá-los com a edição |
+| `[x]` | LC-79 | Corrigir a mensagem sobre edição arquivada |
+| `[x]` | LC-80 | Não limpar envio que ainda está ativo |
+| `[x]` | LC-81 | Contar uma abertura por documento, e não por parte lida |
+| `[x]` | LC-82 | Apagar os arquivos só depois do commit e proteger a edição vigente |
+| `[x]` | LC-83 | Conferir o processo antes de encerrá-lo e limpar os arquivos temporários |
+| `[x]` | LC-84 | Tratar envio aberto em outra aba e ETag ausente |
+| `[x]` | LC-85 | Validar publicações avulsas e exibir a aplicabilidade |
+| `[x]` | LC-26 | Encerrar com a retirada do envio antigo (10.6) |
+| `[x]` | LC-87 | Encerrar com a retirada do envio antigo (10.6) |
+| `[x]` | LC-86 | Avisar quando o índice estiver corrompido |
+| `[x]` | LC-88 | Corrigir a trilha e a árvore ao abrir pela busca |
+| `[x]` | LC-89 | Avisar o corte de 20 resultados do FIM |
+| `[x]` | LC-90 | Não perder clique durante o desenho da página |
+| `[x]` | LC-91 | Sincronizar índice e banco, ignorar relatórios e não fixar o nome do FIM |
 
 **Como validar:**
 

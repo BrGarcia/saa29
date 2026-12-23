@@ -44,8 +44,6 @@ entrypoints:
 - run_local: scripts/run_app.py
 - db_init: scripts/db/init_db.py
 - db_seed: scripts/seed/seed.py (single entry point; never on active db)
-- indexar_acervo: scripts/publicacoes/indexar.py
-- publicar_edicao: scripts/publicacoes/publicar.py
 - varrer_manuais: python -m scripts.manuais.varrer
 - copia_manuais_r2: python -m scripts.manuais.r2 enviar|baixar
 
@@ -59,8 +57,8 @@ domains:
 - configuracoes: admin_only_page (frota, equipamentos, inventario, vencimentos, efetivo, inspecoes, publicacoes, calendario)
 - inspecoes: integrated_fully_active (tipos_inspecao,tarefas_catalogo,tarefas_template,inspecoes,inspecao_tarefas,export_csv_xlsx)
 - calendario: p0_p5_active (event_types,calendar_events,rbac_censorship,frontend_ui,write_modal,inspecoes_dpe_aggregation,safe_tz_sorting)
-- manuais: web_active /manuais (catalogo,leitura,links,referencias,lado_a_lado,busca,falhas_fim,revisoes,impressao,favoritos,historico,anotacoes por militar,atualizacao do acervo Enc/Insp/Adm) substitui publicacoes na 10.6
-- publicacoes: m0_m4_web_active (manuais_edicoes,manuais_documentos,manuais_fim_map,publicacoes_avulsas,publicacoes_favoritos,publicacoes_upload_jobs,fts5_search,explorador_tree,pdf_viewer_canvas)
+- manuais: web_active /manuais (catalogo,leitura,links,referencias,lado_a_lado,busca,falhas_fim,revisoes,impressao,favoritos,historico,anotacoes por militar,atualizacao do acervo Enc/Insp/Adm)
+- publicacoes: web_active /publicacoes/avulsas (publicacoes_avulsas,anexos,aeronaves); modulo antigo retirado, tag git modulo-publicacoes-antigo
 - pedidos: standalone_active (numero_pedido manual_entry unique — user-typed FAB order number, aeronave_id FK only, part_number/nomenclatura as free text, tipo NORMAL/EMERGENCIA, status PENDENTE/ATENDIDO/CANCELADO, soft_delete, restore, export_csv_xlsx) — decoupled from equipamentos/vencimentos by design (v2.0), atender is administrative-only (no writes to instalacoes/inventario)
 - encarregado: ciencia_de_alteracoes (PANES, INSPECAO, INVENTARIO, VENCIMENTOS; 90 dias; GET all, POST/DELETE Enc/Adm)
 - shared/image_pipeline: service_layer_for_image_processing (validator,converter,resizer,optimizer,pipeline)

@@ -58,8 +58,7 @@ def _enable_sqlite_pragmas(dbapi_connection, connection_record):
     registrar_funcoes_sqlite(dbapi_connection)
     # Desliga o begin/commit implícito do driver pysqlite/aiosqlite: sem isto,
     # SAVEPOINT (`Session.begin_nested()`, usado por
-    # `calendario.service.create_event_type` e — a partir da correção do
-    # RISCO-01 — por `publicacoes.service._favoritar`/`obter_ou_criar_edicao`)
+    # `calendario.service.create_event_type` e pelas publicações avulsas)
     # é "liberado" (RELEASE SAVEPOINT) de um jeito que o driver confunde com
     # commit implícito da transação inteira: um `session.rollback()` LOGO
     # DEPOIS não desfaz nada, e a linha sobrevive para o próximo teste que

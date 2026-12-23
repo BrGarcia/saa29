@@ -1,9 +1,6 @@
 """
 tests/unit/test_publicacoes_avulsas.py
-Publicações avulsas (BO/BS/NPO/BT) — acervo B do módulo `publicacoes` (M2).
-
-Independente do M1: nada aqui toca `catalog.db` nem `pypdfium2`, só o banco
-principal — por isso estes testes rodam como `unit`, não `integration`.
+Publicações avulsas (BO/BS/NPO/BT).
 
 RBAC coberto com os fixtures que já existem em conftest.py:
 `client_autenticado` usa `dados_usuario_valido`, que é ADMINISTRADOR por

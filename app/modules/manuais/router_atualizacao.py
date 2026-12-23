@@ -79,8 +79,11 @@ def pagina_de_atualizacao(
     disparar: Disparo, _usuario: EncarregadoInspetorOuAdmin,
 ):
     curso = atualizacao.situacao(lugar, disparar)
-    with ac.conexao() as con:
-        contagens = indice.contagens(con)
+    try:
+        with ac.conexao() as con:
+            contagens = indice.contagens(con)
+    except indice.IndiceDanificado:
+        contagens = None
     r2 = copia_r2.balde_das_configuracoes() is not None
     return tela(
         request,

@@ -123,12 +123,46 @@ class ErroDeIndice(Exception):
     """Configuração que impede usar o índice; a mensagem é mostrada ao usuário."""
 
 
+class IndiceDanificado(Exception):
+    """O arquivo do índice está corrompido. Verificar o acervo o refaz."""
+
+
+def danificado(erro: Exception) -> bool:
+    """O SQLite avisa arquivo corrompido com `DatabaseError`; as filhas dela, como
+    `OperationalError` (índice ocupado), são outra coisa."""
+    return type(erro) is sqlite3.DatabaseError
+
+
 def conectar(index: Path) -> sqlite3.Connection:
     con = sqlite3.connect(index / ARQUIVO, timeout=30, check_same_thread=False)
-    con.row_factory = sqlite3.Row
-    con.execute("PRAGMA journal_mode = WAL")
-    con.execute("PRAGMA synchronous = NORMAL")
+    try:
+        con.row_factory = sqlite3.Row
+        con.execute("PRAGMA journal_mode = WAL")
+        con.execute("PRAGMA synchronous = NORMAL")
+    except BaseException:
+        con.close()  # no Windows, um arquivo aberto não pode ser refeito
+        raise
     return con
+
+
+def _meta_do_indice_inteiro(index: Path) -> dict[str, str]:
+    """A tabela `meta`, ou vazio se o arquivo estiver danificado."""
+    try:
+        con = conectar(index)
+    except sqlite3.DatabaseError as erro:
+        if danificado(erro):
+            return {}
+        raise
+    try:
+        if con.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok":
+            return {}
+        return dict(con.execute("SELECT chave, valor FROM meta").fetchall())
+    except sqlite3.DatabaseError as erro:
+        if danificado(erro) or "no such table" in str(erro):
+            return {}
+        raise
+    finally:
+        con.close()
 
 
 def conferir_lugar(index: Path, data: Path) -> None:
@@ -138,7 +172,8 @@ def conferir_lugar(index: Path, data: Path) -> None:
 
 
 def preparar(index: Path, data: Path) -> None:
-    """Cria o índice, ou o refaz do zero se for de outra pasta de acervo ou de outro esquema.
+    """Cria o índice, ou o refaz do zero se for de outra pasta de acervo, de outro esquema
+    ou se estiver danificado.
 
     O índice é descartável (RN-09): apagá-lo nunca perde nada.
     """
@@ -146,12 +181,7 @@ def preparar(index: Path, data: Path) -> None:
     conferir_lugar(index, data)
     index.mkdir(parents=True, exist_ok=True)
     if (index / ARQUIVO).exists():
-        try:
-            with conectar(index) as con:
-                meta = dict(con.execute("SELECT chave, valor FROM meta").fetchall())
-            con.close()
-        except sqlite3.DatabaseError:
-            meta = {}
+        meta = _meta_do_indice_inteiro(index)
         if meta.get("data") != str(data) or meta.get("esquema") != VERSAO_ESQUEMA:
             for sufixo in ("", "-wal", "-shm"):
                 (index / (ARQUIVO + sufixo)).unlink(missing_ok=True)
