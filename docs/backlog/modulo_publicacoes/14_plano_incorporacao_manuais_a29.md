@@ -65,7 +65,7 @@ Ficaram para as próximas etapas:
 
 ### Resultado da 10.2
 
-As telas abrem pelo ícone **Manuais** do menu, em `/manuais`. O módulo anterior continua em `/publicacoes`, com atalho na tela inicial.
+As telas abrem pelo ícone **Manuais** do menu, em `/manuais`. O módulo anterior continua em `/publicacoes`, só pelo endereço: o atalho saiu da barra a pedido do responsável em 23/12/2026.
 
 - **Prontos:** catálogo, leitura, links entre PDFs, painel de referências, lado a lado, busca com código de falha, sugestões e filtros, revisões e impressão com rodapé de cópia não controlada.
 - **Login:** todas as rotas exigem sessão, inclusive a do PDF. Se ela vence durante a leitura, renova sozinha e a página não se perde.
