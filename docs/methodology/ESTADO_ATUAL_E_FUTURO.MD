@@ -24,7 +24,7 @@ O sistema garante que:
 2.  **Panes:** registro de falhas com fotos e documentos, responsáveis, sistema ATA e histórico. Abrir uma pane deixa a aeronave `INDISPONIVEL`, mas ela pode ser liberada à mão. Ao concluir a última, ela volta a `DISPONIVEL`, desde que não haja inspeção ativa.
 3.  **Inspeções:** revisões periódicas com checklist, tarefas avulsas, data prevista de entrega e emissão em PDF da Ordem de Inspeção e do checklist.
 4.  **Inventário:** qual equipamento, com número de série, está em cada posição de cada aeronave. Inclui importação por planilha e cadastro de posições e itens com trilha de auditoria.
-5.  **Vencimentos:** prazos de calibração e teste por equipamento, com alerta 30 dias antes, prorrogação justificada e histórico de execuções.
+5.  **Vencimentos:** prazos de calibração e teste por equipamento, com alerta 30 dias antes (7 na prorrogação), prorrogação justificada, histórico de execuções e exibição no Calendário.
 6.  **Calendário e efetivo:** férias, dispensas e serviços da equipe, com proteção de eventos particulares, e as entregas previstas das inspeções.
 7.  **Publicações:** consulta aos manuais técnicos, com árvore de navegação, busca no conteúdo, visualizador de PDF, favoritos, boletins avulsos e procedimentos do FIM a partir da mensagem de falha.
 8.  **Pedidos:** acompanhamento de pedidos de material, normais e de emergência. O número é o emitido pelo sistema da FAB, digitado pelo usuário.

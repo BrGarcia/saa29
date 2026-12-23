@@ -694,7 +694,7 @@ Restrições: Índice único parcial `uq_publicacoes_upload_jobs_ativo_unico`, o
 ## 14. Regras que dependem dos dados
 
 - **Status da aeronave (RN-15):** `INATIVA` só muda pela reativação. Fora dela, inspeção ativa prevalece. Abrir pane grava `INDISPONIVEL`, mas a aeronave pode ser liberada à mão com a pane aberta. `ESTOCADA` é preservada quando uma pane é aberta. Regras completas em [`SPECS.md`](../core/SPECS.md).
-- **Status de vencimento:** a coluna `controle_vencimentos.status` só é atualizada quando há execução. O valor correto é o calculado na leitura pela data e pela prorrogação ativa. O dashboard e os PDFs ainda usam a coluna (achado LC-02).
+- **Status de vencimento:** a coluna `controle_vencimentos.status` só é atualizada quando há execução. Todas as telas e PDFs usam o valor calculado na leitura, pela data e pela prorrogação ativa. Não use a coluna.
 - **Herança de controles:** criar uma regra para um PN cria o controle nos itens existentes; um item novo herda as regras do seu PN.
 - **Inspeção:** a abertura une as tarefas dos tipos escolhidos, sem repetir, e copia o conteúdo para `inspecao_tarefas`. Mudanças posteriores no catálogo não alteram inspeções abertas.
 - **DPE:** data de início mais a maior duração entre os tipos aplicados, com ajuste manual permitido.

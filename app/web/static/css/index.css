@@ -795,6 +795,18 @@ table tbody tr:hover {
   white-space: nowrap;
 }
 
+.calendar-more-chip {
+  border: 0;
+  background: none;
+  color: var(--primary-color);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  text-align: left;
+}
+
 .calendar-event-row {
   border: 1px solid var(--border-color);
   border-left: 4px solid var(--primary-color);

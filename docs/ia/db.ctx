@@ -3,7 +3,7 @@
 - Auth: usuarios (PK id, UNIQUE username, trigrama, funcao), token_blacklist, token_refresh
 - Aeronaves: aeronaves (PK id, UNIQUE serial_number, matricula, status, horas_voo_total, data_inicio_operacao)
 - Equipamentos: modelos_equipamento (PN), slots_inventario (nome_posicao+sistema UNIQUE, posicao_xlsx, ordem_exibicao, ativo, FK modelo_id), itens_equipamento (SN, status), instalacoes (active = data_remocao NULL; usuario_id = installer, removido_por_id = remover), auditoria_dados_mestres (before/after)
-- Vencimentos: tipos_controle, equipamento_controles (PN x controle, periodicidade_meses), controle_vencimentos (status column is stale, LC-02), execucoes_vencimento_historico (append_only), prorrogacoes_vencimento
+- Vencimentos: tipos_controle, equipamento_controles (PN x controle, periodicidade_meses), controle_vencimentos (status column not for display), execucoes_vencimento_historico (append_only), prorrogacoes_vencimento
 - Encarregado: encarregado_ciencias (categoria, evento, registro_id without FK)
 - Panes: panes (aeronave_id, FK sistema_ata_id, status ABERTA/RESOLVIDA, ativo), sistemas_ata (Lookup: codigo, descricao), anexos (pane_id), pane_responsaveis
 - Inspecoes: tipos_inspecao (codigo), tarefas_catalogo (titulo, sistema), tarefas_template (Tipo x Catalogo), inspecoes (aeronave_id, status), inspecao_evento_tipos, inspecao_tarefas (snapshot + status)

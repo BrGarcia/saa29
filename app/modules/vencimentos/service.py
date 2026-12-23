@@ -5,6 +5,7 @@ Camada de serviço para a inteligência temporal de manutenções e vencimentos.
 
 import logging
 import uuid
+from dataclasses import dataclass
 from datetime import date, timedelta
 from dateutil.relativedelta import relativedelta
 from sqlalchemy import select, and_
@@ -27,28 +28,104 @@ from app.modules.vencimentos.schemas import (
 )
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusVencimento, StatusAeronave
+from app.shared.core.tempo import hoje_local
 
 logger = logging.getLogger(__name__)
 
 
-def calcular_status_vencimento(data_vencimento: date | None, hoje: date | None = None) -> str:
-    """Deriva o status OK/VENCENDO/VENCIDO a partir da data de vencimento.
+# Antecedência do aviso "a vencer". A prorrogação costuma ser de 30 dias; uma
+# semana é o prazo para pedir outra (decisão do responsável, LC-02).
+DIAS_AVISO_VENCIMENTO = 30
+DIAS_AVISO_PRORROGACAO = 7
+
+
+def calcular_status_vencimento(
+    data_vencimento: date | None, hoje: date | None = None, *, prorrogado_ate: date | None = None
+) -> str:
+    """Deriva o status do controle a partir das datas.
 
     A coluna `ControleVencimento.status` persiste apenas o último valor
-    conhecido (útil como histórico do momento da última execução), mas não é
-    recalculada pela simples passagem do tempo. Todo ponto de leitura (matriz,
-    listagem por item) deve derivar o status exibido a partir desta função,
-    em vez de confiar no valor gravado.
+    conhecido e não acompanha a passagem do tempo. Todo ponto de leitura
+    (matriz, Dashboard, PDFs, Calendário) deve usar esta função, em vez de
+    confiar no valor gravado.
+
+    Args:
+        prorrogado_ate: Prazo da prorrogação ativa, que substitui o original.
     """
     if hoje is None:
-        hoje = date.today()
+        hoje = hoje_local()
+    if prorrogado_ate is not None:
+        if prorrogado_ate < hoje:
+            return StatusVencimento.VENCIDO.value
+        if (prorrogado_ate - hoje).days <= DIAS_AVISO_PRORROGACAO:
+            return StatusVencimento.VENCENDO.value
+        return StatusVencimento.PRORROGADO.value
     if data_vencimento is None:
         return StatusVencimento.VENCIDO.value
     if data_vencimento < hoje:
         return StatusVencimento.VENCIDO.value
-    if (data_vencimento - hoje).days <= 30:
+    if (data_vencimento - hoje).days <= DIAS_AVISO_VENCIMENTO:
         return StatusVencimento.VENCENDO.value
     return StatusVencimento.OK.value
+
+
+def prazo_prorrogado(controle: ControleVencimento) -> date | None:
+    """Prazo da prorrogação ativa do controle. Exige `prorrogacoes` carregadas."""
+    return next((p.data_nova_vencimento for p in controle.prorrogacoes if p.ativo), None)
+
+
+@dataclass(frozen=True)
+class SituacaoVencimento:
+    """Um controle exigido em uma posição ocupada, com o prazo que está valendo."""
+    aeronave_id: uuid.UUID
+    matricula: str
+    posicao: str
+    controle: str
+    prazo: date | None
+    prorrogado: bool
+    status: str
+
+
+async def listar_situacoes(db: AsyncSession) -> list[SituacaoVencimento]:
+    """Situação de todos os controles instalados, com o mesmo recorte da matriz:
+    aeronaves não inativas, posições ativas e os controles que o P/N da posição
+    exige. Controle exigido que o item não tem conta como vencido.
+    """
+    linhas = await db.execute(
+        select(
+            Aeronave.id, Aeronave.matricula, SlotInventario.nome_posicao, TipoControle.nome,
+            ControleVencimento.data_vencimento, ProrrogacaoVencimento.data_nova_vencimento,
+        )
+        .select_from(Instalacao)
+        .join(Aeronave, Aeronave.id == Instalacao.aeronave_id)
+        .join(SlotInventario, SlotInventario.id == Instalacao.slot_id)
+        .join(EquipamentoControle, EquipamentoControle.modelo_id == SlotInventario.modelo_id)
+        .join(TipoControle, TipoControle.id == EquipamentoControle.tipo_controle_id)
+        .outerjoin(ControleVencimento, and_(
+            ControleVencimento.item_id == Instalacao.item_id,
+            ControleVencimento.tipo_controle_id == TipoControle.id,
+        ))
+        .outerjoin(ProrrogacaoVencimento, and_(
+            ProrrogacaoVencimento.controle_id == ControleVencimento.id,
+            ProrrogacaoVencimento.ativo.is_(True),
+        ))
+        .where(
+            Instalacao.data_remocao.is_(None),
+            SlotInventario.ativo.is_(True),
+            Aeronave.status != StatusAeronave.INATIVA,
+        )
+        .order_by(Aeronave.matricula, SlotInventario.nome_posicao, TipoControle.nome)
+    )
+    hoje = hoje_local()
+    return [
+        SituacaoVencimento(
+            aeronave_id=aeronave_id, matricula=matricula, posicao=posicao, controle=controle,
+            prazo=prorrogado_ate or data_vencimento,
+            prorrogado=prorrogado_ate is not None,
+            status=calcular_status_vencimento(data_vencimento, hoje, prorrogado_ate=prorrogado_ate),
+        )
+        for aeronave_id, matricula, posicao, controle, data_vencimento, prorrogado_ate in linhas
+    ]
 
 
 async def listar_tipos_controle(db: AsyncSession) -> list[TipoControle]:
@@ -56,10 +133,10 @@ async def listar_tipos_controle(db: AsyncSession) -> list[TipoControle]:
     return list(result.scalars().all())
 
 async def criar_tipo_controle(db: AsyncSession, dados: TipoControleCreate) -> TipoControle:
-    existing = await db.execute(select(TipoControle).where(TipoControle.nome == dados.nome.upper()))
+    existing = await db.execute(select(TipoControle).where(TipoControle.nome == dados.nome))
     if existing.scalar_one_or_none():
         raise domain_exc.ConflitoNegocioError(f"Tipo de controle '{dados.nome}' já existe.")
-    tipo = TipoControle(nome=dados.nome.upper(), descricao=dados.descricao)
+    tipo = TipoControle(nome=dados.nome, descricao=dados.descricao)
     try:
         # SAVEPOINT: em caso de criação concorrente com o mesmo nome, desfaz
         # apenas este insert e mantém a transação da requisição utilizável.
@@ -77,7 +154,7 @@ async def atualizar_tipo_controle(db: AsyncSession, tipo_id: uuid.UUID, dados: T
     if not tipo:
         raise domain_exc.EntidadeNaoEncontradaError("Tipo de controle não encontrado.")
     if dados.nome is not None:
-        novo_nome = dados.nome.strip().upper()
+        novo_nome = dados.nome
         dup = await db.execute(
             select(TipoControle).where(TipoControle.nome == novo_nome, TipoControle.id != tipo_id)
         )
@@ -286,8 +363,14 @@ async def _desativar_prorrogacoes_ativas(db: AsyncSession, vencimento: ControleV
 
 async def registrar_execucao(
     db: AsyncSession, vencimento_id: uuid.UUID, data_exec: date, usuario_id: uuid.UUID,
-    observacao: str | None = None,
+    observacao: str | None = None, *, confirmar_retroativa: bool = False,
 ) -> ControleVencimento:
+    """Dá baixa no controle e recalcula o vencimento a partir da data informada.
+
+    Data anterior à última execução é aceita com `confirmar_retroativa` e o
+    motivo em `observacao` (LC-111): o prazo da bateria do ELT, por exemplo,
+    conta da fabricação, e não da instalação.
+    """
     result = await db.execute(
         select(ControleVencimento)
         .where(ControleVencimento.id == vencimento_id)
@@ -298,10 +381,12 @@ async def registrar_execucao(
         raise domain_exc.EntidadeNaoEncontradaError("Vencimento não encontrado.")
 
     if vencimento.data_ultima_exec and data_exec < vencimento.data_ultima_exec:
-        raise domain_exc.ConflitoNegocioError(
-            f"Data de execução ({data_exec.isoformat()}) não pode ser anterior à última "
-            f"execução registrada ({vencimento.data_ultima_exec.isoformat()})."
-        )
+        if not (confirmar_retroativa and observacao):
+            raise domain_exc.ConflitoNegocioError(
+                f"A data informada ({data_exec:%d/%m/%Y}) é anterior à última execução "
+                f"({vencimento.data_ultima_exec:%d/%m/%Y}). Para usá-la, confirme e informe o "
+                "motivo na tela Vencimentos."
+            )
 
     res_regra = await db.execute(
         select(EquipamentoControle).where(
@@ -359,7 +444,10 @@ async def listar_vencimentos_por_item(db: AsyncSession, item_id: uuid.UUID) -> l
     result = await db.execute(
         select(ControleVencimento)
         .where(ControleVencimento.item_id == item_id)
-        .options(selectinload(ControleVencimento.tipo_controle))
+        .options(
+            selectinload(ControleVencimento.tipo_controle),
+            selectinload(ControleVencimento.prorrogacoes),
+        )
     )
     return list(result.scalars().all())
 
@@ -382,8 +470,11 @@ async def montar_matriz_vencimentos(db: AsyncSession, aeronave_id: uuid.UUID | N
     cabecalho: dict[str, list[str]] = {}
     modelo_map: dict[uuid.UUID, ModeloEquipamento] = {}
     for modelo in modelos:
-        nome = modelo.nome_generico
-        cabecalho[nome] = [ctrl.tipo_controle.nome for ctrl in modelo.controles_template]
+        # P/Ns diferentes podem ter o mesmo nome genérico: soma os controles.
+        colunas = cabecalho.setdefault(modelo.nome_generico, [])
+        colunas += [
+            c.tipo_controle.nome for c in modelo.controles_template if c.tipo_controle.nome not in colunas
+        ]
         modelo_map[modelo.id] = modelo
 
     # Slots físicos (não PNs): cada posição (ex.: CMFD1..CMFD4) vira sua
@@ -397,7 +488,7 @@ async def montar_matriz_vencimentos(db: AsyncSession, aeronave_id: uuid.UUID | N
     # (ver nota em achados_vencimentos.md).
     res_slots = await db.execute(
         select(SlotInventario)
-        .where(SlotInventario.modelo_id.in_(modelo_map.keys()))
+        .where(SlotInventario.modelo_id.in_(modelo_map.keys()), SlotInventario.ativo.is_(True))
         .order_by(SlotInventario.sistema, SlotInventario.nome_posicao)
     )
     slots = list(res_slots.scalars().all())
@@ -449,7 +540,7 @@ async def montar_matriz_vencimentos(db: AsyncSession, aeronave_id: uuid.UUID | N
             inst_map[inst.aeronave_id] = {}
         inst_map[inst.aeronave_id][inst.slot_id] = inst
 
-    hoje = date.today()
+    hoje = hoje_local()
     aeronaves_out = []
     for aeronave in aeronaves:
         acft_inst = inst_map.get(aeronave.id, {})
@@ -474,28 +565,16 @@ async def montar_matriz_vencimentos(db: AsyncSession, aeronave_id: uuid.UUID | N
                 tipo_nome = ctrl.tipo_controle.nome
                 venc = venc_map.get(tipo_nome)
                 
+                prorrogacao = next((p for p in venc.prorrogacoes if p.ativo), None) if venc else None
+                data_nova = prorrogacao.data_nova_vencimento if prorrogacao else None
+
                 if not item:
                     status_final = "DESINSTALADO"
-                elif venc:
-                    status_final = calcular_status_vencimento(venc.data_vencimento, hoje)
                 else:
-                    status_final = StatusVencimento.VENCIDO.value
-                prorrogado = False
-                data_nova = None
-                doc_prorrogacao = None
+                    status_final = calcular_status_vencimento(
+                        venc.data_vencimento if venc else None, hoje, prorrogado_ate=data_nova
+                    )
 
-                if venc:
-                    prorrogacao_ativa = next((p for p in venc.prorrogacoes if p.ativo), None)
-                    if prorrogacao_ativa:
-                        prorrogado = True
-                        data_nova = prorrogacao_ativa.data_nova_vencimento
-                        doc_prorrogacao = prorrogacao_ativa.numero_documento
-
-                        if hoje > data_nova:
-                            status_final = "VENCIDO"
-                        else:
-                            status_final = "PRORROGADO"
-                
                 if status_final == "VENCIDO":
                     has_vencido = True
                 elif status_final == "DESINSTALADO":
@@ -506,13 +585,14 @@ async def montar_matriz_vencimentos(db: AsyncSession, aeronave_id: uuid.UUID | N
                 controles_out.append({
                     "vencimento_id": str(venc.id) if venc else None,
                     "tipo_controle_nome": tipo_nome,
+                    "periodicidade_meses": ctrl.periodicidade_meses,
                     "data_ultima_exec": venc.data_ultima_exec.isoformat() if venc and venc.data_ultima_exec else None,
                     "executado_por_trigrama": venc.executado_por.trigrama if venc and venc.executado_por else None,
                     "data_vencimento": venc.data_vencimento.isoformat() if venc and venc.data_vencimento else None,
                     "status": status_final,
-                    "prorrogado": prorrogado,
+                    "prorrogado": prorrogacao is not None,
                     "data_nova_vencimento": data_nova.isoformat() if data_nova else None,
-                    "numero_documento_prorrogacao": doc_prorrogacao,
+                    "numero_documento_prorrogacao": prorrogacao.numero_documento if prorrogacao else None,
                 })
 
             slots_out.append({
@@ -549,13 +629,22 @@ async def prorrogar_vencimento(
     dados_prorrogacao: ProrrogacaoVencimentoCreate,
     usuario_id: uuid.UUID | None = None
 ) -> ProrrogacaoVencimento:
+    """Concede dias a mais sobre o prazo que está valendo: o da prorrogação ativa
+    ou, sem ela, o vencimento original. Sem nenhum dos dois, conta da concessão.
+    """
     vencimento = await db.get(ControleVencimento, vencimento_id)
     if not vencimento:
         raise domain_exc.EntidadeNaoEncontradaError("Vencimento não encontrado.")
 
+    prazo_atual = await db.scalar(
+        select(ProrrogacaoVencimento.data_nova_vencimento).where(
+            ProrrogacaoVencimento.controle_id == vencimento_id,
+            ProrrogacaoVencimento.ativo.is_(True),
+        )
+    )
     await _desativar_prorrogacoes_ativas(db, vencimento)
 
-    data_base = vencimento.data_vencimento or dados_prorrogacao.data_concessao
+    data_base = prazo_atual or vencimento.data_vencimento or dados_prorrogacao.data_concessao
     data_nova_vencimento = data_base + timedelta(days=dados_prorrogacao.dias_adicionais)
 
     nova_prorrogacao = ProrrogacaoVencimento(
@@ -589,25 +678,40 @@ async def prorrogar_vencimento(
     await db.refresh(nova_prorrogacao)
     return nova_prorrogacao
 
-async def cancelar_prorrogacao(db: AsyncSession, vencimento_id: uuid.UUID) -> bool:
+async def cancelar_prorrogacao(db: AsyncSession, vencimento_id: uuid.UUID) -> date | None:
+    """Cancela a prorrogação ativa. Se ela foi somada a outra, a anterior volta a valer.
+
+    Returns:
+        O prazo da prorrogação que voltou a valer, ou `None` se vale o
+        vencimento original.
+    """
     vencimento = await db.get(ControleVencimento, vencimento_id)
     if not vencimento:
         raise domain_exc.EntidadeNaoEncontradaError("Vencimento não encontrado.")
 
-    result = await db.execute(
-        ProrrogacaoVencimento.__table__.update()
-        .where(
-            and_(
-                ProrrogacaoVencimento.controle_id == vencimento_id,
-                ProrrogacaoVencimento.ativo.is_(True)
-            )
-        )
-        .values(ativo=False)
-    )
-    if result.rowcount == 0:
+    prorrogacoes = list(await db.scalars(
+        select(ProrrogacaoVencimento)
+        .where(ProrrogacaoVencimento.controle_id == vencimento_id)
+        .order_by(ProrrogacaoVencimento.created_at.desc())
+    ))
+    atual = next((p for p in prorrogacoes if p.ativo), None)
+    if not atual:
         raise domain_exc.ConflitoNegocioError("Nenhuma prorrogação ativa para este vencimento.")
 
-    # Bug 147: Sincronizar cache
-    db.expire(vencimento, ["prorrogacoes"])
+    # A data de onde a atual partiu diz se havia outra valendo antes dela.
+    base = atual.data_nova_vencimento - timedelta(days=atual.dias_adicionais)
+    anterior = None
+    if vencimento.data_vencimento is None or base != vencimento.data_vencimento:
+        anterior = next(
+            (p for p in prorrogacoes if p is not atual and p.data_nova_vencimento == base), None
+        )
+
+    # Dois passos: o banco só admite uma prorrogação ativa por controle.
+    atual.ativo = False
     await db.flush()
-    return True
+    if anterior:
+        anterior.ativo = True
+        await db.flush()
+
+    db.expire(vencimento, ["prorrogacoes"])
+    return anterior.data_nova_vencimento if anterior else None

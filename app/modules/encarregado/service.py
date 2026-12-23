@@ -281,6 +281,8 @@ async def _pendentes_vencimentos(db: AsyncSession, cutoff: datetime, limite: int
             ExecucaoVencimentoHistorico.id,
             ExecucaoVencimentoHistorico.registrado_em,
             ExecucaoVencimentoHistorico.data_vencimento_calculada,
+            ExecucaoVencimentoHistorico.data_execucao,
+            ExecucaoVencimentoHistorico.observacao,
             ModeloEquipamento.nome_generico,
             TipoControle.nome,
             aeronave_ou_estoque,
@@ -330,7 +332,10 @@ async def _pendentes_vencimentos(db: AsyncSession, cutoff: datetime, limite: int
     linhas_prorrogacao = (await db.execute(stmt_prorrogacao)).all()
 
     itens: list[AlteracaoPendenteItem] = []
-    for reg_id, data_evento, nova_data, equipamento, tipo_controle, matricula, trigrama in linhas_execucao:
+    for reg_id, data_evento, nova_data, executado_em, motivo, equipamento, tipo_controle, matricula, trigrama in linhas_execucao:
+        detalhe = f"Novo vencimento: {nova_data:%d/%m/%Y}"
+        if motivo:
+            detalhe += f". Executado em {executado_em:%d/%m/%Y}: {motivo}"
         itens.append(
             AlteracaoPendenteItem(
                 categoria=CategoriaCiencia.VENCIMENTOS,
@@ -338,7 +343,7 @@ async def _pendentes_vencimentos(db: AsyncSession, cutoff: datetime, limite: int
                 registro_id=reg_id.hex,
                 aeronave_matricula=matricula,
                 titulo=f"{equipamento} ({tipo_controle})",
-                detalhe=f"Novo vencimento: {nova_data.isoformat()}",
+                detalhe=detalhe,
                 responsavel_trigrama=trigrama,
                 data_evento=data_evento,
             )
@@ -351,7 +356,7 @@ async def _pendentes_vencimentos(db: AsyncSession, cutoff: datetime, limite: int
                 registro_id=reg_id.hex,
                 aeronave_matricula=matricula,
                 titulo=f"{equipamento} ({tipo_controle})",
-                detalhe=f"Prorrogado até: {nova_data.isoformat()}",
+                detalhe=f"Prorrogado até: {nova_data:%d/%m/%Y}",
                 responsavel_trigrama=trigrama,
                 data_evento=data_evento,
             )

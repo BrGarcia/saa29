@@ -1,4 +1,4 @@
-# Roadmap das correções (LC-01 a LC-111)
+# Roadmap das correções (LC-01 a LC-112)
 
 > **Criado em:** 22/12/2026 · **Problemas descritos em:** [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md)
 > **Situação e próximo passo:** [`NEXT_CORRECOES.md`](NEXT_CORRECOES.md)
@@ -14,7 +14,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 2 | Autenticação e usuários | 7 | `fix/etapa-02-auth` | **Concluída** em 22/12/2026 |
 | 3 | Aeronaves | 4 | `fix/etapa-03-aeronaves` | **Concluída** em 22/12/2026 |
 | 4 | Equipamentos e inventário | 12 | `fix/etapa-04-equipamentos` | **Concluída** em 22/12/2026 |
-| 5 | Vencimentos | 9 | `fix/etapa-05-vencimentos` | Próxima: aguarda decisões |
+| 5 | Vencimentos | 10 | `fix/etapa-05-vencimentos` | Corrigida em 22/12/2026, aguarda validação |
 | 6 | Panes | 9 | `fix/etapa-06-panes` | Não iniciada |
 | 7 | Inspeções | 9 | `fix/etapa-07-inspecoes` | Não iniciada |
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | Não iniciada |
@@ -24,7 +24,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
 | 13 | Mobile | 5 | `fix/etapa-13-mobile` | Adiada até resolver as pendências críticas |
 
-São 110 achados nas etapas. O **LC-108** (permissões por perfil) é decidido em partes, nas etapas 3, 4 e 7, e termina na etapa 7.
+São 111 achados nas etapas. O **LC-108** (permissões por perfil) é decidido em partes, nas etapas 3, 4 e 7, e termina na etapa 7.
 
 **Por que esta ordem:** Aeronaves e Usuários são a base de quase todas as tabelas. Equipamentos depende dos dois e sustenta Vencimentos. Inspeções usa Panes, Equipamentos e Vencimentos. Calendário e Publicações são os menos essenciais.
 
@@ -233,27 +233,30 @@ O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferi
 
 **Decisões do responsável:**
 
-- A segunda prorrogação parte da data original ou da já prorrogada?
-- Aeronave só com itens prorrogados aparece como OK?
-- Mudar a periodicidade revê as prorrogações ativas?
-- LC-111: quem registra execução pode confirmar uma data retroativa, ou só Encarregado e Administrador? (recomendado: todos, porque fica no histórico)
+- **A segunda prorrogação soma ao prazo já estendido.**
+- **Aeronave só com itens prorrogados aparece como OK,** com aviso faltando 7 dias para o fim da prorrogação.
+- **Mudança de periodicidade não será tratada:** o ciclo definido não costuma mudar.
+- LC-111: **todos que registram execução** podem confirmar uma data retroativa, informando o motivo.
+- LC-112: **mostrar os vencimentos no Calendário,** para aparecerem no Dashboard.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-02 | Calcular o status pela data no painel e nos dois PDFs, sem depender da coluna gravada |
-| `[ ]` | LC-107 | Usar um só nome para posição sem equipamento na API e na tela |
-| `[ ]` | LC-53 | Tirar da matriz os slots inativados |
-| `[ ]` | LC-54 | Não misturar P/Ns com o mesmo nome genérico |
-| `[ ]` | LC-55 | Recusar prorrogação com zero ou menos dias |
-| `[ ]` | LC-57 | Corrigir o P/N do MDP na carga de regras |
-| `[ ]` | LC-58 | Considerar a prorrogação na consulta por item e limpar espaços do nome. O bloqueio de exclusão da regra é proposital e fica |
-| `[ ]` | LC-59 | Declarar o formato de resposta da matriz |
-| `[ ]` | LC-111 | Aceitar execução com data retroativa, como a de fabricação da bateria, com confirmação e motivo obrigatório |
+| `[x]` | LC-02 | Calcular o status pela data no painel e nos dois PDFs, sem depender da coluna gravada |
+| `[x]` | LC-107 | Usar um só nome para posição sem equipamento na API e na tela |
+| `[x]` | LC-53 | Tirar da matriz os slots inativados |
+| `[x]` | LC-54 | Não misturar P/Ns com o mesmo nome genérico |
+| `[x]` | LC-55 | Recusar prorrogação com zero ou menos dias |
+| `[x]` | LC-57 | Corrigir o P/N do MDP na carga de regras |
+| `[x]` | LC-58 | Considerar a prorrogação na consulta por item e limpar espaços do nome. O bloqueio de exclusão da regra é proposital e fica |
+| `[x]` | LC-59 | Declarar o formato de resposta da matriz |
+| `[x]` | LC-111 | Aceitar execução com data retroativa, como a de fabricação da bateria, com confirmação e motivo obrigatório |
+| `[x]` | LC-112 | Mostrar os vencimentos no Calendário e no Dashboard |
 
 **Como validar:**
 
-- Comparar o mesmo item na tela, no painel e no PDF.
-- Prorrogar um item e conferir a nova data.
+- Comparar os números da tela Vencimentos com os do Dashboard, e um item vencido com a Ordem de Inspeção impressa.
+- Como Encarregado ou Inspetor, prorrogar um item por 30 dias duas vezes: a segunda soma à primeira. Cancelar: volta a valer a primeira.
+- No Dashboard, avançar as semanas e conferir os vencimentos no Calendário. O clique abre a aeronave em Vencimentos.
 - No TLV de um ELT já executado hoje, lançar 31/08/2024: o sistema pede confirmação e motivo, e o vencimento passa a 31/08/2029.
 
 ### Etapa 6 · Panes
@@ -448,8 +451,6 @@ Por decisão do responsável, em 22/12/2026, nada do que é só do celular é co
 
 | Achado | Até a etapa | Cuidado |
 |---|:-:|---|
-| LC-02 | 5 | Conferir vencimentos pela tela de Vencimentos, e não pelo painel nem pela Ordem de Inspeção impressa |
-| LC-111 | 5 | Ao trocar a bateria, lançar direto a data de fabricação, e não a da instalação |
 | LC-01 | 10 | Não publicar edições pela tela; usar a linha de comando com o acervo na pasta definitiva |
 | LC-101 | 11 | Não executar `limpar_dados_producao.py` |
 

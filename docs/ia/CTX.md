@@ -108,17 +108,17 @@ core_rules:
 
 current_focus:
 - docs_synced: 2026-12-22 (full code reading, module by module)
-- defects_registry: docs/backlog/achados_leitura_completa_2026-12.md (LC-01..LC-110; progress in section 18)
+- defects_registry: docs/backlog/achados_leitura_completa_2026-12.md (LC-01..LC-112; progress in section 18)
 - fix_plan: docs/backlog/correcoes/ROADMAP_CORRECOES.md (by module, one stage at a time); status: docs/backlog/correcoes/NEXT_CORRECOES.md
 - fix_workflow: one branch per stage from development (fix/etapa-NN-*); per finding: fix, test, resolvidos/<modulo>/LC-XX_*.md, update achados; merge to development only after user validation
 - csp: zero_inline_scripts_confirmed; pending LC-09..LC-14; never_relax_policy
-- pending_user_decisions: rbac_divergences (LC-108), vencimentos_rules (each decided in its stage)
+- pending_user_decisions: rbac_divergences (LC-108) (each decided in its stage)
 - stack_decision: stay on Python (Node.js migration discarded 2026-12-22)
 - branch_state: development ahead of origin/main only by siloms inventory check, upload resume, cancel fix and docs (always compare with origin/main); merge requires manual db backup confirmation
 - next: docs/methodology/NEXT.md
 
 known_behaviors:
-- controle_vencimentos.status is stale_by_design_flaw (use calcular_status_vencimento; LC-02)
+- controle_vencimentos.status is not_for_display (always use vencimentos.service.calcular_status_vencimento / listar_situacoes)
 - publish_edition: use CLI with acervo already in final dir until LC-01 fixed
 - test_suite_runs_with_foreign_keys_off (LC-20)
 - single_process_only (LC-06)

@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
+from itertools import groupby
 
 from sqlalchemy import and_, select
 from sqlalchemy.exc import IntegrityError
@@ -17,8 +18,10 @@ from app.modules.auth.models import Usuario
 from app.modules.auth.roles import ADMIN_FUNCTIONS, PRIVILEGED_FUNCTIONS
 from app.modules.calendario.models import CalendarEvent, EventType
 from app.modules.calendario import schemas
+from app.modules.vencimentos.service import SituacaoVencimento, listar_situacoes
 from app.shared.core import exceptions as domain_exc
-from app.shared.core.tempo import hoje_local, inicio_do_dia_utc, para_local
+from app.shared.core.enums import StatusVencimento
+from app.shared.core.tempo import fuso_local, hoje_local, inicio_do_dia_utc, para_local
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +100,7 @@ async def get_events(
 ) -> list[schemas.CalendarEventPayload]:
     events = await _get_calendar_events(db, start_date, end_date, current_user)
     events.extend(await _get_inspection_events(db, start_date, end_date))
+    events.extend(await _get_vencimento_events(db, start_date, end_date))
     return sorted(events, key=lambda event: _normalize_datetime_for_sort(event.start))
 
 
@@ -232,6 +236,54 @@ async def _get_inspection_events(
                 source="inspecao",
                 can_edit=False,
                 can_delete=False,
+            )
+        )
+    return payloads
+
+
+# Cor pela pior situação do grupo, na ordem desta lista.
+_CORES_VENCIMENTO = {
+    StatusVencimento.VENCIDO.value: "#dc2626",
+    StatusVencimento.VENCENDO.value: "#d97706",
+    StatusVencimento.PRORROGADO.value: "#2563eb",
+    StatusVencimento.OK.value: "#64748b",
+}
+
+
+async def _get_vencimento_events(
+    db: AsyncSession,
+    start_date: datetime,
+    end_date: datetime,
+) -> list[schemas.CalendarEventPayload]:
+    """Um evento por aeronave e dia, no prazo que está valendo. Nada é gravado:
+    o evento muda junto com a execução ou a prorrogação do item."""
+    def chave(s: SituacaoVencimento) -> tuple[str, uuid.UUID, date]:
+        return s.matricula, s.aeronave_id, s.prazo
+
+    situacoes = sorted((s for s in await listar_situacoes(db) if s.prazo), key=chave)
+    inicio, fim = para_local(start_date), para_local(end_date)
+
+    payloads: list[schemas.CalendarEventPayload] = []
+    for (matricula, aeronave_id, prazo), grupo in groupby(situacoes, key=chave):
+        # Meio-dia, para cair no dia certo em qualquer fuso do navegador.
+        momento = datetime.combine(prazo, time(12), tzinfo=fuso_local())
+        if not inicio <= momento <= fim:
+            continue
+        itens = list(grupo)
+        nomes = [f"{s.posicao} {s.controle}{' (prorrogado)' if s.prorrogado else ''}" for s in itens]
+        status = {s.status for s in itens}
+        payloads.append(
+            schemas.CalendarEventPayload(
+                id=uuid.uuid5(aeronave_id, prazo.isoformat()),
+                title=f"Venc. {matricula} " + (nomes[0] if len(itens) == 1 else f"({len(itens)} itens)"),
+                start=momento,
+                end=momento,
+                backgroundColor=next(cor for s, cor in _CORES_VENCIMENTO.items() if s in status),
+                icon="",
+                owner_trigram=None,
+                # Com um item só, o título já diz tudo.
+                notes=", ".join(nomes) if len(itens) > 1 else None,
+                source="vencimento",
             )
         )
     return payloads

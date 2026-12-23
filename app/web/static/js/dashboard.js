@@ -460,6 +460,17 @@ async function renderCalendarView() {
                 
                 const chipText = titleParts.join(' ');
                 const bgColor = e.backgroundColor || 'var(--primary-color)';
+
+                if (e.source === 'vencimento') {
+                    // "Venc. 5902 (2 itens)" vira "Venc. 5902: ELT CRI, VADR CRI".
+                    const [prefixo, matricula] = e.title.split(' ');
+                    const texto = e.notes ? `${prefixo} ${matricula}: ${e.notes}` : e.title;
+                    indicatorsHtml += `
+                        <a class="calendar-event-chip chip-vencimento" style="border-left-color: ${bgColor};"
+                           href="/vencimentos?aeronave=${encodeURIComponent(matricula)}"
+                           title="${escapeHtml(texto)}">${escapeHtml(texto)}</a>`;
+                    return;
+                }
                 
                 indicatorsHtml += `
                     <div class="calendar-event-chip" 

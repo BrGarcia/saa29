@@ -126,7 +126,9 @@ Base: `/vencimentos`
 | DELETE | `/vencimentos/{vencimento_id}/prorrogar` | Enc, Insp, Adm | Cancelar prorrogação ativa |
 | GET | `/vencimentos/matriz` | Todos | Visão matricial de vencimentos (Frota x Slot x Controle) |
 
-- A matriz calcula o status na leitura: `VENCENDO` a partir de 30 dias do vencimento.
+- O status é calculado na leitura: `VENCENDO` a partir de 30 dias do vencimento ou de 7 dias do fim da prorrogação.
+- `executar` com data anterior à última execução exige `confirmar_retroativa` e `observacao`; sem eles, responde `409`.
+- `prorrogar` soma os dias (1 a 365) ao prazo que está valendo. O `DELETE` devolve em `prorrogado_ate` a prorrogação anterior, se ela voltar a valer.
 - Registrar uma execução desativa a prorrogação ativa e grava o histórico, que não é alterado depois.
 
 ## 7. Panes
@@ -201,7 +203,7 @@ Base: `/api/v1/calendario`
 | PUT | `/api/v1/calendario/tipos/{type_id}` | Adm | Atualizar tipo de evento |
 | DELETE | `/api/v1/calendario/tipos/{type_id}` | Adm | Excluir tipo de evento |
 | GET | `/api/v1/calendario/indisponiveis` | Todos | Militares indisponíveis hoje (oculta eventos particulares de terceiros para Man e Insp) |
-| GET | `/api/v1/calendario/eventos` | Todos | Listar eventos do período (censura eventos privados; agrega DPE) |
+| GET | `/api/v1/calendario/eventos` | Todos | Listar eventos do período (censura eventos privados; agrega DPE e vencimentos) |
 | POST | `/api/v1/calendario/eventos` | Todos | Criar evento |
 | PUT | `/api/v1/calendario/eventos/{event_id}` | Todos | Atualizar evento (dono, Enc ou Adm) |
 | DELETE | `/api/v1/calendario/eventos/{event_id}` | Adm | Excluir evento (exclusão lógica) |

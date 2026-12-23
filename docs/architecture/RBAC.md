@@ -66,7 +66,7 @@ Os nomes canônicos ficam em `app/modules/auth/roles.py`. O enum `TipoPapel` (`a
 | Prorrogar ou cancelar prorrogação | ❌ | ✅ | ✅ | ✅ |
 | Gerenciar tipos de controle e periodicidades | ❌ | ❌ | ❌ | ✅ |
 
-A prorrogação exige número do documento e motivo.
+A prorrogação exige o número do documento. A execução com data anterior à última exige o motivo.
 
 ### Inspeções
 

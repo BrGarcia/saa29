@@ -18,7 +18,7 @@ from pydantic import (
     model_validator,
 )
 from app.shared.core.enums import StatusItem
-from app.shared.core.tempo import hoje_local, para_local
+from app.shared.core.tempo import DataHoraLocal, hoje_local
 
 # Até dez/2026 a carga por planilha gravava S/N com este prefixo nas posições
 # ausentes do arquivo (LC-04). Não é número de peça e não pode voltar ao banco.
@@ -53,8 +53,6 @@ NumeroSerieOuVazio = Annotated[
     str, AfterValidator(_normalizar_identificador), AfterValidator(_recusar_sn_ficticio)
 ]
 Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-# O SQLite devolve a hora em UTC sem dizer o fuso, e o navegador a leria como local.
-DataHoraLocal = Annotated[datetime, AfterValidator(para_local)]
 
 
 class _AtualizacaoParcial(BaseModel):

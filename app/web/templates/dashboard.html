@@ -729,6 +729,16 @@
         gap: 2px;
         width: 100%;
     }
+
+    /* A coluna do dia é estreita: o vencimento mostra os itens em até 4 linhas. */
+    .chip-vencimento {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
+        white-space: normal;
+        text-decoration: none;
+    }
 </style>
 {% endblock %}
 

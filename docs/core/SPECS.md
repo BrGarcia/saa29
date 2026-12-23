@@ -117,21 +117,22 @@ Posições ausentes da planilha não são alteradas. A carga troca equipamentos 
 
 | Condição | Status |
 |---|---|
-| Prorrogação ativa dentro do prazo | `PRORROGADO` |
+| Prorrogação ativa, com mais de 7 dias pela frente | `PRORROGADO` |
+| Prorrogação ativa, com 7 dias ou menos | `VENCENDO` |
 | Data vencida ou sem execução registrada | `VENCIDO` |
 | Vence em até 30 dias | `VENCENDO` |
 | Demais casos | `OK` |
 | Posição sem item | `DESINSTALADO`, na matriz |
 
-A coluna `status` do banco só muda na execução. O dashboard e os PDFs ainda a usam e podem mostrar valor antigo (LC-02).
+A regra é a mesma na tela Vencimentos, no Dashboard, nos PDFs e no Calendário. A coluna `status` do banco só muda na execução e não é usada para exibir.
 
 ### 5.2 Execução
 
-Atualiza a última execução, calcula o novo vencimento, encerra a prorrogação ativa e grava o histórico.
+Atualiza a última execução, calcula o novo vencimento, encerra a prorrogação ativa e grava o histórico. Data anterior à última execução exige confirmação e motivo.
 
 ### 5.3 Prorrogação
 
-Exige número do documento e motivo. Só uma pode estar ativa por controle.
+Exige número do documento e de 1 a 365 dias, somados ao prazo que está valendo. Só uma pode estar ativa por controle. Cancelar faz voltar a anterior, se houver.
 
 ## 6. Inspeções
 
@@ -146,7 +147,7 @@ Exige número do documento e motivo. Só uma pode estar ativa por controle.
 
 - Todos criam eventos próprios. Encarregado e Administrador gerenciam os de terceiros; só o Administrador exclui.
 - Evento privado de outra pessoa aparece como "Particular", sem observações, para quem não é Encarregado nem Administrador.
-- As entregas previstas das inspeções aparecem apenas para leitura.
+- As entregas previstas das inspeções e os vencimentos aparecem apenas para leitura. O vencimento é agrupado por aeronave e dia.
 
 ## 8. Publicações
 

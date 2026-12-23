@@ -12,6 +12,8 @@ Commits da `development` que ainda não chegaram à `main`.
 
 ### Added
 - **Inventário:** conferência com a planilha do SILOMS, somente leitura, com impressão em PDF.
+- **Vencimentos no Calendário** e no quadro da semana do Dashboard, por aeronave e dia (LC-112).
+- **Vencimentos:** execução com data anterior à última, com confirmação e motivo (LC-111).
 - **Publicações:** retomada do acompanhamento do envio ao recarregar `/configuracoes`.
 - **Documentação:** leitura completa do código em `docs/backlog/achados_leitura_completa_2026-12.md` e documentos atualizados com a situação de dezembro de 2026.
 
@@ -28,6 +30,8 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Inventário:** o Mantenedor ajusta número de série e transfere item de outra aeronave, com confirmação (LC-108).
 - **Inventário:** P/N que só muda depois do último "-" é aceito na mesma posição (LC-04).
 - **Inventário:** quem instalou e quem removeu ficam registrados separadamente. Exige `alembic upgrade head` (LC-43).
+- **Vencimentos:** a segunda prorrogação soma ao prazo já estendido, e cancelar volta à anterior (LC-55).
+- **Vencimentos:** a prorrogação avisa faltando 7 dias (LC-02).
 - **Erros de validação:** as telas mostram o campo e o motivo (LC-41).
 - **Login:** depois de entrar, volta à página que o usuário tentou abrir (LC-29).
 - **`reset_admin.py`:** pede a conta e a senha, em vez de usar o `.env` (LC-100).
@@ -50,6 +54,8 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Panes:** a foto é gravada antes de ser tratada (LC-25).
 - **Inventário:** a carga pela planilha não grava mais número de série inventado e lista o que não foi importado (LC-04).
 - **Inventário:** data da remoção, P/N conferido na instalação, ordem de exibição, horários, filtro e mensagens (LC-44 a LC-51, LC-93).
+- **Vencimentos:** a mesma situação na tela, no Dashboard e nos PDFs, calculada pela data (LC-02).
+- **Vencimentos:** posição inativa, posição vazia, nomes repetidos, consulta por item e carga de regras (LC-53, LC-54, LC-57 a LC-59, LC-107).
 - **Core:** versão da API correta e mesmo banco padrão no `run_app.py` (LC-21, LC-22).
 
 ---

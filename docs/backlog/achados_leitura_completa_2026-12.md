@@ -34,6 +34,7 @@
 - **Até corrigir:** publicar pela linha de comando, com o acervo já na pasta definitiva. O acervo local atual (`19maio26`) usa esse caminho e não é afetado.
 
 ### LC-02 · Status de vencimento desatualizado no dashboard e nos PDFs 🔴
+- **✅ Resolvido (22/12/2026, etapa 5):** Situação calculada pela data em todas as telas e PDFs; prorrogação avisa faltando 7 dias. [Registro](resolvidos/modulo_vencimentos/LC-02_mesma_situacao_em_todas_as_telas.md).
 - **Onde:** `app/modules/dashboard/service.py:108-123`; `app/modules/inspecoes/pdf_service.py:379` e `:736`
 - **O que acontece:** esses três pontos usam a coluna `status` gravada, que só muda quando alguém registra uma execução. A matriz de vencimentos e a tela mobile calculam pela data e estão certas.
 - **Observado:** um controle vencido há 500 dias aparece como `ok=1, vencido=0` no resumo.
@@ -164,15 +165,15 @@ Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, j
 
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
-| LC-53 | 🟠 | MÉDIA | `vencimentos/service.py:399-401` | Slot inativado continua na matriz e deixa a aeronave "INCOMPLETA" |
-| LC-54 | 🟠 | MÉDIA | `service.py:386` | Dois PNs com o mesmo nome genérico se sobrescrevem na matriz |
-| LC-55 | 🟠 | MÉDIA | `schemas.py:144-146` | Prorrogação aceita zero ou número negativo de dias |
+| LC-53 | 🟠 | MÉDIA | `vencimentos/service.py:399-401` | **✅ Resolvido (etapa 5):** Posição inativa sai da matriz, dos PDFs e das contas. [Registro](resolvidos/modulo_vencimentos/LC-53_posicao_inativa_na_matriz.md). *Antes:* Slot inativado continua na matriz e deixa a aeronave "INCOMPLETA" |
+| LC-54 | 🟠 | MÉDIA | `service.py:386` | **✅ Resolvido (etapa 5):** O cabeçalho da matriz soma os controles de P/Ns com o mesmo nome. [Registro](resolvidos/modulo_vencimentos/LC-54_nomes_genericos_repetidos.md). *Antes:* Dois PNs com o mesmo nome genérico se sobrescrevem na matriz |
+| LC-55 | 🟠 | MÉDIA | `schemas.py:144-146` | **✅ Resolvido (etapa 5):** Dias de 1 a 365, somados ao prazo já estendido; cancelar volta à anterior. [Registro](resolvidos/modulo_vencimentos/LC-55_prorrogacao.md). *Antes:* Prorrogação aceita zero ou número negativo de dias |
 | LC-56 | 🟠 | MÉDIA | `vencimentos_mobile.js` | Item prorrogado mostra a data original, não a nova |
-| LC-57 | 🟠 | MÉDIA | `seed_vencimentos.py` | A regra do MDP aponta para o PN `MA902B-02`; o seed de modelos cria `MA902B-01`, e a regra nunca nasce |
-| LC-58 | 🟠 | BAIXA | `service.py:262,358,58` | Regra não pode ser removida depois que há item; consulta por item ignora prorrogação; nome do tipo sem limpeza de espaços |
-| LC-59 | 🟠 | BAIXA | `router.py:180` | `/matriz` sem `response_model`; `MatrizVencimentosOut` sem uso |
+| LC-57 | 🟠 | MÉDIA | `seed_vencimentos.py` | **✅ Resolvido (etapa 5):** A carga inicial usa o P/N que existe. [Registro](resolvidos/modulo_vencimentos/LC-57_pn_do_mdp_na_carga.md). *Antes:* A regra do MDP aponta para o PN `MA902B-02`; o seed de modelos cria `MA902B-01`, e a regra nunca nasce |
+| LC-58 | 🟠 | BAIXA | `service.py:262,358,58` | **✅ Resolvido (etapa 5):** Consulta por item considera a prorrogação; código sem espaços; bloqueio de exclusão mantido. [Registro](resolvidos/modulo_vencimentos/LC-58_consulta_por_item_e_codigo.md). *Antes:* Regra não pode ser removida depois que há item; consulta por item ignora prorrogação; nome do tipo sem limpeza de espaços |
+| LC-59 | 🟠 | BAIXA | `router.py:180` | **✅ Resolvido (etapa 5):** A rota da matriz declara o formato da resposta. [Registro](resolvidos/modulo_vencimentos/LC-59_formato_da_matriz.md). *Antes:* `/matriz` sem `response_model`; `MatrizVencimentosOut` sem uso |
 
-**Decisões de regra para você:** a segunda prorrogação deve partir da data original ou da já prorrogada? Aeronave só com itens prorrogados deve aparecer como OK? Mudar a periodicidade deve rever prorrogações ativas?
+**Decisões do responsável (22/12/2026):** a segunda prorrogação soma ao prazo já estendido. Aeronave só com itens prorrogados aparece como OK, com aviso faltando 7 dias. Mudar a periodicidade não será tratado, porque o ciclo definido não costuma mudar.
 
 ## 9. Inspeções e PDFs
 
@@ -266,6 +267,7 @@ A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publi
 - Os valores não foram copiados para este documento, e os arquivos não foram alterados.
 
 ### LC-107 · Tela de vencimentos não reconhece posição sem equipamento 🟠
+- **✅ Resolvido (22/12/2026, etapa 5):** Um só nome, `DESINSTALADO`, na API e nas telas. [Registro](resolvidos/modulo_vencimentos/LC-107_posicao_sem_equipamento.md).
 - **Onde:** `app/modules/vencimentos/service.py:478` devolve `DESINSTALADO`; `app/web/static/js/vencimentos.js:208, 292, 297, 357, 507` procura `FALTANTE`.
 - **Impacto:** MÉDIA. No desktop, a posição vazia conta como "pendente", o contador de incompletos fica sempre em 0 e o texto "NÃO INSTALADO" nunca aparece. O mobile usa o nome certo.
 - **Sugestão:** adotar um só nome nos dois lados.
@@ -296,12 +298,18 @@ O terceiro ponto é o mais sensível, porque a separação entre quem executa e 
 - **Sugestão:** decidir se o Calendário substitui esse recurso ou se falta criar a tela.
 
 ### LC-111 · Execução com data retroativa é recusada 🟠
+- **✅ Resolvido (22/12/2026, etapa 5):** Data anterior aceita com confirmação e motivo, para quem registra execução. [Registro](resolvidos/modulo_vencimentos/LC-111_data_retroativa.md).
 - **Origem:** pedido do responsável em 22/12/2026, na validação da etapa 2. Não veio da leitura do código.
 - **Onde:** `vencimentos/service.py`, `registrar_execucao`; janela "Registrar Execução" em `vencimentos.html` e `vencimentos.js`.
 - **Necessidade:** o prazo da bateria conta da fabricação, e não da instalação. Uma bateria de 5 anos fabricada em ago/2024 é lançada com a data de 31/08/2024, mesmo que instalada em 22/12/2026.
 - **Situação:** o sistema recusa data anterior à última execução do mesmo controle. A trava foi proposital, contra erro de digitação (`achados_vencimentos.md`). Atrapalha ao corrigir uma data errada ou ao instalar bateria mais antiga que o último lançamento.
 - **Impacto:** MÉDIA. Até a correção, lançar direto a data da bateria, e não a da instalação.
 - **Sugestão:** trocar a recusa por confirmação, com o novo vencimento à vista e motivo obrigatório. O histórico já guarda quem lançou e o dia real. Só o controle escolhido muda.
+
+### LC-112 · Vencimentos não aparecem no Calendário 🟠
+- **✅ Resolvido (22/12/2026, etapa 5):** Vencimentos aparecem no Calendário e no Dashboard, agrupados por aeronave e dia. [Registro](resolvidos/modulo_vencimentos/LC-112_vencimentos_no_calendario.md).
+- **Origem:** pedido do responsável em 22/12/2026, nas decisões da etapa 5. Não veio da leitura do código.
+- **Necessidade:** ver no Calendário, e por ele no Dashboard, o dia em que os itens vencem.
 
 ---
 
@@ -359,3 +367,13 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-51 | 4 | 22/12/2026 | Filtro faz um pedido só, sem resultado atrasado; erro de remoção mostra o motivo | [registro](resolvidos/modulo_inventario/LC-51_filtro_e_erro_de_remocao.md) |
 | LC-52 | 4 | 22/12/2026 | Comentários corrigidos | [registro](resolvidos/modulo_inventario/LC-52_comentarios_desatualizados.md) |
 | LC-102 | 4 | 22/12/2026 | Três scripts aposentados, com trava contra execução | [registro](resolvidos/modulo_inventario/LC-102_scripts_de_slots.md) |
+| LC-02 | 5 | 22/12/2026 | Situação calculada pela data em todas as telas e PDFs; prorrogação avisa faltando 7 dias | [registro](resolvidos/modulo_vencimentos/LC-02_mesma_situacao_em_todas_as_telas.md) |
+| LC-53 | 5 | 22/12/2026 | Posição inativa sai da matriz, dos PDFs e das contas | [registro](resolvidos/modulo_vencimentos/LC-53_posicao_inativa_na_matriz.md) |
+| LC-54 | 5 | 22/12/2026 | O cabeçalho da matriz soma os controles de P/Ns com o mesmo nome | [registro](resolvidos/modulo_vencimentos/LC-54_nomes_genericos_repetidos.md) |
+| LC-55 | 5 | 22/12/2026 | Dias de 1 a 365, somados ao prazo já estendido; cancelar volta à anterior | [registro](resolvidos/modulo_vencimentos/LC-55_prorrogacao.md) |
+| LC-57 | 5 | 22/12/2026 | A carga inicial usa o P/N que existe | [registro](resolvidos/modulo_vencimentos/LC-57_pn_do_mdp_na_carga.md) |
+| LC-58 | 5 | 22/12/2026 | Consulta por item considera a prorrogação; código sem espaços; bloqueio de exclusão mantido | [registro](resolvidos/modulo_vencimentos/LC-58_consulta_por_item_e_codigo.md) |
+| LC-59 | 5 | 22/12/2026 | A rota da matriz declara o formato da resposta | [registro](resolvidos/modulo_vencimentos/LC-59_formato_da_matriz.md) |
+| LC-107 | 5 | 22/12/2026 | Um só nome, `DESINSTALADO`, na API e nas telas | [registro](resolvidos/modulo_vencimentos/LC-107_posicao_sem_equipamento.md) |
+| LC-111 | 5 | 22/12/2026 | Data anterior aceita com confirmação e motivo, para quem registra execução | [registro](resolvidos/modulo_vencimentos/LC-111_data_retroativa.md) |
+| LC-112 | 5 | 22/12/2026 | Vencimentos aparecem no Calendário e no Dashboard, agrupados por aeronave e dia | [registro](resolvidos/modulo_vencimentos/LC-112_vencimentos_no_calendario.md) |

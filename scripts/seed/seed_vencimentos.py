@@ -46,7 +46,7 @@ async def run(session: AsyncSession):
         ("453-5000-710", "CRI", 12),  # ELT
         ("453-5000-710", "TLV", 60),  # ELT
         ("174521-10-01", "CRI", 24),  # VADR
-        ("MA902B-02", "CRI", 36),     # MDP
+        ("MA902B-01", "CRI", 36),     # MDP
     ]
 
     for pn, ctrl, meses in REGRAS:

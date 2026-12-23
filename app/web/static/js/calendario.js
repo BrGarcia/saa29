@@ -253,9 +253,11 @@ function renderDaysGrid(grid) {
         number.textContent = String(day.getDate());
         cell.appendChild(number);
 
-        eventsForDay(events, day).slice(0, 4).forEach((event) => {
+        const dayEvents = eventsForDay(events, day);
+        dayEvents.slice(0, 4).forEach((event) => {
             cell.appendChild(renderEventChip(event));
         });
+        if (dayEvents.length > 4) cell.appendChild(renderMoreChip(day, dayEvents.length - 4));
 
         cell.addEventListener("click", () => openCreateModal(day));
         grid.appendChild(cell);
@@ -324,6 +326,35 @@ function eventsForMonth(events, month) {
 }
 
 /**
+ * Texto do evento. O vencimento é da aeronave: não tem militar.
+ * @param {CalendarEvent} event
+ * @returns {string}
+ */
+function eventLabel(event) {
+    if (event.source === "vencimento") return event.title;
+    return `[ ${event.owner_trigram || "---"} ] ${event.icon || ""} ${event.title}`;
+}
+
+/**
+ * Botão "+N" que abre o dia inteiro quando os eventos não cabem na célula.
+ * @param {Date} day
+ * @param {number} hidden
+ * @returns {HTMLButtonElement}
+ */
+function renderMoreChip(day, hidden) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "calendar-more-chip";
+    chip.textContent = `+${hidden} no dia`;
+    chip.addEventListener("click", (e) => {
+        e.stopPropagation();
+        calendarState.currentDate = day;
+        setView("day");
+    });
+    return chip;
+}
+
+/**
  * @param {CalendarEvent} event
  * @returns {HTMLButtonElement}
  */
@@ -332,7 +363,8 @@ function renderEventChip(event) {
     chip.type = "button";
     chip.className = `calendar-event-chip source-${event.source || "calendario"}`;
     chip.style.borderLeftColor = event.backgroundColor || "var(--primary-color)";
-    chip.textContent = `[ ${event.owner_trigram || "---"} ] ${event.icon || ""} ${event.title}`;
+    chip.textContent = eventLabel(event);
+    if (event.source === "vencimento") chip.title = [event.title, event.notes].filter(Boolean).join(": ");
     chip.addEventListener("click", (e) => {
         e.stopPropagation();
         openEditModal(event);
@@ -351,8 +383,8 @@ function renderEventRow(event) {
     row.style.borderLeftColor = event.backgroundColor || "var(--primary-color)";
     // @ts-ignore (Assuming escapeHtml is globally available)
     row.innerHTML = `
-        <span>${new Date(event.start).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
-        <strong>[ ${escapeHtml(event.owner_trigram || "---")} ] ${escapeHtml(event.icon || "")} ${escapeHtml(event.title)}</strong>
+        <span>${event.source === "vencimento" ? "Dia todo" : new Date(event.start).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
+        <strong>${escapeHtml(eventLabel(event))}</strong>
         <small>${escapeHtml(event.notes || "")}</small>
     `;
     row.addEventListener("click", () => openEditModal(event));
@@ -455,6 +487,10 @@ function openCreateModal(date) {
  * @returns {void}
  */
 function openEditModal(event) {
+    if (event.source === "vencimento") {
+        window.location.href = `/vencimentos?aeronave=${encodeURIComponent(event.title.split(" ")[1])}`;
+        return;
+    }
     if ((event.source || "calendario") !== "calendario" || !event.can_edit) {
         // @ts-ignore
         showToast("Evento somente para consulta.", "info");

@@ -73,9 +73,9 @@ Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RB
 - RF-40: prorrogar vencimento com documento e motivo, e manter histórico de execuções.
 - RF-41: abrir inspeção com um ou mais tipos, gerando as tarefas do catálogo.
 - RF-42: executar, acrescentar e reordenar tarefas; concluir ou cancelar a inspeção.
-- RF-43: emitir em PDF a Ordem de Inspeção e o checklist. *(Status de vencimento: LC-02)*
-- RF-44: manter calendário do efetivo, com proteção de eventos particulares e datas previstas de entrega.
-- RF-45: resumir a situação da frota em um dashboard. *(LC-02)*
+- RF-43: emitir em PDF a Ordem de Inspeção e o checklist.
+- RF-44: manter calendário do efetivo, com proteção de eventos particulares datas previstas de entrega e vencimentos.
+- RF-45: resumir a situação da frota em um dashboard.
 - RF-46: consultar o acervo técnico por navegação e busca no conteúdo, e abrir os PDFs.
 - RF-47: localizar o procedimento do FIM a partir da mensagem de falha.
 - RF-48: cadastrar publicações avulsas com anexos e aplicabilidade.

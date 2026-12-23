@@ -66,6 +66,18 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 
 > Os três links acima são **relativos**; os demais desta página são caminhos absolutos de uma máquina Windows (`file:///c:/Users/brgar/...`) e não abrem em outros computadores. Vale migrar os antigos quando alguém encostar neste arquivo.
 
+### 4.2. `modulo_vencimentos/` (Prazos, Prorrogações e Execuções)
+- [LC-02_mesma_situacao_em_todas_as_telas.md](modulo_vencimentos/LC-02_mesma_situacao_em_todas_as_telas.md) — Situação calculada pela data em todas as telas e PDFs; prorrogação avisa faltando 7 dias.
+- [LC-53_posicao_inativa_na_matriz.md](modulo_vencimentos/LC-53_posicao_inativa_na_matriz.md) — Posição inativa sai da matriz, dos PDFs e das contas.
+- [LC-54_nomes_genericos_repetidos.md](modulo_vencimentos/LC-54_nomes_genericos_repetidos.md) — O cabeçalho da matriz soma os controles de P/Ns com o mesmo nome.
+- [LC-55_prorrogacao.md](modulo_vencimentos/LC-55_prorrogacao.md) — Dias de 1 a 365, somados ao prazo já estendido; cancelar volta à anterior.
+- [LC-57_pn_do_mdp_na_carga.md](modulo_vencimentos/LC-57_pn_do_mdp_na_carga.md) — A carga inicial usa o P/N que existe.
+- [LC-58_consulta_por_item_e_codigo.md](modulo_vencimentos/LC-58_consulta_por_item_e_codigo.md) — Consulta por item considera a prorrogação; código sem espaços; bloqueio de exclusão mantido.
+- [LC-59_formato_da_matriz.md](modulo_vencimentos/LC-59_formato_da_matriz.md) — A rota da matriz declara o formato da resposta.
+- [LC-107_posicao_sem_equipamento.md](modulo_vencimentos/LC-107_posicao_sem_equipamento.md) — Um só nome, `DESINSTALADO`, na API e nas telas.
+- [LC-111_data_retroativa.md](modulo_vencimentos/LC-111_data_retroativa.md) — Data anterior aceita com confirmação e motivo, para quem registra execução.
+- [LC-112_vencimentos_no_calendario.md](modulo_vencimentos/LC-112_vencimentos_no_calendario.md) — Vencimentos aparecem no Calendário e no Dashboard, agrupados por aeronave e dia.
+
 ### 4.1. `modulo_pedidos/` (Central de Pedidos — Reposição/Substituição de Equipamentos)
 - [feature_controle_pedidos.md](modulo_pedidos/feature_controle_pedidos.md) — especificação v2.0, módulo desacoplado de INVENTÁRIO/VENCIMENTOS. Em produção desde 2026-08-31.
 - [plano_implementacao.md](modulo_pedidos/plano_implementacao.md) — plano de execução, com 28 testes automatizados (`tests/unit/test_pedidos.py`).

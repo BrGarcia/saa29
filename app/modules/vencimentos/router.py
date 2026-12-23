@@ -4,7 +4,6 @@ Endpoints para a inteligência temporal de manutenções e vencimentos.
 """
 
 import uuid
-from datetime import date
 from fastapi import APIRouter, Query, status
 from app.modules.vencimentos import schemas, service
 from app.bootstrap.dependencies import DBSession, CurrentUser, AdminRequired, EncarregadoInspetorOuAdmin, ExecucaoPermitida
@@ -111,13 +110,15 @@ async def listar_controles_item(
     _: CurrentUser,
 ):
     vencimentos = await service.listar_vencimentos_por_item(db, item_id)
-    hoje = date.today()
     out = []
     for v in vencimentos:
         item = schemas.ControleVencimentoOut.model_validate(v)
-        # Status exibido é derivado em tempo de leitura, não o valor persistido
-        # (que só é atualizado ao registrar execução) — ver vencimentos.service.calcular_status_vencimento.
-        item.status = StatusVencimento(service.calcular_status_vencimento(v.data_vencimento, hoje))
+        # Status derivado na leitura, e não o gravado — ver calcular_status_vencimento.
+        item.data_nova_vencimento = service.prazo_prorrogado(v)
+        item.prorrogado = item.data_nova_vencimento is not None
+        item.status = StatusVencimento(
+            service.calcular_status_vencimento(v.data_vencimento, prorrogado_ate=item.data_nova_vencimento)
+        )
         out.append(item)
     return out
 
@@ -133,7 +134,8 @@ async def registrar_execucao(
     current_user: ExecucaoPermitida,
 ):
     vencimento = await service.registrar_execucao(
-        db, vencimento_id, dados.data_ultima_exec, current_user.id, dados.observacao
+        db, vencimento_id, dados.data_ultima_exec, current_user.id, dados.observacao,
+        confirmar_retroativa=dados.confirmar_retroativa,
     )
     return schemas.ControleVencimentoOut.model_validate(vencimento)
 
@@ -173,11 +175,12 @@ async def cancelar_prorrogacao(
     db: DBSession,
     _: EncarregadoInspetorOuAdmin,
 ):
-    sucesso = await service.cancelar_prorrogacao(db, vencimento_id)
-    return {"success": sucesso}
+    prorrogado_ate = await service.cancelar_prorrogacao(db, vencimento_id)
+    return {"success": True, "prorrogado_ate": prorrogado_ate}
 
 @router.get(
     "/matriz",
+    response_model=schemas.MatrizVencimentosOut,
     summary="Visão matricial de vencimentos (Frota x Slot x Controle)",
 )
 async def matriz_vencimentos(

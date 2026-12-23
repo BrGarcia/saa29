@@ -14,7 +14,7 @@ A função comum `escapeHtml` também tinha uma falha: não tratava aspas, e por
 
 - [x] `aeronaves.js` (3), na etapa 3
 - [x] `inventario.js` e prévia da planilha em `configuracoes.js` (4), na etapa 4
-- [ ] `vencimentos.js` (5)
+- [x] `vencimentos.js` (5), na etapa 5
 - [ ] `inspecoes.js` e `inspecao_detalhe.js` (7)
 
 ## Verificação

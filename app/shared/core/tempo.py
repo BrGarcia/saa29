@@ -8,7 +8,10 @@ que pode estar em UTC, e por isso não devem ser usados em regra de negócio.
 """
 
 from datetime import date, datetime, time, timezone
+from typing import Annotated
 from zoneinfo import ZoneInfo
+
+from pydantic import AfterValidator
 
 from app.bootstrap.config import get_settings
 
@@ -29,6 +32,11 @@ def para_local(valor: datetime) -> datetime:
     if valor.tzinfo is None:
         valor = valor.replace(tzinfo=timezone.utc)
     return valor.astimezone(fuso_local())
+
+
+# Para schemas de saída. O SQLite devolve a hora em UTC sem dizer o fuso, e o
+# navegador a leria como local.
+DataHoraLocal = Annotated[datetime, AfterValidator(para_local)]
 
 
 def hoje_local() -> date:

@@ -21,8 +21,9 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER
 
 from app.modules.inspecoes.models import Inspecao, InspecaoTarefa
-from app.modules.equipamentos.models import Instalacao, ItemEquipamento
+from app.modules.equipamentos.models import Instalacao, ItemEquipamento, SlotInventario
 from app.modules.vencimentos.models import ControleVencimento
+from app.modules.vencimentos.service import calcular_status_vencimento, prazo_prorrogado
 from app.shared.core import exceptions as domain_exc
 
 
@@ -69,13 +70,20 @@ async def _carregar_instalacoes_aeronave(
     """
     stmt_inst = (
         select(Instalacao)
-        .where(Instalacao.aeronave_id == aeronave_id, Instalacao.data_remocao.is_(None))
+        .where(
+            Instalacao.aeronave_id == aeronave_id,
+            Instalacao.data_remocao.is_(None),
+            Instalacao.slot.has(SlotInventario.ativo.is_(True)),
+        )
         .options(
             selectinload(Instalacao.slot),
             selectinload(Instalacao.item).selectinload(ItemEquipamento.modelo),
             selectinload(Instalacao.item)
             .selectinload(ItemEquipamento.controles_vencimento)
-            .selectinload(ControleVencimento.tipo_controle),
+            .options(
+                selectinload(ControleVencimento.tipo_controle),
+                selectinload(ControleVencimento.prorrogacoes),
+            ),
         )
     )
     res_inst = await db.execute(stmt_inst)
@@ -375,8 +383,9 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
 
             for ctrl in (item.controles_vencimento if item else []):
                 tipo_ctrl_nome = ctrl.tipo_controle.nome if ctrl.tipo_controle else "---"
-                dt_venc = _format_date(ctrl.data_vencimento, "%d/%m/%Y")
-                status_venc = ctrl.status or "OK"
+                prorrogado_ate = prazo_prorrogado(ctrl)
+                dt_venc = _format_date(prorrogado_ate or ctrl.data_vencimento, "%d/%m/%Y")
+                status_venc = calcular_status_vencimento(ctrl.data_vencimento, prorrogado_ate=prorrogado_ate)
 
                 venc_color = "#166534"
                 if status_venc == "VENCIDO":
@@ -732,8 +741,9 @@ async def gerar_pdf_checklist_inspecao(db: AsyncSession, inspecao_id: uuid.UUID)
 
             for ctrl in (item.controles_vencimento if item else []):
                 tipo_ctrl_nome = ctrl.tipo_controle.nome if ctrl.tipo_controle else "---"
-                dt_venc = _format_date(ctrl.data_vencimento, "%d/%m/%Y")
-                status_venc = ctrl.status or "OK"
+                prorrogado_ate = prazo_prorrogado(ctrl)
+                dt_venc = _format_date(prorrogado_ate or ctrl.data_vencimento, "%d/%m/%Y")
+                status_venc = calcular_status_vencimento(ctrl.data_vencimento, prorrogado_ate=prorrogado_ate)
 
                 venc_color = "#166534"
                 if status_venc == "VENCIDO":

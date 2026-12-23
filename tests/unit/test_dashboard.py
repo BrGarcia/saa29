@@ -120,43 +120,6 @@ async def _criar_instalacao(db: AsyncSession, aeronave_id,
     return instalacao
 
 
-async def _criar_controle_vencimento(db: AsyncSession, status: str):
-    from app.modules.vencimentos.models import ControleVencimento, TipoControle
-    from app.modules.equipamentos.models import ModeloEquipamento, ItemEquipamento
-    # Modelo de equipamento
-    modelo = ModeloEquipamento(
-        part_number=f"PN-{uuid.uuid4().hex[:6]}",
-        nome_generico=f"Equip-{uuid.uuid4().hex[:4]}",
-    )
-    db.add(modelo)
-    await db.flush()
-    # Item de equipamento
-    item = ItemEquipamento(
-        modelo_id=modelo.id,
-        numero_serie=f"SN-{uuid.uuid4().hex[:8]}",
-        status="ATIVO",
-    )
-    db.add(item)
-    await db.flush()
-    # Tipo de controle
-    tipo = TipoControle(
-        nome=f"TC-{uuid.uuid4().hex[:4]}",
-        descricao="Tipo de teste",
-    )
-    db.add(tipo)
-    await db.flush()
-    # Controle de vencimento
-    controle = ControleVencimento(
-        item_id=item.id,
-        tipo_controle_id=tipo.id,
-        status=status,
-        origem="PADRAO",
-    )
-    db.add(controle)
-    await db.flush()
-    return controle
-
-
 async def _criar_inspecao(db: AsyncSession, aeronave_id, aberto_por_id,
                           status: str = "ABERTA"):
     from app.modules.inspecoes.models import Inspecao
@@ -176,10 +139,11 @@ async def _criar_slot_com_instalacao(
 ):
     """Cria modelo/slot/item/instalação ATIVA para a aeronave e, opcionalmente,
     um controle de vencimento (com prorrogação ativa) vinculado ao item — setup
-    mínimo para testar get_frota_agregada sem depender de _criar_controle_vencimento
-    (que cria um item órfão, sem instalação nem aeronave)."""
+    mínimo para testar os contadores de vencimento."""
     from app.modules.equipamentos.models import ModeloEquipamento, SlotInventario, ItemEquipamento, Instalacao
-    from app.modules.vencimentos.models import ControleVencimento, TipoControle, ProrrogacaoVencimento
+    from app.modules.vencimentos.models import (
+        ControleVencimento, EquipamentoControle, ProrrogacaoVencimento, TipoControle,
+    )
 
     suffix = uuid.uuid4().hex[:8]
     modelo = ModeloEquipamento(part_number=f"PN-{suffix}", nome_generico=f"Equip-{suffix}")
@@ -206,6 +170,7 @@ async def _criar_slot_com_instalacao(
         tipo = TipoControle(nome=f"TC-{suffix}", descricao="Tipo de teste")
         db.add(tipo)
         await db.flush()
+        db.add(EquipamentoControle(modelo_id=modelo.id, tipo_controle_id=tipo.id, periodicidade_meses=12))
         controle = ControleVencimento(
             item_id=item.id, tipo_controle_id=tipo.id,
             data_vencimento=data_vencimento, status="OK",
@@ -356,19 +321,18 @@ async def test_vencimentos_summary_banco_vazio_retorna_zeros(db: AsyncSession):
 
 @pytest.mark.asyncio
 async def test_vencimentos_summary_agrupa_por_status(db: AsyncSession):
-    """Deve agrupar corretamente os controles por status."""
-    await _criar_controle_vencimento(db, "OK")
-    await _criar_controle_vencimento(db, "OK")
-    await _criar_controle_vencimento(db, "VENCENDO")
-    await _criar_controle_vencimento(db, "VENCIDO")
-    await _criar_controle_vencimento(db, "PRORROGADO")
+    """Agrupa pela data, e não pelo status gravado, que aqui é sempre OK (LC-02)."""
+    aeronave = await _criar_aeronave(db, "5999")
+    hoje = date.today()
+    for dias in (90, 90, 10, -5):
+        await _criar_slot_com_instalacao(db, aeronave.id, data_vencimento=hoje + timedelta(days=dias))
+    await _criar_slot_com_instalacao(
+        db, aeronave.id, data_vencimento=hoje - timedelta(days=5), prorrogado_para=hoje + timedelta(days=20)
+    )
 
     resultado = await service.get_vencimentos_summary(db)
 
-    assert resultado.ok >= 2
-    assert resultado.vencendo >= 1
-    assert resultado.vencido >= 1
-    assert resultado.prorrogado >= 1
+    assert (resultado.ok, resultado.vencendo, resultado.vencido, resultado.prorrogado) == (2, 1, 1, 1)
 
 
 # ===========================================================================
