@@ -53,7 +53,7 @@ Os nomes canônicos ficam em `app/modules/auth/roles.py`. O enum `TipoPapel` (`a
 | Conferir o inventário com a planilha do SILOMS (não grava nada) | ✅ | ✅ | ✅ | ✅ |
 | Instalar e remover equipamento | ✅ | ✅ | ❌ | ✅ |
 | Ajustar número de série no inventário | ✅ | ✅ | ❌ | ✅ |
-| Transferir equipamento instalado em outra aeronave | ❌ | ✅ | ❌ | ✅ |
+| Transferir equipamento instalado em outra aeronave | ✅ | ✅ | ❌ | ✅ |
 | Importar planilha XLSX | ❌ | ✅ | ❌ | ✅ |
 | Cadastrar e alterar PNs, slots e itens; ver auditoria | ❌ | ❌ | ❌ | ✅ |
 

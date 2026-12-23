@@ -98,7 +98,7 @@ O `status` do item não muda em nenhuma das operações, o que deixa vazia a lis
 ### 4.3 Ajuste
 
 1. Recebe aeronave, slot e número de série real.
-2. Se o item estiver em outra posição, exige confirmação. Se estiver em outra aeronave, só o Encarregado e o Administrador podem confirmar.
+2. Se o item estiver em outra posição, na mesma aeronave ou em outra, exige confirmação da transferência. A posição de origem fica desinstalada.
 3. Encerra a instalação anterior e cria a nova.
 
 ### 4.4 Importação por planilha

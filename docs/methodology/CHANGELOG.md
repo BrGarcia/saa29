@@ -25,7 +25,7 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Aeronaves:** `DISPONIVEL` com pane aberta é respeitado no Dashboard; a inspeção trava a situação; dá para inativar em inspeção; reativar recalcula (LC-35).
 - **Frota:** o Encarregado muda a situação da aeronave, inclusive para inativar e reativar (LC-35).
 - **Aeronaves:** data de início de operação opcional. Exige `alembic upgrade head` (LC-03).
-- **Inventário:** o Mantenedor ajusta número de série; transferir de outra aeronave fica com Encarregado e Administrador (LC-108).
+- **Inventário:** o Mantenedor ajusta número de série e transfere item de outra aeronave, com confirmação (LC-108).
 - **Inventário:** P/N que só muda depois do último "-" é aceito na mesma posição (LC-04).
 - **Inventário:** quem instalou e quem removeu ficam registrados separadamente. Exige `alembic upgrade head` (LC-43).
 - **Erros de validação:** as telas mostram o campo e o motivo (LC-41).

@@ -11,7 +11,6 @@ from fastapi.responses import Response
 from app.modules.equipamentos import auditoria_service, conferencia_service, schemas, service
 from app.shared.core.enums import EntidadeAuditada
 from app.bootstrap.dependencies import DBSession, CurrentUser, EncarregadoOuAdmin, AdminRequired, ExecucaoPermitida
-from app.modules.auth.roles import PRIVILEGED_FUNCTIONS
 from app.shared.core.file_validators import ler_upload_com_limite
 from app.shared.core.limiter import limiter
 from app.shared.exporter import gerar_csv, gerar_xlsx
@@ -310,8 +309,7 @@ async def instalar_item(
     current_user: ExecucaoPermitida,
 ):
     instalacao = await service.instalar_item(
-        db, item_id, dados.aeronave_id, dados.slot_id, dados.data_instalacao, current_user.id,
-        pode_transferir=current_user.funcao in PRIVILEGED_FUNCTIONS,
+        db, item_id, dados.aeronave_id, dados.slot_id, dados.data_instalacao, current_user.id
     )
     return schemas.InstalacaoOut.model_validate(instalacao)
 
@@ -422,12 +420,10 @@ async def ajustar_inventario(
     """
     Ajusta o número de série físico de um equipamento, criando o item se preciso.
 
-    O Mantenedor ajusta, mas só Encarregado e Administrador confirmam a
-    transferência de um item instalado em outra aeronave.
+    Item instalado em outro lugar só é transferido com `forcar_transferencia`;
+    a posição de origem fica desinstalada.
     """
-    return await service.ajustar_inventario_item(
-        db, dados, current_user.id, pode_transferir=current_user.funcao in PRIVILEGED_FUNCTIONS
-    )
+    return await service.ajustar_inventario_item(db, dados, current_user.id)
 
 
 @router.post(

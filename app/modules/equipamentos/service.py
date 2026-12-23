@@ -650,8 +650,8 @@ async def ajustar_inventario_item(
 
     Efeitos colaterais: pode criar o item físico (e seus controles de vencimento)
     e encerrar instalações anteriores — inclusive em outra aeronave, quando
-    `forcar_transferencia` e `pode_transferir` são True. `pode_transferir` vem
-    do perfil: o Mantenedor ajusta o S/N, mas não tira item de outra aeronave.
+    `forcar_transferencia` e `pode_transferir` são True. A carga por planilha
+    passa `pode_transferir=False`: não tira item de outra aeronave.
 
     Raises:
         EntidadeNaoEncontradaError: aeronave inexistente.
@@ -827,8 +827,8 @@ async def _validar_e_resolver_conflitos(
 
     Returns:
         Resposta pedindo confirmação, quando há conflito e a transferência não
-        foi forçada, ou recusa, quando o item está em outra aeronave e o perfil
-        não pode transferi-lo. `None` quando não há conflito (ou ele já foi resolvido,
+        foi forçada, ou recusa, quando o item está em outra aeronave e
+        `pode_transferir` é False. `None` quando não há conflito (ou ele já foi resolvido,
         encerrando a instalação anterior).
     """
     res = await db.execute(
@@ -848,7 +848,7 @@ async def _validar_e_resolver_conflitos(
             )).one()
             mensagem = f"O item {item.numero_serie} está instalado na aeronave {matricula}, posição {posicao}."
             if recusada:
-                mensagem += " Só o Encarregado ou o Administrador transfere, pela tela Inventário."
+                mensagem += " Para transferir, use a tela Inventário."
             return AjusteInventarioResponse(
                 sucesso=False,
                 mensagem=mensagem,
@@ -889,15 +889,11 @@ async def instalar_item(
     slot_id: uuid.UUID,
     data_instalacao: date,
     usuario_id: uuid.UUID,
-    *,
-    pode_transferir: bool = True,
 ) -> Instalacao:
     """Instala um item em um slot, encerrando a instalação anterior do item.
 
     Raises:
         EntidadeNaoEncontradaError: item, slot ou aeronave inexistente.
-        PermissaoNegadaError: item em outra aeronave e perfil sem permissão para
-            transferir.
         ConflitoNegocioError: P/N incompatível com o slot, slot inativo, data
             anterior à instalação que seria encerrada ou slot já ocupado
             (inclusive por chamada concorrente, RISCO-05).
@@ -926,10 +922,6 @@ async def instalar_item(
     res_old = await db.execute(stmt_old)
     old_inst = res_old.scalar_one_or_none()
     if old_inst:
-        if old_inst.aeronave_id != aeronave_id and not pode_transferir:
-            raise domain_exc.PermissaoNegadaError(
-                "Este item está instalado em outra aeronave. Só o Encarregado ou o Administrador transfere."
-            )
         _registrar_remocao(old_inst, usuario_id, data_instalacao)
 
     instalacao = Instalacao(

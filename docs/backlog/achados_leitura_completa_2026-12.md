@@ -276,7 +276,7 @@ A matriz anterior de `docs/architecture/RBAC.md` descrevia a intenção; o códi
 | Ação | Regra documentada antes | O que a API faz |
 |---|---|---|
 | Ativar ou inativar aeronave | Inspetor pode | Só Encarregado e Administrador. **Decidido em 22/12/2026: fica assim** |
-| Ajustar número de série no inventário | Mantenedor pode | **Decidido em 22/12/2026: o Mantenedor pode.** Corrigido na etapa 4. Tirar item de outra aeronave continua com Encarregado e Administrador |
+| Ajustar número de série no inventário | Mantenedor pode | **Decidido em 22/12/2026: o Mantenedor pode,** inclusive transferir de outra aeronave. Corrigido na etapa 4 |
 | Executar tarefa do checklist | Inspetor **não** pode | Qualquer usuário autenticado |
 | Gerenciar tipos e catálogo de inspeção | Só Administrador | Encarregado e Administrador, mas a tela só abre para o Administrador |
 

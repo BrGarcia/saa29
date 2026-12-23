@@ -326,39 +326,35 @@ async def test_horario_do_inventario_sai_com_o_fuso_da_unidade(
 # ---- Rotas: Mantenedor (LC-108) e entradas inválidas (LC-50) ----
 
 @pytest.mark.asyncio
-async def test_mantenedor_ajusta_mas_nao_tira_item_de_outra_aeronave(
-    client: AsyncClient, db: AsyncSession, usuario_mantenedor_e_token: dict, usuario_e_token: dict,
+async def test_mantenedor_transfere_e_a_origem_fica_desinstalada(
+    client: AsyncClient, db: AsyncSession, usuario_mantenedor_e_token: dict,
 ):
     c = Cenario(db)
-    anv, outra, modelo = await c.aeronave("A"), await c.aeronave("B"), await c.modelo()
-    s1, s2 = await c.slot(modelo, "P1"), await c.slot(modelo, "P2")
+    origem, destino = await c.aeronave("A"), await c.aeronave("B")
+    slot = await c.slot(await c.modelo())
     await db.commit()
+    h = usuario_mantenedor_e_token["headers"]
 
-    # IDs guardados já: a recusa 403 desfaz a transação e expira os objetos.
-    matricula, modelo_id = anv.matricula, modelo.id
-    anv, outra, s1, s2 = (str(o.id) for o in (anv, outra, s1, s2))
-
-    async def ajustar(quem: dict, anv: str, slot: str, sn: str, forcar: bool = False) -> dict:
-        r = await client.post(f"{URL}/inventario/ajuste", headers=quem["headers"], json={
-            "aeronave_id": anv, "slot_id": slot,
+    async def ajustar(anv: Aeronave, sn: str, forcar: bool = False) -> dict:
+        r = await client.post(f"{URL}/inventario/ajuste", headers=h, json={
+            "aeronave_id": str(anv.id), "slot_id": str(slot.id),
             "numero_serie_real": sn, "forcar_transferencia": forcar})
         assert r.status_code == 200, r.text
         return r.json()
 
-    man = usuario_mantenedor_e_token
-    assert (await ajustar(man, anv, s1, "100"))["sucesso"]
-    # Na mesma aeronave ele confirma a mudança de posição.
-    assert (await ajustar(man, anv, s2, "100"))["requer_confirmacao"]
-    assert (await ajustar(man, anv, s2, "100", forcar=True))["sucesso"]
-    # Entre aeronaves, nem com a confirmação forçada.
-    recusa = await ajustar(man, outra, s1, "100", forcar=True)
-    assert not recusa["sucesso"] and not recusa["requer_confirmacao"]
-    assert "Encarregado" in recusa["mensagem"] and matricula in recusa["mensagem"]
-    item = (await db.execute(select(ItemEquipamento).where(ItemEquipamento.modelo_id == modelo_id))).scalar_one()
-    r = await client.post(f"{URL}/itens/{item.id}/instalar", headers=man["headers"],
-                          json={"aeronave_id": outra, "slot_id": s1})
-    assert r.status_code == 403
-    assert (await ajustar(usuario_e_token, outra, s1, "100", forcar=True))["sucesso"]
+    async def linha(anv: Aeronave) -> dict:
+        itens = (await client.get(f"{URL}/inventario/{anv.id}", headers=h)).json()
+        return next(i for i in itens if i["slot_id"] == str(slot.id))
+
+    assert (await ajustar(origem, "100"))["sucesso"]
+    pedido = await ajustar(destino, "100")
+    assert pedido["requer_confirmacao"] and origem.matricula in pedido["mensagem"]
+    assert (await linha(origem))["numero_serie"] == "100", "sem confirmar, nada muda"
+
+    assert (await ajustar(destino, "100", forcar=True))["sucesso"]
+    assert ((await linha(origem))["numero_serie"], (await linha(origem))["instalacao_id"]) == (None, None)
+    recebido = await linha(destino)
+    assert (recebido["numero_serie"], recebido["aeronave_anterior"]) == ("100", origem.matricula)
 
 
 @pytest.mark.asyncio

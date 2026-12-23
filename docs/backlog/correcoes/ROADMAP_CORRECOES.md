@@ -202,7 +202,7 @@ O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferi
 
 - LC-04: **a posição fora da planilha não é alterada.**
 - **P/N que só muda depois do último "-" é aceito como equivalente,** sem coluna nova e sem pergunta ao usuário. O risco de duas peças com o mesmo S/N foi considerado mínimo.
-- LC-108, parte 2: **sim, o Mantenedor ajusta número de série.** Tirar um item de outra aeronave fica com o Encarregado e o Administrador.
+- LC-108, parte 2: **sim, o Mantenedor ajusta número de série** e também transfere item de outra aeronave, com confirmação. A posição de origem fica desinstalada.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
@@ -222,7 +222,7 @@ O bloqueio por senha errada fica desligado em `APP_ENV=development` e é conferi
 **Como validar:**
 
 - Como Mantenedor, em Inventário: trocar um número de série e remover um item. Sem aeronave escolhida, a tela mostra o histórico: confira o trigrama e a hora.
-- Ainda como Mantenedor, digitar o S/N de um item instalado em outra aeronave: o sistema recusa. Como Encarregado, ele pede confirmação e transfere.
+- Ainda como Mantenedor, digitar o S/N de um item instalado em outra aeronave: o sistema pede confirmação e transfere. Na aeronave que cedeu, a posição aparece como DESINSTALADO.
 - Em Configurações, Gerenciar Slots: definir a ordem de uma posição e conferir no Inventário.
 - Fazer uma carga inicial em **cópia** do banco e conferir com o SILOMS, de preferência com planilha real (seção 5).
 

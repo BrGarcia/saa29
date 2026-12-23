@@ -105,7 +105,7 @@ Base: `/equipamentos`
 - As exclusões de slot e de item usam `POST` porque exigem justificativa no corpo.
 - Toda alteração de slot, PN e item grava uma linha em `auditoria_dados_mestres`.
 - A importação XLSX tem duas etapas: `preview` devolve um `preview_token` assinado (15 min) e `process` só aceita as posições daquela prévia que estavam na planilha.
-- Transferir um item instalado em outra aeronave exige Encarregado ou Administrador, tanto no ajuste quanto na instalação.
+- No ajuste, transferir um item já instalado exige `forcar_transferencia`. A posição de origem fica desinstalada.
 
 ## 6. Vencimentos
 
