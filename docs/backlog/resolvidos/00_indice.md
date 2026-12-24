@@ -166,6 +166,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-104_geradores_de_checklist.md](core_infra/LC-104_geradores_de_checklist.md) — Os PDFs saem em `docs/legacy/`.
 - [LC-105_sobras_na_raiz.md](core_infra/LC-105_sobras_na_raiz.md) — Sobras removidas do repositório.
 - [LC-115_banco_novo_pelas_migrations.md](core_infra/LC-115_banco_novo_pelas_migrations.md) — Banco novo volta a ser criado pelas migrations.
+- [RV-08_anexos_dos_testes.md](core_infra/RV-08_anexos_dos_testes.md) — A suíte grava os anexos em pasta temporária.
 - [LC-117_campo_so_com_espacos.md](core_infra/LC-117_campo_so_com_espacos.md) — Uma regra única recusa o campo em branco.
 - [LC-118_login_fora_de_hora.md](core_infra/LC-118_login_fora_de_hora.md) — Conexão cortada não encerra mais a sessão.
 

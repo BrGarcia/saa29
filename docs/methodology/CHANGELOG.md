@@ -69,6 +69,7 @@ Mudanças desde a 1.5.0, já na `main` em 24/12/2026 e ainda sem número de vers
 - **Login:** a mensagem não revela mais se a conta existe (LC-30).
 
 ### Fixed
+- **Testes:** a suíte não grava mais na pasta dos anexos reais (RV-08).
 - **Sessão:** o login não aparece mais fora de hora ao clicar em um link (LC-118).
 - **Carga inicial:** nomes corretos dos tipos de controle CRI, DWL e RBA.
 - **Formulários:** campo obrigatório só com espaços é recusado com aviso, em Inspeções, Efetivo, Publicações avulsas e Inventário (LC-117).

@@ -11,6 +11,7 @@ Estratégia (Método Akita – Dia 3):
 
 import os
 import sys
+import tempfile
 import threading
 import uuid
 import pytest
@@ -22,6 +23,10 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 # Forçar storage local durante os testes
 os.environ["STORAGE_BACKEND"] = "local"
 os.environ["APP_ENV"] = "testing"
+# Anexos em pasta temporária, apagada ao fim da suíte. Sem isto vale o UPLOAD_DIR
+# do .env, que é a pasta dos anexos reais (RV-08).
+_pasta_anexos = tempfile.TemporaryDirectory(prefix="saa29-testes-", ignore_cleanup_errors=True)
+os.environ["UPLOAD_DIR"] = _pasta_anexos.name
 # Chave de assinatura da suíte. O validador de Settings exige no mínimo 32
 # caracteres (app/bootstrap/config/__init__.py:144) e não abre exceção para
 # APP_ENV=testing; como o CI não tem .env, sem esta linha a importação de

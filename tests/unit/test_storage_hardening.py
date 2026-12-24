@@ -11,7 +11,9 @@ relacionados a storage/upload:
 
 import asyncio
 import io
+import tempfile
 import time
+from pathlib import Path
 
 import pytest
 from fastapi import HTTPException, UploadFile
@@ -184,3 +186,16 @@ def test_validar_nome_arquivo_seguro_rejeita_traversal():
 def test_validar_nome_arquivo_seguro_aceita_nome_normal():
     from app.shared.core.file_validators import validar_nome_arquivo_seguro
     validar_nome_arquivo_seguro("foto_pane.jpg")  # não deve levantar
+
+
+# ------------------------------------------------------------------ #
+#  RV-08 — a suíte não grava na pasta dos anexos reais
+# ------------------------------------------------------------------ #
+
+def test_suite_grava_anexos_em_pasta_temporaria():
+    from app.shared.core.storage import LocalStorageService
+
+    pasta = LocalStorageService().upload_dir.resolve()
+
+    assert pasta.is_relative_to(Path(tempfile.gettempdir()).resolve())
+    assert not pasta.is_relative_to(Path.cwd())

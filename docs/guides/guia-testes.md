@@ -1,6 +1,6 @@
 # Guia de Testes - SAA29
 
-> **Sincronizado com a suíte em 24/12/2026:** 1.274 testes, dos quais 1.273 passam e 1 é pulado, e mais 78 de navegador.
+> **Sincronizado com a suíte em 24/12/2026:** 1.275 testes, dos quais 1.274 passam e 1 é pulado, e mais 77 de navegador.
 
 ## 1. Filosofia
 
@@ -82,7 +82,7 @@ O `tests/conftest.py` atual fornece:
 - `STORAGE_BACKEND=local` forcado no setup de teste;
 - o client de teste envia `X-Skip-CSRF` com um segredo aleatório gerado a cada execução (`TESTING_CSRF_BYPASS_SECRET`), aceito só com `APP_ENV=testing`;
 - as chaves estrangeiras ficam **ligadas**, como na aplicação;
-- os anexos de teste são gravados na pasta de `UPLOAD_DIR` e não são apagados (RV-08);
+- os anexos de teste vão para uma pasta temporária, apagada no fim, e nunca para a do `.env`;
 - rate limiting e desativado durante a execucao dos testes.
 
 ## 5. Como Escrever um Teste

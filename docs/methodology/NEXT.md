@@ -19,11 +19,11 @@
 | Gestão de slots e itens com auditoria | Entregue |
 | Tela para TV e tablet, WhatsApp, scanner de QR Code | Não iniciados |
 
-**Qualidade:** 1.274 testes (1.273 passam, 1 pulado) e mais 78 no Chrome, `ruff` limpo, 51 migrations em cadeia linear.
+**Qualidade:** 1.275 testes (1.274 passam, 1 pulado) e mais 77 no Chrome, `ruff` limpo, 51 migrations em cadeia linear.
 
 ## 2. Próximas tarefas
 
-1. **Correções da leitura completa:** 109 de 118 resolvidas. Restam a etapa 12 (hospedagem) e a 13 (celular). Fora delas, há RV-04 e RV-08 na [revisão dos achados](../backlog/revisao_dos_achados_2026-12-23.md), de baixa severidade. A situação está em [`NEXT_CORRECOES.md`](../backlog/correcoes/NEXT_CORRECOES.md) e o plano em [`ROADMAP_CORRECOES.md`](../backlog/correcoes/ROADMAP_CORRECOES.md).
+1. **Correções da leitura completa:** 109 de 118 resolvidas. Restam a etapa 12 (hospedagem) e a 13 (celular). Fora delas, há o RV-04 na [revisão dos achados](../backlog/revisao_dos_achados_2026-12-23.md), de baixa severidade. A situação está em [`NEXT_CORRECOES.md`](../backlog/correcoes/NEXT_CORRECOES.md) e o plano em [`ROADMAP_CORRECOES.md`](../backlog/correcoes/ROADMAP_CORRECOES.md).
 2. **Contratar a hospedagem** e executar a etapa 12. As correções entraram na `main` em 24/12/2026. A publicação automática está desligada até lá ([`merge_main.md`](merge_main.md)).
 3. **API de consulta e conector para o Claude**, prevista para a v2.0: [plano](../backlog/Melhorias%20Futuras/api_consulta_claude.md).
 
