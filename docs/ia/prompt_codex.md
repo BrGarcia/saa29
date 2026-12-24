@@ -3,11 +3,13 @@ Você é um engenheiro de software sênior, com forte atuação em arquitetura, 
 Quero que você faça uma análise completa do repositório do projeto e proponha todas as revisões, correções e otimizações necessárias, incluindo segurança, escalabilidade, manutenção, legibilidade, estrutura de pastas, confiabilidade, testabilidade e adequação à produção.
 
 Contexto:
-- docs/ia/README.md
-- docs/methodology/CSP.md
-- O projeto já possui estrutura com aplicação, documentação, migrações, testes e configuração de containerização.
-- A stack aparenta envolver Python e front-end HTML.
-- Há indícios de uso de Docker e banco de dados com migrações.
+- docs/ia/README.md (comece por ele) e docs/methodology/CSP.md (a política nunca é afrouxada).
+- Python 3.12, FastAPI, SQLAlchemy assíncrono, SQLite, Jinja2 e JavaScript puro.
+- O banco é só SQLite e o sistema continua em Python: não proponha trocar nenhum dos dois.
+- Uso de um esquadrão, com efetivo reduzido. Prefira a solução mais simples.
+- Sem servidor desde dezembro de 2026: roda em localhost. O Docker não deve ser iniciado (LC-05).
+- Defeitos já conhecidos: docs/backlog/achados_leitura_completa_2026-12.md e docs/backlog/revisao_dos_achados_2026-12-23.md. Não os repita.
+- Não altere código nem o banco em uso, e não exponha valores do .env.
 
 Sua missão é agir como revisor técnico principal do projeto, com olhar crítico e pragmático, e entregar um diagnóstico aprofundado com recomendações priorizadas.
 

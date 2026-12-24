@@ -1,6 +1,6 @@
 # Visão Geral da Arquitetura — SAA29
 
-> **Sincronizado com o código em 22/12/2026** (versão 1.5.0, branch `development`).
+> **Sincronizado com o código em 24/12/2026** (versão 1.5.0, branch `development`).
 > Fontes: `app/bootstrap`, `app/modules`, `app/shared` e `app/web`.
 
 ## 1. Estilo arquitetural
@@ -33,19 +33,23 @@ app/
 │   ├── config/         # Configurações (Pydantic Settings) e parâmetros de imagem
 │   ├── database.py     # Engine assíncrona, PRAGMAs e eventos
 │   ├── dependencies.py # Sessão, autenticação e perfis
-│   └── tasks.py        # Backup, limpezas e processamento noturno
+│   ├── seed.py         # Frota padrão, usada por scripts/db/init_db.py
+│   └── tasks.py        # Backup no R2 e limpezas
 ├── modules/            # Domínios (seção 3)
 ├── shared/
-│   ├── core/           # Enums, exceções, storage, validação de arquivos, exportação, limites
-│   └── middleware/     # Cabeçalhos de segurança (CSP) e CSRF
+│   ├── core/           # Enums, exceções, storage, validação de arquivos, fuso, textos e limites
+│   ├── middleware/     # Cabeçalhos de segurança (CSP) e CSRF
+│   ├── services/image/ # Conversão, redução e compressão de fotos
+│   └── exporter.py     # Planilhas CSV e XLSX
 └── web/
     ├── pages/          # Rotas HTML do desktop e do mobile (/m/)
     ├── templates/      # Jinja2
     └── static/         # CSS, JS, PDF.js e Service Worker
-migrations/             # Alembic: 50 revisões, head c7f3a1e84d62
-scripts/                # Banco, carga inicial, manutenção, publicações e PDFs
-tests/                  # Unidade, integração, segurança e arquitetura
-var/                    # Uploads, acervo e índices gerados (fora do Git)
+config/manuais/         # Categorias e aviso de impressão dos manuais
+migrations/             # Alembic: 51 revisões, head b8e4d2c6a913
+scripts/                # Banco, carga inicial, manutenção, manuais e PDFs
+tests/                  # Unidade, integração, segurança, arquitetura e manuais
+var/                    # Uploads, acervo e índice dos manuais (fora do Git)
 ```
 
 ## 3. Módulos
@@ -58,7 +62,7 @@ var/                    # Uploads, acervo e índices gerados (fora do Git)
 | `equipamentos` | `/equipamentos` | PNs, slots, itens, instalações, importação XLSX e auditoria |
 | `vencimentos` | `/vencimentos` | Controles periódicos, execuções e prorrogações |
 | `inspecoes` | `/inspecoes` | Tipos, catálogo de tarefas, execução e PDFs |
-| `calendario` | `/api/v1/calendario` | Eventos do efetivo e datas previstas de entrega (DPE) |
+| `calendario` | `/api/v1/calendario` | Eventos do efetivo, datas previstas de entrega (DPE) e vencimentos |
 | `dashboard` | `/dashboard` | Resumo da frota. Só leitura, sem tabelas |
 | `publicacoes` | `/publicacoes` | Publicações avulsas: BO, BS, NPO e BT, com anexos e aplicabilidade |
 | `manuais` | `/manuais` | Catálogo, leitura, links entre PDFs, lado a lado, busca, códigos de falha do FIM, favoritos e anotações por militar, e atualização do acervo |
@@ -69,7 +73,7 @@ As tabelas de cada domínio estão em [`Database.md`](Database.md) e as rotas em
 
 ### Dependências entre módulos
 
-- `dashboard` e `encarregado` leem os modelos dos outros domínios.
+- `dashboard` e `encarregado` leem os modelos dos outros domínios. `calendario` lê inspeções e vencimentos.
 - `panes` e `inspecoes` atualizam o status da aeronave por `sincronizar_status_aeronave`.
 - `equipamentos` chama `vencimentos` para que um item novo herde os controles do seu PN.
 - `aeronaves`, `inspecoes` e `panes` formam um ciclo, contido por imports dentro de funções. Mover um deles para o topo do arquivo quebra a inicialização.
@@ -79,13 +83,14 @@ As tabelas de cada domínio estão em [`Database.md`](Database.md) e as rotas em
 
 `app/bootstrap/main.py` importa todos os modelos, registra middlewares e routers e publica `/static`. `events.py` cuida do início e do encerramento. Rodam ao iniciar ou em segundo plano:
 
-- limpeza de tokens expirados;
-- limpeza de anexos travados no processamento de imagem;
-- recuperação de envios de edição interrompidos;
-- processamento noturno das edições agendadas (6h UTC, 3h de Brasília);
-- backup do banco no Cloudflare R2, quando configurado, 120 s após a última atividade.
+- limpeza de tokens expirados, a cada hora;
+- anexos presos há mais de 30 minutos no tratamento de imagem passam a `ERRO`, a cada 15 minutos;
+- recuperação de uma atualização dos manuais interrompida, só na partida;
+- backup do banco no Cloudflare R2, com `STORAGE_BACKEND=r2`, 120 s após a última atividade e no encerramento.
 
-A aplicação supõe **um único processo**. Com mais de um worker, as rotinas de recuperação interferem entre si (achado LC-06).
+A leitura e a troca dos manuais rodam em processo separado (`scripts/manuais/operar.py`), com trava do sistema operacional.
+
+Use **um único processo**: com mais de um, as limpezas e o backup se repetem em cada um (LC-19).
 
 Seeds não rodam na inicialização: a carga é manual, por `scripts/db/init_db.py` e `scripts/seed/seed.py`.
 
@@ -96,11 +101,11 @@ Seeds não rodam na inicialização: a carga é manual, por `scripts/db/init_db.
 3. **Permissão:** a dependência da rota valida o JWT, a blacklist, a conta ativa e o perfil. Ver [`RBAC.md`](RBAC.md).
 4. **Tela:** o conteúdo vindo da API passa por `escapeHtml` antes de entrar no DOM.
 
-Middlewares, na ordem em que a requisição passa: CORS, host confiável (quando `ALLOWED_HOSTS` não é `*`), CSRF e cabeçalhos de segurança.
+Middlewares, na ordem em que a requisição passa: cabeçalhos de segurança (CSP), CORS, host confiável (quando `ALLOWED_HOSTS` não é `*`) e CSRF. Por ser o primeiro, a CSP vai também nas respostas de erro.
 
 ## 6. Frontend e CSP
 
-Não há framework nem etapa de build. **Scripts inline são proibidos**: todo comportamento fica em arquivo `.js` próprio e os dados chegam por `data-*` ou pela API. PDFs são desenhados em `<canvas>` com o PDF.js local, nunca em `<iframe>`. A regra completa está em [`CSP.md`](../methodology/CSP.md).
+Não há framework nem etapa de build. **Scripts inline são proibidos**: todo comportamento fica em arquivo `.js` próprio e os dados chegam por `data-*` ou pela API. O anexo em PDF é desenhado em `<canvas>` com o PDF.js local. Os manuais usam o visualizador oficial do PDF.js, em moldura do próprio SAA29. A regra completa está em [`CSP.md`](../methodology/CSP.md).
 
 O mobile (`/m/`) tem templates e scripts próprios e pode ser instalado como aplicativo. Gravar sem rede está fora do escopo.
 
@@ -134,6 +139,13 @@ erDiagram
     INSPECOES ||--o{ INSPECAO_TAREFAS : "executa"
 
     PUBLICACOES_AVULSAS ||--o{ PUBLICACAO_AVULSA_ANEXOS : "tem"
+    PUBLICACOES_AVULSAS ||--o{ PUBLICACAO_AVULSA_AERONAVES : "aplica-se a"
+    USUARIOS ||--o{ MANUAIS_FAVORITOS : "guarda"
+    USUARIOS ||--o{ MANUAIS_LEITURAS : "guarda"
+    USUARIOS ||--o{ MANUAIS_ANOTACOES : "guarda"
+    AERONAVES ||--o{ PEDIDOS : "recebe"
+    USUARIOS ||--o{ CALENDAR_EVENTS : "tem"
+    USUARIOS ||--o{ ENCARREGADO_CIENCIAS : "registra"
 ```
 
 ## 8. Decisões de arquitetura
@@ -144,6 +156,7 @@ erDiagram
 | [ADR-002](./adr/002-autenticacao-jwt.md) | JWT com renovação e blacklist |
 | [ADR-003](./adr/003-heranca-controles-vencimento.md) | Herança de controles no service |
 | [ADR-004](./adr/004-modulo-publicacoes.md) | Publicações: substituído pelo ADR-006 |
+| [ADR-005](./adr/005-fuso-horario.md) | Fuso único: grava em UTC, decide e exibe em `APP_TIMEZONE` |
 | [ADR-006](./adr/006-modulo-manuais.md) | Manuais: motor do `manuais-a29`, sem PyMuPDF |
 
 O banco é **SQLite por decisão definitiva** (RN-14). Trechos de documentos antigos que citam PostgreSQL perderam a validade.
@@ -156,8 +169,8 @@ O banco é **SQLite por decisão definitiva** (RN-14). Trechos de documentos ant
 | Segurança | CSP estrita, CSRF, cookies HttpOnly, JWT de 15 min, limites de requisição, validação do conteúdo dos arquivos |
 | Rastreabilidade | Exclusão lógica, auditoria de dados mestres, histórico de execuções, ciência do encarregado |
 | Arquivos | Disco local ou Cloudflare R2, pela mesma interface (`StorageService`) |
-| Testes | 877 testes; banco em memória, com chaves estrangeiras ligadas e cada teste desfeito por inteiro |
+| Testes | 1.274 testes e mais 78 no Chrome; banco em memória, com chaves estrangeiras ligadas e cada teste desfeito por inteiro |
 
 ## 10. Ambiente atual
 
-Desde dezembro de 2026 a VPS e a hospedagem estão inativas: o sistema roda apenas em `localhost`. Antes de reativar uma hospedagem, resolva LC-05, LC-06, LC-17, LC-18 e LC-19 de [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
+Desde dezembro de 2026 a VPS e a hospedagem estão inativas: o sistema roda apenas em `localhost`. Antes de reativar uma hospedagem, resolva LC-05, LC-17, LC-18 e LC-19 de [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).

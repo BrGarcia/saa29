@@ -1,6 +1,6 @@
 # SAA29 – Manual do Usuário e Operação
 
-> Atualizado em 22/12/2026, para a versão 1.5.0.
+> Atualizado em 24/12/2026.
 
 ## 1. Introdução e Propósito do Projeto
 O **SAA29 (Sistema de Gestão de Panes – Eletrônica A-29)** foi desenvolvido para centralizar, simplificar e dar transparência à gestão da manutenção de aviônicos da frota A-29. O foco principal é garantir que a informação sobre o estado das aeronaves e componentes flua sem ruídos entre quem executa a manutenção e quem a gerencia.
@@ -15,9 +15,7 @@ O **SAA29 (Sistema de Gestão de Panes – Eletrônica A-29)** foi desenvolvido 
 ## 2. Visão Geral dos Módulos
 
 ### 📊 Dashboard
-Resumo da situação: status de cada aeronave, panes críticas, vencimentos, inspeções ativas e calendário da semana.
-
-> ⚠️ O cartão de **vencimentos** pode mostrar como em dia um item já vencido. Confira sempre na tela **Vencimentos**.
+Resumo da situação: status de cada aeronave, panes críticas, vencimentos, inspeções ativas, calendário da semana e quem está indisponível hoje.
 
 ### ✈️ Frota (Aeronaves)
 Consulta das aeronaves. O status muda sozinho:
@@ -25,12 +23,13 @@ Consulta das aeronaves. O status muda sozinho:
 *   abriu inspeção → **Inspeção**;
 *   sem pane aberta e sem inspeção ativa → **Disponível**.
 
-Encarregado e Administrador podem inativar e reativar uma aeronave.
+Encarregado e Administrador também mudam o status à mão, mesmo com pane aberta, e podem inativar e reativar uma aeronave.
 
 ### 🛠️ Panes
 Uma "pane" é qualquer discrepância encontrada.
 *   Registro de descrição, sistema afetado (ATA), fotos e PDFs.
 *   Histórico de quem trabalhou e de como foi resolvida.
+*   Qualquer militar pode atribuir a pane a si ou a um colega. A tela avisa se ele estiver indisponível hoje.
 
 ### 📦 Inventário
 Mostra qual equipamento (S/N) está em cada posição da aeronave, com instalação, remoção e histórico. Faça a instalação pelo computador: no celular, a lista de itens disponíveis ainda aparece vazia.
@@ -38,13 +37,13 @@ Mostra qual equipamento (S/N) está em cada posição da aeronave, com instalaç
 **Conferir com SILOMS:** escolha a aeronave e a planilha baixada do SILOMS para ver as diferenças entre os dois sistemas. Nada é alterado, e a tabela pode ser impressa para a conferência na aeronave. O PDF segue o filtro escolhido; para imprimir tudo, use "Todas".
 
 ### ⏳ Vencimentos
-Prazos de calibração e teste de cada equipamento. O aviso começa 30 dias antes. Se o prazo precisar de extensão, o Encarregado ou o Inspetor registra a prorrogação com o número do documento.
+Prazos de calibração e teste de cada equipamento. O aviso começa 30 dias antes. Se o prazo precisar de extensão, o Encarregado ou o Inspetor registra a prorrogação com o número do documento. Para lançar uma execução com data anterior à última, confirme e informe o motivo.
 
 ### 📅 Inspeções
 Revisões programadas (Y, A, C e outras), com lista de tarefas e data prevista de entrega (DPE). Permite imprimir a Ordem de Inspeção e o checklist. Ao lançar uma tarefa feita por um colega, escolha o nome dele em **Executado por**.
 
 ### 🗓️ Calendário
-Férias, dispensas e serviços da equipe, junto com as entregas previstas das inspeções. Eventos particulares aparecem sem detalhes para os colegas.
+Férias, dispensas e serviços da equipe, junto com as entregas previstas das inspeções e os vencimentos. Eventos particulares aparecem sem detalhes para os colegas.
 
 ### 📚 Publicações
 Manuais técnicos da aeronave, no ícone **Manuais** do menu: navegação por manual e capítulo, leitura na própria tela e links que levam de um manual ao outro. A busca aceita palavra, código ATA, P/N ou código de falha, como `ADC 001`, e mostra o procedimento do FIM. **Lado a lado** abre dois documentos juntos. A estrela guarda manuais e documentos em **Favoritos**, e **Recentes** reabre cada um na página em que você parou. Realces, notas e desenhos feitos no visualizador são guardados sozinhos. Favoritos, histórico e anotações são só seus, em qualquer computador. Boletins e normas ficam em **Publicações avulsas**, com as aeronaves a que se aplicam.
@@ -73,12 +72,12 @@ Cadastros do sistema. Só o Administrador acessa.
 *   **O que não pode fazer:** editar a descrição de uma pane já criada, abrir inspeções ou alterar configurações.
 
 ### 🛡️ Inspetor
-*   **O que faz:** abre, acompanha, conclui e cancela inspeções; prorroga vencimentos; cuida de pedidos e de publicações avulsas.
+*   **O que faz:** abre, acompanha, conclui e cancela inspeções; prorroga vencimentos; cuida de pedidos, dos manuais e das publicações avulsas.
 *   **O que é esperado:** rigor na conferência. É a última barreira de segurança antes do voo.
 *   **Atenção:** pode executar tarefas do checklist, porque o efetivo é reduzido. O nome de quem executou fica registrado.
 
 ### 📋 Encarregado
-*   **O que faz:** distribui panes, coordena inspeções, corrige o inventário, inativa aeronaves e dá ciência das alterações.
+*   **O que faz:** distribui panes, coordena inspeções, corrige o inventário, muda a situação das aeronaves, atualiza os manuais e dá ciência das alterações.
 *   **O que é esperado:** visão do conjunto e prioridades claras para a equipe.
 
 ### ⚙️ Administrador

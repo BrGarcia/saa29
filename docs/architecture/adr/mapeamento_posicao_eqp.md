@@ -2,6 +2,8 @@
 
 Este documento estabelece a relação entre os slots de inventário cadastrados no sistema e os códigos de posição encontrados na coluna 5 da planilha de inventário (`5919.xlsx`).
 
+O Beacon (`DK120`) não costuma vir na planilha: a importação não mexe na posição dele.
+
 | Part Number          | Equipamento         | Slot no Sistema | Planilha (XLSX)  | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | 066-04031-1622       | GPS STAND-ALONE     | GPS             | CAD              | ✅ Mapeado |

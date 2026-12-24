@@ -23,10 +23,10 @@ O sistema garante que:
 1.  **Dashboard:** resumo da frota, panes críticas, vencimentos, inspeções ativas e calendário da semana.
 2.  **Panes:** registro de falhas com fotos e documentos, responsáveis, sistema ATA e histórico. Abrir uma pane deixa a aeronave `INDISPONIVEL`, mas ela pode ser liberada à mão. Ao concluir a última, ela volta a `DISPONIVEL`, desde que não haja inspeção ativa.
 3.  **Inspeções:** revisões periódicas com checklist, tarefas avulsas, data prevista de entrega e emissão em PDF da Ordem de Inspeção e do checklist.
-4.  **Inventário:** qual equipamento, com número de série, está em cada posição de cada aeronave. Inclui importação por planilha e cadastro de posições e itens com trilha de auditoria.
+4.  **Inventário:** qual equipamento, com número de série, está em cada posição de cada aeronave. Inclui importação por planilha, conferência com a planilha do SILOMS e cadastro de posições e itens com trilha de auditoria.
 5.  **Vencimentos:** prazos de calibração e teste por equipamento, com alerta 30 dias antes (7 na prorrogação), prorrogação justificada, histórico de execuções e exibição no Calendário.
-6.  **Calendário e efetivo:** férias, dispensas e serviços da equipe, com proteção de eventos particulares, e as entregas previstas das inspeções.
-7.  **Manuais e publicações:** consulta aos manuais técnicos, com links entre eles, busca no conteúdo e por código de falha, lado a lado, favoritos e anotações por militar, e atualização pelo navegador. Os boletins avulsos (BO, BS, NPO, BT) têm cadastro próprio.
+6.  **Calendário e efetivo:** férias, dispensas e serviços da equipe, com proteção de eventos particulares, junto com as entregas previstas das inspeções e os vencimentos. Quem está indisponível hoje aparece no Efetivo e no Dashboard.
+7.  **Manuais e publicações:** consulta aos manuais técnicos, com links entre eles, busca no conteúdo e por código de falha, lado a lado, favoritos e anotações por militar, e atualização pelo navegador, a partir do DVD. A edição antiga continua disponível para consulta. Os boletins avulsos (BO, BS, NPO, BT) têm cadastro próprio.
 8.  **Pedidos:** acompanhamento de pedidos de material, normais e de emergência. O número é o emitido pelo sistema da FAB, digitado pelo usuário.
 9.  **Encarregado:** lista das alterações recentes em panes, inspeções, inventário e vencimentos, para o encarregado dar ciência.
 10. **Mobile (`/m/`):** interface para a linha de voo, instalável no celular. Exige conexão para gravar.
@@ -36,11 +36,12 @@ O sistema garante que:
 
 ### O que precisa de atenção
 
-A leitura completa do código em dezembro de 2026 encontrou defeitos ainda não corrigidos. Até a correção:
+A leitura completa do código, em dezembro de 2026, encontrou 118 defeitos. 109 já foram corrigidos. Os nove restantes não afetam o uso no computador:
 
-*   **não publique edição do acervo pela tela**; use a linha de comando, com os arquivos já na pasta definitiva;
-*   **confira vencimentos na tela Vencimentos**, não no dashboard nem no PDF;
-*   **não importe planilha de inventário** sem revisar a prévia: posições ausentes viram números de série falsos.
+*   **hospedagem** (quatro): resolver antes de contratar um servidor;
+*   **celular** (cinco): entre eles, instalar equipamento pelo celular ainda não funciona. Use o computador.
+
+**Não inicie o sistema pelo Docker nem restaure o banco pelo R2** até a correção do LC-05: os dados locais podem ser trocados por uma cópia antiga.
 
 A lista completa está em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
 
@@ -55,14 +56,15 @@ SAA29/
 │   ├── modules/       # Regras de negócio, um diretório por assunto
 │   │   ├── aeronaves/     auth/        calendario/   dashboard/
 │   │   ├── encarregado/   equipamentos/ inspecoes/   panes/
-│   │   └── pedidos/       publicacoes/  vencimentos/
+│   │   └── manuais/       pedidos/     publicacoes/ vencimentos/
 │   ├── shared/        # Segurança, arquivos, exportação e utilitários
 │   └── web/           # Páginas, CSS e JavaScript (desktop e mobile)
+├── config/            # Ajustes dos manuais
 ├── docs/              # Documentação
 ├── migrations/        # Histórico da estrutura do banco
-├── scripts/           # Carga inicial, manutenção e publicações
-├── tests/             # 877 testes automatizados
-└── var/               # Arquivos enviados e acervo (fora do Git)
+├── scripts/           # Carga inicial, manutenção e manuais
+├── tests/             # 1.274 testes automatizados, mais 78 no navegador
+└── var/               # Acervo dos manuais e arquivos enviados (fora do Git)
 ```
 
 ---
@@ -75,6 +77,8 @@ SAA29/
 4.  **Lista de afazeres do hangar:** `docs/backlog/Melhorias Futuras/implementacao_toDo_list.md`.
 5.  **Botão "Exportar" nas telas:** `docs/backlog/Melhorias Futuras/botao_exportar.md`.
 6.  **Cópia do banco pela tela de configurações:** `docs/backlog/feature_gestao_banco_dados.md`.
+7.  **Perguntar ao Claude pela frota, panes e manuais**, sem entrar no site: [`api_consulta_claude.md`](../backlog/Melhorias%20Futuras/api_consulta_claude.md). Prevista para a v2.0.
+
 O sistema continua em Python: a [migração para Node.js](../MIGRACAO_NODEJS_ESPECIFICACAO.md) foi descartada em 22/12/2026. O banco continua sendo SQLite: a troca por PostgreSQL foi descartada (RN-14).
 
 ---

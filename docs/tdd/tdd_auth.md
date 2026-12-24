@@ -26,4 +26,4 @@ Documentação de testes para a camada de segurança e gestão de usuários.
 ---
 
 ## 2. Falhas Identificadas / Dívida Técnica
-- Achados abertos em 12/2026: LC-27 a LC-31, em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
+- Nenhum achado aberto. LC-27 a LC-31 e LC-100, de 12/2026, foram resolvidos na etapa 2: ver [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).

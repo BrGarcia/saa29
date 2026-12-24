@@ -1,21 +1,34 @@
 # modules.ctx
-- app/bootstrap: config,database,dependencies,create_app,tasks,events
-- app/modules/auth: auth_users,jwt,refresh,blacklist
-- app/modules/aeronaves: aircraft_crud,status
-- app/modules/panes: flow,attachments,responsaveis,sistemas_ata_lookup,export_reports
-- app/modules/equipamentos: catalog,slots,physical_items,inventory,xlsx_import,auditoria_dados_mestres,export_reports
-- app/modules/vencimentos: temporal_intel,maint_rules,extensions,execution_history
-- app/modules/inspecoes: active_backend,task_catalog,decoupling,audit_persistent,export_reports,pdf_service
-- app/modules/calendario: active_fullstack,event_types,calendar_events,rbac_censorship,api_v1_router,frontend_calendar,inspecoes_dpe_aggregation,safe_tz_sorting
-- app/modules/manuais: active_fullstack,catalogo,pdf_links,lado_a_lado,fts5,fim_falhas,revisoes,impressao,favoritos_historico_anotacoes_por_militar,atualizacao_pelo_navegador_com_volta
-- app/modules/publicacoes: avulsas_crud,anexos,aplicabilidade,substituicao
-- app/modules/dashboard: active_fullstack,dashboard_resumo,consolidated_metrics,frontend_dashboard
-- app/modules/encarregado: active_fullstack,ciencia_alteracoes,read_only_over_other_modules
-- app/modules/pedidos: active_fullstack,standalone_lifecycle_PENDENTE_ATENDIDO_CANCELADO,numero_pedido_manual_unique,soft_delete_restore,export_reports,decoupled_from_equipamentos_vencimentos
-- app/shared/contracts: ddd_domain_lookup_protocols (AeronaveLookupProtocol, unused)
-- app/shared/exporter: generic_csv_and_xlsx_report_generator
-- app/shared/core: enums,helpers,storage,validators,exceptions,limiter
-- app/shared/middleware: security_headers_csp,csrf
-- app/shared/services/image: pipeline,validator,converter,resizer,optimizer
-- app/web: router,pages_router,mobile_router,jinja_templates,static_js_css
-- scripts: db_init,seed_base,inventory_seed,ops_maintenance,manuais_varrer,manuais_r2
+# checked against app/ on 2026-12-24 | layers: router -> service -> ORM (no repository layer)
+- app/bootstrap: main (create_app, middlewares, routers), events (lifespan), tasks (cleanups, R2 backup), config/ (settings, image), database (engine, PRAGMAs), dependencies (session, auth, roles), seed (default fleet)
+- app/modules/auth: users, roles.py, jwt, refresh rotation, blacklist, lockout
+- app/modules/aeronaves: fleet CRUD, sincronizar_status_aeronave (used by panes and inspecoes)
+- app/modules/panes: lifecycle, attachments (background image processing), responsaveis, sistemas_ata, export
+- app/modules/equipamentos: service (PN, slot, item, install, adjust), xlsx_service (import with preview token), conferencia_service (SILOMS check, read-only), auditoria_service, part_number (equivalence), export
+- app/modules/vencimentos: control types, rules per PN, matrix, execution with history, extensions, listar_situacoes (source of the status for every screen)
+- app/modules/inspecoes: types, task catalog, templates, inspections, extra tasks, export, pdf_service (OS and checklist)
+- app/modules/calendario: events, event types, privacy, unavailable today; adds DPE and vencimentos as read-only
+- app/modules/dashboard: read-only summary, no tables (see dashboard.ctx)
+- app/modules/encarregado: acknowledgement of changes; read-only over other modules
+- app/modules/pedidos: standalone orders; no link to equipamentos or vencimentos by design
+- app/modules/publicacoes: only avulsas (avulsas.py, router.py). The old manuals module was removed; git tag modulo-publicacoes-antigo
+- app/modules/manuais (ADR-006):
+  - read: leitura_pdf (only file that knows the PDF libraries), extracao, varredura, catalogo, links, falhas (FIM), relatorio
+  - index: indice (catalog.db), busca (FTS5)
+  - show: service, router, comum, config (config/manuais/*.toml)
+  - per user: models, pessoal, router_pessoal
+  - update: origem (recognizes the DVD), atualizacao, completar (missing document from the previous revision), edicoes + router_edicoes (old editions), copia_r2, trava (OS lock), router_atualizacao
+- app/shared/core: db_utils, enums, exceptions, file_validators, limiter, storage, tempo, texto
+- app/shared/middleware: security (CSP and headers), csrf
+- app/shared/services/image: validator, converter, resizer, optimizer, pipeline
+- app/shared/exporter.py: gerar_csv, gerar_xlsx (formula injection protected)
+- app/shared/contracts.py: AeronaveLookupProtocol (unused)
+- app/web: pages/router.py (desktop), pages/mobile_router.py (/m), templates, static
+
+dependencies:
+- dashboard, encarregado -> read the models of other domains
+- calendario -> inspecoes, vencimentos
+- inspecoes -> aeronaves, panes, equipamentos, vencimentos
+- panes -> aeronaves; publicacoes -> aeronaves, panes (sistemas_ata)
+- cycles held by imports inside functions (do not move them to the top): aeronaves/panes/inspecoes, equipamentos/vencimentos
+- app/shared must not import app/modules

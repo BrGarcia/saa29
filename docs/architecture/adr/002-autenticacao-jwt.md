@@ -28,7 +28,9 @@ Implementacao atual:
 - `jti` para cada token;
 - blacklist para logout e revogacao;
 - refresh token rotacionado a cada uso;
-- cookie HttpOnly para o access token em login.
+- cookies HttpOnly para o access token e o refresh token.
+
+**Acrescentado em 12/2026:** o reuso de um refresh token nos primeiros 30 segundos responde `409`, porque pode ser outra aba; depois disso, encerra todas as sessões (LC-28). O access token leva uma marca da senha, e trocá-la o invalida na hora (LC-31). Sair funciona com a sessão vencida (LC-27).
 
 ## Alternativas Consideradas
 
@@ -54,7 +56,7 @@ Implementacao atual:
 - o sistema passa a manter duas estruturas persistidas para autenticacao;
 - rotacao de refresh token aumenta a complexidade do fluxo;
 - a seguranca depende de `APP_SECRET_KEY` forte e configurada corretamente;
-- `TokenRefresh.usuario_id` e armazenado como referencia logica, sem FK declarada no ORM.
+- `token_refresh.usuario_id` tem chave estrangeira com exclusão em cascata.
 
 ## Referencias
 
@@ -62,4 +64,4 @@ Implementacao atual:
 - [`app/modules/auth/router.py`](../../../app/modules/auth/router.py)
 - [`app/modules/auth/models.py`](../../../app/modules/auth/models.py)
 - [`docs/architecture/Database.md`](../Database.md)
-- [`docs/SECURITY.md`](../../SECURITY.md)
+- [`docs/guides/SECURITY.md`](../../guides/SECURITY.md)

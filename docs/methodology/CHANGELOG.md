@@ -23,7 +23,7 @@ Mudanças desde a 1.5.0, já na `main` em 24/12/2026 e ainda sem número de vers
 - **Inspeções:** campo "Executado por", registro de quem lançou a tarefa e de quem cancelou a inspeção. Exige `alembic upgrade head` (LC-64).
 - **Ciência de Alterações:** botão "Dar ciência em todos", por categoria, com Desfazer (LC-73).
 - **Pedidos:** autor e data da exclusão e da restauração. Exige `alembic upgrade head` (LC-75).
-- **Documentação:** leitura completa do código em `docs/backlog/achados_leitura_completa_2026-12.md` e documentos atualizados com a situação de dezembro de 2026.
+- **Documentação:** leitura completa do código em `docs/backlog/achados_leitura_completa_2026-12.md` e documentos atualizados com a situação de dezembro de 2026. Em 24/12/2026, `docs/ia` e os demais documentos vigentes foram conferidos com o código.
 
 ### Changed
 - **Menu:** o ícone de publicações abre os manuais novos, também no celular.

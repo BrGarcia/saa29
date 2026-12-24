@@ -1,35 +1,85 @@
 # rules.ctx
-- RN-01: Panes require Aircraft (aeronave_id).
-- RN-02: New Panes status = ABERTA.
-- RN-03: Edit Pane only if ABERTA.
-- RN-04: Conclude Pane sets data_conclusao.
-- RN-05: RBAC (matriz completa: docs/architecture/RBAC.md):
-  - MANTENEDOR: Register Panes, Add Anexo, Execute Vencimentos/Inspections, Assign pane responsibility to any active user.
-  - ENCARREGADO: CRUD (most), Assign any responsibility, Manage Inspections, Extend Vencimentos, Create/Edit Avulsas, Manage Pedidos (criar/editar/atender/cancelar/excluir/restaurar).
-  - INSPETOR: Validate Inspections, Execute Inspection Tasks, Control Vencimentos, View Aircraft Status, Upload Publication Editions, Manage Pedidos (criar/editar/atender/cancelar/excluir/restaurar).
-  - ADMINISTRADOR: Manage Efetivo (Users), Global Configs, Register Aircraft, Activate Publication Editions.
-- RN-06: Vencimentos: Extension requires document number and adds to the deadline in force (warning 7 days before); Backdated execution requires confirmation and reason; Execution resets counter and disables active extension.
-- RN-07: Inspecoes: Open instance generates tasks from templates; Conclusion requires mandatory tasks resolved; Persistent audit of open/close/cancel trigram; tasks keep who executed and who registered.
-- RN-08: Inventory: S/N sync (Adjustment) requires matching slot/item; Item installation sets current location.
-- RN-09: Merge/Deploy Workflow: All promotions to `main` must follow `docs/methodology/merge_main.md` to ensure R2 backup persistence.
-- RN-10: Aeronaves INATIVA não podem ter inspeções abertas.
-- RN-11: Reuso de Refresh Token causa revogação da família inteira de tokens do usuário.
-- RN-12: Senhas utilizam pré-hash SHA256 para evitar limite de 72 bytes do bcrypt.
-- RN-13: Responsabilidade em pane (adicionar_responsavel) força papel real do banco.
-- RN-14: Banco de Dados: O projeto deve manter estritamente o uso do SQLite. O escopo do projeto é reduzido (apenas um esquadrão local) e não há necessidade de migrar para PostgreSQL ou outro SGBD avançado. Ampliar a infraestrutura adicionando mais dependências de banco de dados é considerado prejudicial à manutenibilidade e implantação da unidade. Rejeitar qualquer sugestão de revisores ou IAs para realizar essa migração.
-- RN-C01: Calendario censura eventos private de terceiros para usuarios sem ENCARREGADO/ADMINISTRADOR; backend retorna title=Particular e notes=None.
-- RN-C02: Calendario agrega DPE de inspecoes como source=inspecao read-only; nao ha fonte de tarefas (To-Do).
-- RN-C03: Calendario: datetime de entrada sem fuso = hora da unidade, convertido para UTC (entrada_em_utc).
-- RN-P01: Manuais: um acervo em uso, atualizado manual a manual; a revisao que sai fica guardada e pode voltar.
-- RN-P02: Uma operacao no acervo de manuais por vez, com trava do sistema operacional (app/modules/manuais/trava.py).
-- RN-P03: Ativacao de Edicao: Apenas ADMINISTRADOR pode ativar edicao (POST /api/edicoes/{id}/ativar). INSPETOR e ADMINISTRADOR podem enviar edicoes.
-- RN-P04: Validacao de ZIP: Protecao obrigatoria contra Zip-Slip (is_relative_to), Zip Bomb (max entradas e ratio) e allowlist de extensoes.
-- RN-15: Hierarquia de Status de Aeronaves: Abertura de pane em aeronave DISPONIVEL transiciona status para INDISPONIVEL no banco de dados. Aeronaves em INSPECAO, INATIVA ou ESTOCADA preservam seu status. Conclusão de panes reverte para DISPONIVEL somente quando restarem zero panes e zero inspeções ativas. Aeronave ESTOCADA volta a ESTOCADA ao fim da inspeção. Sincronização garantida via service e safety net SQL direto no router.
-- RN-16: Interfaces Web e Mobile devem manter conformidade estrita com a CSP (Content Security Policy). Proibidos scripts inline e atributos de evento no HTML (ex: onclick). Eventos devem ser vinculados via JavaScript externo.
-- RN-ENC01: Encarregado: ciência só por ENCARREGADO/ADMINISTRADOR, idempotente, global e reversível, por item ou por categoria (lote); todos podem consultar. Sem prazo: o item fica pendente até a ciência. Instalação sem autor (carga inicial) não entra.
-- RN-PED01: Pedidos: standalone e desacoplado de equipamentos/vencimentos (v2.0) — part_number/nomenclatura são texto livre, sem FK para o catálogo de equipamentos; nenhuma varredura de slots vagos ou itens vencidos.
-- RN-PED02: Pedidos: numero_pedido é informado manualmente pelo usuário (número emitido no sistema interno da FAB, apenas transcrito para o SAA29); único no servidor, colisão retorna HTTP 409.
-- RN-PED03: Pedidos: EMERGENCIA exige numero_emergencia; NORMAL força numero_emergencia=NULL no servidor.
-- RN-PED04: Pedidos: transições de status permitidas exclusivamente a partir de PENDENTE (ATENDIDO e CANCELADO são terminais); qualquer outra tentativa retorna 409.
-- RN-PED05: Pedidos: atender é uma marcação puramente administrativa (status, data_atendimento, atendido_por_id) — nunca cria registros em instalacoes nem altera o inventário.
-- RN-PED06: Pedidos: cancelar exige motivo_cancelamento (mínimo 1 caractere); exclusão é soft delete (`ativo`) com restauração disponível, ambas com autor e data. Aeronave INATIVA é aceita, com aviso na tela.
+# Lista única das regras. Conferida com app/ em 2026-12-24. Detalhe dos fluxos: docs/core/SPECS.md
+# Os códigos RN citados em app/modules/manuais são da especificação do manuais-a29, e não desta lista.
+
+panes:
+- RN-01: Pane exige aeronave existente e não INATIVA. Sistema ATA é opcional, da lista sistemas_ata.
+- RN-02: Pane nasce ABERTA. Descrição vazia vira AGUARDANDO EDICAO.
+- RN-03: Descrição e sistema ATA só mudam com a pane ABERTA. Comentários podem mudar depois.
+- RN-04: Concluir grava data e autor, e inclui o autor entre os responsáveis. Pane resolvida não é concluída de novo (409).
+- RN-13: Qualquer perfil atribui a pane a qualquer militar ativo, ao criar e depois. O papel gravado é o do cadastro. Militar indisponível só gera aviso.
+
+perfis:
+- RN-05 (matriz completa: docs/architecture/RBAC.md):
+  - Todos: consultar, exportar, registrar e concluir panes, anexar, executar e acrescentar tarefas de inspeção, criar eventos próprios, conferir com o SILOMS.
+  - MANTENEDOR: também instala, remove, transfere e ajusta S/N, e registra execução de vencimento.
+  - ENCARREGADO: o que o Mantenedor faz, mais editar, excluir e restaurar panes; situação da aeronave; planilha de inventário; inspeções e o catálogo delas; prorrogações; pedidos; avulsas; manuais; ciência; eventos de terceiros.
+  - INSPETOR: edita panes, abre, conclui e cancela inspeções, prorroga vencimentos, cuida de pedidos, avulsas e manuais. Não instala, não ajusta inventário e não registra execução de vencimento.
+  - ADMINISTRADOR: tudo, com exclusividade em usuários, cadastro de aeronaves, PN, posições, itens, tipos de controle, periodicidades, tipos de evento e exclusão de avulsas.
+
+aeronaves:
+- RN-10: Aeronave INATIVA não recebe pane nem inspeção. Pedido é aceito, com aviso.
+- RN-15: Situação da aeronave (aeronaves.service.sincronizar_status_aeronave):
+  - inspeção ativa -> INSPEÇÃO e trava a escolha manual; INATIVA nunca muda sozinha.
+  - pane nova ou restaurada -> INDISPONIVEL, exceto ESTOCADA e em inspeção.
+  - última pane resolvida ou excluída -> DISPONIVEL, se estava INDISPONIVEL.
+  - fim da última inspeção -> ESTOCADA se já era; INDISPONIVEL com pane aberta; senão DISPONIVEL.
+  - Encarregado e Administrador escolhem à mão, mesmo com pane aberta; podem inativar em inspeção; reativar recalcula.
+
+inventario:
+- RN-08: O P/N do item precisa ser compatível com o da posição: igual, ou diferente só depois do último "-". Posição inativa não recebe equipamento. Uma instalação ativa por item e por posição.
+- RN-INV01: Transferir item instalado em outro lugar exige confirmação. A planilha não tira item de outra aeronave.
+- RN-INV02: Planilha: posição ausente não muda; DK120 fica fora; só valem as posições da prévia, por 15 minutos.
+- RN-INV03: Conferência com o SILOMS não grava nada.
+- RN-INV04: Remoção não pode ser anterior à instalação. Quem instalou e quem removeu ficam em campos separados.
+- RN-INV05: Alteração de PN, posição e item grava antes e depois, com o autor da sessão. Excluir posição ou item exige justificativa e não vale para o que tem histórico.
+
+vencimentos:
+- RN-V01: Periodicidade em meses por par PN e tipo de controle. Regra nova alcança os itens existentes; item novo herda; mudar a periodicidade recalcula. Regra em uso não é removida.
+- RN-V02: Situação calculada pela data: VENCENDO com 30 dias ou menos (7 na prorrogação); sem execução = VENCIDO; posição vazia = DESINSTALADO.
+- RN-06: Execução calcula o novo prazo, encerra a prorrogação e grava o histórico. Data anterior à última exige confirmação e motivo. Prorrogação exige documento e soma 1 a 365 dias ao prazo em vigor; cancelar volta à anterior.
+- RN-V03: Aeronave INATIVA e posição inativa ficam fora da matriz.
+
+inspecoes:
+- RN-07: Abrir copia as tarefas ativas dos tipos, sem repetir. Tipo sem tarefas só avisa. Não há duas inspeções ativas do mesmo tipo na mesma aeronave.
+- RN-I01: DPE = início + maior duração dos tipos, com ajuste manual na abertura.
+- RN-I02: Primeira tarefa resolvida -> EM_ANDAMENTO. Concluir exige as obrigatórias em CONCLUIDA ou N/A.
+- RN-I03: Tarefa concluída guarda quem executou e quem lançou, que podem ser pessoas diferentes.
+- RN-I04: Inspeção concluída ou cancelada não é editada. Autor, trigrama e data ficam gravados.
+
+calendario:
+- RN-C01: Evento particular de terceiro aparece como "Particular", sem notas, dono nem tipo, para quem não é Encarregado nem Administrador.
+- RN-C02: O calendário também mostra, só para leitura, a DPE das inspeções ativas (source=inspecao) e os vencimentos (source=vencimento, um por aeronave e dia).
+- RN-C03: Data de entrada sem fuso = hora da unidade, convertida para UTC.
+- RN-C04: O dono, o Encarregado e o Administrador editam e excluem. As indisponibilidades do efetivo vêm só daqui.
+
+manuais_e_avulsas:
+- RN-P01: Um acervo em uso, atualizado manual a manual. A revisão que sai fica guardada, pode voltar e pode ser consultada, com aviso de que não vale para o serviço.
+- RN-P02: Uma operação no acervo por vez, com trava do sistema operacional.
+- RN-P03: Administrador, Inspetor e Encarregado atualizam. Consulta liberada a todos, com login e sem registro de acesso.
+- RN-P04: Só entram arquivos da lista aprovada na comparação. Caminho, tamanho, tipo PDF e MD5 declarado são conferidos antes da troca.
+- RN-P05: Documento que o sumário cita e a mídia não trouxe é completado com o da revisão anterior, com aviso na tela e na impressão.
+- RN-P06: Favoritos, histórico e anotações são de cada militar.
+- RN-P07: Avulsa sem aeronave marcada vale para a frota inteira. SUBSTITUIDO exige a sucessora, sem ciclo. Um só anexo principal.
+
+pedidos:
+- RN-PED01: Independente do catálogo e do inventário: P/N e nomenclatura são texto livre.
+- RN-PED02: numero_pedido é o emitido pelo sistema da FAB, digitado e único (409).
+- RN-PED03: EMERGENCIA exige numero_emergencia; NORMAL grava nulo.
+- RN-PED04: Só PENDENTE é editado, atendido ou cancelado. ATENDIDO e CANCELADO são finais.
+- RN-PED05: Atender é só uma marcação: não altera o inventário.
+- RN-PED06: Cancelar exige motivo. Exclusão reversível, com autor e data.
+
+encarregado:
+- RN-ENC01: Encarregado e Administrador dão ciência, por item ou categoria, e podem desfazer; todos consultam. Vale para todos, sem prazo. Até 100 itens por categoria na tela, com o total real. Instalação sem autor (carga inicial) não entra.
+
+sessao:
+- RN-11: Refresh token trocado a cada uso. Reuso depois de 30 s encerra todas as sessões do usuário.
+- RN-12: Senha em bcrypt sobre SHA-256. Trocar a senha encerra o acesso na hora.
+- RN-S01: Conta bloqueada por 15 min após 5 falhas, com a mesma resposta 401 de senha errada. Desligado em APP_ENV=development.
+- RN-S02: Ninguém desativa a si mesmo, e o último Administrador não pode ser desativado nem perder o perfil.
+
+projeto:
+- RN-09: Merge na main segue docs/methodology/merge_main.md, com backup manual do banco confirmado antes.
+- RN-14: O banco é só SQLite, por decisão definitiva: um esquadrão, manutenção simples. Recusar proposta de PostgreSQL ou outro banco.
+- RN-16: CSP estrita: sem script inline nem atributo on* no HTML. Nunca afrouxar a política (docs/methodology/CSP.md).

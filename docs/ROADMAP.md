@@ -8,7 +8,7 @@
 
 ```
 v1.x: Estabilização e UX   ██ Concluído (v1.5.0)
-v1.6: Correções            ░░ Próxima entrega
+v1.6: Correções            ▓░ Etapas 0 a 11 concluídas; 12 e 13 adiadas
 v2.0: Pedidos e Hangar     ▓░ Parcial (pedidos e mobile entregues)
 v3.0: Inteligência e Dados ░░ Planejado (Analytics)
 v4.0: Conformidade Legal   ░░ Planejado (Oficialização)
@@ -17,11 +17,11 @@ v5.0: Ecossistema Total    ░░ Visão Final (IA & Supply)
 
 ---
 
-## 🚀 Próxima etapa: v1.6 — Correções da leitura completa
+## 🚀 Etapa atual: v1.6 — Correções da leitura completa
 
-*Atualizado em 22/12/2026. O ciclo de refatoração FABLE 5, que ocupava esta seção, foi concluído em agosto de 2026.*
+*Atualizado em 24/12/2026. O ciclo de refatoração FABLE 5, que ocupava esta seção, foi concluído em agosto de 2026.*
 
-Correção dos achados LC-01 a LC-114, **por módulo e uma etapa por vez**, começando pelo core.
+Correção dos achados LC-01 a LC-118, **por módulo e uma etapa por vez**. As etapas 0 a 11 estão na `main` desde 24/12/2026, com 109 achados resolvidos. Restam a 12 (hospedagem, quando houver servidor) e a 13 (celular). A etapa 10 trocou o módulo de manuais pelo do `manuais-a29`.
 
 - **Plano e etapas:** [`backlog/correcoes/ROADMAP_CORRECOES.md`](backlog/correcoes/ROADMAP_CORRECOES.md)
 - **Situação e próximo passo:** [`backlog/correcoes/NEXT_CORRECOES.md`](backlog/correcoes/NEXT_CORRECOES.md)
@@ -48,7 +48,7 @@ Correção dos achados LC-01 a LC-114, **por módulo e uma etapa por vez**, come
 
 - [x] **Central de Pedidos (backend)**: entidade independente do catálogo de equipamentos, número informado pelo usuário e único, permissões para Encarregado, Inspetor e Administrador.
 - [x] **Central de Pedidos (interface)**: página `/pedidos` com resumo, filtros, criação, atendimento e cancelamento. Histórico em `backlog/resolvidos/modulo_pedidos/`.
-- [x] **Mobile instalável (PWA)**: frota, página da aeronave com quatro abas e publicações. Gravar sem rede está fora do escopo. Falta testar em aparelho físico.
+- [x] **Mobile instalável (PWA)**: frota, página da aeronave com quatro abas e atalho para os manuais. Gravar sem rede está fora do escopo. Falta testar em aparelho físico.
 - [ ] **API de consulta e conector para o Claude**: perguntar pela frota, panes, vencimentos e manuais no computador ou no celular, sem entrar no site. Somente leitura, com chave vinculada ao login. O uso no celular depende da VPS (etapa 12 das correções). Plano em [`backlog/Melhorias Futuras/api_consulta_claude.md`](backlog/Melhorias%20Futuras/api_consulta_claude.md).
 - [ ] **Tela para TV e tablet**: especificada em `backlog/modulo_display/`.
 - [ ] **Scanner de QR Code**: Identificação instantânea de aeronaves e caixas pretas via câmera do dispositivo.

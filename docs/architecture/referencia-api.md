@@ -1,13 +1,13 @@
 # Referência da API — SAA29
 
-> **Sincronizado com o código em 22/12/2026** (branch `development`). As tabelas foram extraídas das rotas registradas em `app/bootstrap/main.py`, com a permissão efetiva de cada uma.
+> **Sincronizado com o código em 24/12/2026** (branch `development`). As tabelas foram extraídas das rotas registradas em `app/bootstrap/main.py`, com a permissão efetiva de cada uma.
 > Falhas conhecidas da API estão em [`../backlog/achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
 
 ## 1. Visão geral
 
 - URL local: `http://localhost:8000`
 - Autenticação: header `Authorization: Bearer <JWT>` ou cookie HttpOnly `saa29_token`, nessa ordem
-- Escritas pela interface web exigem o token CSRF no header `X-CSRF-Token`
+- Toda gravação (`POST`, `PUT`, `PATCH` e `DELETE`) exige o cookie `fastapi-csrf-token` e o header `X-CSRF-Token`, inclusive com `Bearer` e no login
 - `/docs`, `/redoc` e `/openapi.json` estão desativados, porque dependem de recursos que a CSP proíbe (LC-12)
 
 **Perfis:** Man = MANTENEDOR, Enc = ENCARREGADO, Insp = INSPETOR, Adm = ADMINISTRADOR. "Todos" significa qualquer usuário autenticado. A matriz por função está em [`RBAC.md`](RBAC.md).
@@ -16,12 +16,13 @@
 |---|---|
 | `200` / `201` / `204` | Sucesso / criado / sem conteúdo |
 | `400` | Requisição inválida |
-| `401` | Não autenticado ou token inválido |
+| `401` | Não autenticado, token inválido, senha errada ou conta bloqueada |
 | `403` | Sem permissão ou falha de CSRF |
 | `404` | Não encontrado |
 | `409` | Conflito com regra de negócio |
 | `422` | Dados fora do schema |
-| `429` | Limite de requisições ou conta bloqueada |
+| `429` | Limite de requisições |
+| `503` | Índice dos manuais danificado |
 
 ## 2. Autenticação e usuários
 
@@ -31,7 +32,7 @@ Base: `/auth`
 |---|---|---|---|
 | POST | `/auth/login` | Público | Login de usuário |
 | POST | `/auth/refresh` | Público | Refresh access token |
-| POST | `/auth/logout` | Todos | Logout de usuário |
+| POST | `/auth/logout` | Público | Sair, mesmo com a sessão vencida (`204`) |
 | GET | `/auth/me` | Todos | Dados do usuário autenticado |
 | POST | `/auth/usuarios` | Adm | Criar novo usuário no efetivo |
 | GET | `/auth/usuarios` | Todos | Listar efetivo |
@@ -322,16 +323,17 @@ Base: `/api/v1/encarregado`
 
 - `/pendentes` traz até 100 itens por categoria e o total real de cada uma. Não há prazo.
 - O lote recebe em `ate` o `consultado_em` de `/pendentes`: o que foi registrado depois continua pendente.
-
-- Mostra eventos dos últimos 90 dias, até 100 por categoria. A ciência vale para todos os usuários e pode ser desfeita.
+- A ciência vale para todos os usuários e pode ser desfeita.
 
 ## 14. Páginas HTML
 
 Todas exigem sessão, exceto `/login`, `/sw.js` e `/`, que redireciona para `/dashboard`. `/configuracoes` é exclusiva do administrador.
 
-**Desktop:** `/`, `/dashboard`, `/login`, `/sw.js`, `/panes`, `/panes/{pane_id}/detalhes`, `/frota`, `/efetivo`, `/inventario`, `/inspecoes`, `/inspecoes/{id}/detalhes`, `/vencimentos`, `/pedidos`, `/encarregado`, `/calendario`, `/publicacoes`, `/publicacoes/viewer/{doc_id}`, `/publicacoes/avulsas`, `/publicacoes/manuais/{codigo}`, `/publicacoes/manuais/{codigo}/{capitulo}`, `/configuracoes`
+**Desktop:** `/`, `/dashboard`, `/login`, `/sw.js`, `/panes`, `/panes/{pane_id}/detalhes`, `/frota`, `/efetivo`, `/inventario`, `/inspecoes`, `/inspecoes/{id}/detalhes`, `/vencimentos`, `/pedidos`, `/encarregado`, `/calendario`, `/publicacoes/avulsas`, `/configuracoes`. As de manuais estão na seção 11.
 
-**Mobile:** `/m/`, `/m/aeronave/{aeronave_id}`, `/m/pane/nova`, `/m/pane/{pane_id}`, `/m/inspecao/{inspecao_id}`, `/m/publicacoes`
+**Mobile:** `/m/`, `/m/aeronave/{aeronave_id}`, `/m/pane/nova`, `/m/pane/{pane_id}`, `/m/inspecao/{inspecao_id}`
+
+**Endereços antigos**, que redirecionam para `/manuais`: `/publicacoes`, `/publicacoes/viewer/...`, `/publicacoes/manuais/...` e `/m/publicacoes`.
 
 ## 15. Enums
 
@@ -346,10 +348,8 @@ Todas exigem sessão, exceto `/login`, `/sw.js` e `/`, que redireciona para `/da
 | `StatusInspecao` | `ABERTA`, `EM_ANDAMENTO`, `CONCLUIDA`, `CANCELADA` |
 | `StatusTarefaInspecao` | `PENDENTE`, `CONCLUIDA`, `N/A` |
 | `StatusPedido` / `TipoPedido` | `PENDENTE`, `ATENDIDO`, `CANCELADO` / `NORMAL`, `EMERGENCIA` |
-| `StatusEdicao` | `AGUARDANDO_ATIVACAO`, `VIGENTE`, `ANTERIOR`, `ARQUIVADA` |
-| `OrigemManual` | `MANUTENCAO`, `OPERACIONAL` |
 | `TipoPublicacao` | `BO`, `BS`, `NPO`, `BT`, `OUTRO` |
 | `StatusPublicacaoAvulsa` | `VIGENTE`, `CANCELADO`, `SUBSTITUIDO` |
-| `StatusUploadJob` | `ENVIANDO`, `AGUARDANDO_PROCESSAMENTO`, `PROCESSANDO`, `CONCLUIDO`, `FALHOU`, `CANCELADO` |
+| `EntidadeAuditada` / `AcaoAuditoria` | `MODELO_EQUIPAMENTO`, `SLOT`, `ITEM` / `CREATE`, `UPDATE`, `DELETE` |
 | `CategoriaCiencia` | `PANES`, `INSPECAO`, `INVENTARIO`, `VENCIMENTOS` |
 | `EventoCiencia` | `CONCLUSAO`, `EXECUCAO`, `INSTALACAO`, `REMOCAO`, `PRORROGACAO` |

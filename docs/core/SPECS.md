@@ -1,6 +1,6 @@
 # SPECS — Comportamento dos fluxos do SAA29
 
-> **Sincronizado com o código em 22/12/2026** (versão 1.5.0). Rotas e permissões estão em [`referencia-api.md`](../architecture/referencia-api.md).
+> **Sincronizado com o código em 24/12/2026** (versão 1.5.0). Rotas e permissões estão em [`referencia-api.md`](../architecture/referencia-api.md).
 > Os códigos LC indicam defeitos descritos em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
 
 ## 1. Autenticação
@@ -12,17 +12,21 @@
 3. Compara a senha com o hash: bcrypt sobre SHA-256 em base64.
 4. Emite o access token (15 min) e o refresh token (7 dias), registra o segundo no banco e grava ambos em cookies HttpOnly.
 
-Respostas: `200`, `401` para credencial inválida, `429` para conta bloqueada ou excesso de tentativas.
+Respostas: `200`; `401` para credencial inválida ou conta bloqueada, com a mesma mensagem; `429` para excesso de requisições.
+
+Cinco senhas erradas seguidas bloqueiam a conta por 15 minutos. Em `APP_ENV=development` o bloqueio fica desligado.
 
 ### 1.2 Renovação
 
 1. Valida assinatura, tipo e registro do refresh token.
 2. Revoga o token usado e emite um novo par.
-3. O reuso de um token já trocado revoga **todas** as sessões do usuário.
+3. O reuso de um token já trocado revoga **todas** as sessões do usuário. Nos primeiros 30 segundos responde só `409`, porque pode ser outra aba.
+
+Trocar ou redefinir a senha encerra na hora os acessos abertos com a anterior.
 
 ### 1.3 Logout
 
-Registra o access token na blacklist, revoga a sessão e apaga os cookies. Responde `204`. Com a sessão já expirada, responde `401` (LC-27).
+Registra o access token na blacklist, revoga o refresh token e apaga os cookies. Responde `204`, mesmo com a sessão já expirada.
 
 ## 2. Aeronaves
 
@@ -58,15 +62,16 @@ Aeronave `INATIVA` não recebe pane nem inspeção. A escolha manual, a inativa�
 
 ### 3.2 Editar
 
-- Só panes ativas e `ABERTA`.
-- Aceita `descricao`, `sistema_ata_id` e `comentarios`. Outros campos, como `status`, são recusados com `422`.
+- `descricao` e `sistema_ata_id`: só com a pane `ABERTA`, por Encarregado, Inspetor ou Administrador.
+- `comentarios`: qualquer perfil, mesmo com a pane resolvida.
+- Outros campos, como `status`, são recusados com `422`.
 - `sistema_ata_id: null` retira o sistema.
 - Depois de criada, a pane pode receber mais responsáveis, com a mesma regra da criação. A tela avisa se o militar está indisponível hoje, sem impedir.
 
 ### 3.3 Concluir
 
 1. Recebe a observação, opcional.
-2. Marca como `RESOLVIDA`, com data e autor, e recalcula o status da aeronave.
+2. Marca como `RESOLVIDA`, com data e autor, inclui o autor entre os responsáveis e recalcula o status da aeronave.
 3. Pane já resolvida responde `409`.
 
 ### 3.4 Anexos
@@ -74,10 +79,11 @@ Aeronave `INATIVA` não recebe pane nem inspeção. A escolha manual, a inativa�
 - Aceita JPG, PNG, HEIC, HEIF e PDF. O conteúdo real do arquivo precisa combinar com a extensão.
 - Imagens são convertidas, reduzidas e otimizadas em segundo plano.
 - O armazenamento é local ou no R2.
+- Se o tratamento falhar, vale a foto original. O anexo que nem assim for gravado, ou ficar mais de 30 minutos em processamento, aparece com erro.
 
 ### 3.5 Responsáveis
 
-Encarregado e Administrador atribuem a qualquer militar; o Mantenedor, só a si mesmo.
+Qualquer perfil atribui a pane a qualquer militar ativo, ao criar e depois. Não há rota para retirar um responsável.
 
 ## 4. Inventário
 
@@ -154,7 +160,8 @@ Exige número do documento e de 1 a 365 dias, somados ao prazo que está valendo
 ## 8. Manuais e publicações
 
 - Todos consultam os manuais em `/manuais`. A consulta não é registrada.
-- Administrador, Inspetor e Encarregado atualizam, um manual por vez ou vários juntos. O manual que sai fica guardado, e dá para voltar a ele.
+- Administrador, Inspetor e Encarregado atualizam, um manual por vez ou vários juntos. O manual que sai fica guardado: dá para consultá-lo e para voltar a ele.
+- Documento que o sumário cita e a mídia não trouxe é completado com o da revisão anterior, com aviso na tela e na impressão.
 - Só uma operação no acervo por vez.
 - Nos detalhes da pane, a mensagem de falha leva ao procedimento do FIM. Sem mensagem, a tela lista todos os do ATA da pane.
 - Publicação avulsa (BO, BS, NPO, BT) sem aeronave marcada vale para a frota inteira. Ela não pode substituir a si mesma, e só um anexo é o principal.

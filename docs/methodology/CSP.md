@@ -151,7 +151,7 @@ frame-src 'self' https://*.r2.cloudflarestorage.com;
 worker-src 'self'
 ```
 
-`'unsafe-inline'` vale **apenas para estilos**. Os endereços do Cloudflare R2 existem para anexos e para o envio de edições direto do navegador.
+`'unsafe-inline'` vale **apenas para estilos**. Os endereços do Cloudflare R2 existem para os anexos guardados lá.
 
 ### 4.3 Como conferir uma página nova
 

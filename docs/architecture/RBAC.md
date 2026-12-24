@@ -1,6 +1,6 @@
 # Controle de Acesso por Perfil (RBAC) — SAA29
 
-> **Sincronizado com o código em 22/12/2026.** A matriz mostra o que a API realmente permite.
+> **Sincronizado com o código em 24/12/2026.** A matriz mostra o que a API realmente permite.
 > A permissão de cada rota está em [`referencia-api.md`](referencia-api.md).
 
 ## 1. Perfis
@@ -20,7 +20,7 @@ Os nomes canônicos ficam em `app/modules/auth/roles.py`. O enum `TipoPapel` (`a
 
 | Função | Man | Enc | Insp | Adm |
 |---|:--:|:--:|:--:|:--:|
-| Entrar, sair e trocar a própria senha | ✅ | ✅ | ✅ | ✅ |
+| Entrar, sair e trocar a própria senha ² | ✅ | ✅ | ✅ | ✅ |
 | Consultar efetivo e indisponibilidades (lançadas no Calendário) | ✅ | ✅ | ✅ | ✅ |
 | Criar, editar, desativar e reativar usuários; redefinir senha | ❌ | ❌ | ❌ | ✅ |
 | Abrir a página Configurações | ❌ | ❌ | ❌ | ✅ |
@@ -106,6 +106,8 @@ Em `/manuais`, favoritos, histórico e anotações são de cada militar: ningué
 | Ver alterações pendentes de ciência | ✅ | ✅ | ✅ | ✅ |
 | Registrar ou desfazer ciência | ❌ | ✅ | ❌ | ✅ |
 
+² Entrar, renovar a sessão e sair não exigem sessão válida.
+
 ¹ A tela fica em `/configuracoes`, que só abre para o Administrador; ao Encarregado resta a API. Decisões sobre permissões em [`LC-108`](../backlog/resolvidos/core_infra/LC-108_permissoes_por_perfil.md).
 
 ## 3. Implementação
@@ -122,6 +124,7 @@ O backend é a fonte de verdade. As dependências ficam em `app/bootstrap/depend
 | `InspetorOuAdmin` | Inspetor e Administrador |
 | `EncarregadoInspetorOuAdmin` | Encarregado, Inspetor e Administrador |
 | `AdminRequired` | Administrador |
+| `ensure_role(...)` | Os perfis informados, em regra que depende do registro |
 
 ```python
 @router.post("/")
@@ -152,6 +155,8 @@ As rotas de `app/web/pages/` exigem sessão antes de renderizar. Só `/configura
 | Prorrogação | `prorrogacoes_vencimento.registrado_por_id` |
 | Abertura, conclusão e cancelamento de inspeção | `inspecoes.aberto_por_id`, `concluido_por_id` e `cancelado_por_id`, com as datas |
 | Execução de tarefa de inspeção | `inspecao_tarefas.executado_por_id` (quem executou) e `lancado_por_id` (quem registrou) |
+| Exclusão e restauração de pedido | `pedidos.excluido_por_id` e `restaurado_por_id`, com as datas |
+| Ciência de alteração | `encarregado_ciencias.usuario_id` |
 | Instalação e remoção | `instalacoes.usuario_id` (quem instalou) e `instalacoes.removido_por_id` (quem removeu) |
 
 ## 5. Diretrizes

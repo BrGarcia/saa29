@@ -1,110 +1,62 @@
 # repo_map
+# checked on 2026-12-24
 
 root:
 - app/: source_code
-- data/: runtime_or_input_data
-- docs/: official_docs
-- migrations/: alembic_history
-- scripts/: ops_bootstrap_seed_maintenance_manuais
-- static/: leftover_not_used (real: app/web/static)
-- templates/: leftover_not_used (real: app/web/templates)
+- config/manuais/: categorias.toml, impressao.toml (manuals catalog and print notice)
+- docs/: documentation
+- migrations/: alembic (51 revisions)
+- scripts/: run, seed, maintenance, manuals
 - tests/: automated_tests
-- uploads/: leftover (real: var/uploads)
-- var/: runtime_storage
+- var/: runtime (out of Git): manuais/{acervo,indice,preparo,substituidos,atualizacoes}, uploads, logs, tmp
+- var/publicacoes/: PDFs of the old module; not used by the app; do not delete without user ok
+- uploads/: attachments folder when UPLOAD_DIR=uploads, as in this machine's .env (default is var/uploads). Holds real files: do not delete (RV-08)
+- data/, static/: empty leftovers, out of Git
+- saa29_local.db: active database, out of Git
+- files: requirements.txt, requirements-dev.txt, alembic.ini, pytest.ini, ruff.toml, jsconfig.json, gunicorn_conf.py, Dockerfile, docker-compose.yml, .env.example
+- .github/workflows/: ci.yml (ruff + pytest), deploy.yml (manual only)
 
-app:
-- bootstrap/: config,database,dependencies,create_app,tasks,events
-- modules/auth/: auth_users_jwt_refresh_blacklist
-- modules/aeronaves/: aircraft_crud_status
-- modules/panes/: pane_flow_attachments_responsaveis_export
-- modules/equipamentos/: catalog_slots_physical_items_inventory_xlsx_import_audit_export
-- modules/vencimentos/: temporal_intelligence_maintenance_rules_extensions
-- modules/inspecoes/: integrated_backend_active_with_task_catalog_decoupling_export_pdf
-- modules/calendario/: calendar_events_api_and_business_logic_dpe_aggregation_safe_tz_sorting
-- modules/publicacoes/: avulsas (BO,BS,NPO,BT) crud_anexos_aplicabilidade
-- modules/manuais/: engine_from_manuais_a29 (leitura_pdf,varredura,indice,links,busca,falhas,service,comum,router) + por_militar (models,pessoal,router_pessoal) + atualizacao (origem,atualizacao,copia_r2,trava,router_atualizacao)
-- modules/dashboard/: consolidated_operational_metrics_and_summary
-- modules/pedidos/: standalone_pedido_lifecycle
-- modules/encarregado/: change_acknowledgement
-- shared/contracts.py: AeronaveLookupProtocol (unused)
-- shared/exporter.py: generic_csv_and_xlsx_report_generator
-- shared/core/: enums,helpers,storage,validators,limiter,exceptions
-- shared/middleware/: security (CSP and headers), csrf
-- shared/services/image/: image_processing_pipeline (validator,converter,resizer,optimizer,pipeline)
-- bootstrap/config/: split_config_package (__init__.py=app_settings, image.py=image_pipeline_constants)
-- web/pages/: router.py (desktop), mobile_router.py (/m/)
-- web/templates/: one_per_page + panes/, inspecoes/, manuais/, publicacoes/, mobile/
-- web/static/js/: app, auth_check, aeronaves, calendario, configuracoes, configuracoes_inventario, dashboard, efetivo, encarregado, inspecao_detalhe, inspecoes, inventario, login, panes_detalhe, panes_lista, pedidos, publicacoes_avulsas, vencimentos, mobile/*_mobile, pdfjs/
-- web/static/css/: index.css,manuais.css,manuais_visualizador.css,mobile.css
-- web/static/js/manuais/: moldura,integracao,impressao,referencias,lado,busca,pessoal,anotacoes,atualizar
-- web/static/vendor/pdfjs/: visualizador_oficial_6.5.438 (nao_editar)
+app/bootstrap: main.py, events.py, tasks.py, database.py, dependencies.py, seed.py, config/__init__.py (settings), config/image.py
 
-app/modules/publicacoes:
-- __init__.py: passive_package
-- models.py: PublicacaoAvulsa,PublicacaoAvulsaAnexo,PublicacaoAvulsaAeronave
-- schemas.py: pydantic_contracts
-- avulsas.py: crud_vigencia_substituicao_anexos_busca
-- router.py: api_and_attachment_endpoints
+app/modules (models, schemas, service, router, except as noted):
+- aeronaves, calendario, encarregado, panes, pedidos, vencimentos
+- auth: + roles.py, security.py
+- dashboard: no models
+- equipamentos: + xlsx_service, conferencia_service, auditoria_service, part_number
+- inspecoes: + pdf_service
+- publicacoes: avulsas.py instead of service.py
+- manuais: see modules.ctx
 
-app/modules/inspecoes:
-- __init__.py: passive_package
-- models.py: TipoInspecao,TarefaCatalogo,TarefaTemplate,Inspecao,InspecaoTarefa
-- schemas.py: local_status_enums,pydantic_contracts
-- service.py: business_rules_crud_instantiation_completion_extras_audit
-- pdf_service.py: reportlab_pdf_generator_for_inspection_orders_and_checklists
-- router.py: api_router_fully_registered_and_bootstrapped
+app/shared: core/, middleware/, services/image/, exporter.py, contracts.py (unused)
 
-app/modules/calendario:
-- __init__.py: passive_package
-- models.py: EventType,CalendarEvent (with UTCDateTime decorator)
-- schemas.py: pydantic_contracts
-- service.py: business_logic_dpe_aggregation_safe_tz_sorting
-- router.py: api_router
-
-app/modules/pedidos:
-- __init__.py: passive_package
-- models.py: Pedido (unidirectional relationships to Aeronave/Usuario, no back_populates)
-- schemas.py: pydantic_contracts (FiltroPedido,PedidoCreate,PedidoUpdate,PedidoCancelar,PedidoOut,PedidoResumo)
-- service.py: business_rules_manual_unique_number_crud_lifecycle_soft_delete
-- router.py: api_router_full_crud_plus_atender_cancelar_restaurar_export
-
-app/modules/encarregado:
-- models.py: EncarregadoCiencia
-- service.py: aggregates_recent_changes_from_other_modules
-- router.py: /api/v1/encarregado (pendentes, ciencia)
+app/web:
+- pages/: router.py (desktop), mobile_router.py (/m)
+- templates/: one per page; panes/, inspecoes/, manuais/, publicacoes/avulsas.html, mobile/
+- static/js/ shared: app (apiFetch, escapeHtml, dates), auth_check, paginacao, panes_comum, inspecoes_comum, pdf_anexo, situacao_efetivo
+- static/js/ per page: aeronaves, calendario, conferencia_siloms, configuracoes, configuracoes_inventario, dashboard, efetivo, encarregado, inspecao_detalhe, inspecoes, inventario, login, panes_detalhe, panes_lista, pedidos, publicacoes_avulsas, vencimentos
+- static/js/manuais/: anotacoes, atualizar, busca, impressao, integracao, lado, moldura, pessoal, referencias
+- static/js/mobile/: *_mobile
+- static/css/: index, conferencia_siloms, manuais, manuais_visualizador, mobile
+- static/js/pdfjs/ (attachments) and static/vendor/pdfjs/ (official viewer): third party, do not edit
+- static/sw.js: service worker, only /m/
 
 scripts:
-- run_app.py, init_local.py, start.sh (container entrypoint)
-- backup_r2.py: r2_backup
-- db/init_db.py: bootstrap_admin_frota
-- seed/seed.py: single_seed_entrypoint (calls seed_*.py)
-- maintenance/: r2_manager, reset_admin, sanear_identificadores_equipamentos, limpar_dados_producao
-- manuais/: varrer, r2 (copia), operar (chamado pelo servidor)
+- run_app.py, init_local.py (DANGER), start.sh (container), backup_r2.py
+- db/init_db.py, seed/seed.py (calls seed_*.py)
+- maintenance/: r2_manager (restore is DANGER), reset_admin, sanear_identificadores_equipamentos, limpar_dados_producao (DANGER)
+- manuais/: varrer, r2, operar (called by the server)
 - gerar_pdf_checklist_delineamento.py, gerar_pdf_checklist_liberacao_eexd.py
-- DANGER: init_local.py (drops all), maintenance/limpar_dados_producao.py (deletes panes and inspections); both ask for a typed word
 
 tests:
-- unit/: per_module_behavior
-- integration/: mobile
-- manuais/: motor_e_telas_de_manuais_com_pdfs_sinteticos; navegador/ usa Chrome via Playwright (opcional)
-- security/: auth, csrf, refresh_token, panes, publicacoes_xss, exporter_injection
-- architecture/: layering_and_quality_rules
-- test_calendario.py, test_exporter.py
+- unit/ (37 files + 5 in shared/services/image), security/ (9), architecture/ (5), integration/ (1), test_calendario.py, test_exporter.py
+- manuais/ (21; PDFs made on the fly), manuais/navegador/ (8; Chrome by Playwright, optional)
 
 docs:
-- architecture/: Database.md, RBAC.md, overview.md, referencia-api.md, adr/ (ADR-001..004)
-- core/: source_of_truth_specs (SRS.md, SPECS.md)
-- ia/: ai_context_layer (CTX.md, *.ctx files, glossario.md, mapa_repositorio.md, prompts_base.md, prompt_codex.md)
-- summaries/: condensed_human_docs (PROJECT_SUMMARY.md, SRS_SUMMARY.md, SPECS_SUMMARY.md, MODEL_DB_SUMMARY.md)
-- guides/: development, tests, security, r2
-- methodology/: NEXT, CSP, CHANGELOG, ESTADO_ATUAL_E_FUTURO, merge_main
-- backlog/: achados_leitura_completa_2026-12.md, modulo_publicacoes/, modulo_display/, modulo_whatsapp/, resolvidos/
+- architecture/: overview, Database, referencia-api, RBAC, adr/ (001 to 006)
+- core/: SRS, SPECS | summaries/ | tdd/ | manual/ | guides/
+- methodology/: NEXT, ESTADO_ATUAL_E_FUTURO, CHANGELOG, CSP, merge_main
+- backlog/: achados_leitura_completa_2026-12, revisao_dos_achados_2026-12-23, correcoes/, Melhorias Futuras/, modulo_*/, resolvidos/
+- ia/: this folder
+- history, not current: legacy/, backlog/resolvidos/, backlog/00_mapa_arquitetural.md, MIGRACAO_NODEJS_ESPECIFICACAO.md, relatorio_seguranca.md
 
-ignore_likely:
-- .venv/
-- __pycache__/
-- .pytest_cache/
-- .mypy_cache/
-- .ruff_cache/
-- generated_db_files
-- runtime_logs
+ignore: .venv, __pycache__, .pytest_cache, .ruff_cache, htmlcov

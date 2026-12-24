@@ -2,6 +2,8 @@
 
 **Contexto:** o módulo mobile (`/m/`) foi implementado, finalizado (Etapa 7 fechada) e mesclado em `development` (commit `c4ad06b`, 2026-08-20). A especificação e o plano de implementação completos foram arquivados em `docs/backlog/resolvidos/modulo_mobile/`. Este documento existe só para não perder de vista o que ainda está genuinamente em aberto: 3 falhas de teste pré-existentes descobertas durante o fechamento, e as pendências de verificação manual que nenhuma rodada de testes automatizados conseguiu fechar.
 
+> **Nota de 24/12/2026:** a seção 1 perdeu o objeto. O teste, o índice e os scripts citados saíram com o módulo antigo de manuais (etapa 10.6). **Não mova nem apague** `var/publicacoes`. Os defeitos do celular ainda abertos são LC-09, LC-56, LC-92, LC-95 e LC-109, na etapa 13.
+
 ---
 
 ## 1. As 3 falhas pré-existentes em `tests/unit/test_publicacoes_catalog.py`

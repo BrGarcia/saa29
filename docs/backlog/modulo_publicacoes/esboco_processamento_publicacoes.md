@@ -104,7 +104,7 @@ O script roda no computador do operador e executa o seguinte pipeline:
      3. Ausência de `version/` → Disco de manutenção vence sobre o operacional.
 
 4. **Geração do Índice de Busca FTS5 (`catalog.<rotulo>.db`):**
-   - Instancia a criação do banco SQLite FTS5 chamando as funções de [`scripts/publicacoes/indexar.py`](../../scripts/publicacoes/indexar.py).
+   - Instancia a criação do banco SQLite FTS5 chamando as funções de `scripts/publicacoes/indexar.py`.
    - Processa o texto de todas as páginas usando a CPU local do computador (rápido e sem comprometer a VPS).
 
 5. **Geração da Árvore de Metadados JSON:**
@@ -151,10 +151,10 @@ Para suportar essa modalidade sem quebrar a arquitetura existente:
 
 | Arquivo | Mudança Necessária |
 |---|---|
-| [`app/shared/core/storage.py`](../../app/shared/core/storage.py) | Garantir suporte à geração de presigned URLs para PDFs armazenados em subpastas de acervo no R2 (`storage_backend="r2"`). |
-| [`app/modules/publicacoes/search.py`](../../app/modules/publicacoes/search.py) | Nenhuma alteração essencial — o módulo já abre `catalog.<rotulo>.db` por `sqlite3` direto do disco local `var/publicacoes/`. É necessário apenas que o arquivo `.db` esteja presente nesse diretório no VPS. |
-| [`app/modules/publicacoes/service.py`](../../app/modules/publicacoes/service.py) | Adicionar/expor a função `sincronizar_manifesto_offline(db, manifesto_data)` para receber a árvore de metadados gerada no desktop. |
-| [`scripts/publicacoes/processar_offline.py`](../../scripts/publicacoes/processar_offline.py) | **[NOVO]** Script CLI local contendo o fluxo de leitura dos CDs, merge, indexação FTS5 e envio para R2. |
+| [`app/shared/core/storage.py`](../../../app/shared/core/storage.py) | Garantir suporte à geração de presigned URLs para PDFs armazenados em subpastas de acervo no R2 (`storage_backend="r2"`). |
+| `app/modules/publicacoes/search.py` | Nenhuma alteração essencial — o módulo já abre `catalog.<rotulo>.db` por `sqlite3` direto do disco local `var/publicacoes/`. É necessário apenas que o arquivo `.db` esteja presente nesse diretório no VPS. |
+| `app/modules/publicacoes/service.py` | Adicionar/expor a função `sincronizar_manifesto_offline(db, manifesto_data)` para receber a árvore de metadados gerada no desktop. |
+| `scripts/publicacoes/processar_offline.py` | **[NOVO]** Script CLI local contendo o fluxo de leitura dos CDs, merge, indexação FTS5 e envio para R2. |
 
 ---
 

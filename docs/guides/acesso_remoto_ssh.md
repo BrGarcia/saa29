@@ -91,7 +91,7 @@ Se a autenticação por chave falhar para o usuário administrador:
 
 ## 5. Acessando a Aplicação Web Rodando no Host
 
-Quando o projeto for executado no Windows Host (`docker compose up` ou `python scripts/run_app.py` na porta `8000`), você pode acessá-lo no navegador do MacBook das seguintes formas:
+Quando o projeto for executado no Windows Host (`python scripts/run_app.py`, na porta `8000`; não use o Docker até a correção do LC-05), você pode acessá-lo no navegador do MacBook das seguintes formas:
 
 - **Via IP do Tailscale:** [http://100.89.56.88:8000](http://100.89.56.88:8000)
 - **Via Port Forwarding (no VS Code Remote-SSH):** Encaminhe a porta `8000` remota para a porta `8000` local e acesse via [http://localhost:8000](http://localhost:8000).

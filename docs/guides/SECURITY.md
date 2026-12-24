@@ -49,11 +49,13 @@
 | Prática | Implementação |
 |---------|--------------|
 | Senhas | bcrypt via `passlib`, com pré-hash SHA-256. Mínimo de 6 caracteres |
-| Tokens (JWT) | Assinado com HS256 + 15 min de expiração |
-| Refresh Token | Persistido em banco, trocado a cada uso e entregue em cookie HttpOnly / SameSite=Lax. O reuso revoga todas as sessões |
+| Tokens (JWT) | Assinado com HS256 + 15 min de expiração. Trocar a senha invalida os anteriores na hora |
+| Bloqueio de conta | 5 senhas erradas, 15 minutos, com a mesma resposta de senha errada |
+| Refresh Token | Persistido em banco, trocado a cada uso e entregue em cookie HttpOnly / SameSite=Lax. O reuso, depois de 30 segundos, revoga todas as sessões |
 | CSP | `script-src 'self'`, sem scripts inline. Regras e pendências em [`CSP.md`](../methodology/CSP.md) |
+| Moldura (clickjacking) | `X-Frame-Options: DENY`. `SAMEORIGIN` só nas telas de manuais |
 | XSS | Sanitização via `escapeHtml()` no JS e Jinja2 autoescaping |
-| CSRF | Middleware com token em cookie e header. Bypass bloqueado em produção. |
+| CSRF | Token em cookie e header, exigido em toda gravação, inclusive no login. A dispensa só existe na suíte de testes |
 | SQL Injection | Parameterized queries (SQLAlchemy) + `escape_like` em filtros textuais |
 | Validação | Pydantic v2 com tipagem estrita e validação de MIME/Tamanho de arquivos |
 | RBAC (Backend) | Dependência de autenticação ou perfil em cada rota. Matriz em [`RBAC.md`](../architecture/RBAC.md) |
@@ -63,7 +65,7 @@
 
 ---
 
-## Arquitetura Zero Trust (Frontend)
+## Proteção das páginas
 
 Diferente de SPAs tradicionais que protegem rotas apenas no client-side, o SAA29 implementa proteção de interface no backend:
 
@@ -73,10 +75,11 @@ Diferente de SPAs tradicionais que protegem rotas apenas no client-side, o SAA29
 
 ---
 
-## Pendências conhecidas (22/12/2026)
+## Pendências conhecidas (24/12/2026)
 
-- **Credenciais expostas** em documentos versionados e no histórico do Git: LC-106 e LC-08. A troca das chaves do R2 continua pendente.
-- **CSP:** LC-09 a LC-14.
+- **Histórico do Git:** ainda contém credenciais antigas, já sem uso (LC-106). A limpeza fica para antes do lançamento final.
+- **Hospedagem:** LC-05, LC-17, LC-18 e LC-19, a resolver antes de contratar um servidor.
+- **CSP:** só o LC-09, no celular.
 - **Demais achados:** [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
 
 Nunca escreva o valor de uma credencial em relatório, documento, commit ou conversa. Cite só o nome da variável.

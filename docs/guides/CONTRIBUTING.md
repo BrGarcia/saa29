@@ -7,7 +7,7 @@
 
 ## 1. Contexto
 
-Todos os módulos estão entregues. O trabalho atual é corrigir os defeitos listados em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md). Veja a ordem em [`NEXT.md`](../methodology/NEXT.md).
+Todos os módulos estão entregues, e 109 dos 118 defeitos de [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md) já foram corrigidos. O que falta está em [`NEXT.md`](../methodology/NEXT.md).
 
 **Sua missão como desenvolvedor(a):**
 1. **Nunca** submeter código sem garantir os testes correspondentes (ou criá-los).
@@ -72,6 +72,7 @@ Acesse **http://localhost:8000**. As rotas estão em [`referencia-api.md`](../ar
 | Correção | `fix/<modulo>/<descricao>` | `fix/panes/status-transition` |
 | Teste | `test/<modulo>/<descricao>` | `test/equipamentos/heranca-controles` |
 | Refatoração | `refactor/<modulo>/<descricao>` | `refactor/service/query-otimizada` |
+| Etapa do plano de correções | `fix/etapa-NN-<assunto>` | `fix/etapa-12-hospedagem` |
 
 ```bash
 # Sempre a partir da development atualizada
@@ -224,6 +225,7 @@ pytest tests/ -m integration
 Os testes usam **SQLite in-memory** (via `conftest.py`). Nenhum teste deve:
 - Acessar o banco local em uso (`saa29_local.db`)
 - Deixar dados persistidos entre testes (rollback automático garantido pelo conftest)
+- Depender das chaves estrangeiras desligadas: elas ficam ligadas, como na aplicação
 - Chamar APIs externas reais (usar mocks)
 
 ---
@@ -237,7 +239,8 @@ Nunca faça commit do arquivo `.env`. O arquivo `.env.example` é o template ver
 | `DATABASE_URL` | Caminho do SQLite (`sqlite+aiosqlite:///./saa29_local.db`) |
 | `APP_SECRET_KEY` | Chave para assinar JWT — deve ser aleatória e longa |
 | `JWT_EXPIRE_MINUTES` | Expiração do access token (padrão: 15) |
-| `UPLOAD_DIR` | Diretório local para uploads |
+| `APP_TIMEZONE` | Fuso da unidade (padrão `America/Sao_Paulo`) |
+| `UPLOAD_DIR` | Pasta dos anexos |
 | `MAX_UPLOAD_SIZE_MB` | Tamanho máximo de upload |
 
 ---

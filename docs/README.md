@@ -1,7 +1,7 @@
 # 📚 Documentação Oficial — SAA29
 
 > **Sistema de Gestão de Panes, Aeronaves e Inventário A-29 (FAB)**  
-> *Versão do projeto: 1.5.0 · Documentação revisada em 22/12/2026*
+> *Versão do projeto: 1.5.0 · Documentação revisada em 24/12/2026*
 
 [![Python](https://img.shields.io/badge/Python-3.12-blue)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)](https://fastapi.tiangolo.com)
@@ -29,7 +29,8 @@ docs/
 │   └── adr/                  # Decisões de arquitetura
 │
 ├── backlog/                  # 📋 Trabalho aberto
-│   ├── achados_leitura_completa_2026-12.md  # ⚠️ Defeitos conhecidos (LC-01 a LC-114)
+│   ├── achados_leitura_completa_2026-12.md  # ⚠️ Defeitos conhecidos (LC-01 a LC-118; restam 9)
+│   ├── revisao_dos_achados_2026-12-23.md    # Conferência das correções e pontos novos (RV)
 │   ├── correcoes/            # Plano e situação das correções, por etapa
 │   ├── modulo_publicacoes/   # Manuais e publicações: plano da troca (14) e histórico do módulo antigo
 │   ├── modulo_display/       # Tela para TV e tablet (proposta)
@@ -87,9 +88,9 @@ O sistema abre em `http://localhost:8000`. As rotas estão em [`architecture/ref
 | Validação | Pydantic v2 |
 | Auth | JWT (HS256) + refresh token + blacklist |
 | Frontend | Jinja2 + Vanilla JS + CSS |
-| Segurança | CSRF, CSP, Zero Trust, RBAC, Rate Limiting |
+| Segurança | CSRF, CSP estrita, permissão por perfil em cada rota, limite de requisições |
 | Upload/Storage | Local ou Cloudflare R2 |
-| PDF | ReportLab (emissão), pypdfium2 (indexação), PDF.js (visualização) |
+| PDF | ReportLab (emissão); pikepdf, pypdfium2 e pdfplumber (leitura dos manuais); PDF.js (visualização) |
 
 ---
 

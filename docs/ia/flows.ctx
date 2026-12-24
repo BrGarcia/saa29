@@ -1,12 +1,17 @@
 # flows.ctx
-- Auth: login -> jwt_token -> refresh_rotated -> access_protected_routes
-- RBAC: ADMINISTRADOR (full), ENCARREGADO (ops/inspections/avulsas), INSPETOR (validations/uploads), MANTENEDOR (tasks/panes)
-- Panes: aircraft -> open_pane -> assign_mantenedor -> execute -> conclude
-- Vencimentos: periodicidade_meses_por_PN -> status_calculado_por_data -> schedule_maintenance -> execute -> reset_counter
-- Inspecoes: select_types -> generate_tasks_from_templates -> audit_open_trigrama -> execute_tasks -> audit_completion_trigrama -> conclude -> pdf_report
-- Calendario: range_query -> rbac_censorship -> aggregate_inspections_dpe -> safe_utc_sorting -> render_events
-- Manuais: catalogo|busca|codigo_de_falha -> doc -> links -> lado_a_lado; pane -> mensagem|ATA -> procedimento_FIM; atualizar -> comparar -> enviar_partes -> conferir -> trocar -> reler (desfazer possivel)
-- Pedidos: aeronave + part_number/nomenclatura + numero_pedido (informado manualmente, único) -> criar_pedido (status=PENDENTE) -> atender (administrativo, sem escrita em inventario) | cancelar (motivo obrigatorio) -> terminal | excluir (soft_delete) -> restaurar
-- Image_Pipeline: upload -> validate -> convert_webp -> resize -> optimize -> store_r2/local
-- Inventario: xlsx -> preview (token 15min) -> process (positions absent from sheet untouched; PN equivalent up to last hyphen) | ajuste manual | slot/item CRUD -> auditoria_dados_mestres
-- Encarregado: alteração em panes/inspeções/inventário/vencimentos -> pendentes -> ciência -> desfazer
+- Auth: login -> access (15 min) + refresh (7 days) in HttpOnly cookies -> apiFetch renews alone -> refresh swapped at each use -> logout (blacklist, revokes refresh)
+- Page: HTML shell after session check (no session -> /login?voltar) -> external js calls the API with apiFetch -> escapeHtml before the DOM
+- Panes: aircraft -> open (aircraft INDISPONIVEL) -> responsible and attachments -> conclude (who concludes becomes responsible) -> last one closed: aircraft DISPONIVEL | delete <-> restore
+- Attachment: extension and real type check -> save -> images in background: HEIC to JPG/PNG -> resize -> WebP -> local or R2; failure -> original photo is kept; not even that, or 30 min stuck -> ERRO
+- Aeronave: manual choice respected until the next pane; active inspection forces INSPEÇÃO; inactivate -> reactivate recalculates
+- Inventario: install | remove | adjust S/N (moving an installed item asks for confirmation) | sheet preview -> token 15 min -> process | SILOMS check (nothing is saved)
+- Cadastro PN/slot/item: change -> auditoria_dados_mestres
+- Vencimentos: rule per PN (months) -> inherited by the items -> status calculated by date -> execute (new due date, ends extension, history) | extend (document, days added to the deadline in force) | cancel extension (previous one returns)
+- Inspecoes: types -> copy active tasks without repetition -> DPE = start + longest duration (or adjusted) -> first task solved: EM_ANDAMENTO -> all mandatory solved -> conclude | cancel -> aircraft status recalculated -> PDFs
+- Calendario: period query -> events + DPE + vencimentos (one per aircraft and day) -> third-party private events masked
+- Efetivo: unavailable today comes from Calendario -> Efetivo, Dashboard and the choice of who is responsible for a pane (warning only)
+- Manuais, reading: catalog | search | failure code -> document -> links -> side by side; pane -> message or ATA -> FIM procedure; inspection task -> search
+- Manuais, update: choose folder or DVD -> compare -> send parts (16 MB) -> check size, type and MD5 -> swap the whole manual -> complete missing documents from the previous revision -> read again | go back to a kept revision | consult old edition
+- Publicacoes avulsas: register -> attachment -> aircraft it applies to -> CANCELADO | SUBSTITUIDO (successor)
+- Pedidos: aircraft + free text PN + FAB number -> PENDENTE -> ATENDIDO | CANCELADO (reason) ; delete <-> restore
+- Encarregado: change in panes, inspecoes, inventario or vencimentos -> pending until acknowledged -> one | whole category -> undo

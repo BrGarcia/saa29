@@ -1,26 +1,32 @@
 # api.ctx
-# source: docs/architecture/referencia-api.md
+# source: docs/architecture/referencia-api.md | checked against the routers on 2026-12-24
+# Roles: ALL = any logged user; EA = Enc+Adm; MEA = Man+Enc+Adm; EIA = Enc+Insp+Adm; ADM
 - Base: http://localhost:8000 (/docs, /redoc and /openapi.json disabled)
-- Auth: JWT (Authorization: Bearer) or Cookie (saa29_token)
-- Endpoints:
-  - /auth: login, refresh, logout, me, usuarios (CRUD, restaurar, senha própria, reset admin)
-  - /efetivo: POST /, GET /ativas, GET /usuario/{id}, DELETE /{id}
-  - /aeronaves: list, create (data_inicio_operacao optional), detail, update, status (PATCH, ENC/ADM), toggle-status (INATIVA <-> recalculated)
-  - /panes: create, list, detail, update, concluir, anexos (CRUD), responsaveis (Add/Rem), restore, sistemas (Lookup List), export (GET CSV/XLSX)
-  - /equipamentos: PN CRUD (/), slots (/slots, ocupacao, remover, inativar, reativar), itens (/itens, instalar, remover, excluir), auditoria, inventario (/{aeronave_id}, historico, ajuste, export, conferencia-siloms (read-only), upload-xlsx/preview, upload-xlsx/process)
-  - /vencimentos: tipos-controle, regras por PN, matriz, itens/{id}, {id}/executar, {id}/prorrogar (POST, DELETE), {id}/historico
-  - /inspecoes: tipos, tarefas-catalogo, tarefas-template, CRUD, concluir, cancelar, tarefas, export, /{id}/pdf, /{id}/checklist
-  - /dashboard: GET /resumo, GET /frota (mobile)
-  - /api/v1/calendario/eventos: GET range with privacy censorship and DPE; POST, PUT (owner or privileged), DELETE (owner or privileged)
-  - /api/v1/calendario/tipos: GET; POST, PUT, DELETE (ADMIN)
-  - /api/v1/encarregado: GET /pendentes; POST /ciencia, POST /ciencia/lote, POST /ciencia/lote/desfazer, DELETE /ciencia/{id} (Enc/Adm)
-  - /manuais: GET pages (inicio, manual/, doc/, arquivo/ [PDF+Range], lado, revisoes, busca); all login-only, no access log
-  - /manuais/api/{busca,sugestoes,revisoes,destino,links}: GET JSON; /manuais/api/itens: POST read-only
-  - /manuais/api/falhas: GET ?q=<message> or ?ata=<NN> -> FIM procedures (used by pane detail)
-  - /manuais/{favoritos,recentes,historico,anotacoes}: GET pages, session user only
-  - /manuais/api/{favoritos,leituras,anotacoes}: PUT/DELETE, session user only; header X-Manuais-Usuario mismatch -> 409; favoritos|anotacoes /exportar GET, /importar POST
-  - /manuais/atualizar: GET page (Enc/Insp/Adm); /manuais/api/andamento: GET (all)
-  - /manuais/api/atualizacao: GET, POST; /comparar POST; /{id}/{partes,concluir,cancelar} POST; /manuais/api/acervo/{verificar,copiar,retirar,voltar}: POST; /manuais/api/guardados: DELETE (Enc/Insp/Adm; one operation at a time -> 409)
-  - /publicacoes/api/avulsas: CRUD (BO, BS, NPO, BT, OUTRO), anexos, filters (page: /publicacoes/avulsas)
-  - /pedidos: GET list (filters status/tipo_pedido/aeronave_id/texto/excluidos, header X-Total-Count), GET /resumo (counters for cards, same filters), POST create (Encarregado/Inspetor/Admin), GET/{id} detail, PUT/{id} update (PENDENTE only), POST /{id}/atender, POST /{id}/cancelar (requires motivo), DELETE /{id} (soft delete), POST /{id}/restaurar, GET /export (CSV/XLSX)
-- HTTP Status: 200/201/204, 400, 401, 403 (RBAC or CSRF), 404, 409, 422, 429 (rate limit or locked account)
+- Auth: Authorization: Bearer, or cookie saa29_token
+- CSRF: every POST, PUT, PATCH and DELETE needs cookie fastapi-csrf-token + header X-CSRF-Token, also with Bearer and on login, refresh and logout -> 403 without it
+- /auth: login, refresh, logout (PUBLIC; logout works with an expired session, 204); me, usuarios GET, PUT usuarios/senha (own password) (ALL); usuarios POST, PUT, DELETE, restaurar, senha of others (ADM)
+- /aeronaves: GET (ALL); POST, PUT (ADM); PATCH /{id}/status, POST /{id}/toggle-status (EA)
+- /panes: sistemas, list, create, detail, export, PUT, concluir, anexos (POST, GET, download), responsaveis (POST; there is no removal route) (ALL); PUT of descricao or sistema_ata_id (EIA); DELETE anexo, DELETE pane, restaurar (EA)
+- /equipamentos:
+  - PN /, slots/, itens/: GET (ALL); write, slots remover|inativar|reativar|ocupacao, itens excluir, auditoria (ADM)
+  - itens/{id}/instalar, instalacoes/{id}/remover, inventario/ajuste (MEA)
+  - inventario/{aeronave_id}, historico, export, conferencia-siloms (read-only) (ALL)
+  - inventario/upload-xlsx/preview, process (EA)
+- /vencimentos: tipos-controle, regras, itens/{id}, {id}/historico, matriz GET (ALL); tipos-controle and regras write (ADM); {id}/executar PATCH (MEA); {id}/prorrogar POST, DELETE (EIA)
+- /inspecoes: list, detail, tarefas, export, {id}/pdf, {id}/checklist, PUT tarefas/{id}, POST {id}/tarefas (ALL); create, PUT, concluir, cancelar (EIA); tipos, tarefas-catalogo, tarefas-template, reordenar write (EA)
+- /dashboard: resumo, frota (ALL)
+- /api/v1/calendario: eventos (ALL; PUT, DELETE = owner or EA), indisponiveis (ALL); tipos GET (ALL), write (ADM)
+- /api/v1/encarregado: pendentes (ALL); ciencia, ciencia/lote, ciencia/lote/desfazer, DELETE ciencia/{id} (EA)
+- /pedidos: list, resumo, export, detail (ALL); create, PUT, atender, cancelar, DELETE, restaurar (EIA)
+- /publicacoes/api/avulsas: GET (ALL); POST, PATCH, anexos (EIA); DELETE (ADM); file at /publicacoes/avulsas/{id}/anexo/{anexo_id} (ALL)
+- /manuais (all need login; no access log):
+  - pages: /, manual/, doc/, arquivo/ (PDF with Range), lado, revisoes, busca, favoritos, recentes, historico, anotacoes, edicoes/{id}/manual|doc (old edition) (ALL)
+  - api: busca, sugestoes, falhas (?q= or ?ata=), revisoes, destino, links, itens, andamento (ALL)
+  - api per user: favoritos, leituras, anotacoes; favoritos|anotacoes exportar, importar. X-Manuais-Usuario of another user -> 409
+  - update (EIA): pages atualizar, atualizar/relatorio; api atualizacao, atualizacao/comparar, atualizacao/{id}/partes|concluir|cancelar, acervo/verificar|copiar|retirar|voltar, DELETE guardados. One operation at a time -> 409
+- Pages (HTML, login required): /dashboard, /panes, /panes/{id}/detalhes, /frota, /efetivo, /inventario, /inspecoes, /inspecoes/{id}/detalhes, /vencimentos, /pedidos, /encarregado, /calendario, /publicacoes/avulsas; /configuracoes (ADM); mobile: /m, /m/aeronave/{id}, /m/pane/nova, /m/pane/{id}, /m/inspecao/{id}
+- Public pages: /login, /sw.js, / (redirects to /dashboard)
+- Old addresses redirect to /manuais: /publicacoes, /publicacoes/manuais/..., /publicacoes/viewer/..., /m/publicacoes
+- Paged lists (panes, inspecoes, pedidos): total in header X-Total-Count
+- Rate limits per minute: login 5 (AUTH_LOGIN_RATE_LIMIT), refresh 20, own password 5, conferencia-siloms 20, panes export 10, pedidos export 10, avulsas attachment 10
+- HTTP: 200/201/204; 400; 401 (no session, wrong password or locked account, same message); 403 (role or CSRF); 404; 409 (business conflict); 422 (invalid field); 429 (rate limit); 503 (manuals index damaged)

@@ -30,7 +30,7 @@ Fluxo atual:
 
 | Alternativa | Pro | Contra |
 |-------------|-----|--------|
-| Trigger no banco | Automatizacao total | Lgica espalhada entre banco e aplicacao |
+| Trigger no banco | Automatizacao total | Lógica espalhada entre banco e aplicacao |
 | Calculo on-the-fly | Nenhum dado derivado para manter | Piora listagens e perde historico persistido |
 | Service layer (escolhido) | Testavel e explicito | Depende do uso correto das funcoes de dominio |
 

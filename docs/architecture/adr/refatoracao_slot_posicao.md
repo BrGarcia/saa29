@@ -64,7 +64,9 @@ Isso retorna todos os slots com o SN instalado, ou NULL para slots vagos.
 
 ## Separação das Seeds
 
-O `seed_equipamentos.py` atual popula `ModeloEquipamento` e `SlotInventario` juntos. São responsabilidades distintas com ciclos de vida diferentes:
+**Situação:** separação já aplicada, em `scripts/seed/`.
+
+O antigo `seed_equipamentos.py` populava `ModeloEquipamento` e `SlotInventario` juntos. São responsabilidades distintas com ciclos de vida diferentes:
 
 | | `ModeloEquipamento` | `SlotInventario` |
 |---|---|---|

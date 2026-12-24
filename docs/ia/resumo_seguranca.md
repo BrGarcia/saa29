@@ -1,76 +1,51 @@
 # security_summary
+# checked against app/ on 2026-12-24
 
-controls:
-- jwt_access_token
-- persisted_refresh_token_with_rotation
-- refresh_token_family_revocation_on_reuse
-- token_blacklist_on_logout
-- csrf_middleware
-- rate_limit_login_and_search
-- account_lockout_after_failed_attempts
-- trusted_host
-- cors_restricted
-- strict_csp_script_src_self_no_inline
-- upload_type_and_size_validation
-- manuals_upload_path_validation (origem.py)
-- single_flight_upload_lock
-- local_or_r2_storage_abstraction
-- bcrypt_sha256_pre_hash_protection
+session:
+- access_token: jwt_hs256, 15 min, type=access, jti, password fingerprint (pwd); header Bearer first, then cookie saa29_token
+- refresh_token: 7 days, stored in token_refresh, swapped at each use; reuse within 30 s = 409 (another tab); later = all sessions revoked
+- logout: public route; blacklists the access token, revokes the refresh token, clears cookies (204)
+- password: bcrypt over sha256; minimum 6; changing it ends the access at once and revokes the refresh tokens
+- lockout: 5 failures, 15 min, same 401 as a wrong password; off with APP_ENV=development
+- cookies: HttpOnly, SameSite=Lax; Secure only with FORCE_SECURE_COOKIES=true
+- users: cannot disable oneself; the last active admin cannot be disabled or lose the role
 
-transport_rules:
-- api_auth: Authorization_Bearer_supported
-- web_auth: cookie_saa29_token_supported
-- token_read_order: header_then_cookie
+request:
+- middleware_order: security headers -> CORS -> trusted host (only if ALLOWED_HOSTS is not *) -> CSRF
+- csrf: every POST, PUT, PATCH, DELETE, also with Bearer and on login
+- cors: ALLOWED_ORIGINS=* falls back to localhost
+- rate_limits: see api.ctx; key is the connection IP (LC-18)
+- roles: dependency on each route (app/bootstrap/dependencies.py, app/modules/auth/roles.py)
+- errors: the page shows the reason; no traceback; APP_DEBUG=true refused in production
 
-upload_rules:
-- allowed_ext: jpg,jpeg,png,heic,heif,pdf (anexos); manuais: PDF com conferência de tipo e MD5
-- block_path_traversal: true
-- validate_real_type: true
+browser:
+- csp: script-src 'self', no inline, no eval, no blob: in script-src; sent in every response, errors included
+- frames: X-Frame-Options DENY; SAMEORIGIN only for /manuais, the pdf.js viewer and the login that returns to /manuais
+- others: nosniff, Referrer-Policy, Permissions-Policy; HSTS in production or with secure cookies
+- xss: escapeHtml in js, autoescape in jinja2; csv/xlsx cells protected against formulas
 
-sensitive_env:
-- APP_SECRET_KEY
-- DEFAULT_ADMIN_PASSWORD
-- R2_ACCESS_KEY_ID
-- R2_SECRET_ACCESS_KEY
+files:
+- attachments: jpg, jpeg, png, heic, heif, pdf; extension and real content must match; random name; served only with login
+- limits: MAX_UPLOAD_SIZE_MB (default 0.5), PUBLICACOES_AVULSAS_MAX_UPLOAD_MB (50), sheet up to 50 MB unpacked
+- manuals: path, size, PDF signature and declared MD5 checked before the swap; one operation at a time (OS lock)
 
-security_docs:
-- docs/guides/SECURITY.md
-- docs/guides/cloudflare_r2.md
-- docs/architecture/referencia-api.md
-- docs/architecture/RBAC.md
+sensitive_env (never print or copy values):
+- APP_SECRET_KEY, DEFAULT_ADMIN_PASSWORD, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
 
 files_of_interest:
-- app/modules/auth/security.py
-- app/modules/auth/router.py
-- app/bootstrap/dependencies.py
-- app/shared/middleware/csrf.py
-- app/shared/middleware/security.py
-- app/shared/core/file_validators.py
-- app/shared/core/storage.py
-- app/shared/core/limiter.py
-- app/modules/publicacoes/router.py
-- app/modules/inspecoes/router.py
+- app/modules/auth/security.py, service.py, router.py, roles.py
+- app/bootstrap/dependencies.py, app/bootstrap/main.py, app/bootstrap/config/__init__.py
+- app/shared/middleware/csrf.py, security.py
+- app/shared/core/file_validators.py, storage.py, limiter.py
+- app/modules/manuais/atualizacao.py, origem.py, trava.py
 
 open_issues:
-- credentials_in_versioned_docs_and_git_history: LC-106, LC-08 (never copy values)
-- csp_pending: LC-09..LC-14
-- details: docs/backlog/achados_leitura_completa_2026-12.md
+- LC-106: closed for the keys; git history cleanup only before the final launch
+- LC-05, RV-01: R2 restore may replace newer data; do not run restore nor start by Docker
+- LC-17, LC-18, LC-19: before any hosting
+- LC-09: mobile photo preview uses blob: (postponed)
+- details: docs/backlog/achados_leitura_completa_2026-12.md, docs/backlog/revisao_dos_achados_2026-12-23.md
 
-reporting:
-- do_not_open_public_issue_for_vuln
-- follow_docs_SECURITY_md
-
-recent_actions:
-- 2026-05-01: Inspections module fully integrated, migrated and active. Endpoints secured with CurrentUser and EncarregadoOuAdmin.
-- 2026-05-01: Created RBAC.md matrix to consolidate user roles and permissions documentation.
-- 2026-05-07: Added token reuse protection, fixed storage error masking, secured inventory RBAC.
-- 2026-05-27: Added length constraint to calendar event notes, active inspections checks on toggle manual aircraft status, and manual magic bytes fallback for file validators.
-- 2026-07-25: Refactored CSRFMiddleware (app/shared/middleware/csrf.py) to prevent token desynchronization on GET binary/file downloads (PDF/CSV/XLSX/images).
-- 2026-08-08: Implemented Zip-Slip path containment and Zip Bomb limits in `scripts/publicacoes/publicar.py` for publication archive uploads.
-- 2026-08-08: Secured `_resolver_pdf` path traversal in `app/modules/publicacoes/router.py` with `is_relative_to` containment check against test fixtures directory.
-- 2026-08-08: Enforced single-flight lock on `PublicacoesUploadJob` preventing concurrent worker execution.
-- 2026-08-08: Resolved timezone-aware vs timezone-naive datetime comparison bug in `calendario/service.py:get_events`.
-- 2026-08-08: Merged `feature/modulo-publicacoes` into `development` with 100% test coverage (650+ tests passing).
-- 2026-08-09: Pre-deploy audit (docs/relatorio_seguranca.md): headers, payload and RBAC fixes.
-- 2026-08-23: Login rate limit and centralized settings.
-- 2026-12-22: Full code reading; CSP confirmed without inline scripts.
+docs:
+- docs/guides/SECURITY.md, docs/methodology/CSP.md, docs/architecture/RBAC.md
+- do_not_open_public_issue_for_vulnerability

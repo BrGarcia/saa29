@@ -1,125 +1,76 @@
 # ctx
 
 meta:
-- sync_date: 2026-12-22
-- docs_structure: reorganized and cleaned (core/, guides/, backlog/, summaries/, ia/*.ctx)
+- sync_date: 2026-12-24 (checked against app/, module by module)
 - mode: machine
 - format: kv_short
-- truth: official_docs_first
+- truth: code_first, then official_docs; docs/ia is a summary
 
 project:
 - name: SAA29
-- type: web_monolith_modular_ddd
-- domain: panes_aeronaves_inventario_a29_publicacoes_pedidos
-- status: architecture_stabilized_ddd_active
-- version: 1.5.0
-- test_status: 877_collected (874 passed, 3 skipped), ruff_clean
-- db_state: active_db_preserve (alembic head c7f3a1e84d62, 50 migrations)
+- type: web_monolith_modular
+- domain: panes, inspecoes, vencimentos e inventario da frota A-29; manuais, pedidos, calendario e ciencia como apoio
+- purpose: day_to_day control of one squadron; SILOMS is the official FAB system
+- version: 1.5.0 (changes since then are under "Não lançado" in docs/methodology/CHANGELOG.md)
+- status: all_modules_delivered; corrections stages 0..11 done; 12 (hosting) and 13 (mobile) postponed
+- test_status: 1274 collected (1273 passed, 1 skipped) + 78 browser tests; ruff_clean
+- db_state: 34 tables, 51 migrations, alembic head b8e4d2c6a913
 
 operational_constraints:
-- active_database_in_use: true
-- fine_tuning_phase: true
-- preserve_current_database: mandatory
-- preserve_existing_panes: mandatory
-- before_any_db_schema_or_data_change: backup_original_database
-- avoid_reset_or_reseed_on_active_database: true
-- merge_main_policy: mandatory_follow_docs/methodology/merge_main.md
-- seed_execution_env: local venv (VPS and docker hosting inactive since 2026-12)
-- never_run_on_active_db: scripts/init_local.py (drops all), scripts/maintenance/limpar_dados_producao.py (deletes all panes and inspections; only the user runs it)
-- hosting: inactive; localhost_only; do_not_propose_deploy
+- active_database_in_use: true (saa29_local.db)
+- preserve_current_database: mandatory; preserve_existing_panes: mandatory
+- before_any_db_schema_or_data_change: backup_original_database and test on a copy
+- merge_main_policy: docs/methodology/merge_main.md; ask for manual db backup confirmation first
+- hosting: inactive since 2026-12; localhost_only; do_not_propose_deploy; .github/workflows/deploy.yml only runs by hand
+- never_run_on_active_db:
+  - scripts/init_local.py (drops all)
+  - scripts/maintenance/limpar_dados_producao.py (deletes panes and inspections; only the user runs it)
+  - scripts/seed/seed.py (test data)
+  - scripts/maintenance/r2_manager.py restore, or starting by Docker (replaces the db with an old R2 copy: LC-05, RV-01)
+- never_delete_without_user_ok: var/publicacoes (old PDFs, not used by the app)
+- manuais_a29: independent project; SAA29 reads only var/manuais; no PDF or manual text in Git
+- preference: small staff; choose the most practical option; do not add role locks nobody asked for
+- mobile (/m/): postponed; do not spend effort now
 
 stack:
-- backend: fastapi
-- orm: sqlalchemy_async
-- validation: pydantic_v2
-- migrations: alembic
-- db_default: sqlite_aiosqlite
-- db_policy: sqlite_only (RN-14; reject postgresql)
-- frontend: jinja2_vanilla_js_css
+- backend: python_3.12, fastapi, sqlalchemy_2_async, pydantic_v2, alembic
+- db: sqlite_aiosqlite only (RN-14; reject postgresql)
+- auth: PyJWT, passlib_bcrypt, slowapi
+- frontend: jinja2, vanilla_js, css; no build step
+- pdf: reportlab (emit), pikepdf+pypdfium2+pdfplumber (read manuals), pdf.js (show); PyMuPDF forbidden (AGPL)
 - storage: local_or_r2
-- export: openpyxl_csv_utf8_bom
+- export: openpyxl_xlsx, csv_utf8_bom
+- decision: stay on Python (Node.js migration discarded 2026-12-22)
 
 entrypoints:
 - app: app/bootstrap/main.py
-- run_local: scripts/run_app.py
-- db_init: scripts/db/init_db.py
-- db_seed: scripts/seed/seed.py (single entry point; never on active db)
-- varrer_manuais: python -m scripts.manuais.varrer
-- copia_manuais_r2: python -m scripts.manuais.r2 enviar|baixar
+- run_local: python scripts/run_app.py
+- db_init: python scripts/db/init_db.py (creates only what is missing)
+- manuals_index: python -m scripts.manuais.varrer
+- manuals_r2_copy: python -m scripts.manuais.r2 enviar|baixar
+- tests: pytest tests -q; ruff check .
 
-domains:
-- auth: usuarios, token_blacklist, token_refresh
-- efetivo: no_module; unavailability = calendar_events of the day (GET /api/v1/calendario/indisponiveis)
-- aeronaves: cadastro, status (DISPONIVEL, INDISPONIVEL, ESTOCADA, INATIVA, INSPEÇÃO), toggle_status
-- panes: pane (FK sistema_ata_id), sistemas_ata (Lookup), anexo, responsavel, soft_delete, restore, export_csv_xlsx
-- equipamentos: modelo (PN), slot (ordem_exibicao, ativo), item (SN), instalacao, inventario, import_xlsx (preview_token 15min), auditoria_dados_mestres, export_csv_xlsx
-- vencimentos: tipo_controle, periodicidade_pn, matriz_vencimentos, prorrogacoes, execucoes_vencimento_historico (append_only)
-- configuracoes: admin_only_page (frota, equipamentos, inventario, vencimentos, efetivo, inspecoes, publicacoes, calendario)
-- inspecoes: integrated_fully_active (tipos_inspecao,tarefas_catalogo,tarefas_template,inspecoes,inspecao_tarefas,export_csv_xlsx)
-- calendario: p0_p5_active (event_types,calendar_events,rbac_censorship,frontend_ui,write_modal,inspecoes_dpe_aggregation,safe_tz_sorting)
-- manuais: web_active /manuais (catalogo,leitura,links,referencias,lado_a_lado,busca,falhas_fim,revisoes,impressao,favoritos,historico,anotacoes por militar,atualizacao do acervo Enc/Insp/Adm)
-- publicacoes: web_active /publicacoes/avulsas (publicacoes_avulsas,anexos,aeronaves); modulo antigo retirado, tag git modulo-publicacoes-antigo
-- pedidos: standalone_active (numero_pedido manual_entry unique — user-typed FAB order number, aeronave_id FK only, part_number/nomenclatura as free text, tipo NORMAL/EMERGENCIA, status PENDENTE/ATENDIDO/CANCELADO, soft_delete, restore, export_csv_xlsx) — decoupled from equipamentos/vencimentos by design (v2.0), atender is administrative-only (no writes to instalacoes/inventario)
-- encarregado: ciencia_de_alteracoes (PANES, INSPECAO, INVENTARIO, VENCIMENTOS; 90 dias; GET all, POST/DELETE Enc/Adm)
-- shared/image_pipeline: service_layer_for_image_processing (validator,converter,resizer,optimizer,pipeline)
-- shared/contracts: AeronaveLookupProtocol (declared, not used by any module)
-- shared/exporter: generic_csv_xlsx_report_generator (gerar_csv, gerar_xlsx)
+runtime:
+- transaction: get_db commits at request end, rolls back on error
+- background: expired tokens cleanup (1 h); attachments stuck over 30 min in processing become ERRO (15 min); recovery of an interrupted manuals update (startup); R2 backup 120 s after the last write and at shutdown (only STORAGE_BACKEND=r2 + bucket)
+- timezone: stored in UTC; decided and shown in APP_TIMEZONE (ADR-005); use app/shared/core/tempo.py, hojeLocalIso() and dataLocalIso()
 
-auth_state:
-- access_token: jwt_hs256
-- refresh_token: persisted_rotated
-- transport: authorization_header_or_cookie_saa29_token
-- roles: ADMINISTRADOR, ENCARREGADO, INSPETOR, MANTENEDOR
-
-core_rules:
-- RN-01: pane_requires_aeronave
-- RN-02: pane_default_status_ABERTA
-- RN-02b: sistema_ata_id_optional_but_standardized_lookup
-- RN-03: only_open_pane_can_be_edited
-- RN-04: conclude_sets_data_conclusao
-- RN-05: empty_desc_becomes_AGUARDANDO_EDICAO
-- RN-06: permissions_per_route: docs/architecture/RBAC.md
-- RN-07: mantenedor_only_self_assign
-- RN-12: controle_association_propagates_to_existing_items
-- RN-13: periodicidade_meses_defined_per_modelo_controle_pair
-- RN-V01: execucao_desativa_prorrogacao_ativa (RN-14 in rules.ctx = sqlite_only)
-- RN-I01: abrir_inspecao_instancia_tarefas_template (only active catalog tasks; type without tasks = warning, not blocked)
-- RN-I02: concluir_inspecao_exige_tarefas_obrigatorias_resolvidas
-- RN-I03: primeira_tarefa_resolvida_muda_status_para_EM_ANDAMENTO
-- RN-I04: tarefa_CONCLUIDA_exige_executor_e_data_execucao (any role executes; executado_por may be another user, lancado_por = session user)
-- RN-I05: inspecao_CONCLUIDA_ou_CANCELADA_nao_editavel
-- RN-I07: bloqueia_duplicidade_ativa_por_aeronave_tipo
-- RN-I08: tarefas_extras_manuais_via_frontend_completed
-- RN-I09: auditoria_checklist_coluna_atualizacao_trigrama_completed
-- RN-I10: desacoplamento_tarefas_catalogo_global_completed
-- RN-I11: DPE_calculada_pela_maior_duracao_dos_tipos (DPE = inicio + max_duracao_tipos, permite override manual)
-- RN-I12: captura_auditoria_trigrama_persistente_na_inspecao (aberto_por_trigrama, concluido_por_trigrama, cancelado_por_trigrama + data_cancelamento)
-- RN-P01: fts5_search_isolated_by_edition_catalog (catalog.<rotulo>.db resolved by VIGENTE status)
-- RN-P02: upload_job_single_flight_lock (max 1 active job: ENVIANDO, AGUARDANDO_PROCESSAMENTO or PROCESSANDO)
-- RN-P03: zip_security_validation (zip_slip_containment_check, zip_bomb_ratio_entry_limits, extension_allowlist)
-- RN-P04: edition_activation_restricted_to_admin (Inspetor and Admin can upload; only Admin can activate)
-- RN-D01: dashboard_tactical_override (Active Inspection status overrides persisted aircraft status)
-- RN-A02: admin_password_reset_authorized (Admins can reset passwords for other users)
-- RN-PED01: pedido_requires_valid_aeronave_id (404 if not found)
-- RN-PED02: numero_pedido_informed_by_user_unique (collision -> 409)
-- RN-PED03: emergencia_requires_numero_emergencia (NORMAL forces numero_emergencia=NULL server-side)
-- RN-PED04: status_transitions_only_from_PENDENTE (ATENDIDO/CANCELADO are terminal, invalid transition -> 409)
-- RN-PED05: atender_is_administrative_only (marks status+data_atendimento+atendido_por_id, never writes instalacoes/inventario)
-- RN-PED06: cancelar_requires_motivo_cancelamento (min 1 char, mandatory)
+where_to_look:
+- modules: modules.ctx; tables: db.ctx; routes: api.ctx; flows: flows.ctx; rules (single list): rules.ctx
+- permissions: docs/architecture/RBAC.md
+- csp: docs/methodology/CSP.md (never relax)
+- defects: docs/backlog/achados_leitura_completa_2026-12.md (LC-01..LC-118; solutions in section 18)
+- stage_status: docs/backlog/correcoes/NEXT_CORRECOES.md; next: docs/methodology/NEXT.md
 
 current_focus:
-- docs_synced: 2026-12-22 (full code reading, module by module)
-- defects_registry: docs/backlog/achados_leitura_completa_2026-12.md (LC-01..LC-114; progress in section 18)
-- fix_plan: docs/backlog/correcoes/ROADMAP_CORRECOES.md (by module, one stage at a time); status: docs/backlog/correcoes/NEXT_CORRECOES.md
-- fix_workflow: one branch per stage from development (fix/etapa-NN-*); per finding: fix, test, resolvidos/<modulo>/LC-XX_*.md, update achados; merge to development only after user validation
-- csp: zero_inline_scripts_confirmed; pending LC-09; never_relax_policy
-- pending_user_decisions: see ROADMAP_CORRECOES.md, stages 8+ (rbac_divergences LC-108 decided)
-- stack_decision: stay on Python (Node.js migration discarded 2026-12-22)
-- branch_state: development ahead of origin/main only by siloms inventory check, upload resume, cancel fix and docs (always compare with origin/main); merge requires manual db backup confirmation
-- next: docs/methodology/NEXT.md
+- open_defects: LC-05, LC-17, LC-18, LC-19 (hosting); LC-09, LC-56, LC-92, LC-95, LC-109 (mobile); RV-01, RV-04, RV-08 (docs/backlog/revisao_dos_achados_2026-12-23.md)
+- waiting_user: fate of var/publicacoes; real SILOMS sheet for a test (does not block); git history cleanup before final launch (LC-106)
+- planned_v2: read-only query API and Claude connector (docs/backlog/Melhorias Futuras/api_consulta_claude.md)
+- fix_workflow: one branch per stage from development; fix, test, docs/backlog/resolvidos/<modulo>/LC-XX_*.md, update achados; merge to development only after user validation
 
 known_behaviors:
-- controle_vencimentos.status is not_for_display (always use vencimentos.service.calcular_status_vencimento / listar_situacoes)
-- publish_edition: use CLI with acervo already in final dir until LC-01 fixed
-- test_suite_runs_with_foreign_keys_off (LC-20)
-- single_process_only (LC-06)
+- controle_vencimentos.status is not_for_display (use vencimentos.service.calcular_status_vencimento or listar_situacoes)
+- install and removal do not change the item status; an item is free when it has no active instalacao (mobile list still wrong: LC-109)
+- account_lockout is off with APP_ENV=development
+- /docs, /redoc and /openapi.json are disabled
+- cleanups and R2 backup run in every process (LC-19): one worker until fixed

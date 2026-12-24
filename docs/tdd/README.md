@@ -4,7 +4,7 @@ Este diretório centraliza a documentação de todos os testes do sistema, organ
 
 ## 1. Situação geral
 
-> Atualizado em 23/12/2026. A suíte tem **1.201 testes**, sem contar os de navegador: 1.200 passam e 1 é pulado. A cobertura percentual não foi medida nesta revisão.
+> Atualizado em 24/12/2026. A suíte tem **1.274 testes**: 1.273 passam e 1 é pulado. Os de navegador são mais 78. A cobertura percentual não foi medida nesta revisão.
 
 | Domínio | Documento | Arquivos principais |
 | :--- | :--- | :--- |
@@ -14,7 +14,7 @@ Este diretório centraliza a documentação de todos os testes do sistema, organ
 | **Manuais e publicações** | — | `manuais/`, `unit/test_publicacoes_avulsas.py` |
 | **Pedidos, efetivo, encarregado, calendário, dashboard e mobile** | — | `unit/test_pedidos.py`, `test_encarregado.py`, `test_dashboard.py`, `test_mobile.py`; `tests/test_calendario.py` |
 
-**Lacunas conhecidas:** a suíte roda sem chaves estrangeiras (LC-20) e não pega os defeitos de [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md). Cada correção deve começar por um teste que reproduza o achado.
+**Lacunas conhecidas:** a suíte não pega os defeitos ainda abertos em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md). Cada correção deve começar por um teste que reproduza o achado.
 
 ---
 

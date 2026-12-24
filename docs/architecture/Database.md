@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 23/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `b8e4d2c6a913` · **34 tabelas de domínio** · 50 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `b8e4d2c6a913` · **34 tabelas de domínio** · 51 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -331,6 +331,8 @@ Extensões de prazo concedidas.
 
 Restrições: Índice único parcial `uq_prorrogacao_ativa_por_controle` em (controle_id), onde `ativo = 1`.
 
+Restrições: Índice único parcial em `controle_id`, onde `ativo = 1`: uma prorrogação ativa por controle.
+
 ## 9. Inspeções
 
 ### 9.1 `tipos_inspecao`
@@ -584,10 +586,12 @@ O que cada militar guarda em `/manuais`. O catálogo, os links e o texto da busc
 | Coluna | Tipo | Restrições |
 |---|---|---|
 | `id` | UUID | PK |
-| `usuario_id` | UUID | NN, FK→`usuarios.id` (CASCADE) |
-| `tipo` | VARCHAR | NN; `manual`, `capitulo` ou `doc` |
-| `caminho`, `titulo`, `manual` | VARCHAR | NN |
-| `created_at` | DATETIME | NN |
+| `usuario_id` | UUID | FK→usuarios.id(CASCADE) · NN |
+| `tipo` | String(10) | NN; `manual`, `capitulo` ou `doc` |
+| `caminho` | String(500) | NN |
+| `titulo` | String(500) | NN |
+| `manual` | String(100) | NN |
+| `created_at` | DateTime UTC | NN |
 
 Único por `usuario_id`, `tipo` e `caminho`.
 
@@ -598,10 +602,12 @@ Uma linha por documento, com a última leitura. Não é registro de cada abertur
 | Coluna | Tipo | Restrições |
 |---|---|---|
 | `id` | UUID | PK |
-| `usuario_id` | UUID | NN, FK→`usuarios.id` (CASCADE) |
-| `caminho`, `titulo`, `manual` | VARCHAR | NN |
-| `posicao` | VARCHAR | NN; página e zoom, no formato do PDF.js |
-| `aberto_em` | DATETIME | NN |
+| `usuario_id` | UUID | FK→usuarios.id(CASCADE) · NN |
+| `caminho` | String(500) | NN |
+| `titulo` | String(500) | NN |
+| `manual` | String(100) | NN |
+| `posicao` | String(100) | NN; página e zoom, no formato do PDF.js |
+| `aberto_em` | DateTime UTC | NN |
 
 Único por `usuario_id` e `caminho`.
 
@@ -612,13 +618,15 @@ Uma linha por realce, nota ou desenho.
 | Coluna | Tipo | Restrições |
 |---|---|---|
 | `id` | UUID | PK |
-| `usuario_id` | UUID | NN, FK→`usuarios.id` (CASCADE) |
-| `uid` | VARCHAR | NN; código gerado no navegador, que evita duplicar um envio repetido |
-| `caminho`, `titulo`, `manual` | VARCHAR | NN |
-| `pagina` | INTEGER | NN |
-| `dados` | TEXT | NN; a anotação em JSON, no formato do PDF.js |
-| `fingerprint` | VARCHAR | NN; identidade do PDF anotado, para avisar quando a revisão muda |
-| `updated_at` | DATETIME | NN |
+| `usuario_id` | UUID | FK→usuarios.id(CASCADE) · NN |
+| `uid` | String(32) | NN; código gerado no navegador, que evita duplicar um envio repetido |
+| `caminho` | String(500) | NN |
+| `titulo` | String(500) | NN |
+| `manual` | String(100) | NN |
+| `pagina` | int | NN |
+| `dados` | Text | NN; a anotação em JSON, no formato do PDF.js |
+| `fingerprint` | String(100) | NN; identidade do PDF anotado, para avisar quando a revisão muda |
+| `updated_at` | DateTime UTC | NN |
 
 Único por `usuario_id` e `uid`.
 

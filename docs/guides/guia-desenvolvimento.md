@@ -1,6 +1,6 @@
 # Guia de Desenvolvimento - SAA29
 
-> **Sincronizado com o código em 22/12/2026.** Defeitos conhecidos: [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
+> **Sincronizado com o código em 24/12/2026.** Defeitos conhecidos: [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
 
 ## 1. Ambiente de Desenvolvimento
 
@@ -49,12 +49,15 @@ python scripts/run_app.py
 | `scripts/maintenance/reset_admin.py` | Redefine a senha do administrador indicado, desfaz o bloqueio e encerra as sessões |
 | `scripts/maintenance/sanear_identificadores_equipamentos.py` | Normaliza identificadores de equipamentos |
 | `python -m scripts.manuais.varrer` | Lê os PDFs dos manuais e refaz a busca, os links e os códigos de falha |
+| `python -m scripts.manuais.r2` | Copia os manuais para o R2 (`enviar`) ou traz de volta (`baixar`) |
+| `scripts/gerar_pdf_checklist_*.py` | Geram os checklists em PDF, em `docs/legacy/` |
 | `scripts/start.sh` | Entrada do contêiner. Não é usado em `localhost` |
 
 > ⚠️ **Não execute sobre o banco em uso:**
 > - `scripts/init_local.py`: apaga todos os dados.
 > - `scripts/maintenance/limpar_dados_producao.py`: apaga todas as panes e inspeções.
 > - `scripts/seed/seed.py`: carrega dados de teste nos assuntos ainda vazios.
+> - `scripts/maintenance/r2_manager.py restore`: troca o banco por uma cópia antiga (LC-05). Iniciar pelo Docker faz o mesmo.
 
 ## 3. Banco de Dados
 
@@ -119,6 +122,7 @@ Variaveis relevantes do `.env.example`:
 - `DATABASE_URL`
 - `APP_ENV`
 - `APP_DEBUG`
+- `APP_TIMEZONE`
 - `APP_SECRET_KEY`
 - `DEFAULT_ADMIN_USER`
 - `DEFAULT_ADMIN_PASSWORD`
@@ -142,12 +146,12 @@ Observacoes:
 - `APP_SECRET_KEY` e obrigatoria e nao pode ser fraca.
 - `DEFAULT_ADMIN_PASSWORD` e obrigatoria para bootstrap e seed.
 - `STORAGE_BACKEND` aceita `local` ou `r2`.
+- `UPLOAD_DIR` é a pasta dos anexos reais. Confira o valor no `.env` antes de limpar pastas.
 
 ## 7. Deploy Local e Producao
 
-> **Situação em 22/12/2026:** VPS e hospedagem inativas. O trabalho é só em `localhost`. A seção de produção
-> fica como referência para quando houver nova hospedagem. Antes disso, resolva LC-05, LC-06, LC-17, LC-18 e
-> LC-19. A [migração para Node.js](../MIGRACAO_NODEJS_ESPECIFICACAO.md) foi descartada.
+> **Situação em 24/12/2026:** VPS e hospedagem inativas. O trabalho é só em `localhost`. A seção de produção
+> fica como referência para quando houver nova hospedagem. Antes disso, resolva LC-05, LC-17, LC-18 e LC-19. A [migração para Node.js](../MIGRACAO_NODEJS_ESPECIFICACAO.md) foi descartada.
 
 ### Local
 
@@ -164,8 +168,8 @@ Observacoes:
 - Para arquivos e anexos, `STORAGE_BACKEND=r2` com as credenciais do bucket.
 - **TLS e responsabilidade nossa**: sem plataforma gerenciada, e preciso um proxy na frente do
   Gunicorn (Caddy resolve certificado Let's Encrypt automaticamente).
-- Use **um** worker do Gunicorn. Com mais de um, a inicialização de um processo pode derrubar envios em
-  andamento no outro (LC-06).
+- Use **um** worker do Gunicorn (`GUNICORN_WORKERS=1`; o padrão é 2). Com mais de um, as limpezas e o
+  backup no R2 se repetem em cada processo (LC-19).
 
 ## 8. Gerar Chave Segura
 
@@ -180,11 +184,14 @@ Para manter a integridade do sistema após a auditoria de 2026, todos os desenvo
 ### Frontend (JS)
 - **Manipulação de DOM:** Nunca utilize `element.innerHTML = dado_da_api` diretamente. Use sempre a função utilitária `escapeHtml(dado_da_api)` para prevenir XSS.
 - **Eventos:** Não utilize atributos `on*` (ex: `onclick`) no HTML. Use `addEventListener` em arquivos JS separados para conformidade com a CSP.
-- **CSP:** scripts inline são proibidos. Leia [`CSP.md`](../methodology/CSP.md) antes de criar uma página. Dados do servidor chegam por `data-*` ou pela API, e PDF é desenhado em `<canvas>`.
+- **CSP:** scripts inline são proibidos. Leia [`CSP.md`](../methodology/CSP.md) antes de criar uma página. Dados do servidor chegam por `data-*` ou pela API, e o anexo em PDF é desenhado em `<canvas>`. Só os manuais usam moldura.
+- **Datas:** use `hojeLocalIso()` e `dataLocalIso()`, de `app.js`, nunca `toISOString()` em campo de data.
 
 ### Backend (Python/FastAPI)
 - **Buscas Textuais:** Ao realizar buscas utilizando `LIKE` no SQLAlchemy, utilize a função `escape_like(termo)` de `app/shared/core/db_utils.py` para prevenir injeção de caracteres curinga.
-- **Rotas HTML:** Toda nova rota em `app/web/pages/router.py` **deve** incluir a dependência `Depends(get_current_user)` ou superior (RBAC) para garantir a arquitetura Zero Trust.
+- **Rotas HTML:** Toda nova rota em `app/web/pages/router.py` **deve** incluir a dependência `Depends(get_current_user)` ou superior (RBAC) para que nenhuma página abra sem sessão.
+- **Datas:** use `app/shared/core/tempo.py`, nunca `date.today()` nem `datetime.now()` sem fuso ([ADR-005](../architecture/adr/005-fuso-horario.md)).
+- **Texto obrigatório:** use os tipos de `app/shared/core/texto.py`, que recusam campo só com espaços.
 - **Exceções de Auth:** Sempre utilize `raise HTTPException` explicitamente em blocos de validação de token para garantir que o erro seja capturado corretamente pelo middleware e não retorne 500.
 
 ### Banco de Dados

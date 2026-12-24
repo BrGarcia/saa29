@@ -1,6 +1,6 @@
 # Guia de Testes - SAA29
 
-> **Sincronizado com a suíte em 23/12/2026:** 1.201 testes, sem contar os de navegador. 1.200 passam e 1 é pulado.
+> **Sincronizado com a suíte em 24/12/2026:** 1.274 testes, dos quais 1.273 passam e 1 é pulado, e mais 78 de navegador.
 
 ## 1. Filosofia
 
@@ -39,13 +39,12 @@ pytest tests --cov=app --cov-report=html
 
 | Pasta | Arquivos | Cobertura |
 |---|---:|---|
-| `tests/unit` | 36 | Regras e rotas de todos os módulos. `*_achados_revisor.py` cobre defeitos já corrigidos |
+| `tests/unit` | 42 | Regras e rotas de todos os módulos. `*_achados_revisor.py` cobre defeitos já corrigidos |
 | `tests/integration` | 1 | Mobile |
 | `tests/security` | 9 | Sessão, CSRF, refresh token, XSS e injeção em exportações |
 | `tests/architecture` | 5 | Camadas, desempenho, criação de banco novo e scripts de carga e limpeza |
 | `tests/` (raiz) | 2 | Calendário e exportação |
-
-| `tests/manuais` | 19 | Módulo de manuais, com PDFs gerados na hora |
+| `tests/manuais` | 21 | Módulo de manuais, com PDFs gerados na hora |
 | `tests/manuais/navegador` | 8 | Telas de manuais no Chrome |
 
 Os testes de navegador são pulados sem o Playwright e o Chrome. O Playwright não faz parte do projeto. Para rodá-los:
@@ -82,7 +81,8 @@ O `tests/conftest.py` atual fornece:
 - SQLite in-memory;
 - `STORAGE_BACKEND=local` forcado no setup de teste;
 - o client de teste envia `X-Skip-CSRF` com um segredo aleatório gerado a cada execução (`TESTING_CSRF_BYPASS_SECRET`), aceito só com `APP_ENV=testing`;
-- as chaves estrangeiras ficam **desligadas**, ao contrário da aplicação real (LC-20): um teste pode passar com uma referência inválida;
+- as chaves estrangeiras ficam **ligadas**, como na aplicação;
+- os anexos de teste são gravados na pasta de `UPLOAD_DIR` e não são apagados (RV-08);
 - rate limiting e desativado durante a execucao dos testes.
 
 ## 5. Como Escrever um Teste

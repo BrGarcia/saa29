@@ -2,9 +2,9 @@
 
 Este documento descreve o uso atual do Cloudflare R2 no SAA29.
 
-> **Nota de 22/12/2026:** revisado contra o código. O ambiente local usa `STORAGE_BACKEND=local`.
+> **Nota de 24/12/2026:** revisado contra o código. O ambiente local usa `STORAGE_BACKEND=local`.
 >
-> ⚠️ **Não use a restauração automática até corrigir o LC-05.** `scripts/start.sh` troca o banco local pelo do R2 a
+> ⚠️ **Não restaure o banco pelo R2 nem inicie pelo Docker até corrigir o LC-05.** `r2_manager.py restore` troca o banco local sem perguntar, e `scripts/start.sh` troca o banco local pelo do R2 a
 > cada partida, sem comparar versões, e o backup é dado como feito mesmo se falhar. Dados recentes podem se perder.
 
 ## 1. O que o R2 cobre hoje
@@ -12,7 +12,7 @@ Este documento descreve o uso atual do Cloudflare R2 no SAA29.
 - armazenamento opcional de anexos;
 - backup e restore do banco SQLite;
 - URLs pre-assinadas para download de arquivos;
-- envio de edições do acervo em partes, direto do navegador, e snapshots das edições.
+- cópia dos manuais, em um pacote `.tar` por manual, pela tela **Atualizar** ou por `python -m scripts.manuais.r2 enviar`. `baixar` traz de volta.
 
 ## 2. Componentes Envolvidos
 

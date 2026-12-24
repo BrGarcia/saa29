@@ -1,6 +1,6 @@
 # 🗺️ Mapa Arquitetural — SAA29
 
-> **Nota de 22/12/2026:** retrato de **03/08/2026**, mantido como registro. Desde então, `encarregado` deixou de ser vazio, surgiram `publicacoes` e `pedidos`, `dashboard` ganhou a rota da frota, há limites de requisição em várias rotas e as migrations passaram de 24 para 42. O retrato atual está em [`overview.md`](../architecture/overview.md). O ciclo entre `aeronaves`, `inspecoes` e `panes` e o `AeronaveLookupProtocol` sem uso continuam.
+> **Nota de 24/12/2026:** retrato de **03/08/2026**, mantido como registro. Desde então, `encarregado` deixou de ser vazio, surgiram `manuais`, `publicacoes` e `pedidos`, `dashboard` ganhou a rota da frota, há limites de requisição em várias rotas e as migrations passaram de 24 para 51. O retrato atual está em [`overview.md`](../architecture/overview.md). O ciclo entre `aeronaves`, `inspecoes` e `panes` e o `AeronaveLookupProtocol` sem uso continuam.
 
 > **Propósito:** documento de contexto compartilhado para as sessões de revisão descritas em
 > `docs/backlog/revisor.md`. Uma sessão que vai revisar `app/modules/<MODULO>/` lê este arquivo

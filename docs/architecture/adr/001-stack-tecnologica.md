@@ -47,7 +47,7 @@ Adotar **FastAPI + SQLAlchemy 2.x async + Pydantic v2** como stack principal, co
 
 **Positivas:**
 
-- rotas documentadas automaticamente;
+- rotas documentadas em [`referencia-api.md`](../referencia-api.md) *(a tela `/docs` foi desativada pela CSP, LC-12)*;
 - validacao de entrada e saida com Pydantic;
 - camada de servico facil de testar;
 - modelo relacional com migrações versionadas;
@@ -66,5 +66,5 @@ Adotar **FastAPI + SQLAlchemy 2.x async + Pydantic v2** como stack principal, co
 - [`docs/architecture/overview.md`](../overview.md)
 - [`app/bootstrap/main.py`](../../../app/bootstrap/main.py)
 - [`app/bootstrap/database.py`](../../../app/bootstrap/database.py)
-- [`app/bootstrap/config.py`](../../../app/bootstrap/config.py)
-- [00_SRS.md](../../requirements/00_SRS.md)
+- [`app/bootstrap/config/`](../../../app/bootstrap/config/__init__.py)
+- [SRS.md](../../core/SRS.md)

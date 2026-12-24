@@ -5,5 +5,6 @@
 - Auth: JWT HS256, Refresh Token Rotation, Blacklist (persisted).
 - Inspeções: Catálogo desacoplado, snapshot de tarefas na abertura, cálculo automático de DPE.
 - Imagens: conversão, redução e otimização em `app/shared/services/image`.
-- Publicações: índice FTS5 por edição, fora do Alembic; PDF em `<canvas>` com PDF.js.
-- Inventário: importação XLSX em duas etapas e auditoria de dados mestres.
+- Manuais: índice FTS5 único em `var/manuais/indice`, fora do Alembic; visualizador oficial do PDF.js em moldura. Anexos das panes em `<canvas>`.
+- Datas: gravadas em UTC, decididas e exibidas em `APP_TIMEZONE`.
+- Inventário: importação XLSX em duas etapas, conferência com o SILOMS sem gravar e auditoria de dados mestres.
