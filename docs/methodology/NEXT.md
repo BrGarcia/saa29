@@ -22,8 +22,9 @@
 
 ## 2. Próximas tarefas
 
-1. **Corrigir os achados da leitura completa**, por módulo e uma etapa por vez. A situação está em [`NEXT_CORRECOES.md`](../backlog/correcoes/NEXT_CORRECOES.md) e o plano em [`ROADMAP_CORRECOES.md`](../backlog/correcoes/ROADMAP_CORRECOES.md).
-2. **Fazer o merge na `main`** (faltam a conferência com o SILOMS, a retomada do envio de edições, a correção do botão Cancelar e a documentação), seguindo [`merge_main.md`](merge_main.md).
+1. **Correções da leitura completa:** 109 de 118 resolvidas. Restam a etapa 12 (hospedagem) e a 13 (celular). A situação está em [`NEXT_CORRECOES.md`](../backlog/correcoes/NEXT_CORRECOES.md) e o plano em [`ROADMAP_CORRECOES.md`](../backlog/correcoes/ROADMAP_CORRECOES.md).
+2. **Contratar a hospedagem** e executar a etapa 12. As correções entraram na `main` em 24/12/2026. A publicação automática está desligada até lá ([`merge_main.md`](merge_main.md)).
+3. **API de consulta e conector para o Claude**, prevista para a v2.0: [plano](../backlog/Melhorias%20Futuras/api_consulta_claude.md).
 
 **Decisão de 22/12/2026:** o sistema continua em Python. A migração para Node.js não será feita.
 

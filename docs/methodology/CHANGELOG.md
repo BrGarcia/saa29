@@ -8,7 +8,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
-Commits da `development` que ainda não chegaram à `main`.
+Mudanças desde a 1.5.0, já na `main` em 24/12/2026 e ainda sem número de versão nem servidor.
 
 ### Added
 - **Manuais:** novo módulo em `/manuais`, vindo do `manuais-a29`: catálogo, leitura, links entre PDFs, referências, lado a lado, busca com código de falha do FIM, revisões e impressão. Favoritos, histórico e anotações ficam no banco, por militar. Exige `pip install -r requirements.txt`, `alembic upgrade head` (`c7f3a1e84d62`) e `python -m scripts.manuais.varrer` (ADR-006).

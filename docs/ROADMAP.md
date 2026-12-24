@@ -38,7 +38,7 @@ Correção dos achados LC-01 a LC-114, **por módulo e uma etapa por vez**, come
 - [x] **v1.2.0**: Exportação universal de relatórios (CSV/XLSX), desacoplamento de contratos DDD (`AeronaveLookupProtocol`), matriz CI/CD no GitHub Actions e 179 testes automatizados com 100% de sucesso.
 - [x] **v1.3.0**: Emissão de PDF da Ordem de Inspeção e Checklist de Manutenção (`/inspecoes/{id}/pdf` e `/inspecoes/{id}/checklist` no formato A4 oficial FAB).
 - [x] **v1.4.0**: Módulo Mobile da Linha de Voo (`/m/`), menu hambúrguer off-canvas drawer, baixa de tarefas em 1 toque, sincronização automatizada e atômica da hierarquia de status de aeronaves (DISPONÍVEL ➔ INDISPONÍVEL), conformidade estrita com CSP e 205 testes automatizados com 100% de sucesso.
-- [x] **v1.5.0 (Atual)**: módulos Publicações, Pedidos e Encarregado, mobile instalável, histórico de execuções de vencimento, gestão de slots e itens com auditoria e revisão FABLE 5 de todos os módulos. Na `development`, ainda fora da `main`: retomada do envio de edições.
+- [x] **v1.5.0 (Atual)**: módulos Publicações, Pedidos e Encarregado, mobile instalável, histórico de execuções de vencimento, gestão de slots e itens com auditoria e revisão FABLE 5 de todos os módulos.
 
 ---
 
