@@ -49,6 +49,7 @@ Correção dos achados LC-01 a LC-114, **por módulo e uma etapa por vez**, come
 - [x] **Central de Pedidos (backend)**: entidade independente do catálogo de equipamentos, número informado pelo usuário e único, permissões para Encarregado, Inspetor e Administrador.
 - [x] **Central de Pedidos (interface)**: página `/pedidos` com resumo, filtros, criação, atendimento e cancelamento. Histórico em `backlog/resolvidos/modulo_pedidos/`.
 - [x] **Mobile instalável (PWA)**: frota, página da aeronave com quatro abas e publicações. Gravar sem rede está fora do escopo. Falta testar em aparelho físico.
+- [ ] **API de consulta e conector para o Claude**: perguntar pela frota, panes, vencimentos e manuais no computador ou no celular, sem entrar no site. Somente leitura, com chave vinculada ao login. O uso no celular depende da VPS (etapa 12 das correções). Plano em [`backlog/Melhorias Futuras/api_consulta_claude.md`](backlog/Melhorias%20Futuras/api_consulta_claude.md).
 - [ ] **Tela para TV e tablet**: especificada em `backlog/modulo_display/`.
 - [ ] **Scanner de QR Code**: Identificação instantânea de aeronaves e caixas pretas via câmera do dispositivo.
 - [ ] **Gestão de Evidências Pro**: Upload múltiplo de fotos com ferramentas de anotação (desenhar círculos em falhas físicas) diretamente na imagem.
