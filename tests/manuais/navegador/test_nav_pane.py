@@ -70,7 +70,7 @@ def test_da_pane_ao_procedimento_e_ao_amm(pane):
 
     with pane.context.expect_page() as nova:
         pane.click(".fim-tudo")
-    assert nova.value.locator(f'a[href="/manuais/doc/{MPP}"]').first.is_visible()
+    nova.value.locator(f'a[href="/manuais/doc/{MPP}"]').first.wait_for()
 
 
 def test_mensagem_desconhecida(pane):

@@ -8,8 +8,8 @@
 |---|---|
 | **Etapa atual** | 11 · Limpeza final (aguardando validação) |
 | **Branch** | `fix/etapa-11-limpeza` |
-| **Resolvidos** | 105 de 115. Em andamento: LC-106 |
-| **Testes** | 1201 (1200 passam, 1 pulado) e mais 76 no Chrome |
+| **Resolvidos** | 107 de 117. Em andamento: LC-106 |
+| **Testes** | 1248 (1247 passam, 1 pulado) e mais 76 no Chrome |
 
 ## 2. Próximos passos
 
@@ -52,6 +52,8 @@
 - [x] Validação das etapas 10.5 e 10.6 pelo responsável.
 - [x] Merge da etapa 10 na `development`.
 - [x] Correções da etapa 11: LC-98, LC-101, LC-103 a LC-105 e LC-115, encontrado nela.
+- [x] [Revisão dos achados](../revisao_dos_achados_2026-12-23.md), com LC-116 e LC-117 corrigidos.
+- [ ] Decidir sobre o RV-06 da revisão: login pedido sem necessidade ao trocar de página.
 - [ ] Validação da etapa 11 pelo responsável.
 - [ ] Merge na `development`.
 

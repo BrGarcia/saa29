@@ -12,13 +12,13 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    StringConstraints,
     ValidationInfo,
     field_validator,
     model_validator,
 )
 from app.shared.core.enums import StatusItem
 from app.shared.core.tempo import DataHoraLocal, hoje_local
+from app.shared.core.texto import Texto
 
 # Até dez/2026 a carga por planilha gravava S/N com este prefixo nas posições
 # ausentes do arquivo (LC-04). Não é número de peça e não pode voltar ao banco.
@@ -52,7 +52,6 @@ NumeroSerie = Annotated[Identificador, AfterValidator(_recusar_sn_ficticio)]
 NumeroSerieOuVazio = Annotated[
     str, AfterValidator(_normalizar_identificador), AfterValidator(_recusar_sn_ficticio)
 ]
-Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class _AtualizacaoParcial(BaseModel):
@@ -171,7 +170,7 @@ class RemocaoJustificada(BaseModel):
     por vários proxies — a aplicação roda atrás do nginx da VPS. O padrão
     seguido é o de `pedidos` (`POST /{id}/cancelar`).
     """
-    justificativa: str = Field(..., min_length=5, max_length=500)
+    justificativa: Texto = Field(..., min_length=5, max_length=500)
 
 
 class AuditoriaOut(BaseModel):

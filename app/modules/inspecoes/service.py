@@ -48,7 +48,7 @@ def _normalizar_codigo(codigo: str) -> str:
 
 def _garantir_inspecao_editavel(inspecao: Inspecao) -> None:
     if inspecao.status in STATUS_FINAIS:
-        raise domain_exc.ConflitoNegocioError("Inspecoes concluidas ou canceladas nao podem ser editadas.")
+        raise domain_exc.ConflitoNegocioError("Inspeções concluídas ou canceladas não podem ser editadas.")
 
 
 def _aplicar_mudancas(
@@ -104,7 +104,7 @@ async def criar_tipo_inspecao(db: AsyncSession, dados: schemas.TipoInspecaoCreat
     codigo = _normalizar_codigo(dados.codigo)
     existente = await db.execute(select(TipoInspecao).where(TipoInspecao.codigo == codigo))
     if existente.scalar_one_or_none():
-        raise domain_exc.ConflitoNegocioError(f"Tipo de inspecao '{codigo}' ja cadastrado.")
+        raise domain_exc.ConflitoNegocioError(f"Tipo de inspeção '{codigo}' já cadastrado.")
 
     tipo = TipoInspecao(
         codigo=codigo,
@@ -119,8 +119,8 @@ async def criar_tipo_inspecao(db: AsyncSession, dados: schemas.TipoInspecaoCreat
             db.add(tipo)
             await db.flush()
     except IntegrityError as exc:
-        logger.warning("Conflito de UNIQUE ao criar tipo de inspecao %s: %s", codigo, exc.orig)
-        raise domain_exc.ConflitoNegocioError(f"Tipo de inspecao '{codigo}' ja cadastrado.") from exc
+        logger.warning("Conflito de UNIQUE ao criar tipo de inspeção %s: %s", codigo, exc.orig)
+        raise domain_exc.ConflitoNegocioError(f"Tipo de inspeção '{codigo}' já cadastrado.") from exc
     await db.refresh(tipo)
     return tipo
 
@@ -163,7 +163,7 @@ async def atualizar_tipo_inspecao(
 ) -> TipoInspecao:
     tipo = await buscar_tipo_inspecao(db, tipo_id, incluir_inativos=True)
     if not tipo:
-        raise domain_exc.EntidadeNaoEncontradaError("Tipo de inspecao nao encontrado.")
+        raise domain_exc.EntidadeNaoEncontradaError("Tipo de inspeção não encontrado.")
 
     changes = dados.model_dump(exclude_unset=True)
     if "codigo" in changes and changes["codigo"] is not None:
@@ -171,7 +171,7 @@ async def atualizar_tipo_inspecao(
         if codigo != tipo.codigo:
             result = await db.execute(select(TipoInspecao).where(TipoInspecao.codigo == codigo))
             if result.scalar_one_or_none():
-                raise domain_exc.ConflitoNegocioError(f"Tipo de inspecao '{codigo}' ja cadastrado.")
+                raise domain_exc.ConflitoNegocioError(f"Tipo de inspeção '{codigo}' já cadastrado.")
         tipo.codigo = codigo
 
     _aplicar_mudancas(
@@ -188,8 +188,8 @@ async def atualizar_tipo_inspecao(
         async with db.begin_nested():
             await db.flush()
     except IntegrityError as exc:
-        logger.warning("Conflito de UNIQUE ao atualizar tipo de inspecao %s: %s", tipo_id, exc.orig)
-        raise domain_exc.ConflitoNegocioError(f"Tipo de inspecao '{tipo.codigo}' ja cadastrado.") from exc
+        logger.warning("Conflito de UNIQUE ao atualizar tipo de inspeção %s: %s", tipo_id, exc.orig)
+        raise domain_exc.ConflitoNegocioError(f"Tipo de inspeção '{tipo.codigo}' já cadastrado.") from exc
     await db.refresh(tipo)
     return tipo
 
@@ -197,7 +197,7 @@ async def atualizar_tipo_inspecao(
 async def desativar_tipo_inspecao(db: AsyncSession, tipo_id: uuid.UUID) -> None:
     tipo = await buscar_tipo_inspecao(db, tipo_id, incluir_inativos=True)
     if not tipo:
-        raise domain_exc.EntidadeNaoEncontradaError("Tipo de inspecao nao encontrado.")
+        raise domain_exc.EntidadeNaoEncontradaError("Tipo de inspeção não encontrado.")
     tipo.ativo = False
     await db.flush()
 
@@ -236,7 +236,7 @@ async def buscar_tarefa_catalogo(db: AsyncSession, tarefa_id: uuid.UUID, incluir
 async def atualizar_tarefa_catalogo(db: AsyncSession, tarefa_id: uuid.UUID, dados: schemas.TarefaCatalogoUpdate) -> TarefaCatalogo:
     tarefa = await buscar_tarefa_catalogo(db, tarefa_id, incluir_inativos=True)
     if not tarefa:
-        raise domain_exc.EntidadeNaoEncontradaError("Tarefa do catalogo nao encontrada.")
+        raise domain_exc.EntidadeNaoEncontradaError("Tarefa do catálogo não encontrada.")
 
     changes = dados.model_dump(exclude_unset=True)
     _aplicar_mudancas(
@@ -254,7 +254,7 @@ async def atualizar_tarefa_catalogo(db: AsyncSession, tarefa_id: uuid.UUID, dado
 async def desativar_tarefa_catalogo(db: AsyncSession, tarefa_id: uuid.UUID) -> None:
     tarefa = await buscar_tarefa_catalogo(db, tarefa_id, incluir_inativos=True)
     if not tarefa:
-        raise domain_exc.EntidadeNaoEncontradaError("Tarefa do catalogo nao encontrada.")
+        raise domain_exc.EntidadeNaoEncontradaError("Tarefa do catálogo não encontrada.")
     tarefa.ativa = False
     await db.flush()
 
@@ -276,11 +276,11 @@ async def criar_tarefa_template(
 ) -> TarefaTemplate:
     tipo = await buscar_tipo_inspecao(db, tipo_id)
     if not tipo:
-        raise domain_exc.EntidadeNaoEncontradaError("Tipo de inspecao nao encontrado ou inativo.")
+        raise domain_exc.EntidadeNaoEncontradaError("Tipo de inspeção não encontrado ou inativo.")
 
     catalogo = await buscar_tarefa_catalogo(db, dados.tarefa_catalogo_id)
     if not catalogo:
-        raise domain_exc.EntidadeNaoEncontradaError("Tarefa do catalogo nao encontrada ou inativa.")
+        raise domain_exc.EntidadeNaoEncontradaError("Tarefa do catálogo não encontrada ou inativa.")
 
     existente = await db.execute(
         select(TarefaTemplate).where(
@@ -289,7 +289,7 @@ async def criar_tarefa_template(
         )
     )
     if existente.scalar_one_or_none():
-        raise domain_exc.ConflitoNegocioError("Ja existe uma tarefa template com esta ordem para o tipo selecionado.")
+        raise domain_exc.ConflitoNegocioError("Já existe uma tarefa template com esta ordem para o tipo selecionado.")
 
     existente_tarefa = await db.execute(
         select(TarefaTemplate).where(
@@ -298,7 +298,7 @@ async def criar_tarefa_template(
         )
     )
     if existente_tarefa.scalar_one_or_none():
-        raise domain_exc.ConflitoNegocioError("Esta tarefa ja esta vinculada a este tipo de inspecao.")
+        raise domain_exc.ConflitoNegocioError("Esta tarefa já está vinculada a este tipo de inspeção.")
 
     tarefa = TarefaTemplate(
         tipo_inspecao_id=tipo_id,
@@ -316,7 +316,7 @@ async def criar_tarefa_template(
             tipo_id, dados.ordem, exc.orig,
         )
         raise domain_exc.ConflitoNegocioError(
-            "Ja existe uma tarefa template com esta ordem ou esta tarefa ja esta vinculada a este tipo."
+            "Já existe uma tarefa template com esta ordem ou esta tarefa já está vinculada a este tipo."
         ) from exc
     await db.refresh(tarefa, ["tarefa_catalogo"])
     return tarefa
@@ -330,7 +330,7 @@ async def atualizar_tarefa_template(
     result = await db.execute(select(TarefaTemplate).options(selectinload(TarefaTemplate.tarefa_catalogo)).where(TarefaTemplate.id == tarefa_id))
     tarefa = result.scalar_one_or_none()
     if not tarefa:
-        raise domain_exc.EntidadeNaoEncontradaError("Tarefa template nao encontrada.")
+        raise domain_exc.EntidadeNaoEncontradaError("Tarefa template não encontrada.")
 
     changes = dados.model_dump(exclude_unset=True)
     if "ordem" in changes and changes["ordem"] is not None and changes["ordem"] != tarefa.ordem:
@@ -342,7 +342,7 @@ async def atualizar_tarefa_template(
             )
         )
         if existente.scalar_one_or_none():
-            raise domain_exc.ConflitoNegocioError("Ja existe uma tarefa template com esta ordem para o tipo selecionado.")
+            raise domain_exc.ConflitoNegocioError("Já existe uma tarefa template com esta ordem para o tipo selecionado.")
         tarefa.ordem = changes["ordem"]
 
     _aplicar_mudancas(tarefa, changes, campos={"obrigatoria"})
@@ -355,7 +355,7 @@ async def remover_tarefa_template(db: AsyncSession, tarefa_id: uuid.UUID) -> Non
     result = await db.execute(select(TarefaTemplate).where(TarefaTemplate.id == tarefa_id))
     tarefa = result.scalar_one_or_none()
     if not tarefa:
-        raise domain_exc.EntidadeNaoEncontradaError("Tarefa template nao encontrada.")
+        raise domain_exc.EntidadeNaoEncontradaError("Tarefa template não encontrada.")
     await db.delete(tarefa)
     await db.flush()
 
@@ -370,9 +370,9 @@ async def reordenar_tarefas_template(
     novas_ordens = {item.id: item.ordem for item in dados.tarefas}
 
     if set(novas_ordens) != set(tarefas_por_id):
-        raise domain_exc.ConflitoNegocioError("A reordenacao deve conter exatamente todas as tarefas do tipo.")
+        raise domain_exc.ConflitoNegocioError("A reordenação deve conter exatamente todas as tarefas do tipo.")
     if len(set(novas_ordens.values())) != len(novas_ordens):
-        raise domain_exc.ConflitoNegocioError("A nova ordem nao pode conter posicoes duplicadas.")
+        raise domain_exc.ConflitoNegocioError("A nova ordem não pode conter posições duplicadas.")
 
     # Evita colisao temporaria com a constraint unica durante a troca de ordens.
     for index, tarefa in enumerate(tarefas, start=1):
@@ -484,9 +484,9 @@ async def abrir_inspecao(
 ) -> Inspecao:
     aeronave = await _buscar_aeronave(db, dados.aeronave_id)
     if not aeronave:
-        raise domain_exc.EntidadeNaoEncontradaError("Aeronave nao encontrada.")
+        raise domain_exc.EntidadeNaoEncontradaError("Aeronave não encontrada.")
     if aeronave.status == StatusAeronave.INATIVA.value:
-        raise domain_exc.ConflitoNegocioError("Aeronave inativa. Reative a aeronave antes de registrar uma inspecao.")
+        raise domain_exc.ConflitoNegocioError("Aeronave inativa. Reative a aeronave antes de registrar uma inspeção.")
 
     # BUG-04: deduplica preservando a ordem de chegada — sem isso, um payload
     # com IDs repetidos ([A, A, B]) sobrevivia à checagem de "faltantes" (que
@@ -504,13 +504,13 @@ async def abrir_inspecao(
     tipos_por_id = {t.id: t for t in res_tipos.scalars().all()}
     faltantes = [tid for tid in tipos_ids if tid not in tipos_por_id]
     if faltantes:
-        raise domain_exc.EntidadeNaoEncontradaError(f"Tipo de inspecao {faltantes[0]} nao encontrado ou inativo.")
+        raise domain_exc.EntidadeNaoEncontradaError(f"Tipo de inspeção {faltantes[0]} não encontrado ou inativo.")
     # Preserva a ordem de chegada (usada para calcular a duracao maxima abaixo).
     tipos = [tipos_por_id[tid] for tid in tipos_ids]
 
     usuario = await _buscar_usuario(db, aberto_por_id)
     if not usuario:
-        raise domain_exc.EntidadeNaoEncontradaError("Usuario de abertura nao encontrado ou inativo.")
+        raise domain_exc.EntidadeNaoEncontradaError("Usuário de abertura não encontrado ou inativo.")
 
     query_ativa = (
         select(Inspecao)
@@ -523,7 +523,7 @@ async def abrir_inspecao(
     )
     ativa = await db.execute(query_ativa)
     if ativa.scalars().first():
-        raise domain_exc.ConflitoNegocioError("Ja existe inspecao ativa com um dos tipos selecionados para esta aeronave.")
+        raise domain_exc.ConflitoNegocioError("Já existe inspeção ativa com um dos tipos selecionados para esta aeronave.")
 
     # Tarefa desativada no catálogo não entra em inspeção nova. Tipo sem tarefas
     # é permitido: a tela avisa, e as tarefas podem ser incluídas depois (LC-62).
@@ -610,7 +610,7 @@ async def abrir_inspecao(
     await db.flush()
     inspecao_carregada = await buscar_inspecao(db, inspecao.id)
     if not inspecao_carregada:
-        raise domain_exc.ConflitoNegocioError("Falha ao carregar inspecao criada.")
+        raise domain_exc.ConflitoNegocioError("Falha ao carregar inspeção criada.")
     return inspecao_carregada
 
 
@@ -621,7 +621,7 @@ async def atualizar_inspecao(
 ) -> Inspecao:
     inspecao = await buscar_inspecao(db, inspecao_id)
     if not inspecao:
-        raise domain_exc.EntidadeNaoEncontradaError("Inspecao nao encontrada.")
+        raise domain_exc.EntidadeNaoEncontradaError("Inspeção não encontrada.")
     _garantir_inspecao_editavel(inspecao)
 
     # BUG-03: exclude_unset — omitir `observacoes` no payload não deve mais
@@ -649,7 +649,7 @@ async def adicionar_tarefa_avulsa(
 ) -> InspecaoTarefa:
     inspecao = await buscar_inspecao(db, inspecao_id)
     if not inspecao:
-        raise domain_exc.EntidadeNaoEncontradaError("Inspecao nao encontrada.")
+        raise domain_exc.EntidadeNaoEncontradaError("Inspeção não encontrada.")
     _garantir_inspecao_editavel(inspecao)
 
     ordem = dados.ordem
@@ -695,7 +695,7 @@ async def atualizar_tarefa_inspecao(
     )
     tarefa = result.scalar_one_or_none()
     if not tarefa:
-        raise domain_exc.EntidadeNaoEncontradaError("Tarefa de inspecao nao encontrada.")
+        raise domain_exc.EntidadeNaoEncontradaError("Tarefa de inspeção não encontrada.")
 
     _garantir_inspecao_editavel(tarefa.inspecao)
 
@@ -710,12 +710,12 @@ async def atualizar_tarefa_inspecao(
     if status_novo in {StatusTarefaInspecao.CONCLUIDA, StatusTarefaInspecao.NA}:
         executor_id = dados.executado_por_id or (usuario_padrao_id if transicionou else tarefa.executado_por_id)
         if not executor_id:
-            raise domain_exc.ConflitoNegocioError("Executor obrigatorio para atualizar tarefa.")
+            raise domain_exc.ConflitoNegocioError("Executor obrigatório para atualizar tarefa.")
         if transicionou or executor_id != tarefa.executado_por_id:
             # Só na mudança: reeditar a observação continua possível depois que
             # o executor deixa o efetivo.
             if not await _buscar_usuario(db, executor_id):
-                raise domain_exc.EntidadeNaoEncontradaError("Executor nao encontrado ou inativo.")
+                raise domain_exc.EntidadeNaoEncontradaError("Executor não encontrado ou inativo.")
             tarefa.executado_por_id = executor_id
             tarefa.lancado_por_id = usuario_padrao_id
         if transicionou:
@@ -742,7 +742,7 @@ async def atualizar_tarefa_inspecao(
             from app.modules.panes.models import Pane
             existe = await db.execute(select(Pane.id).where(Pane.id == novo_pane_id))
             if existe.first() is None:
-                raise domain_exc.EntidadeNaoEncontradaError("Pane nao encontrada.")
+                raise domain_exc.EntidadeNaoEncontradaError("Pane não encontrada.")
         # BUG-03: `if dados.pane_id:` (truthy) tornava impossível desvincular
         # uma pane já associada — enviar `pane_id: null` agora limpa o vínculo.
         tarefa.pane_id = novo_pane_id
@@ -776,12 +776,12 @@ async def concluir_inspecao(
 ) -> Inspecao:
     inspecao = await buscar_inspecao(db, inspecao_id)
     if not inspecao:
-        raise domain_exc.EntidadeNaoEncontradaError("Inspecao nao encontrada.")
+        raise domain_exc.EntidadeNaoEncontradaError("Inspeção não encontrada.")
     _garantir_inspecao_editavel(inspecao)
 
     usuario = await _buscar_usuario(db, concluido_por_id)
     if not usuario:
-        raise domain_exc.EntidadeNaoEncontradaError("Usuario de conclusao nao encontrado ou inativo.")
+        raise domain_exc.EntidadeNaoEncontradaError("Usuário de conclusão não encontrado ou inativo.")
 
     pendentes = [
         tarefa
@@ -789,7 +789,7 @@ async def concluir_inspecao(
         if tarefa.obrigatoria and tarefa.status == StatusTarefaInspecao.PENDENTE.value
     ]
     if pendentes:
-        raise domain_exc.ConflitoNegocioError("Inspecao possui tarefas obrigatorias pendentes.")
+        raise domain_exc.ConflitoNegocioError("Inspeção possui tarefas obrigatórias pendentes.")
 
     inspecao.status = StatusInspecao.CONCLUIDA.value
     inspecao.data_conclusao = agora_utc()
@@ -818,12 +818,12 @@ async def cancelar_inspecao(
 ) -> Inspecao:
     inspecao = await buscar_inspecao(db, inspecao_id)
     if not inspecao:
-        raise domain_exc.EntidadeNaoEncontradaError("Inspecao nao encontrada.")
+        raise domain_exc.EntidadeNaoEncontradaError("Inspeção não encontrada.")
     _garantir_inspecao_editavel(inspecao)
 
     usuario = await _buscar_usuario(db, cancelado_por_id)
     if not usuario:
-        raise domain_exc.EntidadeNaoEncontradaError("Usuario de cancelamento nao encontrado ou inativo.")
+        raise domain_exc.EntidadeNaoEncontradaError("Usuário de cancelamento não encontrado ou inativo.")
 
     inspecao.status = StatusInspecao.CANCELADA.value
     inspecao.data_cancelamento = agora_utc()

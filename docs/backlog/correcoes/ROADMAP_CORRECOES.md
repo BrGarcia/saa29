@@ -1,4 +1,4 @@
-# Roadmap das correções (LC-01 a LC-115)
+# Roadmap das correções (LC-01 a LC-117)
 
 > **Criado em:** 22/12/2026 · **Problemas descritos em:** [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md)
 > **Situação e próximo passo:** [`NEXT_CORRECOES.md`](NEXT_CORRECOES.md)
@@ -426,6 +426,8 @@ Respondidas em 22/12/2026.
 | `[x]` | LC-104 | Ajustar o caminho dos geradores de checklist |
 | `[x]` | LC-105 | Remover arquivos que sobraram na raiz |
 | `[x]` | LC-115 | Permitir criar um banco novo pelas migrations (encontrado na etapa) |
+| `[x]` | LC-116 | Acentuar as mensagens de Inspeções (encontrado na revisão) |
+| `[x]` | LC-117 | Recusar campo obrigatório só com espaços (encontrado na revisão) |
 
 **Como validar:**
 

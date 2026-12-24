@@ -114,6 +114,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-66_aviso_sem_duracao.md](modulo_inspecoes/LC-66_aviso_sem_duracao.md) — Aviso visível abaixo do campo DPE.
 - [LC-67_texto_da_confirmacao.md](modulo_inspecoes/LC-67_texto_da_confirmacao.md) — A confirmação segue a RN-15, e o aviso informa a situação da aeronave.
 - [LC-68_template_sem_rota.md](modulo_inspecoes/LC-68_template_sem_rota.md) — Arquivo removido.
+- [LC-116_mensagens_sem_acento.md](modulo_inspecoes/LC-116_mensagens_sem_acento.md) — Mensagens acentuadas; um teste confere todos os módulos.
 
 ### 6. `modulo_panes/` (Registro de Panes, Imagens e Código ATA 2200)
 - [bug_editar_pane.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/modulo_panes/bug_editar_pane.md)
@@ -159,6 +160,13 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-25_gravacao_antes_da_tarefa_de_fundo.md](core_infra/LC-25_gravacao_antes_da_tarefa_de_fundo.md) — Anexo gravado antes de agendar o tratamento da imagem.
 - [LC-108_permissoes_por_perfil.md](core_infra/LC-108_permissoes_por_perfil.md) — as quatro divergências decididas pelo responsável.
 - [LC-114_gravar_com_duas_abas.md](core_infra/LC-114_gravar_com_duas_abas.md) — A tela renova o token e repete a gravação uma vez; a proteção não muda.
+- [LC-98_restos_de_desenvolvimento.md](core_infra/LC-98_restos_de_desenvolvimento.md) — Sem mensagens de depuração, aviso em português e janela sem ação repetida.
+- [LC-101_limpeza_dos_dados_de_teste.md](core_infra/LC-101_limpeza_dos_dados_de_teste.md) — Apaga só panes e inspeções, com cópia do banco e confirmação.
+- [LC-103_repetir_a_carga_inicial.md](core_infra/LC-103_repetir_a_carga_inicial.md) — A carga só cria o que falta; recriar o banco pede confirmação.
+- [LC-104_geradores_de_checklist.md](core_infra/LC-104_geradores_de_checklist.md) — Os PDFs saem em `docs/legacy/`.
+- [LC-105_sobras_na_raiz.md](core_infra/LC-105_sobras_na_raiz.md) — Sobras removidas do repositório.
+- [LC-115_banco_novo_pelas_migrations.md](core_infra/LC-115_banco_novo_pelas_migrations.md) — Banco novo volta a ser criado pelas migrations.
+- [LC-117_campo_so_com_espacos.md](core_infra/LC-117_campo_so_com_espacos.md) — Uma regra única recusa o campo em branco.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)

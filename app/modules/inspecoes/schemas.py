@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.shared.core.enums import StatusInspecao, StatusTarefaInspecao
 from app.shared.core.tempo import DataHoraLocal
+from app.shared.core.texto import Texto
 
 
 class AeronaveResumo(BaseModel):
@@ -33,15 +34,15 @@ class UsuarioResumo(BaseModel):
 
 
 class TipoInspecaoCreate(BaseModel):
-    codigo: str = Field(min_length=1, max_length=30)
-    nome: str = Field(min_length=1, max_length=150)
+    codigo: Texto = Field(max_length=30)
+    nome: Texto = Field(max_length=150)
     descricao: str | None = None
     duracao_dias: int = Field(default=0, ge=0, le=180)
 
 
 class TipoInspecaoUpdate(BaseModel):
-    codigo: str | None = Field(default=None, min_length=1, max_length=30)
-    nome: str | None = Field(default=None, min_length=1, max_length=150)
+    codigo: Texto | None = Field(default=None, max_length=30)
+    nome: Texto | None = Field(default=None, max_length=150)
     descricao: str | None = None
     duracao_dias: int | None = Field(default=None, ge=0, le=180)
     ativo: bool | None = None
@@ -67,7 +68,7 @@ class TipoInspecaoListItem(TipoInspecaoOut):
 
 
 class TarefaCatalogoCreate(BaseModel):
-    titulo: str = Field(min_length=1, max_length=200)
+    titulo: Texto = Field(max_length=200)
     descricao: str | None = None
     sistema: str | None = Field(default=None, max_length=100)
     manual: str | None = Field(default=None, max_length=100)
@@ -76,7 +77,7 @@ class TarefaCatalogoCreate(BaseModel):
 
 
 class TarefaCatalogoUpdate(BaseModel):
-    titulo: str | None = Field(default=None, min_length=1, max_length=200)
+    titulo: Texto | None = Field(default=None, max_length=200)
     descricao: str | None = None
     sistema: str | None = Field(default=None, max_length=100)
     manual: str | None = Field(default=None, max_length=100)
@@ -152,7 +153,7 @@ class FiltroInspecao(BaseModel):
 
 class InspecaoTarefaCreate(BaseModel):
     ordem: int | None = Field(default=None, ge=1)
-    titulo: str = Field(min_length=1, max_length=200)
+    titulo: Texto = Field(max_length=200)
     descricao: str | None = None
     sistema: str | None = Field(default=None, max_length=100)
     manual: str | None = Field(default=None, max_length=100)

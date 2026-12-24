@@ -336,6 +336,16 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **Origem:** encontrado na etapa 11, ao criar um banco do zero. Uma migration de maio apagava as tabelas do Calendário, e a da etapa 9 passou a depender delas.
 - **Impacto:** ALTA para uma instalação nova. Bancos existentes não são afetados.
 
+### LC-116 · Mensagens de Inspeções sem acento 🔴
+- **✅ Resolvido (23/12/2026, etapa 11):** Acentuação corrigida; um teste confere as mensagens de todos os módulos. [Registro](resolvidos/modulo_inspecoes/LC-116_mensagens_sem_acento.md).
+- **Origem:** RV-02 da [revisão dos achados](revisao_dos_achados_2026-12-23.md).
+- **Impacto:** BAIXA.
+
+### LC-117 · Campo obrigatório só com espaços 🔴
+- **✅ Resolvido (23/12/2026, etapa 11):** Uma regra única recusa o campo em branco. [Registro](resolvidos/core_infra/LC-117_campo_so_com_espacos.md).
+- **Origem:** RV-03 da [revisão dos achados](revisao_dos_achados_2026-12-23.md).
+- **Impacto:** BAIXA.
+
 ---
 
 ## 16. Ordem das correções
@@ -458,3 +468,5 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-104 | 11 | 23/12/2026 | Os PDFs saem em `docs/legacy/` | [registro](resolvidos/core_infra/LC-104_geradores_de_checklist.md) |
 | LC-105 | 11 | 23/12/2026 | Sobras removidas do repositório | [registro](resolvidos/core_infra/LC-105_sobras_na_raiz.md) |
 | LC-115 | 11 | 23/12/2026 | Banco novo volta a ser criado; teste automático impede que se repita | [registro](resolvidos/core_infra/LC-115_banco_novo_pelas_migrations.md) |
+| LC-116 | 11 | 23/12/2026 | Acentuação corrigida; um teste confere as mensagens de todos os módulos | [registro](resolvidos/modulo_inspecoes/LC-116_mensagens_sem_acento.md) |
+| LC-117 | 11 | 23/12/2026 | Uma regra única recusa o campo em branco | [registro](resolvidos/core_infra/LC-117_campo_so_com_espacos.md) |

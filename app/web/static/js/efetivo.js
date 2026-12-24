@@ -322,8 +322,8 @@ async function salvarEdicaoMembro(e) {
     const editTrigramaInput = document.querySelector('#editTrigramaInput');
 
     const payload = {
-        nome:         editNomeInput?.value || undefined,
-        posto:        editPostoInput?.value || undefined,
+        nome:         editNomeInput?.value,
+        posto:        editPostoInput?.value,
         especialidade:editEspInput?.value || null,
         funcao:       editFuncaoInput?.value || undefined,
         ramal:        editRamalInput?.value || null,

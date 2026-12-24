@@ -11,16 +11,9 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validat
 
 from app.shared.core.enums import StatusPedido, TipoPedido
 from app.shared.core.tempo import DataHoraLocal
-
-
-def _exigir_texto(valor: str) -> str:
-    if not valor:
-        raise ValueError("não pode ficar em branco")
-    return valor
-
+from app.shared.core.texto import Texto
 
 # Usar em modelos com `str_strip_whitespace=True`: só espaços conta como vazio.
-Texto = Annotated[str, AfterValidator(_exigir_texto)]
 TextoOpcional = Annotated[str | None, AfterValidator(lambda valor: valor or None)]
 
 

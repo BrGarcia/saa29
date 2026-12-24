@@ -11,17 +11,18 @@ from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.shared.core.enums import StatusPublicacaoAvulsa, TipoPublicacao
+from app.shared.core.texto import Texto
 
 
 class PublicacaoAvulsaCreate(BaseModel):
     tipo: TipoPublicacao
-    numero: str = Field(..., max_length=60)
+    numero: Texto = Field(..., max_length=60)
     ano: int = Field(..., ge=1990, le=2100)
     data_emissao: date
     data_recebimento: date
-    emissor: str = Field(..., max_length=100)
-    titulo: str = Field(..., max_length=300)
-    ementa: str = Field(
+    emissor: Texto = Field(..., max_length=100)
+    titulo: Texto = Field(..., max_length=300)
+    ementa: Texto = Field(
         ...,
         min_length=20,
         description="Campo mais valioso — mínimo de caracteres por ser o principal insumo de busca (R15)",
@@ -38,14 +39,14 @@ class PublicacaoAvulsaUpdate(BaseModel):
     valer para a frota inteira."""
 
     tipo: TipoPublicacao | None = None
-    numero: str | None = Field(default=None, min_length=1, max_length=60)
+    numero: Texto | None = Field(default=None, max_length=60)
     ano: int | None = Field(default=None, ge=1990, le=2100)
     data_emissao: date | None = None
     data_recebimento: date | None = None
     aplicabilidade: list[uuid.UUID] | None = None
-    titulo: str | None = Field(default=None, max_length=300)
-    ementa: str | None = Field(default=None, min_length=20)
-    emissor: str | None = Field(default=None, max_length=100)
+    titulo: Texto | None = Field(default=None, max_length=300)
+    ementa: Texto | None = Field(default=None, min_length=20)
+    emissor: Texto | None = Field(default=None, max_length=100)
     sistema_ata_id: uuid.UUID | None = None
     status_novo: StatusPublicacaoAvulsa | None = Field(
         default=None,
