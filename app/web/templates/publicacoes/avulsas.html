@@ -4,7 +4,7 @@
 
 {% block content %}
 <div style="margin-bottom: 0.75rem;">
-    <a href="/publicacoes" class="btn btn-outline" style="text-decoration: none;">← Busca no acervo de manuais</a>
+    <a href="/manuais" class="btn btn-outline" style="text-decoration: none;">← Manuais</a>
 </div>
 
 <div class="card" style="margin-bottom: 1rem;">
@@ -92,6 +92,29 @@
                 <label style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Ementa (mínimo 20 caracteres — é o principal insumo de busca)</label>
                 <textarea id="av-ementa" class="form-input" rows="4" required minlength="20"></textarea>
             </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top:0.75rem;">
+                <div>
+                    <label for="av-ata" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Sistema ATA</label>
+                    <select id="av-ata" class="form-input"><option value="">Nenhum</option></select>
+                </div>
+                <div id="av-campo-status" hidden>
+                    <label for="av-status" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Situação</label>
+                    <select id="av-status" class="form-input">
+                        <option value="VIGENTE">Vigente</option>
+                        <option value="SUBSTITUIDO">Substituída</option>
+                        <option value="CANCELADO">Cancelada</option>
+                    </select>
+                </div>
+            </div>
+            <div id="av-campo-sucessora" style="margin-top:0.75rem;" hidden>
+                <label for="av-sucessora" style="display:block; font-size:0.85rem; margin-bottom:0.25rem;">Substituída por</label>
+                <select id="av-sucessora" class="form-input"></select>
+            </div>
+            <fieldset style="margin-top:0.75rem; border:1px solid var(--border-color); border-radius:var(--radius-md); padding:0.5rem 0.75rem;">
+                <legend style="font-size:0.85rem; padding:0 0.25rem;">Aplica-se a</legend>
+                <p style="margin:0 0 0.35rem; font-size:0.8rem; color:var(--text-secondary);">Sem nenhuma marcada, vale para a frota inteira.</p>
+                <div id="av-aeronaves" style="display:flex; flex-wrap:wrap; gap:0.35rem 1rem;"></div>
+            </fieldset>
             <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem;">
                 <button type="button" class="btn btn-outline" id="btn-cancel-modal-avulsa">Cancelar</button>
                 <button type="submit" class="btn btn-primary" id="btn-salvar-avulsa">Salvar</button>
@@ -105,14 +128,7 @@
     <div class="card" style="max-width: 640px; width: 90%; max-height: 85vh; overflow-y: auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
             <h3 id="detalhe-avulsa-titulo" style="margin:0;">Publicação</h3>
-            <div style="display:flex; gap:0.25rem;">
-                <button type="button" class="btn-icon" id="btn-favoritar-avulsa" title="Favoritar" aria-label="Favoritar">
-                    <svg id="icone-favoritar-avulsa" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.539 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.784.57-1.838-.196-1.539-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.783-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
-                    </svg>
-                </button>
-                <button type="button" class="btn-icon" id="btn-close-modal-detalhe" aria-label="Fechar">✕</button>
-            </div>
+            <button type="button" class="btn-icon" id="btn-close-modal-detalhe" aria-label="Fechar">✕</button>
         </div>
         <div id="detalhe-avulsa-corpo"></div>
         <div style="margin-top:1rem; border-top:1px solid var(--border-color); padding-top:1rem;">
@@ -123,9 +139,12 @@
                 <button type="button" class="btn btn-outline" id="btn-upload-anexo">Enviar anexo</button>
             </div>
         </div>
+        <div data-role="ENCARREGADO,INSPETOR" style="margin-top:1rem;">
+            <button type="button" class="btn btn-outline" id="btn-editar-avulsa">Editar</button>
+        </div>
         <div data-role="ADMINISTRADOR" style="margin-top:1rem; text-align:right;">
             <button type="button" class="btn btn-outline" id="btn-excluir-avulsa" style="color: var(--danger-color, #dc2626); border-color: var(--danger-color, #dc2626);">
-                Excluir (soft delete)
+                Excluir
             </button>
         </div>
     </div>

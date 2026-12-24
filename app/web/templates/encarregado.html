@@ -169,6 +169,22 @@
         border-radius: var(--radius-lg);
     }
 
+    .enc-btn-todos {
+        margin-left: auto;
+    }
+
+    .enc-btn-todos[hidden] {
+        display: none;
+    }
+
+    .enc-aviso-corte {
+        font-size: 0.8rem;
+        color: var(--status-warning);
+        background: var(--status-warning-bg);
+        border-radius: var(--radius-lg);
+        padding: 0.6rem 1rem;
+    }
+
     .enc-undo-bar {
         display: none;
         position: fixed;
@@ -194,8 +210,8 @@
 </style>
 
 <div class="enc-toolbar">
-    <p>Alterações recentes (últimos 90 dias) ainda sem ciência do Encarregado. Marcar o visto apenas registra que
-        você já transcreveu o item para o SILOMS — nenhum dado dos módulos de origem é alterado.</p>
+    <p>Alterações ainda sem ciência do Encarregado. O item fica aqui até alguém dar ciência. Marcar o visto apenas
+        registra que você já transcreveu o item para o SILOMS — nenhum dado dos módulos de origem é alterado.</p>
     <div class="enc-total-badge">
         <span>Pendentes</span>
         <strong id="enc-total">—</strong>
@@ -207,6 +223,8 @@
         <h3 class="enc-categoria-titulo">
             <span>[PANES] Panes concluídas</span>
             <span class="enc-categoria-contador" id="contador-PANES">—</span>
+            <button type="button" class="btn btn-outline btn-sm enc-btn-todos" data-action="visto-todos"
+                data-categoria="PANES" data-nome="Panes" hidden>Dar ciência em todos</button>
         </h3>
         <div class="enc-cards" id="cards-PANES">
             <div class="estado-vazio">Carregando…</div>
@@ -217,6 +235,8 @@
         <h3 class="enc-categoria-titulo">
             <span>[INSPEÇÃO] Tarefas realizadas</span>
             <span class="enc-categoria-contador" id="contador-INSPECAO">—</span>
+            <button type="button" class="btn btn-outline btn-sm enc-btn-todos" data-action="visto-todos"
+                data-categoria="INSPECAO" data-nome="Inspeção" hidden>Dar ciência em todos</button>
         </h3>
         <div class="enc-cards" id="cards-INSPECAO">
             <div class="estado-vazio">Carregando…</div>
@@ -227,6 +247,8 @@
         <h3 class="enc-categoria-titulo">
             <span>[INVENTÁRIO] Últimas alterações</span>
             <span class="enc-categoria-contador" id="contador-INVENTARIO">—</span>
+            <button type="button" class="btn btn-outline btn-sm enc-btn-todos" data-action="visto-todos"
+                data-categoria="INVENTARIO" data-nome="Inventário" hidden>Dar ciência em todos</button>
         </h3>
         <div class="enc-cards" id="cards-INVENTARIO">
             <div class="estado-vazio">Carregando…</div>
@@ -237,6 +259,8 @@
         <h3 class="enc-categoria-titulo">
             <span>[VENCIMENTOS] Últimas alterações</span>
             <span class="enc-categoria-contador" id="contador-VENCIMENTOS">—</span>
+            <button type="button" class="btn btn-outline btn-sm enc-btn-todos" data-action="visto-todos"
+                data-categoria="VENCIMENTOS" data-nome="Vencimentos" hidden>Dar ciência em todos</button>
         </h3>
         <div class="enc-cards" id="cards-VENCIMENTOS">
             <div class="estado-vazio">Carregando…</div>

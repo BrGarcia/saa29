@@ -80,5 +80,5 @@ async def run(session: AsyncSession):
             session.add(slot)
             await session.flush()
     
-    await session.commit()
+    await session.flush()
     print("✅ Seed de Slots concluído.")

@@ -5,12 +5,14 @@ Endpoints de gestão de equipamentos, itens e inventário.
 
 import uuid
 
-from fastapi import APIRouter, HTTPException, Request, status, UploadFile, File, Query
+from fastapi import APIRouter, HTTPException, Request, status, UploadFile, File, Form, Query
 from fastapi.responses import Response
 
-from app.modules.equipamentos import auditoria_service, schemas, service
+from app.modules.equipamentos import auditoria_service, conferencia_service, schemas, service
 from app.shared.core.enums import EntidadeAuditada
 from app.bootstrap.dependencies import DBSession, CurrentUser, EncarregadoOuAdmin, AdminRequired, ExecucaoPermitida
+from app.shared.core.file_validators import ler_upload_com_limite
+from app.shared.core.limiter import limiter
 from app.shared.exporter import gerar_csv, gerar_xlsx
 
 router = APIRouter()
@@ -339,8 +341,8 @@ async def remover_item(
 async def listar_historico_inventario(
     db: DBSession, 
     _: CurrentUser,
-    limit: int = 15,
-    offset: int = 0
+    limit: int = Query(15, ge=1, le=service.LIMITE_MAXIMO_LISTAGEM),
+    offset: int = Query(0, ge=0),
 ):
     """Retorna as últimas movimentações de equipamentos com paginação."""
     return await service.listar_historico_recente(db, limit=limit, offset=offset)
@@ -413,22 +415,44 @@ async def listar_inventario(
 async def ajustar_inventario(
     dados: schemas.AjusteInventarioCreate,
     db: DBSession,
-    current_user: EncarregadoOuAdmin,
+    current_user: ExecucaoPermitida,
 ):
     """
-    Ajusta o número de série físico de um equipamento.
-    Lida com transferências e criação de novos itens.
+    Ajusta o número de série físico de um equipamento, criando o item se preciso.
+
+    Item instalado em outro lugar só é transferido com `forcar_transferencia`;
+    a posição de origem fica desinstalada.
     """
-    from sqlalchemy.exc import IntegrityError
-    try:
-        return await service.ajustar_inventario_item(db, dados, current_user.id)
-    except IntegrityError as e:
-        if "FOREIGN KEY constraint failed" in str(e):
-            return schemas.AjusteInventarioResponse(
-                sucesso=False, 
-                mensagem="Erro de integridade: Usuário ou Aeronave não encontrados. Tente fazer logoff e login novamente."
-            )
-        raise e
+    return await service.ajustar_inventario_item(db, dados, current_user.id)
+
+
+@router.post(
+    "/inventario/conferencia-siloms",
+    response_model=schemas.ConferenciaSilomsOut,
+    summary="Conferir o inventário com a planilha do SILOMS (somente leitura)",
+)
+@limiter.limit("20/minute")
+async def conferir_inventario_com_siloms(
+    request: Request,
+    db: DBSession,
+    current_user: CurrentUser,
+    aeronave_id: uuid.UUID = Form(...),
+    file: UploadFile = File(...),
+):
+    """Compara a planilha com o inventário da aeronave escolhida.
+
+    Aberta a qualquer usuário autenticado porque não altera o banco nem guarda
+    o arquivo. A aeronave vem da escolha do usuário, não do nome do arquivo.
+    """
+    if not file.filename or not file.filename.lower().endswith(".xlsx"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="O arquivo deve ser do tipo .xlsx"
+        )
+    conteudo = await ler_upload_com_limite(file, max_bytes=5 * 1024 * 1024)
+    return await conferencia_service.conferir_com_siloms(
+        db, aeronave_id, conteudo, conferido_por=current_user.trigrama or current_user.username
+    )
 
 
 @router.post(
@@ -451,7 +475,6 @@ async def upload_inventario_xlsx_preview(
             detail="O arquivo deve ser do tipo .xlsx"
         )
 
-    from app.shared.core.file_validators import ler_upload_com_limite
     content = await ler_upload_com_limite(file, max_bytes=5 * 1024 * 1024)
 
     from app.modules.equipamentos.xlsx_service import obter_previa_xlsx_inventario
@@ -476,7 +499,7 @@ async def upload_inventario_xlsx_process(
     )
 
     return {
-        "sucesso": len(resultado.erros) == 0,
+        "sucesso": not resultado.erros and not resultado.detalhes,
         "total_linhas": resultado.total_linhas,
         "itens_atualizados": resultado.itens_atualizados,
         "erros": resultado.erros,

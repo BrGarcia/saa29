@@ -2,9 +2,11 @@
 - Auth: login -> jwt_token -> refresh_rotated -> access_protected_routes
 - RBAC: ADMINISTRADOR (full), ENCARREGADO (ops/inspections/avulsas), INSPETOR (validations/uploads), MANTENEDOR (tasks/panes)
 - Panes: aircraft -> open_pane -> assign_mantenedor -> execute -> conclude
-- Vencimentos: track_pn_hours/months -> identify_due -> schedule_maintenance -> execute -> reset_counter
+- Vencimentos: periodicidade_meses_por_PN -> status_calculado_por_data -> schedule_maintenance -> execute -> reset_counter
 - Inspecoes: select_types -> generate_tasks_from_templates -> audit_open_trigrama -> execute_tasks -> audit_completion_trigrama -> conclude -> pdf_report
 - Calendario: range_query -> rbac_censorship -> aggregate_inspections_dpe -> safe_utc_sorting -> render_events
-- Publicacoes: acervo_tree_explorer -> fts5_bm25_search -> pdf_viewer_canvas / upload_zip -> presigned_multipart -> worker_publicar -> single_flight_lock -> activate_edition
+- Manuais: catalogo|busca|codigo_de_falha -> doc -> links -> lado_a_lado; pane -> mensagem|ATA -> procedimento_FIM; atualizar -> comparar -> enviar_partes -> conferir -> trocar -> reler (desfazer possivel)
 - Pedidos: aeronave + part_number/nomenclatura + numero_pedido (informado manualmente, único) -> criar_pedido (status=PENDENTE) -> atender (administrativo, sem escrita em inventario) | cancelar (motivo obrigatorio) -> terminal | excluir (soft_delete) -> restaurar
 - Image_Pipeline: upload -> validate -> convert_webp -> resize -> optimize -> store_r2/local
+- Inventario: xlsx -> preview (token 15min) -> process (positions absent from sheet untouched; PN equivalent up to last hyphen) | ajuste manual | slot/item CRUD -> auditoria_dados_mestres
+- Encarregado: alteração em panes/inspeções/inventário/vencimentos -> pendentes -> ciência -> desfazer

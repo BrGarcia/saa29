@@ -5,7 +5,7 @@ Gera panes aleatórias para as aeronaves para popular o dashboard.
 import uuid
 import os
 import random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.aeronaves.models import Aeronave
@@ -19,6 +19,10 @@ DESCRICOES = [
 async def run(session: AsyncSession):
     if os.getenv("APP_ENV", "development").lower() == "production":
         print("⏭️ [Panes] Pulando: Dados de teste não são carregados em produção.")
+        return
+
+    if await session.scalar(select(Pane.id).limit(1)):
+        print("⏭️ [Panes] Já existem panes no banco. Nada a fazer.")
         return
 
     print("🚀 [Panes] Gerando panes aleatórias...")
@@ -48,7 +52,7 @@ async def run(session: AsyncSession):
             sistema_ata_id=ata.id if ata else None,
             descricao=random.choice(DESCRICOES),
             status="ABERTA",
-            data_abertura=datetime.now() - timedelta(hours=random.randint(1, 100)),
+            data_abertura=datetime.now(timezone.utc) - timedelta(hours=random.randint(1, 100)),
             criado_por_id=admin.id,
             ativo=True
         )

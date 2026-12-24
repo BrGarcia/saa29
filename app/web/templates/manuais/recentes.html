@@ -1,0 +1,17 @@
+{% extends "manuais/_catalogo.html" %}
+{% from "manuais/_item.html" import linha %}
+{% block titulo %}Recentes — Manuais{% endblock %}
+{% block corpo %}
+{% include "manuais/_topo.html" %}
+<div class="lista" id="recentes">
+  {% include "manuais/_campo_busca.html" %}
+  {% include "manuais/_abas.html" %}
+  {% if lista %}
+  <ul class="itens documentos">{% for i in lista %}{{ linha(i, "leituras", "Tirar do histórico") }}{% endfor %}</ul>
+  <p class="nota">Os {{ MAX_RECENTES }} últimos documentos que você abriu. Cada um reabre na página em que você parou.
+    <a class="botao-texto" href="/manuais/historico">Ver o histórico completo</a></p>
+  {% else %}
+  <p class="nota">Nenhum documento aberto ainda.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -46,6 +46,11 @@ rules:
 - PERSISTENCE: R2 is the off-site backup and must be healthy before merging.
 - GLOBAL: Always git push after git commit.
 
+# Nota (24/12/2026): a VPS esta inativa e o deploy automatico foi desligado. O arquivo
+# .github/workflows/deploy.yml so roda se acionado a mao no GitHub; ele explica como religar.
+# Enquanto nao houver servidor, vps_redeploy_* nao se aplica. A pergunta sobre o backup
+# manual do banco continua obrigatoria antes de qualquer merge.
+
 # Nota (04/08/2026): nao ha provedor de hospedagem contratado. O Railway encerrou o plano
 # gratuito; o alvo passou a ser uma VPS de entrada, com disco persistente. Por isso a regra
 # PERSISTENCE foi corrigida: a antiga dizia "sqlite is ephemeral; R2 is the only truth", o que

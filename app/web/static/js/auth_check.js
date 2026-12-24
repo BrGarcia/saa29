@@ -3,13 +3,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const path = window.location.pathname.replace(/\/$/, "");
     if (path !== "/login" && path !== "") {
         try {
-            const res = await fetch("/auth/me");
-            if (!res.ok) {
+            const data = await obterSessao(); // app.js
+            if (!data) {
                 localStorage.removeItem("saa29_user");
                 window.location.href = "/login";
                 return;
             }
-            const data = await res.json();
             const minUser = {
                 id: data.id,
                 nome: data.nome,
@@ -19,9 +18,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             };
             localStorage.setItem("saa29_user", JSON.stringify(minUser));
         } catch (e) {
-            localStorage.removeItem("saa29_user");
-            window.location.href = "/login";
-            return;
+            // Conexão interrompida, por exemplo ao trocar de página: a sessão
+            // continua valendo, e a tela segue com os dados já guardados.
         }
     }
 

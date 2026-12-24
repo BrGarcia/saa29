@@ -13,34 +13,22 @@ try:
     _MAGIC_AVAILABLE = True
 except Exception:
     _MAGIC_AVAILABLE = False
-from sqlalchemy import select, or_, exists, func, Integer
+from sqlalchemy import Integer, Select, exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.modules.panes.models import Pane, Anexo, PaneResponsavel, SistemaAta
+from app.modules.auth.models import Usuario
 from app.modules.aeronaves.models import Aeronave # Importar aqui para evitar InvalidRequestError
 from app.modules.panes.schemas import PaneCreate, PaneUpdate, FiltroPane, AdicionarResponsavel
 from app.shared.core.enums import StatusPane, StatusAeronave
-from app.shared.core.db_utils import escape_like
+from app.shared.core.db_utils import contem_texto
 from app.shared.core import exceptions as domain_exc
 from app.shared.core import file_validators
 from app.bootstrap.config import get_settings
 from app.shared.core.storage import get_storage_service
-
-
-def _get_year_func(db: AsyncSession, column):
-    """Retorna a função de extração de ano compatível com o banco atual.
-
-    Item #18 (relatorio_panes_service.md): detecta o dialeto via
-    `db.bind.dialect.name` (atributo já resolvido pela engine, sem I/O) em vez
-    de chamar `get_settings()` e fazer parsing de string a cada invocação.
-    """
-    if db.bind.dialect.name == "sqlite":
-        # SQLite: strftime('%Y', data) retorna string, convertemos para int
-        return func.cast(func.strftime("%Y", column), Integer)
-    # PostgreSQL / Outros: extract(year from data)
-    return func.extract("year", column).cast(Integer)
+from app.shared.core.tempo import inicio_do_dia_utc
 
 
 # Extensões/MIMEs permitidos para upload — fonte única em
@@ -89,80 +77,84 @@ async def _pane_existe_ativa(db: AsyncSession, pane_id: uuid.UUID) -> bool:
     return bool(result.scalar())
 
 
-def _get_ranking_subquery(db: AsyncSession):
+def _get_ranking_subquery():
     """Retorna a subquery de ranking para cálculo do código ddd/yy.
 
     Item #14 (relatorio_panes_service.md): função síncrona (não tem `await`
     no corpo) — `listar_panes` chamava esta lógica duplicada inline em vez de
     reutilizar este helper.
     """
-    year_func = _get_year_func(db, Pane.data_abertura)
+    ano = func.ano_local(Pane.data_abertura, type_=Integer)
     return select(
         Pane.id.label("pane_id"),
         func.row_number().over(
-            partition_by=[year_func],
+            partition_by=[ano],
             order_by=[Pane.data_abertura.asc(), Pane.id.asc()],
         ).label("sequencia"),
-        year_func.label("ano"),
+        ano.label("ano"),
     ).subquery()
 
 
-async def sincronizar_status_aeronave(db: AsyncSession, aeronave_id: uuid.UUID) -> None:
+async def _validar_sistema_ata(db: AsyncSession, sistema_ata_id: uuid.UUID) -> None:
+    """Sem isto, um código inexistente só falhava na chave estrangeira, com 500 (LC-32)."""
+    sistema = await db.get(SistemaAta, sistema_ata_id)
+    if sistema is None or not sistema.ativo:
+        raise domain_exc.EntidadeNaoEncontradaError("Sistema ATA não encontrado.")
+
+
+async def _buscar_responsavel(db: AsyncSession, usuario_id: uuid.UUID) -> Usuario:
+    """Regra única de quem pode receber uma pane, na criação e depois dela:
+    qualquer militar ativo (LC-34)."""
+    from app.modules.auth.service import buscar_por_id
+
+    usuario = await buscar_por_id(db, usuario_id)
+    if usuario is None:
+        raise domain_exc.EntidadeNaoEncontradaError("Militar não encontrado.")
+    if not usuario.ativo:
+        raise domain_exc.ConflitoNegocioError("Militar inativo. Escolha outro responsável.")
+    return usuario
+
+
+async def sincronizar_status_aeronave(
+    db: AsyncSession, aeronave_id: uuid.UUID, *, pane_nova: bool = False
+) -> None:
     """
-    Sincroniza o status da aeronave com base nas regras de negócio da frota:
-    1. Se possui inspeção ativa ➔ status é INSPEÇÃO (prioridade sobre as demais regras).
-    2. Senão, se possui pane aberta ➔ status muda para INDISPONIVEL (a menos que esteja inativa ou estocada).
-    3. Senão ➔ status retorna para DISPONIVEL (caso estivesse INDISPONIVEL ou INSPEÇÃO).
+    Ajusta a situação da aeronave depois de um evento de pane ou de inspeção (RN-15):
+    1. INATIVA não muda: só a reativação tira a aeronave dela.
+    2. Com inspeção ativa ➔ INSPEÇÃO.
+    3. Com pane aberta ➔ INDISPONIVEL, se a pane acabou de surgir (`pane_nova`)
+       ou se a inspeção acabou de terminar. Fora disso mantém a situação, porque
+       o responsável pode ter liberado a aeronave com a pane em aberto (LC-35).
+       ESTOCADA é preservada, e a aeronave que estava ESTOCADA antes da
+       inspeção volta a ESTOCADA quando ela termina (LC-63).
+    4. Sem pendência ➔ DISPONIVEL, se estava INDISPONIVEL ou em INSPEÇÃO.
 
     Item #3 (relatorio_panes_service.md): usa `with_for_update` para reduzir a
     janela de "lost update" quando duas panes da mesma aeronave são
     criadas/resolvidas concorrentemente. Em SQLite (backend atual) a cláusula
-    é compilada como no-op — o ganho real de exclusão mútua vale para quando
-    o projeto migrar para um banco que a suporte (ex.: PostgreSQL); mesmo
-    assim, mantém a leitura+escrita da aeronave dentro da mesma linha lógica.
+    é compilada como no-op.
     """
-    from app.modules.inspecoes.models import Inspecao
-    from app.modules.inspecoes.service import STATUS_ATIVOS
+    from app.modules.aeronaves.service import buscar_pendencias
 
     aeronave = await db.get(Aeronave, aeronave_id, with_for_update=True)
-    if not aeronave:
+    if not aeronave or aeronave.status == StatusAeronave.INATIVA:
         return
 
-    # Item #15 (relatorio_panes_service.md): EXISTS é mais barato que COUNT
-    # para checagens booleanas — o banco pode parar na primeira linha.
-    q_panes = select(exists().where(
-        Pane.aeronave_id == aeronave_id,
-        Pane.status == StatusPane.ABERTA.value,
-        Pane.ativo.is_(True),
-    ))
-    tem_panes_abertas = bool((await db.execute(q_panes)).scalar())
+    tem_pane, tem_inspecao = await buscar_pendencias(db, aeronave_id)
+    saindo_de_inspecao = aeronave.status == StatusAeronave.INSPECAO
 
-    q_insp = select(exists().where(
-        Inspecao.aeronave_id == aeronave_id,
-        Inspecao.status.in_(STATUS_ATIVOS),
-    ))
-    tem_inspecao_ativa = bool((await db.execute(q_insp)).scalar())
-
-    status_str = aeronave.status.value if hasattr(aeronave.status, 'value') else str(aeronave.status)
-
-    # `tem_inspecao_ativa` já é a fonte de verdade (consulta ao vivo) sobre se a
-    # aeronave está sob inspeção — por isso os ramos abaixo não reexaminam o
-    # status "INSPECAO"/"INSPEÇÃO" gravado anteriormente. Fazer isso é o bug
-    # original: quando uma inspeção é concluída/cancelada com uma pane ainda
-    # aberta, o status gravado no momento da chamada ainda é INSPECAO (foi
-    # setado pela própria inspeção que está sendo encerrada), e um guard que
-    # excluísse a transição nesse caso deixaria a aeronave presa em INSPECAO
-    # para sempre.
-    if tem_inspecao_ativa:
+    if tem_inspecao:
         aeronave.status = StatusAeronave.INSPECAO
-    elif tem_panes_abertas:
-        if status_str not in [StatusAeronave.INATIVA.value, StatusAeronave.ESTOCADA.value]:
+    elif saindo_de_inspecao and aeronave.status_anterior_inspecao == StatusAeronave.ESTOCADA:
+        aeronave.status = StatusAeronave.ESTOCADA
+    elif tem_pane:
+        if saindo_de_inspecao or (pane_nova and aeronave.status != StatusAeronave.ESTOCADA):
             aeronave.status = StatusAeronave.INDISPONIVEL
-    else:
-        if status_str in [StatusAeronave.INDISPONIVEL.value, StatusAeronave.INSPECAO.value, "INSPEÇÃO"]:
-            aeronave.status = StatusAeronave.DISPONIVEL
+    elif saindo_de_inspecao or aeronave.status == StatusAeronave.INDISPONIVEL:
+        aeronave.status = StatusAeronave.DISPONIVEL
 
-    db.add(aeronave)
+    if not tem_inspecao:
+        aeronave.status_anterior_inspecao = None
     await db.flush()
 
 
@@ -200,6 +192,9 @@ async def criar_pane(
             "Aeronave inativa. Reative a aeronave antes de registrar uma pane."
         )
 
+    if dados.sistema_ata_id:
+        await _validar_sistema_ata(db, dados.sistema_ata_id)
+
     # RN-05: descrição padrão se vazia
     descricao = dados.descricao.strip() if dados.descricao else ""
     if not descricao:
@@ -216,15 +211,7 @@ async def criar_pane(
     await db.flush()
 
     if dados.mantenedor_responsavel_id:
-        from app.modules.auth.service import buscar_por_id
-        usuario_responsavel = await buscar_por_id(db, dados.mantenedor_responsavel_id)
-        if not usuario_responsavel:
-            raise domain_exc.EntidadeNaoEncontradaError("Mantenedor responsável não encontrado.")
-        if usuario_responsavel.funcao not in ["MANTENEDOR", "ENCARREGADO"]:
-            raise domain_exc.ConflitoNegocioError(
-                "O responsável selecionado deve ser um mantenedor ou encarregado."
-            )
-
+        usuario_responsavel = await _buscar_responsavel(db, dados.mantenedor_responsavel_id)
         resp = PaneResponsavel(
             pane_id=pane.id,
             usuario_id=usuario_responsavel.id,
@@ -236,7 +223,7 @@ async def criar_pane(
         await db.refresh(resp, ["usuario"])
 
     # Sincroniza o status da aeronave para INDISPONIVEL (se estava DISPONIVEL)
-    await sincronizar_status_aeronave(db, dados.aeronave_id)
+    await sincronizar_status_aeronave(db, dados.aeronave_id, pane_nova=True)
 
     # Garantir que as coleções estejam inicializadas para evitar erro de lazy-load no router.
     #
@@ -252,6 +239,48 @@ async def criar_pane(
     return pane
 
 
+def _filtrar_panes(query: Select, filtros: FiltroPane) -> Select:
+    """Aplica os filtros da lista (RF-06), sem ordem nem página.
+
+    COR-01: o filtro ativo/inativo é SEMPRE aplicado.
+    """
+    query = query.where(Pane.ativo.is_(not filtros.excluidas))
+
+    if filtros.status:
+        query = query.where(Pane.status == filtros.status.value)
+
+    if filtros.aeronave_id:
+        query = query.where(Pane.aeronave_id == filtros.aeronave_id)
+
+    if filtros.texto:
+        query = (
+            query.outerjoin(Aeronave, Pane.aeronave_id == Aeronave.id)
+            .outerjoin(SistemaAta, Pane.sistema_ata_id == SistemaAta.id)
+            .where(
+                or_(
+                    contem_texto(Pane.descricao, filtros.texto),
+                    contem_texto(SistemaAta.descricao, filtros.texto),
+                    contem_texto(Aeronave.matricula, filtros.texto),
+                )
+            )
+        )
+
+    # Os dias são do calendário da unidade, e o último entra por inteiro (#28).
+    if filtros.data_inicio:
+        query = query.where(Pane.data_abertura >= inicio_do_dia_utc(filtros.data_inicio))
+    if filtros.data_fim:
+        query = query.where(
+            Pane.data_abertura < inicio_do_dia_utc(filtros.data_fim + timedelta(days=1))
+        )
+    return query
+
+
+async def contar_panes(db: AsyncSession, filtros: FiltroPane) -> int:
+    """Total de panes do filtro, para a paginação da lista (LC-37)."""
+    query = _filtrar_panes(select(func.count(Pane.id)).select_from(Pane), filtros)
+    return (await db.execute(query)).scalar_one()
+
+
 async def listar_panes(
     db: AsyncSession,
     filtros: FiltroPane | None = None,
@@ -264,7 +293,7 @@ async def listar_panes(
         2. Construir query dinâmica com AND condicional
         3. Executar busca ordenada por data_abertura DESC
 
-    COR-01: filtro ativo/inativo é SEMPRE aplicado, mesmo sem filtros.
+    Sem filtros, vale o padrão de `FiltroPane`: só ativas, no máximo 100 (AUD-14).
 
     Args:
         db: sessão de banco de dados.
@@ -273,53 +302,15 @@ async def listar_panes(
     Returns:
         Lista de Panes filtradas.
     """
-    ranking_subquery = _get_ranking_subquery(db)
+    filtros = filtros or FiltroPane()
+    ranking_subquery = _get_ranking_subquery()
 
     query = (
         select(Pane, ranking_subquery.c.sequencia, ranking_subquery.c.ano)
         .join(ranking_subquery, ranking_subquery.c.pane_id == Pane.id)
-        .order_by(Pane.data_abertura.desc())
+        .order_by(Pane.data_abertura.desc(), Pane.id)
     )
-
-    # COR-01: sempre filtrar por ativo, exceto se explicitamente pedido
-    mostrar_excluidas = filtros.excluidas if filtros else False
-    if mostrar_excluidas:
-        query = query.where(Pane.ativo == False)  # noqa: E712
-    else:
-        query = query.where(Pane.ativo == True)  # noqa: E712
-
-    if filtros:
-        if filtros.status:
-            query = query.where(Pane.status == filtros.status.value)
-
-        if filtros.aeronave_id:
-            query = query.where(Pane.aeronave_id == filtros.aeronave_id)
-
-        if filtros.texto:
-            texto_like = f"%{escape_like(filtros.texto.lower())}%"
-            query = query.outerjoin(Aeronave, Pane.aeronave_id == Aeronave.id).outerjoin(SistemaAta, Pane.sistema_ata_id == SistemaAta.id).where(
-                or_(
-                    func.lower(Pane.descricao).like(texto_like, escape="\\"),
-                    func.lower(SistemaAta.descricao).like(texto_like, escape="\\"),
-                    func.lower(Aeronave.matricula).like(texto_like, escape="\\"),
-                )
-            )
-
-        if filtros.data_inicio:
-            query = query.where(Pane.data_abertura >= filtros.data_inicio)
-
-        if filtros.data_fim:
-            # Item #28 (relatorio_panes_service.md): data_fim normalmente chega
-            # como uma DATA (ex.: <input type="date"> vira meia-noite UTC ao
-            # ser parseado como datetime). Comparar com `<=` excluía panes
-            # abertas depois de 00:00 no próprio dia final. `< data_fim + 1 dia`
-            # inclui o dia inteiro, tratando data_fim como limite de dia.
-            query = query.where(Pane.data_abertura < filtros.data_fim + timedelta(days=1))
-
-        query = query.offset(filtros.skip).limit(filtros.limit)
-    else:
-        # AUD-14: Garante que nunca retorne todos os registros sem limite
-        query = query.limit(100)
+    query = _filtrar_panes(query, filtros).offset(filtros.skip).limit(filtros.limit)
 
     # Eager-load aeronave para exibir matricula no frontend e responsaveis para o dashboard
     query = query.options(
@@ -353,7 +344,7 @@ async def buscar_pane(
     Returns:
         Tupla (Pane, sequencia, ano) ou None.
     """
-    ranking_sub = _get_ranking_subquery(db)
+    ranking_sub = _get_ranking_subquery()
 
     query = (
         select(Pane, ranking_sub.c.sequencia, ranking_sub.c.ano)
@@ -442,15 +433,20 @@ async def editar_pane(
         pane.comentarios = dados.comentarios
 
     # RN-03: apenas panes abertas podem ser editadas (exceto comentários)
-    if status_atual != StatusPane.ABERTA and (dados.descricao is not None or dados.sistema_ata_id is not None):
+    muda_sistema = "sistema_ata_id" in dados.model_fields_set
+    if status_atual != StatusPane.ABERTA and (dados.descricao is not None or muda_sistema):
         raise domain_exc.ConflitoNegocioError("Apenas panes abertas podem ter descrição ou sistema ATA alterados.")
 
     # Atualizar campos
     if dados.descricao is not None:
         pane.descricao = dados.descricao
 
-    if dados.sistema_ata_id is not None:
+    if muda_sistema and dados.sistema_ata_id != pane.sistema_ata_id:
+        if dados.sistema_ata_id is not None:
+            await _validar_sistema_ata(db, dados.sistema_ata_id)
         pane.sistema_ata_id = dados.sistema_ata_id
+        await db.flush()
+        await db.refresh(pane, ["sistema_ata"])
 
     await db.flush()
     return pane
@@ -562,7 +558,9 @@ async def restaurar_pane(db: AsyncSession, pane_id: uuid.UUID) -> Pane:
         raise domain_exc.ConflitoNegocioError("Pane já está ativa.")
     pane.ativo = True
     await db.flush()
-    await sincronizar_status_aeronave(db, pane.aeronave_id)
+    await sincronizar_status_aeronave(
+        db, pane.aeronave_id, pane_nova=pane.status == StatusPane.ABERTA.value
+    )
     return pane
 
 
@@ -918,10 +916,7 @@ async def adicionar_responsavel(
     if await _ja_e_responsavel(db, pane_id, dados.usuario_id):
         raise domain_exc.ConflitoNegocioError("Usuário já é responsável por esta pane.")
 
-    from app.modules.auth.service import buscar_por_id
-    usuario = await buscar_por_id(db, dados.usuario_id)
-    if not usuario:
-        raise domain_exc.EntidadeNaoEncontradaError("Usuário não encontrado.")
+    usuario = await _buscar_responsavel(db, dados.usuario_id)
 
     responsavel = PaneResponsavel(
         pane_id=pane_id,

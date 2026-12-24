@@ -4,6 +4,9 @@
 
 let inspecaoAtual = null;
 
+/** Militares que podem constar como executores de uma tarefa. */
+let militares = [];
+
 document.addEventListener("DOMContentLoaded", () => {
     const metaTag = document.querySelector('meta[name="inspecao-id"]');
     window.INSPECAO_ID = metaTag ? metaTag.content : null;
@@ -13,7 +16,9 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
     carregarDetalhesInspecao();
+    carregarMilitares();
 
+    document.getElementById('tarefaStatusInput')?.addEventListener('change', mostrarExecutor);
     document.getElementById('btn-close-modal-tarefa')?.addEventListener('click', closeModalTarefa);
     document.getElementById('btn-cancel-modal-tarefa')?.addEventListener('click', closeModalTarefa);
     document.getElementById('formExecutarTarefa')?.addEventListener('submit', salvarTarefa);
@@ -23,6 +28,16 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('btn-cancel-modal-add-tarefa')?.addEventListener('click', closeModalAddTarefa);
     document.getElementById('formAddTarefa')?.addEventListener('submit', salvarAddTarefa);
 });
+
+/** Sem a lista, a tarefa ainda pode ser lançada em nome do usuário da sessão. */
+async function carregarMilitares() {
+    try {
+        const usuarios = await apiFetch('/auth/usuarios');
+        militares = usuarios.filter(u => ['MANTENEDOR', 'ENCARREGADO', 'INSPETOR'].includes(u.funcao));
+    } catch(e) {
+        militares = [];
+    }
+}
 
 async function carregarDetalhesInspecao() {
     try {
@@ -44,9 +59,7 @@ function renderizarLinhasDatas(inspecao) {
 
     let dpeLine = '';
     if (dpe) {
-        const hoje = new Date();
-        const dpeDt = new Date(dpe);
-        const diffDias = Math.ceil((dpeDt - hoje) / (1000 * 60 * 60 * 24));
+        const diffDias = diasAteDpe(dpe);
 
         let dpeColor = 'var(--text-secondary)';
         let dpeLabel = `DPE: ${fmtData(dpe)}`;
@@ -56,7 +69,7 @@ function renderizarLinhasDatas(inspecao) {
                 dpeLabel += ` <span style="font-size:0.8rem; font-weight:600;">(VENCIDA há ${Math.abs(diffDias)}d)</span>`;
             } else if (diffDias <= 7) {
                 dpeColor = 'var(--status-warning, #f39c12)';
-                dpeLabel += ` <span style="font-size:0.8rem; font-weight:600;">(${diffDias}d restantes)</span>`;
+                dpeLabel += ` <span style="font-size:0.8rem; font-weight:600;">(${diffDias === 0 ? 'hoje' : `${diffDias}d restantes`})</span>`;
             }
         }
         dpeLine = `<span style="color:${dpeColor};">${dpeLabel}</span>`;
@@ -66,6 +79,16 @@ function renderizarLinhasDatas(inspecao) {
     if (dataInicio) partes.push(`<span>Início: <strong>${dataInicio}</strong></span>`);
     if (dpeLine)    partes.push(dpeLine);
 
+    // Quem encerrou e quando (LC-64)
+    const encerramento = {
+        'CONCLUIDA': ['Concluída', inspecao.concluido_por, inspecao.data_conclusao],
+        'CANCELADA': ['Cancelada', inspecao.cancelado_por, inspecao.data_cancelamento],
+    }[inspecao.status];
+    if (encerramento && encerramento[1]) {
+        const [rotulo, autor, data] = encerramento;
+        partes.push(`<span>${rotulo} em <strong>${new Date(data).toLocaleString('pt-BR')}</strong> por ${siglaMilitar(autor)}</span>`);
+    }
+
     if (partes.length === 0) return '';
     return `<p style="margin: 0.25rem 0 0 0; font-size: 0.9rem; display: flex; gap: 1.5rem; flex-wrap: wrap;">${partes.join('')}</p>`;
 }
@@ -74,7 +97,7 @@ function renderizarCabecalho() {
     const header = document.getElementById('inspecao-header');
     if (!inspecaoAtual) return;
 
-    const pacotes = inspecaoAtual.tipos_aplicados.map(t => `${t.codigo} (${t.nome})`).join(' + ');
+    const pacotes = inspecaoAtual.tipos_aplicados.map(t => escapeHtml(`${t.codigo} (${t.nome})`)).join(' + ');
     const statusColor = getStatusColor(inspecaoAtual.status);
     
     // Calcula progresso
@@ -111,7 +134,7 @@ function renderizarCabecalho() {
             <button id="btn-cancelar-inspecao" class="btn btn-outline" style="color: var(--status-danger); border-color: var(--status-danger);">
                 Cancelar Inspeção
             </button>
-            <button id="btn-concluir-inspecao" class="btn btn-inspecao" ${todasObrigatoriasFeitas && total > 0 ? '' : 'disabled style="opacity:0.5;" title="Conclua todas as tarefas obrigatórias"'} >
+            <button id="btn-concluir-inspecao" class="btn btn-inspecao" ${todasObrigatoriasFeitas ? '' : 'disabled style="opacity:0.5;" title="Conclua todas as tarefas obrigatórias"'} >
                 <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="vertical-align: middle; margin-right: 5px;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
                 Concluir Inspeção
             </button>
@@ -123,7 +146,7 @@ function renderizarCabecalho() {
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
             <div>
                 <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
-                    <h2 style="margin: 0; font-size: 1.75rem;">A-29 ${inspecaoAtual.aeronave?.matricula || '---'}</h2>
+                    <h2 style="margin: 0; font-size: 1.75rem;">A-29 ${escapeHtml(inspecaoAtual.aeronave?.matricula || '---')}</h2>
                     <span style="font-size: 0.9rem; font-weight: 600; padding: 0.25rem 0.75rem; border-radius: 12px; background: ${statusColor}20; color: ${statusColor}; border: 1px solid ${statusColor};">
                         ${inspecaoAtual.status.replace('_', ' ')}
                     </span>
@@ -132,7 +155,7 @@ function renderizarCabecalho() {
                     <strong>Pacote(s):</strong> ${pacotes}
                 </p>
                 <p style="margin: 0.25rem 0 0 0; color: var(--text-secondary); font-size: 0.9rem;">
-                    Aberto em ${new Date(inspecaoAtual.data_abertura).toLocaleString()} por ${inspecaoAtual.aberto_por?.posto || ''} ${inspecaoAtual.aberto_por?.nome || 'Sistema'}${inspecaoAtual.aberto_por_trigrama ? ` <span style="font-family: monospace; font-size: 0.8rem; font-weight: 700; background: var(--bg-tertiary, rgba(0,0,0,0.08)); padding: 0.1rem 0.4rem; border-radius: 4px; letter-spacing: 0.05rem;">${escapeHtml(inspecaoAtual.aberto_por_trigrama)}</span>` : ''}
+                    Aberto em ${new Date(inspecaoAtual.data_abertura).toLocaleString('pt-BR')} por ${escapeHtml(`${inspecaoAtual.aberto_por?.posto || ''} ${inspecaoAtual.aberto_por?.nome || 'Sistema'}`)}${inspecaoAtual.aberto_por_trigrama ? ` <span style="font-family: monospace; font-size: 0.8rem; font-weight: 700; background: var(--bg-tertiary, rgba(0,0,0,0.08)); padding: 0.1rem 0.4rem; border-radius: 4px; letter-spacing: 0.05rem;">${escapeHtml(inspecaoAtual.aberto_por_trigrama)}</span>` : ''}
                 </p>
                 ${renderizarLinhasDatas(inspecaoAtual)}
                 ${inspecaoAtual.observacoes ? `<p style="margin: 0.5rem 0 0 0; font-size: 0.9rem; background: rgba(0,0,0,0.05); padding: 0.5rem; border-radius: var(--radius-sm); border-left: 3px solid var(--primary-color);">Obs: ${escapeHtml(inspecaoAtual.observacoes)}</p>` : ''}
@@ -175,10 +198,16 @@ function baixarPDFInspecao() {
     window.location.href = `/inspecoes/${window.INSPECAO_ID}/pdf`;
 }
 
+/** O código do manual citado na tarefa (`32-41-00`); sem código, o título. */
+function buscaNosManuais(tarefa) {
+    const textos = [tarefa.codigo_tarefa, tarefa.manual, tarefa.titulo, tarefa.descricao];
+    return textos.join(" ").match(/\b\d{2}-\d{2}-\d{2}\b/)?.[0] || tarefa.titulo;
+}
+
 function renderizarTarefas() {
     const tbody = document.getElementById('tabela-tarefas-body');
     if (!inspecaoAtual || !inspecaoAtual.tarefas || inspecaoAtual.tarefas.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 2rem; color: var(--text-secondary);">Nenhuma tarefa cadastrada nesta inspeção.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 2rem; color: var(--text-secondary);">Nenhuma tarefa nesta inspeção. Use "Adicionar Tarefa" para incluir.</td></tr>';
         return;
     }
 
@@ -202,7 +231,8 @@ function renderizarTarefas() {
             
             rastreabilidade = `<div style="font-size: 0.8rem; text-align: center;">
                 <div style="color: var(--text-secondary);">${dia}/${mes}/${ano} ${hora}:${min}</div>
-                <div style="font-weight: 700; color: var(--primary-color);">${t.executado_por.trigrama || 'SYS'}</div>
+                <div style="font-weight: 700; color: var(--primary-color);">${siglaMilitar(t.executado_por)}</div>
+                ${t.lancado_por && t.lancado_por_id !== t.executado_por_id ? `<div style="color: var(--text-secondary);">lançado por ${siglaMilitar(t.lancado_por)}</div>` : ''}
             </div>`;
         }
         
@@ -219,10 +249,10 @@ function renderizarTarefas() {
             <td style="padding: 0.75rem; color: var(--text-secondary);">${escapeHtml(t.codigo_tarefa || t.manual || t.sistema || '—')}</td>
             <td style="padding: 0.75rem;">
                 <div style="font-weight: 500;">
-                    ${!t.tarefa_catalogo_id ? `<span style="font-size: 0.65rem; background: var(--primary-color); color: white; padding: 2px 6px; border-radius: 4px; margin-right: 5px; font-weight: bold; vertical-align: middle;" title="Tarefa Adicionada Manualmente">${escapeHtml(inspecaoAtual.aberto_por?.trigrama || 'EXT')}</span>` : ''}
+                    ${!t.tarefa_catalogo_id ? `<span style="font-size: 0.65rem; background: var(--primary-color); color: white; padding: 2px 6px; border-radius: 4px; margin-right: 5px; font-weight: bold; vertical-align: middle;" title="Tarefa Adicionada Manualmente">EXTRA</span>` : ''}
                     ${escapeHtml(t.titulo)}
-                    <a href="/publicacoes?q=${encodeURIComponent(t.titulo)}" target="_blank"
-                       title="Buscar este item no acervo de manuais" aria-label="Buscar no manual"
+                    <a href="/manuais/busca?q=${encodeURIComponent(buscaNosManuais(t))}" target="_blank" rel="noopener"
+                       title="Buscar este item nos manuais" aria-label="Buscar no manual"
                        style="margin-left: 0.35rem; color: var(--text-secondary); vertical-align: middle;">
                         <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display:inline; vertical-align: -2px;">
                             <circle cx="11" cy="11" r="7" stroke-width="2"></circle>
@@ -255,16 +285,6 @@ function renderizarTarefas() {
     });
 }
 
-function getStatusColor(status) {
-    const map = {
-        'ABERTA': '#f39c12',
-        'EM_ANDAMENTO': '#3498db',
-        'CONCLUIDA': '#2ecc71',
-        'CANCELADA': '#e74c3c'
-    };
-    return map[status] || 'var(--text-secondary)';
-}
-
 function getTarefaStatusColor(status) {
     const map = {
         'PENDENTE': '#f39c12',
@@ -285,14 +305,43 @@ function openModalTarefa(tarefaId) {
     const statusSelect = document.getElementById('tarefaStatusInput');
     statusSelect.value = t.status === 'PENDENTE' ? 'CONCLUIDA' : t.status; // Default para concluída
     document.getElementById('tarefaObsInput').value = t.observacao_execucao || '';
-    
+    preencherExecutor(t);
+    mostrarExecutor();
+
     // Se inspeção já fechada, desabilita inputs
     const isClosed = (inspecaoAtual.status === 'CONCLUIDA' || inspecaoAtual.status === 'CANCELADA');
     statusSelect.disabled = isClosed;
+    document.getElementById('tarefaExecutorInput').disabled = isClosed;
     document.getElementById('tarefaObsInput').disabled = isClosed;
     document.getElementById('btnSalvarTarefa').style.display = isClosed ? 'none' : 'block';
 
     document.getElementById('modal-executar-tarefa').style.display = 'flex';
+}
+
+/**
+ * Já vem com quem executou ou, na tarefa pendente, com o usuário da sessão (LC-64).
+ * Os dois entram na lista mesmo fora do filtro: executor que saiu do efetivo,
+ * Administrador.
+ */
+function preencherExecutor(tarefa) {
+    const eu = JSON.parse(localStorage.getItem('saa29_user') || '{}');
+    const escolhido = tarefa.executado_por || eu;
+    const lista = [...militares];
+    [escolhido, eu].forEach(u => {
+        if (u.id && !lista.some(m => m.id === u.id)) lista.unshift(u);
+    });
+
+    const select = document.getElementById('tarefaExecutorInput');
+    select.replaceChildren(...lista.map(u => new Option(
+        [u.posto, u.nome].filter(Boolean).join(' ') + (u.trigrama ? ` - ${u.trigrama}` : ''), u.id
+    )));
+    if (escolhido.id) select.value = escolhido.id;
+}
+
+/** Tarefa pendente não tem executor. */
+function mostrarExecutor() {
+    document.getElementById('tarefaExecutorGrupo').hidden =
+        document.getElementById('tarefaStatusInput').value === 'PENDENTE';
 }
 
 function closeModalTarefa() {
@@ -308,11 +357,12 @@ async function salvarTarefa(e) {
     const tarefaId = document.getElementById('tarefaIdInput').value;
     const status = document.getElementById('tarefaStatusInput').value;
     const observacao_execucao = document.getElementById('tarefaObsInput').value.trim() || null;
+    const executado_por_id = document.getElementById('tarefaExecutorInput').value || null;
 
     try {
         await apiFetch(`/inspecoes/tarefas/${tarefaId}`, {
             method: 'PUT',
-            body: { status, observacao_execucao }
+            body: { status, observacao_execucao, executado_por_id }
         });
         showToast("Tarefa atualizada!", "success");
         closeModalTarefa();
@@ -324,12 +374,17 @@ async function salvarTarefa(e) {
     }
 }
 
+/** A situação da aeronave depois da inspeção segue a RN-15 (LC-67). */
+const AVISO_SITUACAO = "A aeronave ficará Disponível, ou Indisponível se houver pane aberta. "
+    + "Se houver outra inspeção aberta, continua em Inspeção. Se estava Estocada, volta a Estocada.";
+
 async function concluirInspecao() {
-    if(!confirm("Atenção: Deseja concluir esta inspeção? Nenhuma tarefa poderá ser alterada e a aeronave retornará para o status DISPONIVEL.")) return;
+    const semTarefas = inspecaoAtual.tarefas.length === 0 ? "Esta inspeção não tem nenhuma tarefa.\n\n" : "";
+    if(!confirm(`${semTarefas}Concluir esta inspeção? As tarefas não poderão mais ser alteradas.\n\n${AVISO_SITUACAO}`)) return;
 
     try {
-        await apiFetch(`/inspecoes/${inspecaoAtual.id}/concluir`, { method: 'POST' });
-        showToast("Inspeção concluída com sucesso!", "success");
+        const resp = await apiFetch(`/inspecoes/${inspecaoAtual.id}/concluir`, { method: 'POST' });
+        showToast(`Inspeção concluída. Aeronave: ${resp.aeronave.status}.`, "success");
         carregarDetalhesInspecao();
     } catch(err) {
         showToast(err.message || "Erro ao concluir inspeção.", "error");
@@ -337,11 +392,11 @@ async function concluirInspecao() {
 }
 
 async function cancelarInspecao() {
-    if(!confirm("Atenção: Deseja cancelar esta inspeção? A aeronave retornará para o status DISPONIVEL.")) return;
+    if(!confirm(`Cancelar esta inspeção? O cancelamento não pode ser desfeito.\n\n${AVISO_SITUACAO}`)) return;
 
     try {
-        await apiFetch(`/inspecoes/${inspecaoAtual.id}/cancelar`, { method: 'POST' });
-        showToast("Inspeção cancelada.", "info");
+        const resp = await apiFetch(`/inspecoes/${inspecaoAtual.id}/cancelar`, { method: 'POST' });
+        showToast(`Inspeção cancelada. Aeronave: ${resp.aeronave.status}.`, "info");
         carregarDetalhesInspecao();
     } catch(err) {
         showToast(err.message || "Erro ao cancelar inspeção.", "error");

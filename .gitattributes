@@ -6,3 +6,4 @@
 # ser byte-a-byte igual ao publicado no npm, o que quebra a verificação de
 # integridade de quem for atualizar a versão.
 app/web/static/js/pdfjs/*.mjs -text
+app/web/static/vendor/pdfjs/** -text

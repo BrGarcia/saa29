@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.aeronaves.models import Aeronave
 from app.modules.auth.models import Usuario
 from app.modules.auth.security import hash_senha
+from app.modules.encarregado import service
 from app.modules.encarregado.models import EncarregadoCiencia
 from app.modules.equipamentos.models import Instalacao, ItemEquipamento, ModeloEquipamento, SlotInventario
 from app.modules.inspecoes.models import Inspecao, InspecaoTarefa
@@ -108,7 +109,7 @@ async def _criar_tarefa_concluida(
 
 
 async def _criar_instalacao(
-    db: AsyncSession, aeronave_id: uuid.UUID, usuario_id: uuid.UUID,
+    db: AsyncSession, aeronave_id: uuid.UUID, usuario_id: uuid.UUID | None,
     data_instalacao: date, criado_em: datetime,
     data_remocao: date | None = None, removido_em: datetime | None = None,
 ) -> Instalacao:
@@ -141,7 +142,7 @@ async def _criar_instalacao(
     db.add(instalacao)
     await db.flush()
     # `created_at` (timestamp do evento de INSTALACAO) tem default server-side
-    # — sobrescrito aqui para controlar a janela de 90 dias nos testes.
+    # — sobrescrito aqui para controlar o momento do evento nos testes.
     instalacao.created_at = criado_em
     await db.flush()
     return instalacao
@@ -168,11 +169,6 @@ async def _criar_controle_vencimento(
         usuario_id=usuario_id, data_instalacao=date.today(),
     )
     db.add(instalacao)
-    await db.flush()
-    # Fora da janela de 90 dias por design: esta instalação existe só para
-    # dar suporte ao item/controle de vencimento do teste — não deve
-    # aparecer como um evento de INVENTARIO pendente por conta própria.
-    instalacao.created_at = datetime.now(timezone.utc) - timedelta(days=200)
     await db.flush()
 
     tipo_controle = TipoControle(id=uuid.uuid4(), nome=f"TC-{suffix[:6]}")
@@ -282,25 +278,63 @@ async def test_agregacao_por_categoria(
 
 
 # ------------------------------------------------------------------ #
-#  2. Janela de 90 dias
+#  2. Sem prazo e sem corte escondido (LC-73)
 # ------------------------------------------------------------------ #
 
 @pytest.mark.asyncio
-async def test_janela_90_dias_exclui_evento_antigo(
+async def test_item_antigo_continua_ate_receber_ciencia(
     client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict,
 ):
     ator = await _criar_usuario(db)
     aeronave = await _criar_aeronave(db)
-    agora = datetime.now(timezone.utc)
-
-    pane_antiga = await _criar_pane_resolvida(db, aeronave.id, ator.id, data_conclusao=agora - timedelta(days=100))
-    pane_recente = await _criar_pane_resolvida(db, aeronave.id, ator.id, data_conclusao=agora - timedelta(days=1))
+    antiga = await _criar_pane_resolvida(
+        db, aeronave.id, ator.id, data_conclusao=datetime.now(timezone.utc) - timedelta(days=400)
+    )
 
     resposta = await client.get(ENDPOINT_PENDENTES, headers=usuario_encarregado_e_token["headers"])
-    ids = _ids_por_categoria(resposta.json(), "PANES")
+    assert antiga.id.hex in _ids_por_categoria(resposta.json(), "PANES")
 
-    assert pane_antiga.id.hex not in ids
-    assert pane_recente.id.hex in ids
+
+@pytest.mark.asyncio
+async def test_total_conta_o_que_passa_do_limite(
+    client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict, monkeypatch,
+):
+    monkeypatch.setattr(service, "LIMITE_POR_CATEGORIA", 2)
+    headers = usuario_encarregado_e_token["headers"]
+    antes = (await client.get(ENDPOINT_PENDENTES, headers=headers)).json()
+
+    ator = await _criar_usuario(db)
+    aeronave = await _criar_aeronave(db)
+    for dias in range(3):
+        await _criar_pane_resolvida(
+            db, aeronave.id, ator.id, data_conclusao=datetime.now(timezone.utc) - timedelta(days=dias)
+        )
+
+    dados = (await client.get(ENDPOINT_PENDENTES, headers=headers)).json()
+    assert len(dados["itens_por_categoria"]["PANES"]) == 2
+    assert dados["totais_por_categoria"]["PANES"] == antes["totais_por_categoria"]["PANES"] + 3
+    assert dados["total"] == sum(dados["totais_por_categoria"].values())
+
+
+@pytest.mark.asyncio
+async def test_carga_inicial_sem_autor_nao_e_alteracao(
+    client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict,
+):
+    """A carga vem do SILOMS: não há o que transcrever. A remoção feita depois,
+    por um usuário, aparece."""
+    ator = await _criar_usuario(db)
+    aeronave = await _criar_aeronave(db)
+    agora = datetime.now(timezone.utc)
+    carga = await _criar_instalacao(
+        db, aeronave.id, None, data_instalacao=date(2026, 1, 1), criado_em=agora - timedelta(days=5),
+        data_remocao=agora.date(), removido_em=agora - timedelta(hours=1),
+    )
+    carga.removido_por_id = ator.id
+    await db.flush()
+
+    dados = (await client.get(ENDPOINT_PENDENTES, headers=usuario_encarregado_e_token["headers"])).json()
+    eventos = [i for i in dados["itens_por_categoria"]["INVENTARIO"] if i["registro_id"] == carga.id.hex]
+    assert [(e["evento"], e["responsavel_trigrama"]) for e in eventos] == [("REMOCAO", ator.trigrama)]
 
 
 # ------------------------------------------------------------------ #
@@ -488,3 +522,195 @@ async def test_pane_excluida_nao_aparece_em_pendentes(
 
     resposta = await client.get(ENDPOINT_PENDENTES, headers=usuario_encarregado_e_token["headers"])
     assert pane_excluida.id.hex not in _ids_por_categoria(resposta.json(), "PANES")
+
+
+# ------------------------------------------------------------------ #
+#  9. Serial que saiu na troca (LC-72)
+# ------------------------------------------------------------------ #
+
+async def _trocar_na_posicao(
+    db: AsyncSession, anterior: Instalacao, usuario_id: uuid.UUID, em: datetime,
+) -> Instalacao:
+    """Troca o item da posição, como faz o Inventário: remoção e instalação
+    no mesmo instante e no mesmo dia."""
+    anterior.data_remocao = em.date()
+    anterior.removido_em = em
+    anterior.removido_por_id = usuario_id
+    await db.flush()
+    velho = await db.get(ItemEquipamento, anterior.item_id)
+    item = ItemEquipamento(
+        id=uuid.uuid4(), modelo_id=velho.modelo_id, numero_serie=f"SN-NOVO-{uuid.uuid4().hex[:6]}"
+    )
+    db.add(item)
+    await db.flush()
+    nova = Instalacao(
+        id=uuid.uuid4(), item_id=item.id, aeronave_id=anterior.aeronave_id, slot_id=anterior.slot_id,
+        usuario_id=usuario_id, data_instalacao=em.date(), created_at=em,
+    )
+    db.add(nova)
+    await db.flush()
+    return nova
+
+
+async def _sn(db: AsyncSession, instalacao: Instalacao) -> str:
+    return (await db.get(ItemEquipamento, instalacao.item_id)).numero_serie
+
+
+@pytest.mark.asyncio
+async def test_trocas_no_mesmo_dia_mostram_o_serial_que_saiu(
+    client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict,
+):
+    """Instalação e duas trocas no mesmo dia: cada cartão mostra o serial certo."""
+    ator = await _criar_usuario(db)
+    aeronave = await _criar_aeronave(db)
+    agora = datetime.now(timezone.utc)
+    primeira = await _criar_instalacao(
+        db, aeronave.id, ator.id, data_instalacao=agora.date(), criado_em=agora - timedelta(minutes=30)
+    )
+    segunda = await _trocar_na_posicao(db, primeira, ator.id, agora - timedelta(minutes=20))
+    terceira = await _trocar_na_posicao(db, segunda, ator.id, agora - timedelta(minutes=10))
+
+    dados = (await client.get(ENDPOINT_PENDENTES, headers=usuario_encarregado_e_token["headers"])).json()
+    detalhes = {
+        i["registro_id"]: i["detalhe"] for i in dados["itens_por_categoria"]["INVENTARIO"]
+        if i["evento"] == "INSTALACAO"
+    }
+    sn1, sn2, sn3 = await _sn(db, primeira), await _sn(db, segunda), await _sn(db, terceira)
+    assert detalhes[primeira.id.hex] == f"— → {sn1}"
+    assert detalhes[segunda.id.hex] == f"{sn1} → {sn2}"
+    assert detalhes[terceira.id.hex] == f"{sn2} → {sn3}"
+
+
+@pytest.mark.asyncio
+async def test_remocao_antiga_sem_momento_usa_o_dia(
+    client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict,
+):
+    ator = await _criar_usuario(db)
+    aeronave = await _criar_aeronave(db)
+    agora = datetime.now(timezone.utc)
+    antiga = await _criar_instalacao(
+        db, aeronave.id, ator.id, data_instalacao=date(2026, 1, 1), criado_em=agora - timedelta(days=9)
+    )
+    nova = await _trocar_na_posicao(db, antiga, ator.id, agora)
+    antiga.removido_em = None
+    await db.flush()
+
+    dados = (await client.get(ENDPOINT_PENDENTES, headers=usuario_encarregado_e_token["headers"])).json()
+    detalhe = next(
+        i["detalhe"] for i in dados["itens_por_categoria"]["INVENTARIO"] if i["registro_id"] == nova.id.hex
+    )
+    assert detalhe == f"{await _sn(db, antiga)} → {await _sn(db, nova)}"
+
+
+# ------------------------------------------------------------------ #
+#  10. Ciência só do que existe (LC-74)
+# ------------------------------------------------------------------ #
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("categoria, evento, esperado", [
+    ("PANES", "CONCLUSAO", 404),        # registro inexistente
+    ("PANES", "PRORROGACAO", 409),      # evento de outra categoria
+    ("INVENTARIO", "CONCLUSAO", 409),
+])
+async def test_ciencia_recusa_o_que_nao_existe(
+    client: AsyncClient, usuario_encarregado_e_token: dict, categoria: str, evento: str, esperado: int,
+):
+    resposta = await client.post(
+        ENDPOINT_CIENCIA, headers=usuario_encarregado_e_token["headers"],
+        json={"categoria": categoria, "evento": evento, "registro_id": uuid.uuid4().hex},
+    )
+    assert resposta.status_code == esperado, resposta.text
+
+
+@pytest.mark.asyncio
+async def test_ciencia_recusa_pane_excluida(
+    client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict,
+):
+    ator = await _criar_usuario(db)
+    aeronave = await _criar_aeronave(db)
+    pane = await _criar_pane_resolvida(
+        db, aeronave.id, ator.id, data_conclusao=datetime.now(timezone.utc), ativo=False
+    )
+    resposta = await client.post(
+        ENDPOINT_CIENCIA, headers=usuario_encarregado_e_token["headers"],
+        json={"categoria": "PANES", "evento": "CONCLUSAO", "registro_id": pane.id.hex},
+    )
+    assert resposta.status_code == 404
+
+
+# ------------------------------------------------------------------ #
+#  11. Ciência em lote (LC-73)
+# ------------------------------------------------------------------ #
+
+@pytest.mark.asyncio
+async def test_lote_da_ciencia_so_na_categoria_e_no_que_estava_na_tela(
+    client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict, monkeypatch,
+):
+    monkeypatch.setattr(service, "LIMITE_POR_CATEGORIA", 2)
+    monkeypatch.setattr(service, "TAMANHO_LOTE", 2)
+    headers = usuario_encarregado_e_token["headers"]
+    ator = await _criar_usuario(db)
+    aeronave = await _criar_aeronave(db)
+    agora = datetime.now(timezone.utc)
+    vistas = [
+        await _criar_pane_resolvida(db, aeronave.id, ator.id, data_conclusao=agora - timedelta(days=d))
+        for d in (1, 2, 200)
+    ]
+    tarefa = await _criar_tarefa_concluida(db, aeronave.id, ator.id, data_execucao=agora - timedelta(days=1))
+
+    tela = (await client.get(ENDPOINT_PENDENTES, headers=headers)).json()
+    depois_da_tela = await _criar_pane_resolvida(
+        db, aeronave.id, ator.id, data_conclusao=datetime.now(timezone.utc) + timedelta(seconds=2)
+    )
+
+    lote = await client.post(
+        f"{ENDPOINT_CIENCIA}/lote", headers=headers,
+        json={"categoria": "PANES", "ate": tela["consultado_em"]},
+    )
+    assert lote.status_code == 200, lote.text
+    assert len(lote.json()["ids"]) == tela["totais_por_categoria"]["PANES"] >= len(vistas)
+
+    dados = (await client.get(ENDPOINT_PENDENTES, headers=headers)).json()
+    assert _ids_por_categoria(dados, "PANES") == {depois_da_tela.id.hex}
+    assert tarefa.id.hex in _ids_por_categoria(dados, "INSPECAO")
+
+    # Desfazer devolve tudo, e repetir não dá erro.
+    for _ in range(2):
+        desfeito = await client.post(
+            f"{ENDPOINT_CIENCIA}/lote/desfazer", headers=headers, json={"ids": lote.json()["ids"]}
+        )
+        assert desfeito.status_code == 204
+    dados = (await client.get(ENDPOINT_PENDENTES, headers=headers)).json()
+    assert dados["totais_por_categoria"]["PANES"] == tela["totais_por_categoria"]["PANES"] + 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("rota, corpo", [
+    ("lote", {"categoria": "PANES", "ate": "2026-12-23T10:00:00-03:00"}),
+    ("lote/desfazer", {"ids": [str(uuid.uuid4())]}),
+])
+async def test_lote_e_restrito_ao_encarregado(
+    client: AsyncClient, usuario_mantenedor_e_token: dict, rota: str, corpo: dict,
+):
+    resposta = await client.post(
+        f"{ENDPOINT_CIENCIA}/{rota}", headers=usuario_mantenedor_e_token["headers"], json=corpo
+    )
+    assert resposta.status_code == 403
+
+
+# ------------------------------------------------------------------ #
+#  12. Horário com fuso (LC-93)
+# ------------------------------------------------------------------ #
+
+@pytest.mark.asyncio
+async def test_horario_sai_no_fuso_da_unidade(
+    client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict,
+):
+    ator = await _criar_usuario(db)
+    aeronave = await _criar_aeronave(db)
+    pane = await _criar_pane_resolvida(
+        db, aeronave.id, ator.id, data_conclusao=datetime(2026, 12, 23, 1, 30, tzinfo=timezone.utc)
+    )
+    dados = (await client.get(ENDPOINT_PENDENTES, headers=usuario_encarregado_e_token["headers"])).json()
+    data = next(i["data_evento"] for i in dados["itens_por_categoria"]["PANES"] if i["registro_id"] == pane.id.hex)
+    assert data == "2026-12-22T22:30:00-03:00"

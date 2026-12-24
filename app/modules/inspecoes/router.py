@@ -16,6 +16,7 @@ from app.bootstrap.dependencies import CurrentUser, DBSession, EncarregadoOuAdmi
 from app.modules.inspecoes import schemas, service, pdf_service
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusInspecao
+from app.shared.core.tempo import para_local
 from app.shared.exporter import gerar_csv, gerar_xlsx
 
 router = APIRouter()
@@ -23,23 +24,29 @@ router = APIRouter()
 
 @router.get(
     "/tipos",
-    response_model=list[schemas.TipoInspecaoOut],
-    summary="Listar tipos de inspecao",
+    response_model=list[schemas.TipoInspecaoListItem],
+    summary="Listar tipos de inspeção",
 )
 async def listar_tipos_inspecao(
     db: DBSession,
     _: CurrentUser,
     incluir_inativos: bool = Query(default=False),
-) -> list[schemas.TipoInspecaoOut]:
+) -> list[schemas.TipoInspecaoListItem]:
     tipos = await service.listar_tipos_inspecao(db, incluir_inativos=incluir_inativos)
-    return [schemas.TipoInspecaoOut.model_validate(tipo) for tipo in tipos]
+    totais = await service.contar_tarefas_por_tipo(db)
+    return [
+        schemas.TipoInspecaoListItem.model_validate(tipo).model_copy(
+            update={"total_tarefas": totais.get(tipo.id, 0)}
+        )
+        for tipo in tipos
+    ]
 
 
 @router.post(
     "/tipos",
     response_model=schemas.TipoInspecaoOut,
     status_code=status.HTTP_201_CREATED,
-    summary="Criar tipo de inspecao",
+    summary="Criar tipo de inspeção",
 )
 async def criar_tipo_inspecao(
     dados: schemas.TipoInspecaoCreate,
@@ -53,12 +60,12 @@ async def criar_tipo_inspecao(
 @router.put(
     "/tipos/{tipo_id}",
     response_model=schemas.TipoInspecaoOut,
-    summary="Atualizar tipo de inspecao",
+    summary="Atualizar tipo de inspeção",
 )
 @router.patch(
     "/tipos/{tipo_id}",
     response_model=schemas.TipoInspecaoOut,
-    summary="Atualizar tipo de inspecao (parcial)",
+    summary="Atualizar tipo de inspeção (parcial)",
 )
 async def atualizar_tipo_inspecao(
     tipo_id: uuid.UUID,
@@ -75,7 +82,7 @@ async def atualizar_tipo_inspecao(
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
     response_class=Response,
-    summary="Desativar tipo de inspecao",
+    summary="Desativar tipo de inspeção",
 )
 async def desativar_tipo_inspecao(
     tipo_id: uuid.UUID,
@@ -88,7 +95,7 @@ async def desativar_tipo_inspecao(
 @router.get(
     "/tarefas-catalogo",
     response_model=list[schemas.TarefaCatalogoOut],
-    summary="Listar tarefas do catalogo",
+    summary="Listar tarefas do catálogo",
 )
 async def listar_tarefas_catalogo(
     db: DBSession,
@@ -103,7 +110,7 @@ async def listar_tarefas_catalogo(
     "/tarefas-catalogo",
     response_model=schemas.TarefaCatalogoOut,
     status_code=status.HTTP_201_CREATED,
-    summary="Criar tarefa no catalogo",
+    summary="Criar tarefa no catálogo",
 )
 async def criar_tarefa_catalogo(
     dados: schemas.TarefaCatalogoCreate,
@@ -117,7 +124,7 @@ async def criar_tarefa_catalogo(
 @router.put(
     "/tarefas-catalogo/{tarefa_id}",
     response_model=schemas.TarefaCatalogoOut,
-    summary="Atualizar tarefa no catalogo",
+    summary="Atualizar tarefa no catálogo",
 )
 async def atualizar_tarefa_catalogo(
     tarefa_id: uuid.UUID,
@@ -134,7 +141,7 @@ async def atualizar_tarefa_catalogo(
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
     response_class=Response,
-    summary="Desativar tarefa no catalogo",
+    summary="Desativar tarefa no catálogo",
 )
 async def desativar_tarefa_catalogo(
     tarefa_id: uuid.UUID,
@@ -227,7 +234,7 @@ async def reordenar_tarefas_template(
 @router.put(
     "/tarefas/{tarefa_id}",
     response_model=schemas.InspecaoTarefaOut,
-    summary="Atualizar tarefa de inspecao",
+    summary="Atualizar tarefa de inspeção",
 )
 async def atualizar_tarefa_inspecao(
     tarefa_id: uuid.UUID,
@@ -247,10 +254,11 @@ async def atualizar_tarefa_inspecao(
 @router.get(
     "/",
     response_model=list[schemas.InspecaoListItem],
-    summary="Listar inspecoes",
+    summary="Listar inspeções",
 )
 async def listar_inspecoes(
     db: DBSession,
+    response: Response,
     _: CurrentUser,
     aeronave_id: uuid.UUID | None = Query(default=None),
     tipo_inspecao_id: uuid.UUID | None = Query(default=None),
@@ -258,6 +266,8 @@ async def listar_inspecoes(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=1000),
 ) -> list[schemas.InspecaoListItem]:
+    """Lista inspeções, até 200 por página. O total do filtro vai no cabeçalho
+    `X-Total-Count`."""
     filtros = schemas.FiltroInspecao(
         aeronave_id=aeronave_id,
         tipo_inspecao_id=tipo_inspecao_id,
@@ -265,6 +275,7 @@ async def listar_inspecoes(
         skip=skip,
         limit=limit,
     )
+    response.headers["X-Total-Count"] = str(await service.contar_inspecoes(db, filtros))
     inspecoes = await service.listar_inspecoes(db, filtros)
     contagens = await service.contar_tarefas_por_inspecao(db, [i.id for i in inspecoes])
     resposta: list[schemas.InspecaoListItem] = []
@@ -281,7 +292,7 @@ async def listar_inspecoes(
 
 @router.get(
     "/export",
-    summary="Exportar relatorio de inspecoes (CSV/XLSX)",
+    summary="Exportar relatório de inspeções (CSV/XLSX)",
 )
 async def exportar_inspecoes(
     db: DBSession,
@@ -290,14 +301,9 @@ async def exportar_inspecoes(
     aeronave_id: uuid.UUID | None = Query(default=None),
     status_inspecao: StatusInspecao | None = Query(default=None, alias="status"),
 ):
-    """Exporta lista de inspecoes em CSV ou XLSX."""
-    filtros = schemas.FiltroInspecao(
-        aeronave_id=aeronave_id,
-        status=status_inspecao,
-        skip=0,
-        limit=1000,
-    )
-    inspecoes = await service.listar_inspecoes(db, filtros)
+    """Exporta todas as inspeções do filtro em CSV ou XLSX."""
+    filtros = schemas.FiltroInspecao(aeronave_id=aeronave_id, status=status_inspecao)
+    inspecoes = await service.listar_inspecoes(db, filtros, todas=True)
     contagens = await service.contar_tarefas_por_inspecao(db, [i.id for i in inspecoes])
     headers = ["Aeronave", "Tipo Inspeção", "Status", "Data Início", "Data Prevista (DPE)", "Progresso %"]
     rows = []
@@ -309,14 +315,14 @@ async def exportar_inspecoes(
         # relacionamento real é `tipos_aplicados` (lista); toda chamada a
         # este endpoint levantava AttributeError -> 500.
         tipo = ", ".join(t.nome for t in insp.tipos_aplicados) if insp.tipos_aplicados else ""
-        dt_ini = insp.data_inicio.strftime("%d/%m/%Y") if insp.data_inicio else ""
+        dt_ini = para_local(insp.data_inicio).strftime("%d/%m/%Y") if insp.data_inicio else ""
         # BUG-01: `insp.dpe` também nunca existiu — o campo se chama
         # `data_fim_prevista`.
-        dt_dpe = insp.data_fim_prevista.strftime("%d/%m/%Y") if insp.data_fim_prevista else ""
+        dt_dpe = para_local(insp.data_fim_prevista).strftime("%d/%m/%Y") if insp.data_fim_prevista else ""
         rows.append([anv, tipo, insp.status.value if hasattr(insp.status, "value") else str(insp.status), dt_ini, dt_dpe, f"{percentual:.1f}%"])
 
     if fmt == "xlsx":
-        content = gerar_xlsx("Inspecoes", headers, rows)
+        content = gerar_xlsx("Inspeções", headers, rows)
         return Response(
             content=content,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -378,7 +384,7 @@ async def gerar_checklist_inspecao(
 @router.get(
     "/{inspecao_id}",
     response_model=schemas.InspecaoOut,
-    summary="Detalhar inspecao",
+    summary="Detalhar inspeção",
 )
 async def buscar_inspecao(
     inspecao_id: uuid.UUID,
@@ -387,7 +393,7 @@ async def buscar_inspecao(
 ) -> schemas.InspecaoOut:
     inspecao = await service.buscar_inspecao(db, inspecao_id)
     if not inspecao:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inspecao nao encontrada.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inspeção não encontrada.")
     return schemas.InspecaoOut.model_validate(inspecao)
 
 
@@ -395,7 +401,7 @@ async def buscar_inspecao(
     "/",
     response_model=schemas.InspecaoOut,
     status_code=status.HTTP_201_CREATED,
-    summary="Abrir inspecao",
+    summary="Abrir inspeção",
 )
 async def abrir_inspecao(
     dados: schemas.InspecaoCreate,
@@ -409,7 +415,7 @@ async def abrir_inspecao(
 @router.put(
     "/{inspecao_id}",
     response_model=schemas.InspecaoOut,
-    summary="Atualizar observacoes da inspecao",
+    summary="Atualizar observações da inspeção",
 )
 async def atualizar_inspecao(
     inspecao_id: uuid.UUID,
@@ -424,7 +430,7 @@ async def atualizar_inspecao(
 @router.post(
     "/{inspecao_id}/concluir",
     response_model=schemas.InspecaoOut,
-    summary="Concluir inspecao",
+    summary="Concluir inspeção",
 )
 async def concluir_inspecao(
     inspecao_id: uuid.UUID,
@@ -438,21 +444,21 @@ async def concluir_inspecao(
 @router.post(
     "/{inspecao_id}/cancelar",
     response_model=schemas.InspecaoOut,
-    summary="Cancelar inspecao",
+    summary="Cancelar inspeção",
 )
 async def cancelar_inspecao(
     inspecao_id: uuid.UUID,
     db: DBSession,
-    _: EncarregadoInspetorOuAdmin,
+    usuario_atual: EncarregadoInspetorOuAdmin,
 ) -> schemas.InspecaoOut:
-    inspecao = await service.cancelar_inspecao(db, inspecao_id)
+    inspecao = await service.cancelar_inspecao(db, inspecao_id, usuario_atual.id)
     return schemas.InspecaoOut.model_validate(inspecao)
 
 
 @router.get(
     "/{inspecao_id}/tarefas",
     response_model=list[schemas.InspecaoTarefaOut],
-    summary="Listar tarefas de uma inspecao",
+    summary="Listar tarefas de uma inspeção",
 )
 async def listar_tarefas_inspecao(
     inspecao_id: uuid.UUID,
@@ -461,7 +467,7 @@ async def listar_tarefas_inspecao(
 ) -> list[schemas.InspecaoTarefaOut]:
     inspecao = await service.buscar_inspecao(db, inspecao_id)
     if not inspecao:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inspecao nao encontrada.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inspeção não encontrada.")
     return [schemas.InspecaoTarefaOut.model_validate(tarefa) for tarefa in inspecao.tarefas]
 
 
@@ -469,7 +475,7 @@ async def listar_tarefas_inspecao(
     "/{inspecao_id}/tarefas",
     response_model=schemas.InspecaoTarefaOut,
     status_code=status.HTTP_201_CREATED,
-    summary="Adicionar tarefa avulsa a inspecao",
+    summary="Adicionar tarefa avulsa à inspeção",
 )
 async def adicionar_tarefa_avulsa(
     inspecao_id: uuid.UUID,

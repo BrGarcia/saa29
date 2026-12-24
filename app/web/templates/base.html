@@ -4,13 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SAA29 - Painel Tático</title>
+    <title>{% block titulo %}SAA29 - Painel Tático{% endblock %}</title>
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
     <link rel="stylesheet" href="/static/css/index.css">
     
     {% if request and request.state and request.state.csrf_token %}
     <meta name="csrf-token" content="{{ request.state.csrf_token }}">
     {% endif %}
+    {% block head %}{% endblock %}
 </head>
 
 <body>
@@ -93,7 +94,7 @@
                                 <polyline points="12 6 12 12 16 14"></polyline>
                             </svg>
                         </a>
-                        <a href="/calendario" class="btn-icon" aria-label="Calendario" title="Calendario"
+                        <a href="/calendario" class="btn-icon" aria-label="Calendário" title="Calendário"
                             style="width: 38px; height: 38px; {% if request.url.path == '/calendario' %}color: var(--primary-color); background: var(--bg-tertiary); border-color: var(--primary-color);{% endif %}">
                             <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <rect x="3" y="4" width="18" height="17" rx="2" stroke-width="2"></rect>
@@ -111,8 +112,8 @@
                                 </path>
                             </svg>
                         </a>
-                        <a href="/publicacoes" class="btn-icon" aria-label="Publicações" title="Publicações"
-                            style="width: 38px; height: 38px; {% if request.url.path.startswith('/publicacoes') %}color: var(--primary-color); background: var(--bg-tertiary); border-color: var(--primary-color);{% endif %}">
+                        <a href="/manuais" class="btn-icon" aria-label="Manuais" title="Manuais e publicações"
+                            style="width: 38px; height: 38px; {% if request.url.path.startswith(('/manuais', '/publicacoes')) %}color: var(--primary-color); background: var(--bg-tertiary); border-color: var(--primary-color);{% endif %}">
                             <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25">

@@ -144,7 +144,7 @@ async def test_segunda_tentativa_com_token_rotacionado_nao_leva_403(
         headers={CSRF_HEADER: token_rotacionado, "X-Skip-CSRF": "false"},
     )
     assert segunda_tentativa.status_code == 401
-    assert segunda_tentativa.json()["detail"] == "Credenciais inválidas."
+    assert segunda_tentativa.json()["detail"].startswith("Login ou senha incorretos.")
 
     # Prova de que o teste e significativo: o token velho ja rotacionado
     # (comportamento do bug, sem a sincronia) realmente leva a 403.

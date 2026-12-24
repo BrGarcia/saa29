@@ -43,6 +43,32 @@ async def dar_ciencia(
     return await service.dar_ciencia(db, dados, usuario_atual.id)
 
 
+@router.post(
+    "/ciencia/lote",
+    response_model=schemas.CienciaEmLoteOut,
+    summary="Registrar ciência de todos os itens pendentes de uma categoria",
+)
+async def dar_ciencia_em_lote(
+    dados: schemas.DarCienciaEmLoteRequest,
+    db: DBSession,
+    usuario_atual: EncarregadoOuAdmin,
+) -> schemas.CienciaEmLoteOut:
+    return await service.dar_ciencia_em_lote(db, dados, usuario_atual.id)
+
+
+@router.post(
+    "/ciencia/lote/desfazer",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Desfazer um lote de ciências",
+)
+async def desfazer_ciencias(
+    dados: schemas.DesfazerCienciasRequest,
+    db: DBSession,
+    _: EncarregadoOuAdmin,
+) -> None:
+    await service.desfazer_ciencias(db, dados.ids)
+
+
 @router.delete(
     "/ciencia/{ciencia_id}",
     status_code=status.HTTP_204_NO_CONTENT,

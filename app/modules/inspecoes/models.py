@@ -135,6 +135,9 @@ class Inspecao(Base):
     aberto_por_trigrama: Mapped[str | None] = mapped_column(String(10), nullable=True)
     concluido_por_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=True)
     concluido_por_trigrama: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    data_cancelamento: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancelado_por_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=True)
+    cancelado_por_trigrama: Mapped[str | None] = mapped_column(String(10), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now(), nullable=False)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
 
@@ -145,6 +148,7 @@ class Inspecao(Base):
     aeronave = relationship("Aeronave", lazy="select")
     aberto_por = relationship("Usuario", foreign_keys=[aberto_por_id], lazy="select")
     concluido_por = relationship("Usuario", foreign_keys=[concluido_por_id], lazy="select")
+    cancelado_por = relationship("Usuario", foreign_keys=[cancelado_por_id], lazy="select")
     tarefas: Mapped[list["InspecaoTarefa"]] = relationship(
         back_populates="inspecao",
         cascade="all, delete-orphan",
@@ -181,6 +185,8 @@ class InspecaoTarefa(Base):
     observacao_execucao: Mapped[str | None] = mapped_column(Text, nullable=True)
     executado_por_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=True)
     data_execucao: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Quem registrou no sistema, que pode não ser quem executou (LC-64).
+    lancado_por_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=True)
     pane_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("panes.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now(), nullable=False)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
@@ -188,6 +194,7 @@ class InspecaoTarefa(Base):
     inspecao: Mapped["Inspecao"] = relationship(back_populates="tarefas")
     tarefa_catalogo: Mapped["TarefaCatalogo | None"] = relationship(back_populates="tarefas_instanciadas")
     executado_por = relationship("Usuario", foreign_keys=[executado_por_id], lazy="select")
+    lancado_por = relationship("Usuario", foreign_keys=[lancado_por_id], lazy="select")
 
     def __repr__(self) -> str:
         return f"<InspecaoTarefa id={self.id} status={self.status!r} ordem={self.ordem}>"

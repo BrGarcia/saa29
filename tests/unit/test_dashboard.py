@@ -120,43 +120,6 @@ async def _criar_instalacao(db: AsyncSession, aeronave_id,
     return instalacao
 
 
-async def _criar_controle_vencimento(db: AsyncSession, status: str):
-    from app.modules.vencimentos.models import ControleVencimento, TipoControle
-    from app.modules.equipamentos.models import ModeloEquipamento, ItemEquipamento
-    # Modelo de equipamento
-    modelo = ModeloEquipamento(
-        part_number=f"PN-{uuid.uuid4().hex[:6]}",
-        nome_generico=f"Equip-{uuid.uuid4().hex[:4]}",
-    )
-    db.add(modelo)
-    await db.flush()
-    # Item de equipamento
-    item = ItemEquipamento(
-        modelo_id=modelo.id,
-        numero_serie=f"SN-{uuid.uuid4().hex[:8]}",
-        status="ATIVO",
-    )
-    db.add(item)
-    await db.flush()
-    # Tipo de controle
-    tipo = TipoControle(
-        nome=f"TC-{uuid.uuid4().hex[:4]}",
-        descricao="Tipo de teste",
-    )
-    db.add(tipo)
-    await db.flush()
-    # Controle de vencimento
-    controle = ControleVencimento(
-        item_id=item.id,
-        tipo_controle_id=tipo.id,
-        status=status,
-        origem="PADRAO",
-    )
-    db.add(controle)
-    await db.flush()
-    return controle
-
-
 async def _criar_inspecao(db: AsyncSession, aeronave_id, aberto_por_id,
                           status: str = "ABERTA"):
     from app.modules.inspecoes.models import Inspecao
@@ -176,10 +139,11 @@ async def _criar_slot_com_instalacao(
 ):
     """Cria modelo/slot/item/instalação ATIVA para a aeronave e, opcionalmente,
     um controle de vencimento (com prorrogação ativa) vinculado ao item — setup
-    mínimo para testar get_frota_agregada sem depender de _criar_controle_vencimento
-    (que cria um item órfão, sem instalação nem aeronave)."""
+    mínimo para testar os contadores de vencimento."""
     from app.modules.equipamentos.models import ModeloEquipamento, SlotInventario, ItemEquipamento, Instalacao
-    from app.modules.vencimentos.models import ControleVencimento, TipoControle, ProrrogacaoVencimento
+    from app.modules.vencimentos.models import (
+        ControleVencimento, EquipamentoControle, ProrrogacaoVencimento, TipoControle,
+    )
 
     suffix = uuid.uuid4().hex[:8]
     modelo = ModeloEquipamento(part_number=f"PN-{suffix}", nome_generico=f"Equip-{suffix}")
@@ -206,6 +170,7 @@ async def _criar_slot_com_instalacao(
         tipo = TipoControle(nome=f"TC-{suffix}", descricao="Tipo de teste")
         db.add(tipo)
         await db.flush()
+        db.add(EquipamentoControle(modelo_id=modelo.id, tipo_controle_id=tipo.id, periodicidade_meses=12))
         controle = ControleVencimento(
             item_id=item.id, tipo_controle_id=tipo.id,
             data_vencimento=data_vencimento, status="OK",
@@ -356,19 +321,18 @@ async def test_vencimentos_summary_banco_vazio_retorna_zeros(db: AsyncSession):
 
 @pytest.mark.asyncio
 async def test_vencimentos_summary_agrupa_por_status(db: AsyncSession):
-    """Deve agrupar corretamente os controles por status."""
-    await _criar_controle_vencimento(db, "OK")
-    await _criar_controle_vencimento(db, "OK")
-    await _criar_controle_vencimento(db, "VENCENDO")
-    await _criar_controle_vencimento(db, "VENCIDO")
-    await _criar_controle_vencimento(db, "PRORROGADO")
+    """Agrupa pela data, e não pelo status gravado, que aqui é sempre OK (LC-02)."""
+    aeronave = await _criar_aeronave(db, "5999")
+    hoje = date.today()
+    for dias in (90, 90, 10, -5):
+        await _criar_slot_com_instalacao(db, aeronave.id, data_vencimento=hoje + timedelta(days=dias))
+    await _criar_slot_com_instalacao(
+        db, aeronave.id, data_vencimento=hoje - timedelta(days=5), prorrogado_para=hoje + timedelta(days=20)
+    )
 
     resultado = await service.get_vencimentos_summary(db)
 
-    assert resultado.ok >= 2
-    assert resultado.vencendo >= 1
-    assert resultado.vencido >= 1
-    assert resultado.prorrogado >= 1
+    assert (resultado.ok, resultado.vencendo, resultado.vencido, resultado.prorrogado) == (2, 1, 1, 1)
 
 
 # ===========================================================================
@@ -497,10 +461,9 @@ async def test_frota_summary_override_status_inspecao_ativa(db: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_frota_summary_override_status_pane_aberta(db: AsyncSession):
-    """BUG-01: antes, panes_ativas era um set[UUID] comparado contra uma str
-    (ac_id_str) — nunca batia, e uma aeronave com pane ABERTA continuava
-    aparecendo com o status base do banco em vez de INDISPONIVEL."""
+async def test_frota_summary_respeita_aeronave_liberada_com_pane_aberta(db: AsyncSession):
+    """LC-35: a pane indisponibiliza a aeronave ao ser aberta (panes.service);
+    se ela foi liberada depois, o Dashboard mostra a situação escolhida."""
     aeronave = await _criar_aeronave(db, "T-PANE", "DISPONIVEL")
     usuario = await _criar_usuario(db)
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA")
@@ -508,7 +471,19 @@ async def test_frota_summary_override_status_pane_aberta(db: AsyncSession):
     resultado = await service.get_frota_summary(db)
 
     a_res = next(a for a in resultado.aeronaves if a.matricula == "T-PANE")
-    assert a_res.status == "INDISPONIVEL"
+    assert a_res.status == "DISPONIVEL"
+
+
+@pytest.mark.asyncio
+async def test_frota_summary_inativa_prevalece_sobre_inspecao_ativa(db: AsyncSession):
+    aeronave = await _criar_aeronave(db, "T-INAT", "INATIVA")
+    usuario = await _criar_usuario(db)
+    await _criar_inspecao(db, aeronave.id, usuario.id, status="ABERTA")
+
+    resultado = await service.get_frota_summary(db)
+
+    a_res = next(a for a in resultado.aeronaves if a.matricula == "T-INAT")
+    assert a_res.status == "INATIVA"
 
 
 # ===========================================================================
@@ -670,7 +645,7 @@ async def test_frota_agregada_conta_panes_inspecoes_e_vencimentos(db: AsyncSessi
 
 
 @pytest.mark.asyncio
-async def test_frota_agregada_status_indisponivel_por_pane_sem_inspecao(db: AsyncSession):
+async def test_frota_agregada_respeita_aeronave_liberada_com_pane_aberta(db: AsyncSession):
     aeronave = await _criar_aeronave(db, f"AGR{uuid.uuid4().hex[:3]}", "DISPONIVEL")
     usuario = await _criar_usuario(db)
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA")
@@ -678,7 +653,8 @@ async def test_frota_agregada_status_indisponivel_por_pane_sem_inspecao(db: Asyn
     resultado = await service.get_frota_agregada(db)
 
     item = next(i for i in resultado if i.matricula == aeronave.matricula)
-    assert item.status == "INDISPONIVEL"
+    assert item.status == "DISPONIVEL"
+    assert item.panes_abertas == 1
 
 
 @pytest.mark.asyncio

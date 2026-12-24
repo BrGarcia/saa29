@@ -115,42 +115,97 @@ function updateThemeIcon(theme) {
 /** @type {Promise<boolean> | null} */
 let refreshPromise = null;
 
+/** @returns {string} Token CSRF desta página. */
+function lerCsrf() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
+}
+
+/**
+ * Guarda na página o token CSRF que o servidor acabou de emitir.
+ * @param {Response} response
+ * @returns {void}
+ */
+function sincronizarCsrf(response) {
+    const novo = response.headers.get("X-CSRF-Token");
+    if (novo) document.querySelector('meta[name="csrf-token"]')?.setAttribute("content", novo);
+}
+
+/**
+ * Pede um token CSRF novo. O cookie é comum a todas as abas, mas cada página
+ * guarda o seu token: quando outra aba o troca, o daqui fica velho.
+ * @returns {Promise<void>}
+ */
+async function renovarCsrf() {
+    sincronizarCsrf(await fetch("/auth/me", {
+        headers: { "X-CSRF-Token": lerCsrf() || "renovar" },
+        credentials: "same-origin",
+    }));
+}
+
+/**
+ * POST das rotas de sessão (renovar e sair). Se o token CSRF estiver velho,
+ * busca um novo e repete.
+ * @param {string} url
+ * @returns {Promise<Response>}
+ */
+async function postSessao(url) {
+    const enviar = () => fetch(url, {
+        method: "POST",
+        headers: { "X-CSRF-Token": lerCsrf() },
+        credentials: "same-origin",
+        // Termina mesmo que a página mude: o cookie novo precisa chegar (LC-118).
+        keepalive: true,
+    });
+    let res = await enviar();
+    if (res.status === 403) {
+        await renovarCsrf();
+        res = await enviar();
+    }
+    sincronizarCsrf(res);
+    return res;
+}
+
 /**
  * Tenta renovar a sessão via POST /auth/refresh (rotação de refresh token,
  * regrava os cookies HttpOnly `saa29_token`/`saa29_refresh_token`).
  * Compartilha uma única promise entre chamadas concorrentes — evita disparar
  * N refreshes em paralelo quando várias requisições recebem 401 ao mesmo
  * tempo (ex.: as abas do hub mobile buscando dados juntas).
- * @returns {Promise<boolean>} true se a renovação teve sucesso.
+ * @returns {Promise<boolean>} true se a renovação teve sucesso; false se o
+ *   servidor a recusou, ou seja, a sessão acabou.
+ * @throws {Error} se a conexão falhou ou foi interrompida pela troca de página.
+ *   Não quer dizer que a sessão acabou.
  */
 async function tentarRefresh() {
     if (!refreshPromise) {
         refreshPromise = (async () => {
             try {
-                const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-                /** @type {Record<string, string>} */
-                const headers = {};
-                if (csrfMeta) {
-                    headers["X-CSRF-Token"] = csrfMeta.getAttribute("content") || "";
-                }
-                const res = await fetch("/auth/refresh", {
-                    method: "POST",
-                    headers,
-                    credentials: "same-origin",
-                });
-                const novoToken = res.headers.get("X-CSRF-Token");
-                if (novoToken) {
-                    const meta = document.querySelector('meta[name="csrf-token"]');
-                    if (meta) meta.setAttribute("content", novoToken);
+                const res = await postSessao("/auth/refresh");
+                if (res.status === 409) {
+                    // Outra aba do navegador renovou agora há pouco. Os cookies
+                    // são os mesmos: basta esperar a resposta dela chegar.
+                    await new Promise((resolve) => setTimeout(resolve, 700));
+                    return true;
                 }
                 return res.ok;
             } catch (e) {
-                return false;
+                throw new Error("Falha de conexão ao renovar a sessão.");
             }
         })();
-        refreshPromise.finally(() => { refreshPromise = null; });
+        refreshPromise.catch(() => {}).finally(() => { refreshPromise = null; });
     }
     return refreshPromise;
+}
+
+/**
+ * Dados do usuário da sessão, renovando-a se o acesso tiver vencido.
+ * @returns {Promise<any | null>} null se não houver sessão.
+ */
+async function obterSessao() {
+    const consultar = () => fetch("/auth/me", { credentials: "same-origin" });
+    let res = await consultar();
+    if (res.status === 401 && await tentarRefresh()) res = await consultar();
+    return res.ok ? res.json() : null;
 }
 
 /**
@@ -163,18 +218,7 @@ async function clearAuth() {
     
     // 2. Tenta notificar o servidor (opcional para o cliente, mas bom para segurança)
     try {
-        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-        /** @type {Record<string, string>} */
-        const headers = { "Content-Type": "application/json" };
-        if (csrfMeta) {
-            headers["X-CSRF-Token"] = csrfMeta.getAttribute("content") || "";
-        }
-
-        await fetch("/auth/logout", {
-            method: "POST",
-            headers: headers,
-            credentials: 'same-origin'
-        });
+        await postSessao("/auth/logout");
     } catch(e) {
         console.warn("Falha ao invalidar sessão no servidor:", e);
     }
@@ -184,18 +228,27 @@ async function clearAuth() {
 }
 
 /**
- * Retorna a data local (YYYY-MM-DD) do navegador. Diferente de
- * `new Date().toISOString().slice(0, 10)`, que usa o dia em UTC e por isso
- * fica um dia adiantado durante a noite em fusos negativos (ex: Brasil).
+ * Converte para a data local (YYYY-MM-DD) do navegador. Diferente de
+ * `d.toISOString().slice(0, 10)`, que usa o dia em UTC e por isso fica um
+ * dia adiantado durante a noite em fusos negativos (ex: Brasil).
  *
+ * @param {Date} d
  * @returns {string}
  */
-function hojeLocalIso() {
-    const d = new Date();
+function dataLocalIso(d) {
     const yyyy = d.getFullYear();
     const mm = String(d.getMonth() + 1).padStart(2, '0');
     const dd = String(d.getDate()).padStart(2, '0');
     return `${yyyy}-${mm}-${dd}`;
+}
+
+/**
+ * Data de hoje (YYYY-MM-DD) no fuso do navegador.
+ *
+ * @returns {string}
+ */
+function hojeLocalIso() {
+    return dataLocalIso(new Date());
 }
 
 /**
@@ -232,10 +285,15 @@ async function apiFetch(endpoint, options = {}) {
         const response = await fetch(endpoint, { ...options, headers });
         
         // Sincroniza o Token CSRF se o servidor enviar um novo no header
-        const newToken = response.headers.get("X-CSRF-Token");
-        if (newToken) {
-            const meta = document.querySelector('meta[name="csrf-token"]');
-            if (meta) meta.setAttribute("content", newToken);
+        sincronizarCsrf(response);
+
+        // Token CSRF velho, trocado por outra aba: o servidor recusou antes de
+        // gravar qualquer coisa. Essa é a única recusa que vem sem token novo;
+        // a de permissão traz um. Renova e repete uma única vez (LC-114).
+        const gravacao = !["GET", "HEAD"].includes((options.method || "GET").toUpperCase());
+        if (response.status === 403 && gravacao && !response.headers.get("X-CSRF-Token") && !options._csrfRenovado) {
+            await renovarCsrf();
+            return await apiFetch(endpoint, { ...options, _csrfRenovado: true });
         }
 
         if (response.status === 401) {
@@ -269,9 +327,20 @@ async function apiFetch(endpoint, options = {}) {
         
         if (!response.ok) {
             let errMsg = data?.detail || "Erro desconhecido na API";
+            if (Array.isArray(errMsg)) {
+                // 422 do FastAPI: uma entrada por campo recusado.
+                errMsg = errMsg.map((e) => {
+                    const motivo = e.type === "missing" ? "obrigatório" : String(e.msg).replace("Value error, ", "");
+                    return `${e.loc?.at(-1)}: ${motivo}`;
+                }).join("; ");
+            }
             if (typeof errMsg !== 'string') errMsg = JSON.stringify(errMsg);
             throw new Error(errMsg);
         }
+
+        // Total de registros das listas paginadas, para quem pediu.
+        const total = response.headers.get("X-Total-Count");
+        if (options.aoReceberTotal && total !== null) options.aoReceberTotal(Number(total));
 
         return data;
     } catch (error) {
@@ -283,8 +352,12 @@ async function apiFetch(endpoint, options = {}) {
 
 // 3. Utilitários Globais (SEC-04)
 /**
- * Sanitiza texto contra ataques XSS de forma segura.
- * 
+ * Prepara um texto para entrar em HTML montado como string, tanto entre tags
+ * quanto dentro de atributo (`title="${escapeHtml(x)}"`). Por isso troca também
+ * as aspas, que o `innerHTML` do navegador deixa passar.
+ *
+ * Prefira `textContent` e `createElement`, que dispensam esta função.
+ *
  * @param {string | null | undefined} text - O texto que necessita de sanitização
  * @returns {string} O texto sanitizado em formato seguro para inserção no HTML
  */
@@ -292,7 +365,7 @@ function escapeHtml(text) {
     if (text === null || text === undefined) return "";
     const div = document.createElement('div');
     div.textContent = String(text);
-    return div.innerHTML;
+    return div.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
 // 4. Sistema de Toasts Visuais Premium
@@ -343,4 +416,3 @@ document.addEventListener("DOMContentLoaded", () => {
         logoutBtn.addEventListener("click", clearAuth);
     }
 });
-

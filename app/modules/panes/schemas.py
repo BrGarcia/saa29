@@ -4,11 +4,12 @@ Schemas Pydantic v2 para panes, anexos e responsáveis.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.shared.core.enums import StatusPane, TipoPapel, TipoAnexo
+from app.shared.core.tempo import DataHoraLocal
 from app.modules.aeronaves.schemas import AeronaveListItem
 from app.modules.auth.schemas import UsuarioOut
 
@@ -32,8 +33,8 @@ class FiltroPane(BaseModel):
     texto: str | None = None
     status: StatusPane | None = None
     aeronave_id: uuid.UUID | None = None
-    data_inicio: datetime | None = None
-    data_fim: datetime | None = None
+    data_inicio: date | None = Field(default=None, description="Primeiro dia, no calendário da unidade")
+    data_fim: date | None = Field(default=None, description="Último dia, incluído por inteiro")
     excluidas: bool | None = Field(default=False, description="Exibir apenas panes excluídas")
     skip: int = Field(default=0, ge=0, description="Paginação: saltar N registros")
     limit: int = Field(default=100, ge=1, le=1000, description="Paginação: limite de registros retornados")
@@ -61,6 +62,7 @@ class PaneCreate(BaseModel):
 class PaneUpdate(BaseModel):
     """Payload para edição de pane aberta (RF-10). RN-03: apenas panes abertas.
     Status não pode ser alterado via PUT — use POST /{pane_id}/concluir para finalizar a pane.
+    `sistema_ata_id: null` retira o sistema da pane; campo ausente não muda nada (LC-39).
     """
     model_config = ConfigDict(extra="forbid")
 
@@ -82,7 +84,7 @@ class AnexoOut(BaseModel):
     pane_id: uuid.UUID
     caminho_arquivo: str
     tipo: TipoAnexo
-    created_at: datetime
+    created_at: DataHoraLocal
 
 
 class ResponsavelOut(BaseModel):
@@ -93,7 +95,7 @@ class ResponsavelOut(BaseModel):
     usuario_id: uuid.UUID
     trigrama: str | None = None
     papel: TipoPapel
-    created_at: datetime
+    created_at: DataHoraLocal
 
 
 class PaneOut(BaseModel):
@@ -108,8 +110,8 @@ class PaneOut(BaseModel):
     sistema_ata_id: uuid.UUID | None = None
     sistema_ata: SistemaAtaOut | None = None
     descricao: str
-    data_abertura: datetime
-    data_conclusao: datetime | None
+    data_abertura: DataHoraLocal
+    data_conclusao: DataHoraLocal | None
     observacao_conclusao: str | None
     comentarios: str | None
     criado_por_id: uuid.UUID
@@ -117,7 +119,7 @@ class PaneOut(BaseModel):
     concluido_por_id: uuid.UUID | None
     concluido_por: UsuarioOut | None = Field(default=None, validation_alias="responsavel_conclusao")
     ativo: bool
-    created_at: datetime
+    created_at: DataHoraLocal
     anexos: list[AnexoOut] = []
     responsaveis: list[ResponsavelOut] = []
 
@@ -134,8 +136,8 @@ class PaneListItem(BaseModel):
     sistema_ata_id: uuid.UUID | None = None
     sistema_ata: SistemaAtaOut | None = None
     descricao: str
-    data_abertura: datetime
-    data_conclusao: datetime | None
+    data_abertura: DataHoraLocal
+    data_conclusao: DataHoraLocal | None
     observacao_conclusao: str | None
     comentarios: str | None
     criado_por_id: uuid.UUID
@@ -149,6 +151,6 @@ class PaneListItem(BaseModel):
 # ============================================================
 
 class AdicionarResponsavel(BaseModel):
-    """Payload para vincular responsável a uma pane."""
+    """Payload para vincular responsável a uma pane. O papel gravado é a função
+    do militar no cadastro, e não um dado enviado pela tela (LC-40)."""
     usuario_id: uuid.UUID
-    papel: TipoPapel

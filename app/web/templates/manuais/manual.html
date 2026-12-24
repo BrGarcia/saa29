@@ -1,0 +1,41 @@
+{% extends "manuais/_catalogo.html" %}
+{% block titulo %}{% if cap %}{{ cap.rotulo }} — {% endif %}{{ m.nome_curto }} — Manuais{% endblock %}
+{% block corpo %}
+<header class="barra">{% include "manuais/_trilha.html" %}</header>
+<div class="lista">
+  <div class="cabeca">
+    <h1>{% if m.sigla %}<span class="sigla">{{ m.sigla }}</span> {% endif %}{{ m.descricao }}</h1>
+    {% if cap %}{% set tipo, item = "capitulo", m.pasta ~ "/" ~ cap.caminho %}{% else %}{% set tipo, item = "manual", m.pasta %}{% endif %}
+    {% include "manuais/_estrela.html" %}
+    <p class="revisao">Revisão <strong{% if m.revisao.aprox %} title="data do arquivo mais recente"{% endif %}>{{ m.revisao|revisao }}</strong>
+      <span class="nota">· {{ ROTULO_COLECAO[m.colecao] }} · {{ m.categoria.nome }}
+      {%- if not cap %} · <a href="/manuais/revisoes/{{ m.pasta|url }}">o que mudou nesta revisão</a>{% endif %}</span></p>
+    {% if antigas %}
+    <p class="nota" id="edicoes-antigas">Edições antigas, para consulta:
+      {%- for e in antigas %} <a href="/manuais/edicoes/{{ e.id }}/manual/{{ e.pasta|url }}">{{ e.revisao }}</a>{% if not loop.last %},{% endif %}{% endfor %}</p>
+    {% endif %}
+  </div>
+  {% set manual_da_busca = m.pasta %}{% include "manuais/_campo_busca.html" %}
+  {% if cap %}<h2>{{ cap.rotulo }}</h2>{% endif %}
+  {% if capitulos %}
+  <ul class="itens">
+  {%- for c in capitulos %}
+    <li class="pasta"><a href="/manuais/manual/{{ m.pasta|url }}/{{ c.caminho|url }}">
+      <span class="nome">{{ c.rotulo }}</span><span class="n">{{ c.documentos }} doc.</span></a></li>
+  {%- endfor %}
+  </ul>
+  {% endif %}
+  {% if documentos %}
+  <ul class="itens documentos">
+  {%- for d in documentos %}
+    <li><a href="/manuais/doc/{{ d.caminho|url }}">
+      <span class="nome">{{ d.titulo }}</span>
+      {%- for s in selos(d.revisao, d.rev_temporaria) %} <span class="selo">{{ s }}</span>{% endfor %}
+      {%- with a = anterior(d.caminho) %}{% if a %} <span class="selo anterior">{{ a }}</span>{% endif %}{% endwith %}</a></li>
+  {%- endfor %}
+  </ul>
+  {% endif %}
+  {% if not capitulos and not documentos %}<p>Nenhum documento aqui.</p>{% endif %}
+  {% if m.revisao.aprox %}<p class="nota">≈ data do arquivo mais recente (o manual não declara a data da revisão)</p>{% endif %}
+</div>
+{% endblock %}

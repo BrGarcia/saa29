@@ -168,7 +168,7 @@ async def test_criar_tipo_inspecao_normaliza_codigo_e_rejeita_duplicado(db: Asyn
 
     assert tipo.codigo == "IF-50H"
 
-    with pytest.raises(domain_exc.ConflitoNegocioError, match="ja cadastrado"):
+    with pytest.raises(domain_exc.ConflitoNegocioError, match="já cadastrado"):
         await service.criar_tipo_inspecao(
             db,
             schemas.TipoInspecaoCreate(
@@ -192,7 +192,7 @@ async def test_abrir_inspecao_instancia_tarefas_e_bloqueia_duplicidade_ativa(db:
     assert [t.ordem for t in inspecao.tarefas] == [1, 2, 3]
     assert all(t.status == StatusTarefaInspecao.PENDENTE.value for t in inspecao.tarefas)
 
-    with pytest.raises(domain_exc.ConflitoNegocioError, match="Ja existe inspecao ativa"):
+    with pytest.raises(domain_exc.ConflitoNegocioError, match="Já existe inspeção ativa"):
         await abrir_inspecao_teste(db, usuario, aeronave, tipo.id)
 
 
@@ -204,7 +204,7 @@ async def test_atualizar_tarefa_concluida_exige_executor_e_move_inspecao_para_an
     inspecao = await abrir_inspecao_teste(db, usuario, aeronave, tipo.id)
     tarefa = inspecao.tarefas[0]
 
-    with pytest.raises(domain_exc.ConflitoNegocioError, match="Executor obrigatorio"):
+    with pytest.raises(domain_exc.ConflitoNegocioError, match="Executor obrigatório"):
         await service.atualizar_tarefa_inspecao(
             db,
             tarefa.id,
@@ -240,7 +240,7 @@ async def test_concluir_inspecao_bloqueia_obrigatorias_pendentes(db: AsyncSessio
     tipo, _ = await criar_tipo_com_tarefas(db, obrigatorias=2, opcionais=1)
     inspecao = await abrir_inspecao_teste(db, usuario, aeronave, tipo.id)
 
-    with pytest.raises(domain_exc.ConflitoNegocioError, match="tarefas obrigatorias pendentes"):
+    with pytest.raises(domain_exc.ConflitoNegocioError, match="tarefas obrigatórias pendentes"):
         await service.concluir_inspecao(db, inspecao.id, usuario.id)
 
     for tarefa in inspecao.tarefas:
@@ -527,7 +527,7 @@ async def test_cancelar_inspecao_sucesso(db: AsyncSession):
     tipo, _ = await criar_tipo_com_tarefas(db, obrigatorias=1)
     inspecao = await abrir_inspecao_teste(db, usuario, aeronave, tipo.id)
 
-    cancelada = await service.cancelar_inspecao(db, inspecao.id)
+    cancelada = await service.cancelar_inspecao(db, inspecao.id, usuario.id)
     assert cancelada.status == StatusInspecao.CANCELADA.value
 
     # Aeronave deve voltar a ser DISPONIVEL

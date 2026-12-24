@@ -1,0 +1,8 @@
+{# Campo de busca: procura nas três coleções; com `manual_da_busca`, só naquele manual. #}
+<form class="campo-busca" action="/manuais/busca" method="get" role="search">
+  <label class="oculto" for="q">Buscar</label>
+  <input id="q" type="search" name="q" value="{{ q or '' }}" autocomplete="off" enterkeyhint="search"
+    placeholder="{% if manual_da_busca %}Buscar neste manual{% else %}Buscar por palavra, código ATA, part number ou código de falha{% endif %}">
+  {% if manual_da_busca %}<input type="hidden" name="manual" value="{{ manual_da_busca }}">{% endif %}
+  <button type="submit">Buscar</button>
+</form>

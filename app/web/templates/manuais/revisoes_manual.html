@@ -1,0 +1,32 @@
+{% extends "manuais/_catalogo.html" %}
+{% block titulo %}Revisão — {{ m.nome_curto }} — Manuais{% endblock %}
+{% block corpo %}
+<header class="barra"><nav class="trilha" aria-label="Trilha"><a href="/manuais">Manuais</a> <span class="sep" aria-hidden="true">›</span> <a href="/manuais/revisoes">Revisões</a> <span class="sep" aria-hidden="true">›</span> <strong>{{ m.nome_curto }}</strong></nav></header>
+<div class="lista revisoes">
+  <h1>{% if m.sigla %}<span class="sigla">{{ m.sigla }}</span> {% endif %}{{ m.descricao }}</h1>
+  <p class="revisao">Revisão <strong>{{ m.revisao|revisao }}</strong>
+    <span class="nota">· {{ s.documentos|milhar }} documentos · <a href="/manuais/manual/{{ m.pasta|url }}">abrir o manual</a></span></p>
+  <nav class="abas filtro-selo" aria-label="O que mudou">
+    {%- for chave, rotulo, n in ((None, "Tudo o que mudou", s.novos + s.revisados + s.temporarias), ("novo", "Novos", s.novos), ("revisado", "Revisados", s.revisados), ("temporaria", "Rev. temporária", s.temporarias)) %}
+    {%- if chave is none or n %}
+    <a class="aba" href="/manuais/revisoes/{{ m.pasta|url }}{% if chave %}?selo={{ chave }}{% endif %}"{% if selo == chave %} aria-current="page"{% endif %}>{{ rotulo }} <span class="n">{{ n|milhar }}</span></a>
+    {%- endif %}
+    {%- endfor %}
+  </nav>
+  {% if not grupos %}
+  <p id="nada-mudou">A revisão vigente não marca nenhum documento como novo, revisado ou em revisão temporária{% if selo %} neste filtro{% endif %}.</p>
+  {% endif %}
+  {% for cap, docs in grupos %}
+  <section>
+    <h2>{% if cap %}<a href="/manuais/manual/{{ m.pasta|url }}/{{ cap.caminho|url }}">{{ cap.rotulo }}</a>{% else %}Fora dos capítulos{% endif %} <span class="n">{{ docs|length }}</span></h2>
+    <ul class="itens documentos">
+    {%- for d in docs %}
+      <li><a href="/manuais/doc/{{ d.caminho|url }}">
+        <span class="nome">{{ d.titulo }}</span>
+        {%- for x in selos(d.revisao, d.rev_temporaria) %} <span class="selo">{{ x }}</span>{% endfor %}</a></li>
+    {%- endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

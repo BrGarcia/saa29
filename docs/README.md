@@ -1,7 +1,7 @@
 # 📚 Documentação Oficial — SAA29
 
 > **Sistema de Gestão de Panes, Aeronaves e Inventário A-29 (FAB)**  
-> *Versão do Projeto: 1.4.0 (Novembro/2026)*
+> *Versão do projeto: 1.5.0 · Documentação revisada em 22/12/2026*
 
 [![Python](https://img.shields.io/badge/Python-3.12-blue)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)](https://fastapi.tiangolo.com)
@@ -16,57 +16,38 @@ A documentação do SAA29 é organizada em camadas para facilitar a consulta por
 
 ```text
 docs/
-├── README.md                 # 📍 [VOCÊ ESTÁ AQUI] Índice principal da documentação
-├── ROADMAP.md                # 🗺️ Planejamento estratégico e versões (v1.0 -> v4.0)
+├── README.md                 # 📍 [VOCÊ ESTÁ AQUI] Índice da documentação
+├── ROADMAP.md                # 🗺️ Versões e planejamento
+├── MIGRACAO_NODEJS_ESPECIFICACAO.md # Proposta descartada em 12/2026
+├── relatorio_seguranca.md    # Auditoria de segurança de 08/2026
 │
-├── architecture/             # 🏗️ Arquitetura, Banco de Dados, RBAC, API e ADRs
-│   ├── Database.md           # Modelagem relacional detalhada
-│   ├── RBAC.md               # Controle de permissões (Mantenedor, Inspetor, Encarregado, Admin)
-│   ├── overview.md           # Visão geral da arquitetura monolítica modular
-│   ├── referencia-api.md     # Contratos e endpoints da API REST
-│   └── adr/                  # Registros de Decisão de Arquitetura (ADRs)
+├── architecture/             # 🏗️ Arquitetura
+│   ├── overview.md           # Visão geral e módulos
+│   ├── Database.md           # Tabelas e colunas, extraídas do código
+│   ├── referencia-api.md     # Rotas e permissões, extraídas do código
+│   ├── RBAC.md               # Permissões por perfil
+│   └── adr/                  # Decisões de arquitetura
 │
-├── backlog/                  # 📋 Backlog, Especificações Ativas e Histórico
-│   ├── modulo_pedidos/              # [IMPLEMENTADO] Central de Pedidos (v2.0): spec, plano de implementação e mockup
-│   ├── Melhorias Futuras/           # Roadmap de propostas (XLSX, WhatsApp, ToDo, Manual FIM)
-│   └── resolvidos/                  # Histórico de tarefas e bugs concluídos
+├── backlog/                  # 📋 Trabalho aberto
+│   ├── achados_leitura_completa_2026-12.md  # ⚠️ Defeitos conhecidos (LC-01 a LC-114)
+│   ├── correcoes/            # Plano e situação das correções, por etapa
+│   ├── modulo_publicacoes/   # Manuais e publicações: plano da troca (14) e histórico do módulo antigo
+│   ├── modulo_display/       # Tela para TV e tablet (proposta)
+│   ├── modulo_whatsapp/      # Avisos por WhatsApp (estudo)
+│   ├── modulo_mobile/        # Pendências do mobile
+│   ├── ssl_https_vps/        # HTTPS na VPS (suspenso)
+│   ├── revisor/              # Revisões por módulo
+│   ├── Melhorias Futuras/    # Outras propostas
+│   └── resolvidos/           # Histórico do que foi concluído
 │
-├── core/                     # 📚 Fonte da Verdade (Requisitos e Especificações)
-│   ├── SRS.md                # Requisitos de Software
-│   └── SPECS.md              # Especificação Técnica Funcional
-│
-├── fim/                      # 📖 PDFs do Fault Isolation Manual (FIM - Manuais A-29)
-│
-├── guides/                   # 🛠️ Manuais Práticos, Infraestrutura e Governança
-│   ├── guia-desenvolvimento.md  # Guia de ambiente e boas práticas
-│   ├── guia-testes.md           # Suíte de testes (Pytest)
-│   ├── cloudflare_r2.md         # Backup remoto e sync de banco
-│   ├── migracao_postgresql.md   # Plano de migração de banco
-│   ├── CODE_OF_CONDUCT.md       # Código de Conduta
-│   ├── CONTRIBUTING.md          # Guia de Contribuição
-│   └── SECURITY.md              # Política de Segurança
-│
-├── ia/                       # 🧠 Camada de Contexto para Inteligência Artificial (.ctx)
-│   ├── CTX.md                # Estado global e decisões atuais
-│   ├── mapa_repositorio.md   # Mapeamento de código
-│   ├── prompts_base.md       # Prompts padrão e auditoria
-│   └── *.ctx                 # Ficheiros de contexto compacto (db, api, flows, rules, modules)
-│
-├── legacy/                   # 📦 Histórico de Auditorias Antigas e Referências
-│   └── auditorias_antigas/   # Auditorias consolidadas (Codex, Opus, etc.)
-│
-├── manual/                   # 📖 Manual do Usuário Final do Sistema
-│   └── manual_sistema.md     # Guia passo a passo por perfil de usuário
-│
-├── methodology/              # 📈 Metodologia, Estado Atual/Futuro e Changelog
-│   ├── ESTADO_ATUAL_E_FUTURO.MD # Guia descritivo e visão geral do software
-│   ├── CHANGELOG.md          # Histórico de mudanças por versão
-│   ├── NEXT.md               # Próximas ações prioritárias
-│   ├── CSP.md                # Política de Content Security Policy
-│   └── merge_main.md         # Guia de integração de branches
-│
-├── summaries/                # 📝 Resumos Executivos de Requisitos e Modelos
-└── tdd/                      # 🧪 Guias de Testes por Módulo
+├── core/                     # 📚 Requisitos (SRS.md) e especificação (SPECS.md)
+├── guides/                   # 🛠️ Desenvolvimento, testes, segurança e R2
+├── ia/                       # 🧠 Contexto compacto para modelos de IA
+├── legacy/                   # 📦 Histórico, sem vigência
+├── manual/                   # 📖 Manual do usuário e guia de HTTPS
+├── methodology/              # 📈 NEXT.md, estado atual, changelog, CSP.md e merge_main.md
+├── summaries/                # 📝 Resumos
+└── tdd/                      # 🧪 Testes por módulo
 ```
 
 ---
@@ -81,7 +62,7 @@ python -m venv .venv
 # Windows
 .venv\Scripts\activate
 
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 copy .env.example .env
 
 python -m alembic upgrade head
@@ -89,8 +70,9 @@ python scripts/db/init_db.py
 python scripts/run_app.py
 ```
 
-Documentação interativa da API no navegador:
-`http://localhost:8000/docs`
+O sistema abre em `http://localhost:8000`. As rotas estão em [`architecture/referencia-api.md`](architecture/referencia-api.md).
+
+> ⚠️ Se já existe um `saa29_local.db` com dados, copie o arquivo antes de migrar.
 
 ---
 
@@ -100,18 +82,21 @@ Documentação interativa da API no navegador:
 |--------|-----------|
 | Backend | FastAPI |
 | ORM | SQLAlchemy 2.x async |
-| Banco padrão | SQLite + aiosqlite |
+| Banco | SQLite + aiosqlite (decisão definitiva, RN-14) |
 | Migrações | Alembic |
 | Validação | Pydantic v2 |
 | Auth | JWT (HS256) + refresh token + blacklist |
 | Frontend | Jinja2 + Vanilla JS + CSS |
 | Segurança | CSRF, CSP, Zero Trust, RBAC, Rate Limiting |
 | Upload/Storage | Local ou Cloudflare R2 |
+| PDF | ReportLab (emissão), pypdfium2 (indexação), PDF.js (visualização) |
 
 ---
 
 ## 📌 Documentos Essenciais por Perfil
 
+- **Para retomar o projeto:** [Situação e próximos passos](methodology/NEXT.md) | [Defeitos conhecidos](backlog/achados_leitura_completa_2026-12.md)
+- **Leitura obrigatória antes de mexer na interface:** [CSP](methodology/CSP.md)
 - **Para Desenvolvedores:** [Guia de Desenvolvimento](guides/guia-desenvolvimento.md) | [Guia de Testes](guides/guia-testes.md) | [Especificações Técnicas](core/SPECS.md)
 - **Para Arquitetos:** [Visão Geral de Arquitetura](architecture/overview.md) | [Modelagem de Banco](architecture/Database.md) | [Referência da API](architecture/referencia-api.md)
 - **Para Operação / Hangar:** [Manual do Sistema](manual/manual_sistema.md) | [ROADMAP](ROADMAP.md) | [Estado Atual e Futuro](methodology/ESTADO_ATUAL_E_FUTURO.MD)

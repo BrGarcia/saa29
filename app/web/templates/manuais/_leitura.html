@@ -1,0 +1,22 @@
+{# Base das telas de leitura (documento e lado a lado): a janela inteira, sem o menu. #}
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}Manuais{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="stylesheet" href="/static/css/index.css">
+    <link rel="stylesheet" href="/static/css/manuais.css">
+    <script src="/static/js/manuais/moldura.js"></script>
+    {% if request.state.csrf_token %}
+    <meta name="csrf-token" content="{{ request.state.csrf_token }}">
+    {% endif %}
+</head>
+<body class="{% block classe %}{% endblock %}"{% block atributos %}{% endblock %}>
+{% block corpo %}{% endblock %}
+<script src="/static/js/app.js"></script>
+<script src="/static/js/manuais/lado.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

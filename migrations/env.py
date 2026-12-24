@@ -2,7 +2,7 @@
 migrations/env.py
 Ambiente Alembic para o projeto SAA29.
 Suporta migração síncrona (padrão Alembic) e async (via asyncio.run).
-Compatível com SQLite (render_as_batch) e PostgreSQL.
+O banco do projeto é só SQLite (RN-14), daí o render_as_batch.
 """
 
 import asyncio
@@ -22,7 +22,6 @@ from app.bootstrap.config import get_settings
 
 # Módulos de models (garante que as tabelas estejam no metadata)
 import app.modules.auth.models         # noqa: F401
-import app.modules.efetivo.models      # noqa: F401
 import app.modules.aeronaves.models    # noqa: F401
 import app.modules.equipamentos.models # noqa: F401
 import app.modules.vencimentos.models  # noqa: F401
@@ -30,6 +29,7 @@ import app.modules.panes.models        # noqa: F401
 import app.modules.inspecoes.models    # noqa: F401
 import app.modules.calendario.models   # noqa: F401
 import app.modules.publicacoes.models  # noqa: F401
+import app.modules.manuais.models  # noqa: F401
 import app.modules.pedidos.models      # noqa: F401
 # Sem este import, Base.metadata não conhece `encarregado_ciencias` e TODA
 # migration gerada por --autogenerate vinha com `op.drop_table(...)` dela.
@@ -94,7 +94,7 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 async def run_async_migrations() -> None:
-    """Versão assíncrona para compatibilidade com asyncpg/aiosqlite."""
+    """Versão assíncrona para compatibilidade com aiosqlite."""
     connectable = async_engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",

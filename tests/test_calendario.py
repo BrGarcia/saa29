@@ -5,6 +5,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bootstrap.dependencies import get_current_user, get_db
@@ -52,7 +53,6 @@ async def criar_tipo_evento(
         name=f"{name} {uuid.uuid4().hex[:6]}",
         visibility_type=visibility_type,
         color="#2563eb",
-        icon="S",
         active=True,
     )
     db.add(tipo)
@@ -138,7 +138,6 @@ def test_schema_event_type_restringe_visibilidade():
         name="Consulta",
         visibility_type="private",
         color="#dc2626",
-        icon="C",
     )
 
     assert tipo.visibility_type == "private"
@@ -148,7 +147,6 @@ def test_schema_event_type_restringe_visibilidade():
             name="Invalido",
             visibility_type="restrito",
             color="#000000",
-            icon="X",
         )
 
 
@@ -210,7 +208,6 @@ async def test_rbac_censura_privado_para_terceiro_sem_privilegio(db: AsyncSessio
     payload = service.format_event_for_user(evento, viewer)
 
     assert payload.title == "Particular"
-    assert payload.icon == "L"
     assert payload.notes is None
     assert payload.owner_trigram is None
     assert payload.event_type_id is None
@@ -316,7 +313,6 @@ async def test_router_atualiza_tipo_evento_com_payload_do_modal(db: AsyncSession
             f"{CALENDARIO_URL}/tipos/{tipo.id}",
             json={
                 "name": "Servico Operacional",
-                "icon": "SHIELD",
                 "visibility_type": "private",
                 "color": "#2563eb",
                 "private_color": "#94a3b8",
@@ -327,7 +323,6 @@ async def test_router_atualiza_tipo_evento_com_payload_do_modal(db: AsyncSession
     assert response.status_code == 200
     payload = response.json()
     assert payload["name"] == "Servico Operacional"
-    assert payload["icon"] == "SHIELD"
     assert payload["visibility_type"] == "private"
     assert payload["private_color"] == "#94a3b8"
     assert payload["active"] is True
@@ -356,15 +351,24 @@ async def test_router_bloqueia_mantenedor_criar_evento_para_terceiro(db: AsyncSe
 
 
 @pytest.mark.asyncio
-async def test_router_bloqueia_delete_para_nao_admin(db: AsyncSession):
-    owner = await criar_usuario_teste(db, funcao="MANTENEDOR", trigrama="OWN")
+async def test_dono_e_encarregado_excluem_evento(db: AsyncSession):
+    dono = await criar_usuario_teste(db, funcao="MANTENEDOR", trigrama="OWN")
+    encarregado = await criar_usuario_teste(db, funcao="ENCARREGADO", trigrama="ENC")
+    colega = await criar_usuario_teste(db, funcao="INSPETOR", trigrama="INS")
     tipo = await criar_tipo_evento(db, visibility_type="public", name="Servico")
-    evento = await criar_evento_teste(db, owner, tipo)
-    app = criar_app_isolado(db, owner)
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client:
+    for usuario in (dono, encarregado):
+        evento = await criar_evento_teste(db, dono, tipo)
+        assert service.format_event_for_user(evento, usuario).can_delete is True
+        async with _cliente(db, usuario) as client:
+            response = await client.delete(f"{CALENDARIO_URL}/eventos/{evento.id}")
+        assert response.status_code == 204
+        assert evento.deleted_at is not None and evento.deleted_by_user_id == usuario.id
+
+    evento = await criar_evento_teste(db, dono, tipo)
+    assert service.format_event_for_user(evento, colega).can_delete is False
+    async with _cliente(db, colega) as client:
         response = await client.delete(f"{CALENDARIO_URL}/eventos/{evento.id}")
-
     assert response.status_code == 403
 
 
@@ -461,18 +465,18 @@ async def test_criar_tipo_evento_com_nome_duplicado_levanta_valueerror_via_savep
     acontece só no SAVEPOINT/UNIQUE — mesmo assim continua devolvendo o
     ValueError/400 já usado pelo resto do módulo (não um novo status)."""
     nome_alvo = f"Conflito {uuid.uuid4().hex[:6]}"
-    conflitante = EventType(name=nome_alvo, color="#000000", icon="X")
+    conflitante = EventType(name=nome_alvo, color="#000000")
     db.add(conflitante)
     await db.flush()
 
-    with pytest.raises(ValueError, match="Ja existe um tipo de evento"):
+    with pytest.raises(ValueError, match="Já existe um tipo de evento"):
         await service.create_event_type(
-            db, schemas.EventTypeCreate(name=nome_alvo, color="#111111", icon="Y")
+            db, schemas.EventTypeCreate(name=nome_alvo, color="#111111")
         )
 
     # Sessão segue viva: o SAVEPOINT isolou a falha, não derrubou a transação.
     outro = await service.create_event_type(
-        db, schemas.EventTypeCreate(name=f"Outro {uuid.uuid4().hex[:6]}", color="#222222", icon="Z")
+        db, schemas.EventTypeCreate(name=f"Outro {uuid.uuid4().hex[:6]}", color="#222222")
     )
     assert outro.id is not None
 
@@ -486,11 +490,11 @@ async def test_atualizar_tipo_evento_com_nome_duplicado_levanta_valueerror_via_s
     fora do escopo do achado, que pede só a tradução de erro.)"""
     nome_alvo = f"Conflito {uuid.uuid4().hex[:6]}"
     tipo_a = await criar_tipo_evento(db, name="Original")
-    tipo_b = EventType(name=nome_alvo, color="#000000", icon="X")
+    tipo_b = EventType(name=nome_alvo, color="#000000")
     db.add(tipo_b)
     await db.flush()
 
-    with pytest.raises(ValueError, match="Ja existe um tipo de evento"):
+    with pytest.raises(ValueError, match="Já existe um tipo de evento"):
         await service.update_event_type(db, tipo_a.id, schemas.EventTypeUpdate(name=nome_alvo))
 
 
@@ -546,3 +550,131 @@ async def test_get_events_ordena_datetimes_mistas_sem_typeerror(db: AsyncSession
     )
     assert len(eventos) >= 2
 
+
+# --- LC-110: indisponíveis hoje -------------------------------------------- #
+
+async def _evento(db, dono, tipo, inicio, fim, **extra):
+    db.add(CalendarEvent(
+        owner_user_id=dono.id, created_by_user_id=dono.id, event_type_id=tipo.id,
+        start_date=inicio, end_date=fim, **extra,
+    ))
+    await db.flush()
+
+
+@pytest.mark.asyncio
+async def test_indisponiveis_hoje(db: AsyncSession):
+    from app.shared.core.tempo import hoje_local, inicio_do_dia_utc
+
+    hoje = hoje_local()
+    inicio, fim = inicio_do_dia_utc(hoje), inicio_do_dia_utc(hoje + timedelta(days=1))
+    minuto, dia = timedelta(minutes=1), timedelta(days=1)
+    publico = await criar_tipo_evento(db, name="Ferias")
+    particular = await criar_tipo_evento(db, visibility_type="private", name="Consulta")
+    chefe = await criar_usuario_teste(db, funcao="ENCARREGADO")
+    ferias, consulta, dois, ontem, amanha, excluido = [await criar_usuario_teste(db) for _ in range(6)]
+
+    await _evento(db, ferias, publico, inicio - 3 * dia, inicio + 5 * dia)
+    await _evento(db, consulta, particular, fim - 2 * minuto, fim - minuto)      # 23h58 no fuso da unidade
+    await _evento(db, dois, publico, inicio, inicio + 9 * dia)
+    await _evento(db, dois, publico, inicio, inicio + minuto)
+    await _evento(db, ontem, publico, inicio - dia, inicio - minuto)
+    await _evento(db, amanha, publico, fim, fim + dia)
+    await _evento(db, excluido, publico, inicio, fim, deleted_at=inicio)
+
+    async def vistos_por(usuario):
+        return {i.usuario_id: i.ate for i in await service.listar_indisponiveis_hoje(db, usuario)}
+
+    todos = {ferias.id: hoje + 5 * dia, consulta.id: hoje, dois.id: hoje + 9 * dia}
+    assert await vistos_por(chefe) == todos
+    assert await vistos_por(consulta) == todos  # o próprio militar vê o seu
+    todos.pop(consulta.id)
+    assert await vistos_por(ferias) == todos
+
+
+# --- Etapa 9 das correções: LC-69, LC-71 e LC-93 --------------------------- #
+
+def _cliente(db, usuario) -> AsyncClient:
+    return AsyncClient(transport=ASGITransport(app=criar_app_isolado(db, usuario)), base_url="http://testserver")
+
+
+@pytest.mark.asyncio
+async def test_data_sem_fuso_e_a_hora_da_unidade(db: AsyncSession):
+    """Antes, misturar data com e sem fuso dava erro 500."""
+    dono = await criar_usuario_teste(db)
+    tipo = await criar_tipo_evento(db)
+    async with _cliente(db, dono) as cliente:
+        criado = await cliente.post(f"{CALENDARIO_URL}/eventos", json={
+            "owner_user_id": str(dono.id), "event_type_id": str(tipo.id),
+            "start_date": "2026-07-01T22:00:00", "end_date": "2026-07-02T02:00:00Z",
+        })
+        assert criado.status_code == 201, criado.text
+        assert criado.json()["start_date"] == "2026-07-01T22:00:00-03:00"
+
+        url = f"{CALENDARIO_URL}/eventos/{criado.json()['id']}"
+        editado = await cliente.put(url, json={"end_date": "2026-07-01T23:30:00"})
+        assert editado.status_code == 200, editado.text
+        assert editado.json()["end_date"] == "2026-07-01T23:30:00-03:00"
+        assert (await cliente.put(url, json={"end_date": "2026-07-01T21:00:00"})).status_code == 400
+
+        async def ids(inicio, fim):
+            resposta = await cliente.get(
+                f"{CALENDARIO_URL}/eventos", params={"start_date": inicio, "end_date": fim}
+            )
+            assert resposta.status_code == 200, resposta.text
+            return {e["id"] for e in resposta.json()}
+
+        assert criado.json()["id"] in await ids("2026-07-01T00:00:00", "2026-07-02T02:59:59Z")
+        assert criado.json()["id"] not in await ids("2026-07-01T23:45:00", "2026-07-03T00:00:00-03:00")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("campo", ["start_date", "end_date", "owner_user_id", "event_type_id"])
+async def test_editar_evento_recusa_campo_obrigatorio_nulo(db: AsyncSession, campo: str):
+    dono = await criar_usuario_teste(db)
+    evento = await criar_evento_teste(db, dono, await criar_tipo_evento(db))
+    async with _cliente(db, dono) as cliente:
+        resposta = await cliente.put(f"{CALENDARIO_URL}/eventos/{evento.id}", json={campo: None})
+        assert resposta.status_code == 422
+        # A observação pode ser apagada.
+        resposta = await cliente.put(f"{CALENDARIO_URL}/eventos/{evento.id}", json={"notes": None})
+        assert resposta.status_code == 200 and resposta.json()["notes"] is None
+
+
+@pytest.mark.parametrize("dados", [{"name": None}, {"name": "   "}, {"color": None}, {"active": None}])
+def test_editar_tipo_recusa_campo_em_branco(dados: dict):
+    with pytest.raises(ValidationError, match="não pode ficar em branco"):
+        schemas.EventTypeUpdate(**dados)
+
+
+@pytest.mark.asyncio
+async def test_evento_de_tipo_desativado_continua_editavel(db: AsyncSession):
+    dono = await criar_usuario_teste(db)
+    tipo, outro = await criar_tipo_evento(db), await criar_tipo_evento(db)
+    evento = await criar_evento_teste(db, dono, tipo)
+    tipo.active = outro.active = False
+    await db.flush()
+
+    dados = schemas.CalendarEventUpdate(event_type_id=tipo.id, notes="ajustado")
+    assert (await service.update_event(db, evento.id, dados, dono)).notes == "ajustado"
+    # Mudar para um tipo desativado segue recusado.
+    with pytest.raises(domain_exc.EntidadeNaoEncontradaError):
+        await service.update_event(db, evento.id, schemas.CalendarEventUpdate(event_type_id=outro.id), dono)
+
+
+@pytest.mark.asyncio
+async def test_seed_nao_repete_nem_desfaz_o_que_foi_configurado(db: AsyncSession):
+    from scripts.seed import seed_calendario
+
+    async def tipos():
+        nomes = ("Férias", "Ferias", "Serviço", "Consulta")
+        achados = await db.execute(select(EventType).where(EventType.name.in_(nomes)).order_by(EventType.name))
+        return [(t.name, t.color, t.active) for t in achados.scalars()]
+
+    db.add(EventType(name="Ferias", color="#000000", active=False))
+    await db.flush()
+    await seed_calendario.run(db)
+    primeira = await tipos()
+    assert [nome for nome, _, _ in primeira] == ["Consulta", "Ferias", "Serviço"]
+    assert ("Ferias", "#000000", False) in primeira
+    await seed_calendario.run(db)
+    assert await tipos() == primeira

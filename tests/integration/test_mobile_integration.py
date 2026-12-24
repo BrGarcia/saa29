@@ -79,7 +79,7 @@ async def test_fluxo_integ_completo_mantenedor_pista(db: AsyncSession):
         serial_number=f"SN-E2E-{suffix}",
         matricula=f"FAB-{suffix[:4]}",
         modelo="A-29B",
-        status=StatusAeronave.DISPONIVEL,
+        status=StatusAeronave.INDISPONIVEL,
         data_inicio_operacao=date(2020, 1, 1),
     )
     db.add(aeronave)
@@ -137,6 +137,7 @@ async def test_fluxo_integ_completo_mantenedor_pista(db: AsyncSession):
         res_frota_final = await client.get("/dashboard/frota")
         item_final = next(i for i in res_frota_final.json() if i["aeronave_id"] == str(aeronave.id))
         assert item_final["panes_abertas"] == 0
+        assert item_final["status"] == "DISPONIVEL"
 
 
 @pytest.mark.asyncio

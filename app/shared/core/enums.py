@@ -71,21 +71,6 @@ class TipoAnexo(str, enum.Enum):
     DOCUMENTO = "DOCUMENTO"
 
 
-class TipoIndisponibilidade(str, enum.Enum):
-    """Motivos para a indisponibilidade de um mantenedor.
-
-    PARTICULAR: indisponibilidade permanece pública (que a pessoa está
-    indisponível continua visível a todos), mas a `observacao` nunca é
-    exposta pela API, para qualquer solicitante — ver `efetivo.service._to_out`.
-    """
-    FERIAS = "FERIAS"
-    DISPENSA = "DISPENSA"
-    FOLGA = "FOLGA"
-    SERVICO = "SERVIÇO"
-    OUTRO = "OUTRO"
-    PARTICULAR = "PARTICULAR"
-
-
 class StatusInspecao(str, enum.Enum):
     """Status operacional de uma inspeção."""
     ABERTA = "ABERTA"
@@ -101,39 +86,8 @@ class StatusTarefaInspecao(str, enum.Enum):
     NA = "N/A"
 
 
-class RevisionStatus(str, enum.Enum):
-    """
-    Estado de revisão de um documento do acervo de manuais, vindo do campo
-    `revision` do índice Lucene legado (`index_2.0/`).
-
-    O índice usa 6 valores, não os 3 documentados: além de U/R/N aparecem
-    '0', '1' e '2' residualmente (16 casos em 5.719 documentos medidos). Eles
-    caem em DESCONHECIDO em vez de serem forçados em um dos três estados
-    esperados — ver docs/backlog/modulo_publicacoes/02_formato_indice_lucene.md
-    §6 armadilha 3. Documento sem entrada no índice também é DESCONHECIDO.
-    """
-    UNCHANGED = "UNCHANGED"        # 'U'
-    REVISED = "REVISED"            # 'R'
-    NOVO = "NOVO"                  # 'N'
-    DESCONHECIDO = "DESCONHECIDO"  # '0'/'1'/'2' e ausência de entrada
-
-
-class OrigemManual(str, enum.Enum):
-    """
-    Origem física de um manual dentro do acervo — qual dos dois discos do
-    TechData o trouxe (`docs/backlog/modulo_publicacoes/11_achados_disco_completo.md`
-    §1: `Program/` é o disco de manutenção, `Program_Operational/` é o
-    operacional). Os dois podem trazer o mesmo `Manual.codigo` com conteúdo e
-    revisão diferentes — é por isso que a identidade do manual passa a
-    incluir a origem (`uq_manuais_edicao_origem_codigo`), e não é resolvida
-    por merge nesta rodada.
-    """
-    MANUTENCAO = "MANUTENCAO"
-    OPERACIONAL = "OPERACIONAL"
-
-
 class TipoPublicacao(str, enum.Enum):
-    """Tipo de publicação avulsa (acervo B: BO/BS/NPO/BT)."""
+    """Tipo de publicação avulsa."""
     BO = "BO"
     BS = "BS"
     NPO = "NPO"
@@ -152,41 +106,6 @@ class StatusPublicacaoAvulsa(str, enum.Enum):
     VIGENTE = "VIGENTE"
     CANCELADO = "CANCELADO"
     SUBSTITUIDO = "SUBSTITUIDO"
-
-
-class StatusEdicao(str, enum.Enum):
-    """
-    Estado de uma edição do acervo de manuais no ciclo de republicação.
-
-    ARQUIVADA descarta apenas artefatos de disco/R2 (PDFs, catalog.db da
-    edição); as linhas de catálogo NUNCA sofrem hard delete, porque sustentam
-    as FKs da auditoria de acesso (03_especificacao_tecnica.md §2.1).
-    """
-    AGUARDANDO_ATIVACAO = "AGUARDANDO_ATIVACAO"
-    VIGENTE = "VIGENTE"
-    ANTERIOR = "ANTERIOR"
-    ARQUIVADA = "ARQUIVADA"
-
-
-class StatusUploadJob(str, enum.Enum):
-    """
-    Estado do job de upload e processamento de edições do acervo.
-    """
-    ENVIANDO = "ENVIANDO"
-    AGUARDANDO_PROCESSAMENTO = "AGUARDANDO_PROCESSAMENTO"
-    PROCESSANDO = "PROCESSANDO"
-    CONCLUIDO = "CONCLUIDO"
-    FALHOU = "FALHOU"
-    CANCELADO = "CANCELADO"
-
-
-class ModoProcessamentoUpload(str, enum.Enum):
-    """
-    Quando o subprocesso pesado de indexação (publicar.py) roda em relação
-    ao upload das partes.
-    """
-    IMEDIATO = "IMEDIATO"      # dispara o subprocesso assim que o multipart conclui
-    AGENDADO = "AGENDADO"      # fica em AGUARDANDO_PROCESSAMENTO até o horário noturno configurado
 
 
 class StatusPedido(str, enum.Enum):

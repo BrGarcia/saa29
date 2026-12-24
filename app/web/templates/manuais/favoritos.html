@@ -1,0 +1,38 @@
+{% extends "manuais/_catalogo.html" %}
+{% from "manuais/_item.html" import linha %}
+{% block titulo %}Favoritos — Manuais{% endblock %}
+{% block corpo %}
+{% include "manuais/_topo.html" %}
+<div class="lista" id="favoritos">
+  {% include "manuais/_campo_busca.html" %}
+  {% include "manuais/_abas.html" %}
+  {% if f.total >= 15 %}
+  <p class="campo-filtro"><label class="oculto" for="filtro">Filtrar os favoritos</label>
+    <input id="filtro" type="search" placeholder="Filtrar por título ou manual" autocomplete="off" data-filtro></p>
+  {% endif %}
+  {% for titulo, itens in (("Manuais", f.manuais), ("Capítulos", f.capitulos)) if itens %}
+  <section data-grupo><h2>{{ titulo }} <span class="n">{{ itens|length }}</span></h2>
+    <ul class="itens">{% for i in itens %}{{ linha(i, "favoritos", "Tirar dos favoritos") }}{% endfor %}</ul></section>
+  {% endfor %}
+  {% if f.documentos %}
+  <section data-grupo><h2>Documentos <span class="n">{{ f.n_documentos }}</span></h2>
+    {% set separar = f.documentos|length > 1 %}
+    {% for manual, itens in f.documentos %}
+    <div class="grupo-fav" data-grupo>
+      {% if separar %}<h3>{{ manual }} ({{ itens|length }})</h3>{% endif %}
+      <ul class="itens documentos">{% for i in itens %}{{ linha(i, "favoritos", "Tirar dos favoritos", not separar) }}{% endfor %}</ul>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+  {% if not f.total %}<p class="nota">Nenhum favorito ainda. Clique na estrela <span aria-hidden="true">☆</span> de um
+    manual, capítulo ou documento para guardá-lo aqui.</p>{% endif %}
+  <p class="nota">Só você vê os seus favoritos.
+    <a class="botao-texto" href="/manuais/api/favoritos/exportar" download>Exportar</a> ·
+    <label class="botao-texto">Importar<input class="oculto" type="file" accept=".json,.txt" data-importar="favoritos"></label></p>
+  <p class="nota">"Importar" aceita o arquivo exportado daqui ou do programa manuais-a29, e também os favoritos do
+    programa antigo (eTechPubs): o <code>DATA-ALX.txt</code> da pasta
+    <code>C:\EMBRAER\Local\Program\TechDataFavoritesTouch</code>.</p>
+  <div data-resultado role="status"></div>
+</div>
+{% endblock %}

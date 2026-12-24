@@ -1,5 +1,5 @@
 """
-Modelos ORM do modulo de calendario.
+Modelos ORM do módulo de calendário.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ class UTCDateTime(TypeDecorator):
 
 
 class EventType(Base):
-    """Catalogo de tipos de evento exibidos no calendario."""
+    """Catálogo de tipos de evento exibidos no calendário."""
 
     __tablename__ = "event_types"
     __table_args__ = (
@@ -63,7 +63,6 @@ class EventType(Base):
     color: Mapped[str] = mapped_column(String(20), nullable=False)
     # Cor alternativa neutra exibida quando evento é censurado por privacidade (10.2)
     private_color: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    icon: Mapped[str] = mapped_column(String(20), nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, index=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=func.now(), nullable=False)
     updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, onupdate=func.now(), nullable=True)
@@ -78,7 +77,7 @@ class EventType(Base):
 
 
 class CalendarEvent(Base):
-    """Evento proprio do calendario, associado a um militar e a um tipo."""
+    """Evento próprio do calendário, associado a um militar e a um tipo."""
 
     __tablename__ = "calendar_events"
     __table_args__ = (
@@ -106,7 +105,7 @@ class CalendarEvent(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=func.now(), nullable=False)
     updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, onupdate=func.now(), nullable=True)
-    # Soft-delete (10.5): nao remove fisicamente do banco, apenas marca como excluido
+    # Soft-delete (10.5): não remove fisicamente do banco, apenas marca como excluído
     deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True, index=True)
     deleted_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("usuarios.id", ondelete="RESTRICT"),

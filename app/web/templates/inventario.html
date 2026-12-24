@@ -3,6 +3,7 @@
 {% block page_title %}Inventário de Equipamentos{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="/static/css/conferencia_siloms.css">
 <style>
     .real-input-container {
         display: flex;
@@ -112,6 +113,13 @@
         <div id="stats-summary" style="display: flex; gap: 1.5rem; font-size: 0.9rem; font-weight: 500;">
             <!-- Estatísticas via JS -->
         </div>
+        <button type="button" class="btn btn-primary conf-abrir" id="btn-conferir-siloms">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" />
+            </svg>
+            Conferir com SILOMS
+        </button>
     </div>
 
     <div id="inventario-container">
@@ -131,8 +139,8 @@
             <h3 style="margin: 0;">Conflito de Instalação</h3>
         </div>
         <p id="modal-transferencia-msg" style="line-height: 1.6; color: var(--text-primary);"></p>
-        <p style="color: var(--text-secondary); font-size: 0.95rem;">Deseja remover o item da aeronave anterior e
-            transferi-lo para a aeronave atual?</p>
+        <p style="color: var(--text-secondary); font-size: 0.95rem;">Deseja retirá-lo de lá e instalá-lo nesta
+            posição?</p>
         <div class="modal-actions">
             <button class="btn btn-secondary" id="btn-cancelar-transferencia">Cancelar</button>
             <button class="btn btn-primary" id="btn-confirmar-transferencia"
@@ -162,8 +170,82 @@
         </div>
     </div>
 </div>
+
+<!-- Conferência com a planilha do SILOMS (somente leitura) -->
+<dialog id="conferencia" class="conf" aria-labelledby="conf-titulo">
+    <form id="conf-passo-arquivo" class="conf-passo" novalidate>
+        <header class="conf-cabecalho">
+            <h3 id="conf-titulo">Conferir com SILOMS</h3>
+            <button type="button" class="conf-fechar" data-conf-fechar aria-label="Fechar">×</button>
+        </header>
+        <div class="conf-corpo">
+            <p class="conf-nota">Compara a planilha com o inventário do SAA29. Nada é alterado no sistema.</p>
+            <label class="conf-campo">
+                <span>Aeronave</span>
+                <select class="form-input" id="conf-aeronave"></select>
+            </label>
+            <label class="conf-campo">
+                <span>Planilha do SILOMS (.xlsx)</span>
+                <input type="file" class="form-input" id="conf-arquivo" accept=".xlsx">
+            </label>
+            <div id="conf-aviso" class="conf-aviso" role="alert" hidden></div>
+        </div>
+        <footer class="conf-rodape">
+            <button type="button" class="btn btn-outline" data-conf-fechar>Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="conf-comparar">Comparar</button>
+        </footer>
+    </form>
+
+    <section id="conf-passo-resultado" class="conf-passo" hidden>
+        <header class="conf-cabecalho">
+            <div>
+                <h3>Aeronave <span id="conf-matricula"></span>: SAA29 × SILOMS</h3>
+                <p class="conf-origem" id="conf-origem"></p>
+            </div>
+            <button type="button" class="conf-fechar" data-conf-fechar aria-label="Fechar">×</button>
+        </header>
+        <div class="conf-resumo">
+            <p id="conf-frase" class="conf-frase" role="status"></p>
+            <div id="conf-filtros" class="conf-filtros" role="group" aria-label="Filtrar posições"></div>
+        </div>
+        <div class="conf-rolagem" tabindex="0" role="region" aria-label="Tabela de conferência">
+            <table class="conf-tabela">
+                <thead>
+                    <tr><th>Loc</th><th>Posição</th><th>P/N</th><th>S/N SAA29</th><th>S/N SILOMS</th><th>Resultado</th></tr>
+                </thead>
+                <tbody id="conf-linhas"></tbody>
+            </table>
+        </div>
+        <footer class="conf-rodape">
+            <button type="button" class="btn btn-outline" id="conf-outra">Conferir outra planilha</button>
+            <button type="button" class="btn btn-primary" id="conf-imprimir">Imprimir PDF</button>
+        </footer>
+    </section>
+</dialog>
+
+<!-- Folha impressa da conferência: só aparece na impressão -->
+<section id="conf-folha" class="conf-folha">
+    <h1>Conferência de inventário: SAA29 × SILOMS</h1>
+    <dl class="conf-folha-dados">
+        <div><dt>Aeronave</dt><dd id="conf-folha-matricula"></dd></div>
+        <div><dt>Planilha</dt><dd id="conf-folha-arquivo"></dd></div>
+        <div><dt>Gerado em</dt><dd id="conf-folha-data"></dd></div>
+        <div><dt>Gerado por</dt><dd id="conf-folha-autor"></dd></div>
+    </dl>
+    <p id="conf-folha-frase"></p>
+    <p id="conf-folha-filtro" class="conf-folha-filtro"></p>
+    <table>
+        <thead>
+            <tr><th>Loc</th><th>Posição</th><th>P/N</th><th>SAA29</th><th>SILOMS</th><th>Resultado</th><th class="conf-folha-real">REAL</th></tr>
+        </thead>
+        <tbody id="conf-folha-linhas"></tbody>
+    </table>
+    <p class="conf-folha-instrucao">Preencha a coluna REAL com o número lido na plaqueta do equipamento, em todas as posições desta lista.</p>
+    <div class="conf-folha-assinatura"><span>Conferido por</span><span>Data</span></div>
+</section>
 {% endblock %}
 
 {% block scripts %}
 <script src="/static/js/inventario.js"></script>
+<script src="/static/js/conferencia_siloms.js"></script>
 {% endblock %}

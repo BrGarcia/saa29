@@ -356,14 +356,6 @@ h1, h2, h3, h4, h5 {
   background-color: #4f46e5 !important;
   transform: translateY(-2px);
 }
-.btn-outline-publicacao {
-  background-color: transparent !important;
-  border: 1px solid #6366f1 !important;
-  color: #6366f1 !important;
-}
-.btn-outline-publicacao:hover {
-  background-color: rgba(99, 102, 241, 0.1) !important;
-}
 
 /* Rosa: era #3b82f6, o mesmo valor para o qual --primary-color resolve no tema
    claro — ou seja, colidia com .btn-aeronave. Pior: por ser hex fixo, não
@@ -396,7 +388,6 @@ h1, h2, h3, h4, h5 {
 [data-theme="dark"] .btn-outline-vencimento { color: #f8c471 !important; border-color: #f8c471 !important; }
 [data-theme="dark"] .btn-outline-efetivo { color: #82e0aa !important; border-color: #82e0aa !important; }
 [data-theme="dark"] .btn-outline-inspecao { color: #76d7c4 !important; border-color: #76d7c4 !important; }
-[data-theme="dark"] .btn-outline-publicacao { color: #818cf8 !important; border-color: #818cf8 !important; }
 [data-theme="dark"] .btn-outline-calendario { color: #f472b6 !important; border-color: #f472b6 !important; }
 
 .btn-icon {
@@ -704,7 +695,10 @@ table tbody tr:hover {
 .calendar-title {
   margin: 0;
   text-align: center;
-  text-transform: capitalize;
+}
+
+.calendar-title::first-letter {
+  text-transform: uppercase;
 }
 
 .calendar-view-switch {
@@ -767,7 +761,7 @@ table tbody tr:hover {
 }
 
 .calendar-day-cell.is-muted {
-  opacity: 0.45;
+  opacity: 0.6;
 }
 
 .calendar-day-number {
@@ -793,6 +787,18 @@ table tbody tr:hover {
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.calendar-more-chip {
+  border: 0;
+  background: none;
+  color: var(--primary-color);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  text-align: left;
 }
 
 .calendar-event-row {
@@ -921,3 +927,63 @@ table tbody tr:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- Paginação ---- */
+.pagination-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.pagination-controls { display: flex; gap: 0.25rem; }
+.page-btn {
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 500;
+    transition: var(--transition);
+}
+.page-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.page-btn.active { background: var(--primary-color); color: #fff; border-color: var(--primary-color); }
+.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ---- Anexo em PDF nas panes ---- */
+.anexo-pdf {
+  align-self: flex-start;
+  width: 100%;
+  padding: 1rem;
+}
+
+.anexo-pdf canvas {
+  display: block;
+  width: 100%;
+  margin-bottom: 1rem;
+  background: #fff;
+}
+
+/* Procedimentos do FIM nos detalhes da pane */
+.fim-busca { display: flex; gap: 0.5rem; align-items: flex-end; }
+.fim-busca > div { flex: 1; }
+.fim-busca label { display: block; margin-bottom: 0.25rem; font-size: 0.8rem; color: var(--text-secondary); }
+.fim-titulo { margin: 0.75rem 0 0.25rem; font-size: 0.85rem; color: var(--text-secondary); }
+.fim-lista { max-height: 260px; overflow-y: auto; }
+.fim-linha { display: block; padding: 0.5rem 0.25rem; border-top: 1px solid var(--border-color); color: var(--text-primary); font-size: 0.9rem; text-decoration: none; }
+.fim-linha:first-child { border-top: 0; }
+a.fim-linha:hover { background: var(--bg-tertiary); }
+a.fim-linha strong { color: var(--primary-hover); }
+.fim-linha small { display: block; color: var(--text-secondary); }
+.fim-recado { margin: 0.5rem 0; font-size: 0.85rem; color: var(--text-secondary); }
+.fim-sugestao { margin: 0 0.35rem 0.35rem 0; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+.fim-tudo { display: inline-block; color: var(--primary-hover); padding: 0.5rem 0.25rem; font-size: 0.85rem; }

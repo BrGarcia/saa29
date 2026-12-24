@@ -230,7 +230,7 @@ async def deletar_pedido(
     db: DBSession,
     usuario_atual: EncarregadoInspetorOuAdmin,
 ) -> None:
-    await service.excluir_pedido(db, pedido_id)
+    await service.excluir_pedido(db, pedido_id, usuario_atual.id)
 
 
 @router.post(
@@ -243,5 +243,5 @@ async def restaurar_pedido(
     db: DBSession,
     usuario_atual: EncarregadoInspetorOuAdmin,
 ) -> schemas.PedidoOut:
-    pedido = await service.restaurar_pedido(db, pedido_id)
+    pedido = await service.restaurar_pedido(db, pedido_id, usuario_atual.id)
     return service._to_out(pedido)

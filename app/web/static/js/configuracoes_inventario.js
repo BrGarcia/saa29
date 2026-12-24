@@ -2,8 +2,7 @@
  * app/web/static/js/configuracoes_inventario.js
  * Gestão de slots de inventário e consulta da trilha de auditoria.
  *
- * Arquivo separado de configuracoes.js pelo mesmo motivo de
- * configuracoes_publicacoes.js: o principal já passa de 1900 linhas.
+ * Arquivo separado de configuracoes.js, que já passa de 1900 linhas.
  *
  * CSP: a política do projeto é `script-src 'self'` sem 'unsafe-inline'.
  * Nenhum handler pode ser atribuído por onclick no HTML — todos são
@@ -60,7 +59,11 @@ async function carregarSlots() {
 
     tbody.innerHTML = '<tr><td colspan="7" style="padding: 1rem;">Carregando…</td></tr>';
     try {
-        slotsCache = await apiFetch(`/equipamentos/slots/${query}`);
+        // O catálogo vem junto: a coluna P/N depende dele.
+        [slotsCache, modelosCache] = await Promise.all([
+            apiFetch(`/equipamentos/slots/${query}`),
+            apiFetch('/equipamentos/'),
+        ]);
         renderizarSlots(slotsCache);
     } catch (e) {
         tbody.innerHTML = '';
@@ -126,16 +129,7 @@ function nomePn(modeloId) {
 //  Formulário de slot
 // ---------------------------------------------------------------- //
 
-async function abrirFormSlot(slotId) {
-    if (!modelosCache.length) {
-        try {
-            modelosCache = await apiFetch('/equipamentos/');
-        } catch (e) {
-            showToast(e.message || 'Erro ao carregar o catálogo de PNs.', 'error');
-            return;
-        }
-    }
-
+function abrirFormSlot(slotId) {
     const select = document.getElementById('slot-modelo-id');
     select.innerHTML = '';
     modelosCache.forEach((m) => {

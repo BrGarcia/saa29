@@ -1,0 +1,83 @@
+{# A consulta é uma mensagem ou um código de falha do FIM — o procedimento de pesquisa
+   de panes e o que ele indica do AMM, WM, AIPC e CMM #}
+<section class="falhas" id="falhas" aria-labelledby="titulo-falhas">
+  <h2 id="titulo-falhas">Código de falha</h2>
+  {%- for a in falhas %}
+  {% set f = a.falha %}
+  <article class="falha" data-tipo="{{ f.tipo }}">
+    <header class="falha-topo">
+      <strong class="falha-msg">{{ f.mensagem or f.descricao or f.codigo }}</strong>
+      <span class="selo-falha">{{ TIPO_FALHA.get(f.tipo, f.tipo) }}</span>
+      {%- if f.nivel %} <span class="selo-falha nivel-{{ f.nivel|lower }}">{{ f.nivel }}</span>{% endif %}
+    </header>
+    <p class="falha-dados">
+      {%- if f.descricao and f.descricao != f.mensagem %}<span>{{ f.descricao }}</span>{% endif %}
+      {%- if f.codigo %}<span>Código {{ f.codigo }}</span>{% endif %}
+      {%- if f.codigo_mm %}<span>Código (MM) {{ f.codigo_mm }}</span>{% endif %}
+      {%- if f.capitulo %}<span>FIM, capítulo {{ f.capitulo }}</span>{% endif %}
+      {%- for i in f.indices or [] %}{% if loop.first %}<a href="/manuais/doc/{{ i.documento|url }}#page={{ i.pagina }}">ver no índice do FIM</a>{% endif %}{% endfor %}
+    </p>
+    {%- if f.tipo == "procedimento" and f.falhas %}
+    <p class="falha-dados"><span>Indicado para:</span>
+      {%- for x in f.falhas[:20] %} <a class="chip" href="/manuais/busca?q={{ (x.mensagem or x.codigo)|urlencode }}">{{ x.mensagem or x.codigo }}</a>{% endfor %}
+      {%- if f.falhas|length > 20 %} <span class="nota">e mais {{ f.falhas|length - 20 }}</span>{% endif %}</p>
+    {%- endif %}
+    {%- if not a.procedimentos %}
+    <p class="nota sem-proc">O FIM não traz procedimento para esta mensagem.</p>
+    {%- endif %}
+    {%- set muitos = a.procedimentos|length > 3 %}
+    {%- if muitos %}
+    <p class="nota">{{ a.procedimentos|length }} procedimentos. A mensagem de manutenção mostrada na aeronave, como <strong>ADC 001</strong>, leva direto ao certo. Toque num deles para ver as referências.</p>
+    {%- endif %}
+    {%- for p in a.procedimentos %}
+    {%- if muitos %}
+    <details class="proc"><summary><strong>{{ p.codigo }}</strong> {{ p.assunto }}
+      {%- if p.mensagens %} <span class="nota">{{ p.mensagens[:6]|join(", ") }}{% if p.mensagens|length > 6 %} e mais {{ p.mensagens|length - 6 }}{% endif %}</span>{% endif %}</summary>
+    {%- else %}
+    <div class="proc">
+    {%- endif %}
+      <p class="proc-titulo">
+        {%- if p.url %}<a href="{{ p.url }}">Procedimento FIM {{ p.codigo }}</a>{% else %}Procedimento FIM {{ p.codigo }} <span class="nota">(não está no acervo)</span>{% endif %}
+      </p>
+      {%- set refs = p.referencias %}
+      {%- if refs %}
+      <ul class="refs">
+        {%- for r in refs %}
+        <li class="ref{% if r.manual.startswith('AMM') %} amm{% endif %}">
+          <span class="ref-manual">{{ r.manual }}</span>
+          {%- if r.url %}
+          <a href="{{ r.url }}"><span class="ref-num">{{ r.ref }}</span>{% if r.titulo %} <span class="ref-titulo">{{ r.titulo }}</span>{% endif %}</a>
+          {%- else %}
+          <span><span class="ref-num">{{ r.ref }}</span> <span class="nota">— citado pelo FIM, não está no acervo</span></span>
+          {%- endif %}
+          {%- if r.papel %}<span class="ref-papel">{{ r.papel }}</span>{% endif %}
+        </li>
+        {%- endfor %}
+      </ul>
+      {%- endif %}
+      {%- if not refs|selectattr("manual", "in", ["AMM MPP", "AMM", "AMM SDS"])|list %}
+      {%- if p.indiretas %}
+      <p class="nota">Este procedimento não cita o AMM; o procedimento do FIM a que ele remete cita:</p>
+      <ul class="refs indiretas">
+        {%- for r in p.indiretas %}
+        <li class="ref amm indireta">
+          <span class="ref-manual">{{ r.manual }}</span>
+          {%- if r.url %}
+          <a href="{{ r.url }}"><span class="ref-num">{{ r.ref }}</span>{% if r.titulo %} <span class="ref-titulo">{{ r.titulo }}</span>{% endif %}</a>
+          {%- else %}
+          <span><span class="ref-num">{{ r.ref }}</span> <span class="nota">— citado pelo FIM, não está no acervo</span></span>
+          {%- endif %}
+          <span class="ref-papel">indireto, via FIM {{ r.via|join(" → ") }}</span>
+        </li>
+        {%- endfor %}
+      </ul>
+      {%- else %}
+      <p class="nota">Este procedimento não cita o AMM.</p>
+      {%- endif %}
+      {%- endif %}
+    {% if muitos %}</details>{% else %}</div>{% endif %}
+    {%- endfor %}
+  </article>
+  {%- endfor %}
+  <p class="nota">Fonte: {% for x in fontes_falhas %}{% if not loop.first %}, {% endif %}{{ [x.manual, x.revisao, x.data|data_br]|select|join(" · ") }}{% endfor %}. Shift+clique num link abre ao lado.</p>
+</section>

@@ -1,5 +1,7 @@
 # HTTPS e Certificado SSL/TLS em VPS
 
+> **Nota de 22/12/2026:** a VPS está inativa. Guia mantido para quando houver nova hospedagem. Ao ativar HTTPS, defina `FORCE_SECURE_COOKIES=true`.
+
 Este guia explica como remover a mensagem **"Nao Seguro"** do navegador apos publicar o SAA29 em uma VPS.
 
 ## Por que aparece "Nao Seguro"

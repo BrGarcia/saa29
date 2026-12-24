@@ -1,0 +1,104 @@
+/* static/css/conferencia_siloms.css
+   Conferência do inventário com a planilha do SILOMS (/inventario). */
+:root {
+    --conf-perigo: #b91c1c;
+    --conf-alerta: #92400e;
+    --conf-ok: #047857;
+    --conf-neutro: #475569;
+}
+[data-theme="dark"] {
+    --conf-perigo: #fca5a5;
+    --conf-alerta: #fcd34d;
+    --conf-ok: #6ee7b7;
+    --conf-neutro: #cbd5e1;
+}
+
+.conf-abrir { flex: none; margin-left: 1.5rem; white-space: nowrap; }
+.conf .sn { font-family: ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.conf .vazio { color: var(--text-secondary); }
+
+/* Janela */
+.conf { width: min(560px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-secondary); color: var(--text-primary); box-shadow: var(--shadow-lg); overflow: hidden; }
+.conf.larga { width: min(1080px, calc(100vw - 2rem)); }
+.conf::backdrop { background: rgba(0, 0, 0, .6); }
+.conf-passo:not([hidden]) { display: flex; flex-direction: column; max-height: calc(100dvh - 2rem); }
+.conf-cabecalho { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 1.25rem 1.5rem .75rem; }
+.conf-cabecalho h3 { margin: 0; font-size: 1.25rem; }
+.conf-origem { margin-top: .25rem; font-size: .85rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.conf-fechar { flex: none; width: 2.25rem; height: 2.25rem; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.conf-fechar:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.conf-corpo { display: grid; gap: 1.25rem; padding: .25rem 1.5rem 1.5rem; overflow-y: auto; }
+.conf-nota { color: var(--text-secondary); line-height: 1.5; }
+.conf-campo { display: grid; gap: .4rem; font-weight: 500; font-size: .9rem; }
+.conf-campo .form-input { width: 100%; }
+.conf-aviso { padding: .85rem 1rem; border-radius: var(--radius-md); line-height: 1.5; font-size: .9rem; }
+.conf-aviso.alerta { background: var(--status-warning-bg); color: var(--conf-alerta); }
+.conf-aviso.erro { background: var(--status-danger-bg); color: var(--conf-perigo); }
+.conf-rodape { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; padding: 1rem 1.5rem; border-top: 1px solid var(--border-color); }
+.conf :focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+
+/* Resultado */
+.conf-resumo { display: grid; gap: .85rem; padding: 0 1.5rem 1rem; }
+.conf-frase { font-size: 1rem; font-weight: 600; }
+.conf-filtros { display: flex; flex-wrap: wrap; gap: .5rem; }
+.conf-filtros button { padding: .4rem .75rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: transparent; color: var(--text-primary); font: inherit; font-size: .85rem; cursor: pointer; }
+.conf-filtros button:hover { background: var(--bg-tertiary); }
+.conf-filtros button[aria-pressed="true"] { background: var(--accent-color); border-color: var(--accent-color); color: var(--bg-secondary); }
+.conf-filtros b { font-variant-numeric: tabular-nums; }
+.conf-rolagem { flex: 1 1 auto; min-height: 0; overflow: auto; border-top: 1px solid var(--border-color); }
+.conf-tabela { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.conf-tabela th { position: sticky; top: 0; z-index: 1; padding: .7rem 1rem; background: var(--bg-tertiary); text-align: left; font-size: .8rem; white-space: nowrap; }
+.conf-tabela td { padding: .65rem 1rem; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+.conf-tabela th:first-child, .conf-tabela td:first-child { padding-left: 1.5rem; }
+.conf-tabela .posicao { font-weight: 600; white-space: nowrap; }
+.conf-tabela .sn { white-space: nowrap; }
+.resultado { display: inline-block; font-weight: 600; }
+.detalhe { display: block; margin-top: .15rem; font-size: .8rem; color: var(--text-secondary); line-height: 1.4; }
+.r-diferente { background: var(--status-danger-bg); }
+.r-diferente .resultado, .r-diferente .sn-siloms, .r-diferente .sn-saa29 { color: var(--conf-perigo); font-weight: 700; }
+.r-nao-localizado .resultado, .r-nao-comparado .resultado { color: var(--conf-neutro); }
+.r-igual .resultado { color: var(--conf-ok); font-weight: 500; }
+.r-diferente .detalhe { color: var(--text-primary); }
+
+/* Celular: cada posição vira um bloco */
+@media (max-width: 720px) {
+    .conf-tabela thead { display: none; }
+    .conf-tabela, .conf-tabela tbody { display: block; }
+    .conf-tabela tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .3rem 1rem; padding: .85rem 1.25rem; border-bottom: 1px solid var(--border-color); }
+    .conf-tabela td, .conf-tabela td:first-child { padding: 0; border: 0; }
+    .conf-tabela td[data-rotulo]::before { content: attr(data-rotulo); display: block; font: 500 .75rem Inter, system-ui, sans-serif; color: var(--text-secondary); }
+    .conf-tabela .c-resultado { grid-column: 1 / -1; }
+    .conf-tabela .sn { white-space: normal; overflow-wrap: anywhere; }
+    .conf-tabela .c-loc { order: 1; text-align: right; }
+    .conf-tabela .posicao { order: 0; }
+    .conf-tabela .c-pn { order: 2; grid-column: 1 / -1; }
+    .conf-tabela .sn-saa29 { order: 3; }
+    .conf-tabela .sn-siloms { order: 4; }
+    .conf-tabela .c-resultado { order: 5; }
+    .conf-rodape .btn { flex: 1 1 100%; }
+}
+
+/* Folha impressa: com a conferência aberta, a impressão leva só ela */
+.conf-folha { display: none; }
+@page conferencia { size: A4 portrait; margin: 12mm; }
+@media print {
+    html.conf-impressao, .conf-impressao body { background: #fff; }
+    .conf-impressao body { display: block; }
+    .conf-impressao body > *:not(.conf-folha) { display: none !important; }
+    .conf-impressao .conf-folha { display: block; page: conferencia; color: #000; font-size: 9pt; }
+    .conf-folha h1 { margin: 0 0 3mm; font-size: 14pt; color: #000; }
+    .conf-folha-dados { display: flex; justify-content: space-between; gap: 4mm; margin-bottom: 3mm; padding: 2mm 0; border-block: 1px solid #000; }
+    .conf-folha-dados dt { font-size: 7.5pt; }
+    .conf-folha-dados dd { font-weight: 700; overflow-wrap: anywhere; }
+    .conf-folha-filtro { font-weight: 700; }
+    .conf-folha table { width: 100%; margin-top: 2mm; border-collapse: collapse; }
+    .conf-folha th, .conf-folha td { padding: 1.05mm 1.5mm; border: 1px solid #777; text-align: left; font-size: 8pt; }
+    .conf-folha th { background: #e5e7eb; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .conf-folha thead { display: table-header-group; }
+    .conf-folha tr { break-inside: avoid; }
+    .conf-folha .marcada td { font-weight: 700; background: #f3f4f6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .conf-folha-real { width: 30mm; }
+    .conf-folha-instrucao { margin-top: 3mm; }
+    .conf-folha-assinatura { display: grid; grid-template-columns: 2fr 1fr; gap: 10mm; margin-top: 12mm; break-inside: avoid; }
+    .conf-folha-assinatura span { padding-top: 1mm; border-top: 1px solid #000; }
+}

@@ -119,11 +119,11 @@ Validar todas as correções com testes abrangentes.
 - `.env` (atualizado com password segura)
 
 **Mudanças:**
-- REMOVIDO fallback hardcoded: `"BisKP76pg3IU"` (init_db, seed)
+- REMOVIDO fallback hardcoded: `"<SENHA_REMOVIDA>"` (init_db, seed)
 - REMOVIDO fallback hardcoded: `"admin123"` (reset_admin)
 - ADICIONADA validação que REJEITA execução se `DEFAULT_ADMIN_PASSWORD` não definida
 - Mensagem de erro clara guiando usuário a definir env var
-- `.env` atualizado com password seguro: `SecureAdminPassword2024#Random123ABC`
+- `.env` atualizado com password seguro: `<SENHA_REMOVIDA>`
 
 **Verificação:**
 - ✅ Scripts rejeitam execução sem env var

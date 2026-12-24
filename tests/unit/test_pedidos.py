@@ -2,7 +2,7 @@
 tests/unit/test_pedidos.py
 Testes da Central de Pedidos — SAA29.
 
-Cobertura (docs/backlog/modulo_pedidos/plano_implementacao.md §12):
+Cobertura (docs/backlog/resolvidos/modulo_pedidos/plano_implementacao.md §12):
     - test_criar_pedido_normal_sucesso                 — 201, PENDENTE, sem emergência
     - test_criar_pedido_emergencia_sem_numero_falha     — 422 (RN-03)
     - test_criar_pedido_emergencia_com_numero_sucesso   — 201, numero_emergencia preservado
@@ -25,16 +25,21 @@ Cobertura (docs/backlog/modulo_pedidos/plano_implementacao.md §12):
     - test_resumo_contadores                             — GET /pedidos/resumo
     - test_export_csv_e_xlsx                             — GET /pedidos/export
     - test_atender_nao_altera_inventario                 — RN-11 (desacoplamento)
+    - TestRegrasEtapa8                                   — LC-75, LC-93 e LC-94
 """
 
 import uuid
+from datetime import datetime, timezone
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.aeronaves.models import Aeronave
 from app.modules.equipamentos.models import Instalacao
+from app.shared.core import tempo
+from app.shared.core.enums import StatusAeronave
 
 PEDIDOS_URL = "/pedidos/"
 AERONAVES_URL = "/aeronaves/"
@@ -626,3 +631,121 @@ class TestListagemEResumo:
         resp_xlsx = await client.get(f"{PEDIDOS_URL}export", params={"format": "xlsx"}, headers=headers)
         assert resp_xlsx.status_code == 200
         assert "attachment" in resp_xlsx.headers.get("content-disposition", "")
+
+
+# ================================================================== #
+#  Regras da etapa 8 das correções (LC-75, LC-93 e LC-94)
+# ================================================================== #
+
+class TestRegrasEtapa8:
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("campo", ["numero_pedido", "part_number", "nomenclatura", "numero_emergencia"])
+    async def test_so_espacos_conta_como_vazio(
+        self, client: AsyncClient, usuario_e_token: dict, dados_aeronave_valida: dict, campo: str
+    ):
+        headers = usuario_e_token["headers"]
+        aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
+        payload = {
+            "numero_pedido": f"FAB-{uuid.uuid4().hex[:8]}", "aeronave_id": aeronave["id"], "part_number": "PN-1",
+            "nomenclatura": "Rádio", "tipo_pedido": "EMERGENCIA", "numero_emergencia": "EMG-1", campo: "   ",
+        }
+        resp = await client.post(PEDIDOS_URL, json=payload, headers=headers)
+        assert resp.status_code == 422
+
+    @pytest.mark.asyncio
+    async def test_espacos_das_pontas_sao_retirados(
+        self, client: AsyncClient, usuario_e_token: dict, dados_aeronave_valida: dict
+    ):
+        headers = usuario_e_token["headers"]
+        aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
+        pedido = await criar_pedido(client, headers, aeronave["id"], part_number="  PN-9 ", observacao="   ")
+        assert (pedido["part_number"], pedido["observacao"]) == ("PN-9", None)
+
+        resp = await client.post(
+            f"{PEDIDOS_URL}{pedido['id']}/cancelar", json={"motivo": "   "}, headers=headers
+        )
+        assert resp.status_code == 422
+
+    @pytest.mark.asyncio
+    async def test_observacao_pode_ser_apagada(
+        self, client: AsyncClient, usuario_e_token: dict, dados_aeronave_valida: dict
+    ):
+        headers = usuario_e_token["headers"]
+        aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
+        pedido = await criar_pedido(client, headers, aeronave["id"], observacao="texto")
+        url = f"{PEDIDOS_URL}{pedido['id']}"
+
+        # Campo ausente não muda.
+        resp = await client.put(url, json={"quantidade": 2}, headers=headers)
+        assert resp.json()["observacao"] == "texto"
+        resp = await client.put(url, json={"observacao": None}, headers=headers)
+        assert resp.status_code == 200 and resp.json()["observacao"] is None
+
+    @pytest.mark.asyncio
+    async def test_emergencia_nao_fica_sem_numero_na_edicao(
+        self, client: AsyncClient, usuario_e_token: dict, dados_aeronave_valida: dict
+    ):
+        headers = usuario_e_token["headers"]
+        aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
+        pedido = await criar_pedido(
+            client, headers, aeronave["id"], tipo_pedido="EMERGENCIA", numero_emergencia="EMG-7"
+        )
+        resp = await client.put(f"{PEDIDOS_URL}{pedido['id']}", json={"numero_emergencia": " "}, headers=headers)
+        assert resp.status_code == 409
+
+    @pytest.mark.asyncio
+    async def test_aeronave_inativa_aceita_pedido(
+        self, client: AsyncClient, db: AsyncSession, usuario_e_token: dict, dados_aeronave_valida: dict
+    ):
+        headers = usuario_e_token["headers"]
+        aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
+        (await db.get(Aeronave, uuid.UUID(aeronave["id"]))).status = StatusAeronave.INATIVA
+        await db.flush()
+        pedido = await criar_pedido(client, headers, aeronave["id"])
+        assert pedido["status"] == "PENDENTE"
+
+    @pytest.mark.asyncio
+    async def test_exclusao_e_restauracao_guardam_autor_e_data(
+        self, client: AsyncClient, usuario_e_token: dict, usuario_encarregado_e_token: dict,
+        dados_aeronave_valida: dict,
+    ):
+        headers = usuario_e_token["headers"]
+        outro = usuario_encarregado_e_token["headers"]
+        aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
+        pedido = await criar_pedido(client, headers, aeronave["id"])
+        url = f"{PEDIDOS_URL}{pedido['id']}"
+
+        assert (await client.delete(url, headers=outro)).status_code == 204
+        excluido = (await client.get(url, headers=headers)).json()
+        restaurado = (await client.post(f"{url}/restaurar", headers=headers)).json()
+        encarregado = (await client.get("/auth/me", headers=outro)).json()["trigrama"]
+        administrador = (await client.get("/auth/me", headers=headers)).json()["trigrama"]
+
+        assert excluido["excluido_por_trigrama"] == encarregado and excluido["data_exclusao"].endswith("-03:00")
+        assert excluido["data_restauracao"] is None
+        assert restaurado["restaurado_por_trigrama"] == administrador and restaurado["data_restauracao"]
+        assert restaurado["excluido_por_trigrama"] == encarregado
+
+    @pytest.mark.asyncio
+    async def test_data_do_pedido_e_o_dia_da_unidade(
+        self, client: AsyncClient, usuario_e_token: dict, dados_aeronave_valida: dict, monkeypatch
+    ):
+        """23/12 às 22h30 em Brasília já é dia 24 em UTC."""
+        monkeypatch.setattr(tempo, "agora_utc", lambda: datetime(2026, 12, 24, 1, 30, tzinfo=timezone.utc))
+        headers = usuario_e_token["headers"]
+        aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
+        assert (await criar_pedido(client, headers, aeronave["id"]))["data_pedido"] == "2026-12-23"
+
+    @pytest.mark.asyncio
+    async def test_busca_ignora_acento_e_maiusculas(
+        self, client: AsyncClient, usuario_e_token: dict, dados_aeronave_valida: dict
+    ):
+        headers = usuario_e_token["headers"]
+        aeronave = await criar_aeronave(client, headers, dados_aeronave_valida)
+        marca = uuid.uuid4().hex[:8]
+        pedido = await criar_pedido(client, headers, aeronave["id"], nomenclatura=f"Válvula HIDRÁULICA {marca}")
+        for termo in (f"valvula hidraulica {marca}", f"VÁLVULA HIDRÁULICA {marca.upper()}"):
+            resp = await client.get(PEDIDOS_URL, params={"texto": termo}, headers=headers)
+            assert [p["id"] for p in resp.json()] == [pedido["id"]]
+            assert resp.headers["X-Total-Count"] == "1"

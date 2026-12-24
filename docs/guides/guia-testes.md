@@ -1,6 +1,6 @@
 # Guia de Testes - SAA29
 
-Documento sincronizado com a suite atual em 22/04/2026.
+> **Sincronizado com a suíte em 23/12/2026:** 1.201 testes, sem contar os de navegador. 1.200 passam e 1 é pulado.
 
 ## 1. Filosofia
 
@@ -20,6 +20,8 @@ pytest tests -q
 pytest tests/unit -q
 pytest tests/security -q
 pytest tests/architecture -q
+pytest tests/integration -q
+pytest tests/test_calendario.py tests/test_exporter.py -q
 
 # Arquivos especificos
 pytest tests/unit/test_auth.py -q
@@ -35,30 +37,23 @@ pytest tests --cov=app --cov-report=html
 
 ## 3. Estrutura da Suite
 
-### `tests/unit`
+| Pasta | Arquivos | Cobertura |
+|---|---:|---|
+| `tests/unit` | 36 | Regras e rotas de todos os módulos. `*_achados_revisor.py` cobre defeitos já corrigidos |
+| `tests/integration` | 1 | Mobile |
+| `tests/security` | 9 | Sessão, CSRF, refresh token, XSS e injeção em exportações |
+| `tests/architecture` | 5 | Camadas, desempenho, criação de banco novo e scripts de carga e limpeza |
+| `tests/` (raiz) | 2 | Calendário e exportação |
 
-Cobertura funcional dos modulos:
+| `tests/manuais` | 19 | Módulo de manuais, com PDFs gerados na hora |
+| `tests/manuais/navegador` | 8 | Telas de manuais no Chrome |
 
-- `test_auth.py`
-- `test_aeronaves.py`
-- `test_panes.py`
-- `test_equipamentos.py`
-- `test_inventario.py`
+Os testes de navegador são pulados sem o Playwright e o Chrome. O Playwright não faz parte do projeto. Para rodá-los:
 
-### `tests/security`
-
-Cobertura de seguranca:
-
-- `test_csrf.py`
-- `test_refresh_token.py`
-
-### `tests/architecture`
-
-Cobertura de arquitetura e verificacoes auxiliares:
-
-- `test_architecture_solid.py`
-- `test_performance_audit.py`
-- `test_quality_helpers.py`
+```bash
+pip install playwright
+pytest tests/manuais/navegador -q
+```
 
 ## 4. Infraestrutura de Testes
 
@@ -86,7 +81,8 @@ O `tests/conftest.py` atual fornece:
 
 - SQLite in-memory;
 - `STORAGE_BACKEND=local` forcado no setup de teste;
-- `X-Skip-CSRF: true` ja e adicionado pelo client de teste;
+- o client de teste envia `X-Skip-CSRF` com um segredo aleatório gerado a cada execução (`TESTING_CSRF_BYPASS_SECRET`), aceito só com `APP_ENV=testing`;
+- as chaves estrangeiras ficam **desligadas**, ao contrário da aplicação real (LC-20): um teste pode passar com uma referência inválida;
 - rate limiting e desativado durante a execucao dos testes.
 
 ## 5. Como Escrever um Teste
@@ -132,8 +128,12 @@ async def test_criar_pane_sucesso(client, usuario_e_token, dados_aeronave_valida
 | Cobertura total | >= 80% |
 | Cobertura por modulo | >= 75% |
 | Falhas em `main` | 0 |
-| Tempo total | abaixo de 30s, se possivel |
+| `ruff check .` | sem erros (o CI bloqueia) |
 
 ## 9. Observacao Final
 
 Se voce mudar `app/bootstrap/main.py`, dependencias de autenticacao ou os modelos de dominio, rode pelo menos `tests/unit`, `tests/security` e `tests/architecture` antes de considerar a mudanca pronta.
+
+## 10. Corrigindo um achado
+
+Os defeitos de [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md) não são pegos pela suíte. Comece por um teste que falhe pelo motivo descrito e só então corrija.

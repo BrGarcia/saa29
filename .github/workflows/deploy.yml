@@ -1,9 +1,13 @@
 name: Continuous Deployment (VPS)
 
+# Publicação automática desligada em 24/12/2026: não há VPS (etapa 12 das correções).
+# Para religar com o servidor novo, atualizar os segredos VPS_* no GitHub e trocar
+# "workflow_dispatch:" por:
+#   push:
+#     branches:
+#       - main
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 jobs:
   test-and-deploy:

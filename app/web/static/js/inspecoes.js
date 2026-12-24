@@ -18,12 +18,15 @@
  * @property {{ codigo: string }[]} tipos_aplicados
  */
 
+/** Estado da paginação (LC-37). */
+const paginacao = { skip: 0, limit: 24, total: 0 };
+
 document.addEventListener("DOMContentLoaded", () => {
     carregarFiltros();
     carregarInspecoes();
 
-    document.getElementById('filtroAeronave')?.addEventListener('change', carregarInspecoes);
-    document.getElementById('filtroStatus')?.addEventListener('change', carregarInspecoes);
+    document.getElementById('filtroAeronave')?.addEventListener('change', filtrarInspecoes);
+    document.getElementById('filtroStatus')?.addEventListener('change', filtrarInspecoes);
 
     document.getElementById('btn-nova-inspecao')?.addEventListener('click', openModalNovaInspecao);
     document.getElementById('btn-close-modal-nova')?.addEventListener('click', closeModalNovaInspecao);
@@ -74,8 +77,12 @@ async function carregarFiltros() {
             tipos.filter(t => t.ativo).forEach(t => {
                 const opt = document.createElement('option');
                 opt.value = t.id;
-                opt.text = `${t.codigo} - ${t.nome}${t.duracao_dias > 0 ? ` (${t.duracao_dias}d)` : ''}`;
+                opt.text = `${t.codigo} - ${t.nome}`
+                    + (t.duracao_dias > 0 ? ` (${t.duracao_dias}d)` : '')
+                    + (t.total_tarefas === 0 ? ' · sem tarefas' : '');
                 opt.dataset.duracao = String(t.duracao_dias || 0);
+                opt.dataset.codigo = t.codigo;
+                opt.dataset.tarefas = String(t.total_tarefas);
                 selectTipos.appendChild(opt);
             });
         }
@@ -84,6 +91,15 @@ async function carregarFiltros() {
         // @ts-ignore
         showToast("Erro ao carregar filtros.", "error");
     }
+}
+
+/**
+ * Um filtro novo sempre começa da primeira página.
+ * @returns {Promise<void>}
+ */
+function filtrarInspecoes() {
+    paginacao.skip = 0;
+    return carregarInspecoes();
 }
 
 /**
@@ -103,16 +119,24 @@ async function carregarInspecoes() {
     const filtroStatusEl = document.querySelector('#filtroStatus');
     const status = filtroStatusEl ? filtroStatusEl.value : "";
     
-    let url = '/inspecoes/?limit=50';
+    let url = `/inspecoes/?skip=${paginacao.skip}&limit=${paginacao.limit}`;
     if(aeronaveId) url += `&aeronave_id=${aeronaveId}`;
     if(status) url += `&status=${status}`;
 
     try {
         /** @type {InspecaoListDTO[]} */
         // @ts-ignore
-        const inspecoes = await apiFetch(url);
+        const inspecoes = await apiFetch(url, { aoReceberTotal: (total) => { paginacao.total = total; } });
+
+        // A página ficou vazia (inspeções mudaram de status): volta à última.
+        if (inspecoes.length === 0 && paginacao.skip > 0 && paginacao.total > 0) {
+            paginacao.skip = Math.floor((paginacao.total - 1) / paginacao.limit) * paginacao.limit;
+            return carregarInspecoes();
+        }
+        // @ts-ignore
+        renderizarPaginacao(paginacao, carregarInspecoes);
         container.innerHTML = '';
-        
+
         if(inspecoes.length === 0) {
             container.innerHTML = '<p style="color: var(--text-secondary); text-align: center; grid-column: 1 / -1; padding: 2rem;">Nenhuma inspeção encontrada com os filtros atuais.</p>';
             return;
@@ -120,6 +144,7 @@ async function carregarInspecoes() {
 
         inspecoes.forEach(i => {
             const pct = i.progresso_percentual || 0;
+            // @ts-ignore
             const statusColor = getStatusColor(i.status);
             
             const card = document.createElement('a');
@@ -137,16 +162,16 @@ async function carregarInspecoes() {
             // @ts-ignore
             card.innerHTML = `
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <h3 style="margin: 0; font-size: 1.25rem;">A-29 ${i.aeronave?.matricula || '---'}</h3>
+                    <h3 style="margin: 0; font-size: 1.25rem;">A-29 ${escapeHtml(i.aeronave?.matricula || '---')}</h3>
                     <span style="font-size: 0.8rem; font-weight: 600; padding: 0.25rem 0.5rem; border-radius: 12px; background: ${statusColor}20; color: ${statusColor};">
                         ${i.status.replace('_', ' ')}
                     </span>
                 </div>
                 
                 <div>
-                    <div style="font-weight: 500; color: var(--text-color); margin-bottom: 0.25rem;">Pacote(s): ${pacotes}</div>
+                    <div style="font-weight: 500; color: var(--text-color); margin-bottom: 0.25rem;">Pacote(s): ${escapeHtml(pacotes)}</div>
                     <div style="font-size: 0.85rem; color: var(--text-secondary); display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
-                        <span>Abertura: ${new Date(i.data_abertura).toLocaleDateString()}</span>
+                        <span>Abertura: ${new Date(i.data_abertura).toLocaleDateString('pt-BR')}</span>
                         ${i.data_fim_prevista ? `<span style="color: ${_dpeCardColor(i)};">DPE: ${new Date(i.data_fim_prevista).toLocaleDateString('pt-BR')}</span>` : ''}
                         ${i.aberto_por_trigrama ? `<span style="font-family: monospace; font-size: 0.8rem; font-weight: 700; background: var(--bg-tertiary, rgba(0,0,0,0.08)); padding: 0.1rem 0.4rem; border-radius: 4px;" title="Aberto por">${escapeHtml(i.aberto_por_trigrama)}</span>` : ''}
                     </div>
@@ -171,21 +196,6 @@ async function carregarInspecoes() {
 }
 
 /**
- * @param {string} status
- * @returns {string}
- */
-function getStatusColor(status) {
-    /** @type {Record<string, string>} */
-    const map = {
-        'ABERTA': '#f39c12',
-        'EM_ANDAMENTO': '#3498db',
-        'CONCLUIDA': '#2ecc71',
-        'CANCELADA': '#e74c3c'
-    };
-    return map[status] || 'var(--text-secondary)';
-}
-
-/**
  * @param {InspecaoListDTO} inspecao
  * @returns {string}
  */
@@ -193,7 +203,8 @@ function _dpeCardColor(inspecao) {
     if (!inspecao.data_fim_prevista || inspecao.status === 'CONCLUIDA' || inspecao.status === 'CANCELADA') {
         return 'var(--text-secondary)';
     }
-    const diff = Math.ceil((new Date(inspecao.data_fim_prevista).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+    // @ts-ignore
+    const diff = diasAteDpe(inspecao.data_fim_prevista);
     if (diff < 0)  return 'var(--status-danger, #e74c3c)';
     if (diff <= 7) return '#f39c12';
     return 'var(--text-secondary)';
@@ -219,18 +230,17 @@ function openModalNovaInspecao() {
     if (obsInput) obsInput.value = '';
 
     // Preencher data de início com hoje
-    const hoje = new Date().toISOString().split('T')[0];
-    
+    // @ts-ignore
+    const hoje = hojeLocalIso();
+
     /** @type {HTMLInputElement | null} */
     const startInput = document.querySelector('#novaInspecaoDataInicio');
     if (startInput) startInput.value = hoje;
     
     /** @type {HTMLInputElement | null} */
     const dpeInput = document.querySelector('#novaInspecaoDPE');
-    if (dpeInput) {
-        dpeInput.value = '';
-        dpeInput.style.color = 'var(--text-color)';
-    }
+    if (dpeInput) dpeInput.value = '';
+    recalcularDPE();
 }
 
 /**
@@ -242,6 +252,8 @@ function closeModalNovaInspecao() {
 }
 
 /**
+ * Sugere a DPE pela maior duração dos tipos escolhidos e avisa quando falta
+ * a duração (LC-66) ou as tarefas (LC-62). Nenhum aviso impede a abertura.
  * @returns {void}
  */
 function recalcularDPE() {
@@ -252,9 +264,20 @@ function recalcularDPE() {
     /** @type {HTMLInputElement | null} */
     const dpeInput = document.querySelector('#novaInspecaoDPE');
 
-    if (!selectTipos || !dataInicioInput || !dpeInput) return;
+    const avisoDpe = document.getElementById('novaInspecaoDPEAviso');
+    const avisoTarefas = document.getElementById('novaInspecaoTarefasAviso');
+
+    if (!selectTipos || !dataInicioInput || !dpeInput || !avisoDpe || !avisoTarefas) return;
 
     const selectedOptions = Array.from(selectTipos.selectedOptions);
+
+    const semTarefas = selectedOptions.filter(o => o.dataset.tarefas === '0').map(o => o.dataset.codigo);
+    avisoTarefas.hidden = semTarefas.length === 0;
+    avisoTarefas.textContent = `Sem tarefas cadastradas: ${semTarefas.join(', ')}. `
+        + 'Você pode abrir a inspeção assim mesmo e adicionar as tarefas depois.';
+
+    avisoDpe.textContent = 'Preenchido automaticamente (pode ser alterado)';
+    avisoDpe.style.color = 'var(--text-secondary)';
     if (selectedOptions.length === 0 || !dataInicioInput.value) {
         dpeInput.value = '';
         return;
@@ -262,8 +285,9 @@ function recalcularDPE() {
 
     const maxDuracao = Math.max(...selectedOptions.map(o => parseInt(o.dataset.duracao || '0', 10) || 0));
     if (maxDuracao === 0) {
-        dpeInput.value = 'Sem duração cadastrada';
-        dpeInput.style.color = 'var(--status-danger)';
+        dpeInput.value = '';
+        avisoDpe.textContent = 'Sem duração cadastrada para este tipo. Informe a data, se quiser.';
+        avisoDpe.style.color = 'var(--status-warning, #f39c12)';
         return;
     }
 
@@ -272,8 +296,8 @@ function recalcularDPE() {
     dpe.setDate(dpe.getDate() + maxDuracao);
     
     // Formato yyyy-mm-dd para input type="date"
-    dpeInput.value = dpe.toISOString().split('T')[0];
-    dpeInput.style.color = 'var(--text-color)';
+    // @ts-ignore
+    dpeInput.value = dataLocalIso(dpe);
 }
 
 /**

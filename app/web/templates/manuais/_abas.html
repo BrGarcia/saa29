@@ -1,0 +1,8 @@
+{# Abas da página inicial: as coleções e, com contorno tracejado, as do próprio militar. #}
+<nav class="abas" aria-label="Coleções">
+{%- for c, rotulo in ROTULO_COLECAO.items() %}
+  <a class="aba" href="/manuais?colecao={{ c }}"{% if c == atual %} aria-current="page"{% endif %}>{{ rotulo }} <span class="n">{{ contagem.get(c, 0) }}</span></a>
+{%- endfor %}
+  <a class="aba pessoal" href="/manuais/favoritos"{% if atual == "favoritos" %} aria-current="page"{% endif %}><span aria-hidden="true">★</span> Favoritos <span class="n">{{ eu.favoritos|length }}</span></a>
+  <a class="aba pessoal" href="/manuais/recentes"{% if atual == "recentes" %} aria-current="page"{% endif %}>Recentes <span class="n">{{ eu.recentes }}</span></a>
+</nav>

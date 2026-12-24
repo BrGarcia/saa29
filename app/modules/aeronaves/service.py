@@ -5,15 +5,14 @@ Camada de serviço (regras de negócio) para gestão de aeronaves.
 
 import logging
 import uuid
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.aeronaves.models import Aeronave
 from app.modules.aeronaves.schemas import AeronaveCreate, AeronaveUpdate
-from app.shared.core.enums import StatusAeronave
+from app.shared.core.enums import StatusAeronave, StatusPane
 from app.shared.core import exceptions as domain_exc
-from app.shared.core import helpers
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +24,31 @@ async def buscar_aeronave(
     """Busca uma aeronave pelo seu ID único."""
     result = await db.execute(select(Aeronave).where(Aeronave.id == aeronave_id))
     return result.scalar_one_or_none()
+
+
+async def buscar_por_matricula(db: AsyncSession, matricula: str) -> Aeronave | None:
+    """Busca uma aeronave pela matrícula."""
+    result = await db.execute(select(Aeronave).where(Aeronave.matricula == matricula))
+    return result.scalar_one_or_none()
+
+
+async def buscar_pendencias(db: AsyncSession, aeronave_id: uuid.UUID) -> tuple[bool, bool]:
+    """Diz se a aeronave tem pane aberta e se tem inspeção ativa, nessa ordem."""
+    from app.modules.inspecoes.models import Inspecao
+    from app.modules.inspecoes.service import STATUS_ATIVOS
+    from app.modules.panes.models import Pane
+
+    tem_pane = exists().where(
+        Pane.aeronave_id == aeronave_id,
+        Pane.status == StatusPane.ABERTA.value,
+        Pane.ativo.is_(True),
+    )
+    tem_inspecao = exists().where(
+        Inspecao.aeronave_id == aeronave_id,
+        Inspecao.status.in_(STATUS_ATIVOS),
+    )
+    pane, inspecao = (await db.execute(select(tem_pane, tem_inspecao))).one()
+    return bool(pane), bool(inspecao)
 
 
 async def listar_aeronaves(
@@ -53,43 +77,38 @@ async def alternar_status_aeronave(
     db: AsyncSession,
     aeronave_id: uuid.UUID,
 ) -> Aeronave:
-    """Alterna entre o status operacional atual e INATIVA.
+    """Inativa a aeronave ou a reativa.
 
-    RISCO-05 (achados_aeronaves.md): ao inativar, o status atual é salvo em
-    `status_anterior_inativacao` e restaurado ao reativar — antes, reativar
-    sempre gravava DISPONIVEL, perdendo permanentemente um status como
-    ESTOCADA.
+    Inativar é permitido mesmo com inspeção ativa, que continua aberta (LC-35).
+
+    Ao reativar, a situação é recalculada pelo que está aberto agora: inspeção
+    ativa, depois pane aberta. `status_anterior_inativacao` só mantém ESTOCADA e
+    INDISPONIVEL: reativar nunca libera sozinho uma aeronave que estava parada.
+    ESTOCADA também vale quando era a situação antes de uma inspeção encerrada
+    com a aeronave inativa (LC-63).
 
     Raises:
         EntidadeNaoEncontradaError: aeronave inexistente.
-        ConflitoNegocioError: aeronave sob inspeção ativa.
     """
     aeronave = await buscar_aeronave(db, aeronave_id)
     if not aeronave:
         raise domain_exc.EntidadeNaoEncontradaError("Aeronave não encontrada.")
 
-    if aeronave.status == StatusAeronave.INSPECAO:
-        raise domain_exc.ConflitoNegocioError(
-            "Aeronave está sob inspeção ativa. Cancele ou conclua a inspeção antes de alterar o status para INATIVA."
-        )
-
     if aeronave.status == StatusAeronave.INATIVA:
-        aeronave.status = aeronave.status_anterior_inativacao or StatusAeronave.DISPONIVEL
+        anterior = aeronave.status_anterior_inativacao
+        tem_pane, tem_inspecao = await buscar_pendencias(db, aeronave_id)
+        if tem_inspecao:
+            aeronave.status = StatusAeronave.INSPECAO
+        elif StatusAeronave.ESTOCADA in (anterior, aeronave.status_anterior_inspecao):
+            aeronave.status = StatusAeronave.ESTOCADA
+        elif tem_pane or anterior == StatusAeronave.INDISPONIVEL:
+            aeronave.status = StatusAeronave.INDISPONIVEL
+        else:
+            aeronave.status = StatusAeronave.DISPONIVEL
+        if not tem_inspecao:
+            aeronave.status_anterior_inspecao = None
         aeronave.status_anterior_inativacao = None
     else:
-        # Antes de inativar, consultar se a aeronave possui alguma inspeção ativa (ABERTA ou EM_ANDAMENTO)
-        from app.modules.inspecoes.models import Inspecao
-        from app.modules.inspecoes.service import STATUS_ATIVOS
-        query_ativa = select(Inspecao).where(
-            Inspecao.aeronave_id == aeronave_id,
-            Inspecao.status.in_(STATUS_ATIVOS)
-        )
-        res_ativa = await db.execute(query_ativa)
-        if res_ativa.scalars().first():
-            raise domain_exc.ConflitoNegocioError(
-                "Aeronave está sob inspeção ativa. Cancele ou conclua a inspeção antes de alterar o status para INATIVA."
-            )
-
         aeronave.status_anterior_inativacao = aeronave.status
         aeronave.status = StatusAeronave.INATIVA
 
@@ -116,7 +135,7 @@ async def criar_aeronave(
         )
 
     # Verificar unicidade de matricula
-    if await helpers.buscar_aeronave_por_matricula(db, dados.matricula):
+    if await buscar_por_matricula(db, dados.matricula):
         raise domain_exc.ConflitoNegocioError(f"Matrícula '{dados.matricula}' já cadastrada.")
 
     # Verificar unicidade de serial_number
@@ -142,6 +161,60 @@ async def criar_aeronave(
     return aeronave
 
 
+async def _validar_status_manual(
+    db: AsyncSession, aeronave: Aeronave, novo_status: StatusAeronave
+) -> None:
+    """Situação escolhida à mão (RN-15).
+
+    "Disponível" com pane aberta é permitido: há pane que não compromete o voo.
+    Já a inspeção prende a aeronave até ser encerrada ou a aeronave, inativada.
+    """
+    if novo_status == StatusAeronave.INSPECAO:
+        raise domain_exc.ConflitoNegocioError(
+            "Não é possível definir o status como INSPEÇÃO via edição manual. Use o módulo de Inspeções."
+        )
+    if StatusAeronave.INATIVA in (novo_status, aeronave.status):
+        raise domain_exc.ConflitoNegocioError(
+            "Para inativar ou reativar a aeronave, use a mudança de situação."
+        )
+    _, tem_inspecao = await buscar_pendencias(db, aeronave.id)
+    if tem_inspecao:
+        raise domain_exc.ConflitoNegocioError(
+            "Aeronave em inspeção ativa. Conclua a inspeção ou inative a aeronave."
+        )
+
+
+async def alterar_status(
+    db: AsyncSession, aeronave_id: uuid.UUID, novo_status: StatusAeronave
+) -> Aeronave:
+    """Muda a situação da aeronave, incluindo inativar e reativar (RN-15).
+
+    Ao reativar, vale a situação escolhida, exceto se houver inspeção ativa: aí a
+    aeronave volta em INSPEÇÃO.
+
+    Raises:
+        EntidadeNaoEncontradaError: aeronave inexistente.
+        ConflitoNegocioError: situação que não pode ser escolhida à mão.
+    """
+    aeronave = await buscar_aeronave(db, aeronave_id)
+    if not aeronave:
+        raise domain_exc.EntidadeNaoEncontradaError("Aeronave não encontrada.")
+    if novo_status == aeronave.status:
+        return aeronave
+
+    if novo_status == StatusAeronave.INATIVA:
+        return await alternar_status_aeronave(db, aeronave_id)
+    if aeronave.status == StatusAeronave.INATIVA and novo_status != StatusAeronave.INSPECAO:
+        await alternar_status_aeronave(db, aeronave_id)
+        if aeronave.status in (StatusAeronave.INSPECAO, novo_status):
+            return aeronave
+
+    await _validar_status_manual(db, aeronave, novo_status)
+    aeronave.status = novo_status
+    await db.flush()
+    return aeronave
+
+
 async def atualizar_aeronave(
     db: AsyncSession,
     aeronave_id: uuid.UUID,
@@ -151,8 +224,8 @@ async def atualizar_aeronave(
 
     Raises:
         EntidadeNaoEncontradaError: aeronave inexistente.
-        ConflitoNegocioError: transição de status inválida envolvendo
-            INSPEÇÃO; matrícula/serial number já usados por outra aeronave
+        ConflitoNegocioError: situação que não pode ser escolhida à mão (ver
+            `_validar_status_manual`); matrícula/serial number já usados por outra aeronave
             (checagem prévia ou violação de UNIQUE por atualização concorrente).
     """
     aeronave = await buscar_aeronave(db, aeronave_id)
@@ -161,20 +234,12 @@ async def atualizar_aeronave(
 
     changes = dados.model_dump(exclude_unset=True)
 
-    if "status" in changes:
-        novo_status = changes["status"]
-        if novo_status == StatusAeronave.INSPECAO and aeronave.status != StatusAeronave.INSPECAO:
-            raise domain_exc.ConflitoNegocioError(
-                "Não é possível definir o status como INSPEÇÃO via edição manual. Use o módulo de Inspeções."
-            )
-
-        if aeronave.status == StatusAeronave.INSPECAO and novo_status != StatusAeronave.INSPECAO:
-            raise domain_exc.ConflitoNegocioError(
-                "Aeronave em inspeção ativa. Conclua a inspeção para alterar o status."
-            )
+    novo_status = changes.get("status", aeronave.status)
+    if novo_status != aeronave.status:
+        await _validar_status_manual(db, aeronave, novo_status)
 
     if "matricula" in changes and changes["matricula"] != aeronave.matricula:
-        if await helpers.buscar_aeronave_por_matricula(db, changes["matricula"]):
+        if await buscar_por_matricula(db, changes["matricula"]):
             raise domain_exc.ConflitoNegocioError(f"Matrícula '{changes['matricula']}' já cadastrada.")
 
     if "serial_number" in changes and changes["serial_number"] != aeronave.serial_number:

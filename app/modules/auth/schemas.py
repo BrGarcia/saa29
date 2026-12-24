@@ -5,10 +5,18 @@ Schemas Pydantic v2 para autenticação e gestão de usuários.
 
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.shared.core.enums import TipoPapel
+from app.shared.core.texto import Texto
+
+
+# Exatamente 3 letras, gravadas em maiúsculas (LC-31).
+Trigrama = Annotated[
+    str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z]{3}$")
+]
 
 
 # ============================================================
@@ -17,24 +25,32 @@ from app.shared.core.enums import TipoPapel
 
 class UsuarioCreate(BaseModel):
     """Payload para criação de novo usuário (efetivo)."""
-    nome: str = Field(..., min_length=3, max_length=150)
-    posto: str = Field(..., max_length=30)
+    nome: Texto = Field(..., min_length=3, max_length=150)
+    posto: Texto = Field(..., max_length=30)
     especialidade: str | None = Field(default=None, max_length=50)
     funcao: TipoPapel = Field(..., description="ADMINISTRADOR | ENCARREGADO | MANTENEDOR")
     ramal: str | None = Field(default=None, max_length=20)
-    trigrama: str | None = Field(default=None, max_length=3)
-    username: str = Field(..., min_length=3, max_length=50)
+    trigrama: Trigrama | None = None
+    username: Texto = Field(..., min_length=3, max_length=50)
     password: str = Field(..., min_length=6)
 
 
 class UsuarioUpdate(BaseModel):
     """Payload para atualização parcial de usuário."""
-    nome: str | None = Field(default=None, max_length=150)
-    posto: str | None = Field(default=None, max_length=30)
+    nome: Texto | None = Field(default=None, max_length=150)
+    posto: Texto | None = Field(default=None, max_length=30)
     especialidade: str | None = Field(default=None, max_length=50)
     funcao: TipoPapel | None = None
     ramal: str | None = Field(default=None, max_length=20)
-    trigrama: str | None = Field(default=None, max_length=3)
+    trigrama: Trigrama | None = None
+
+    @field_validator("nome", "posto", "funcao")
+    @classmethod
+    def _recusar_nulo(cls, valor: object) -> object:
+        """Campo obrigatório: pode faltar no pedido, mas não vir nulo."""
+        if valor is None:
+            raise ValueError("não pode ficar em branco")
+        return valor
 
 
 class SenhaUpdate(BaseModel):

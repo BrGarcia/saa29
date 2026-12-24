@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block page_title %}Calendario Operacional{% endblock %}
+{% block page_title %}Calendário Operacional{% endblock %}
 
 {% block content %}
 <div class="calendar-shell">
@@ -8,11 +8,11 @@
         <div class="calendar-section">
             <div class="calendar-mini-title">Fontes</div>
             <label class="calendar-check"><input type="checkbox" class="calendar-source-filter" value="calendario" checked> Efetivo</label>
-            <label class="calendar-check"><input type="checkbox" class="calendar-source-filter" value="inspecao" checked> Inspecoes</label>
-            <label class="calendar-check"><input type="checkbox" class="calendar-source-filter" value="task"> Tarefas</label>
+            <label class="calendar-check"><input type="checkbox" class="calendar-source-filter" value="inspecao" checked> Inspeções</label>
+            <label class="calendar-check"><input type="checkbox" class="calendar-source-filter" value="vencimento" checked> Vencimentos</label>
         </div>
         <div class="calendar-section">
-            <div class="calendar-mini-title">Periodo</div>
+            <div class="calendar-mini-title">Período</div>
             <div id="calendar-range-label" class="calendar-range-label"></div>
         </div>
         <button type="button" class="btn btn-primary calendar-full-button" id="calendar-new-btn">Novo Evento</button>
@@ -25,7 +25,7 @@
                     <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg>
                 </button>
                 <button type="button" class="btn btn-outline" id="calendar-today-btn">Hoje</button>
-                <button type="button" class="btn-icon" id="calendar-next-btn" title="Proximo" aria-label="Proximo">
+                <button type="button" class="btn-icon" id="calendar-next-btn" title="Próximo" aria-label="Próximo">
                     <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
                 </button>
             </div>
@@ -33,7 +33,7 @@
             <div class="calendar-view-switch">
                 <button type="button" class="calendar-view-btn" data-view="day">Dia</button>
                 <button type="button" class="calendar-view-btn" data-view="week">Semana</button>
-                <button type="button" class="calendar-view-btn is-active" data-view="month">Mes</button>
+                <button type="button" class="calendar-view-btn is-active" data-view="month">Mês</button>
                 <button type="button" class="calendar-view-btn" data-view="year">Ano</button>
             </div>
         </div>
@@ -62,7 +62,7 @@
             </div>
             <div class="calendar-form-row">
                 <div class="form-group">
-                    <label class="form-label" for="calendar-start">Inicio</label>
+                    <label class="form-label" for="calendar-start">Início</label>
                     <input type="datetime-local" id="calendar-start" class="form-input" required>
                 </div>
                 <div class="form-group">
@@ -71,8 +71,8 @@
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label" for="calendar-notes">Observacoes</label>
-                <textarea id="calendar-notes" class="form-input" rows="4"></textarea>
+                <label class="form-label" for="calendar-notes">Observações</label>
+                <textarea id="calendar-notes" class="form-input" rows="4" maxlength="2000"></textarea>
             </div>
             <div class="calendar-modal-actions">
                 <button type="button" class="btn btn-outline" id="calendar-delete-btn">Excluir</button>

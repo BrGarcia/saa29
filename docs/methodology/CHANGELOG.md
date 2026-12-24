@@ -1,8 +1,161 @@
 # Changelog
 
-Todas as mudancas notaveis deste projeto sao documentadas aqui.
+Todas as mudanças notáveis deste projeto são documentadas aqui.
 
-Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e aderente ao [Versionamento Semantico](https://semver.org/lang/pt-BR/).
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e aderente ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+---
+
+## [Não lançado]
+
+Mudanças desde a 1.5.0, já na `main` em 24/12/2026 e ainda sem número de versão nem servidor.
+
+### Added
+- **Manuais:** novo módulo em `/manuais`, vindo do `manuais-a29`: catálogo, leitura, links entre PDFs, referências, lado a lado, busca com código de falha do FIM, revisões e impressão. Favoritos, histórico e anotações ficam no banco, por militar. Exige `pip install -r requirements.txt`, `alembic upgrade head` (`c7f3a1e84d62`) e `python -m scripts.manuais.varrer` (ADR-006).
+- **Manuais, atualização:** Administrador, Inspetor e Encarregado atualizam em `/manuais/atualizar`, escolhendo o CD, o pendrive ou a pasta de um manual, com comparação antes, volta à revisão anterior e cópia no R2.
+- **Manuais, revisão anterior:** o documento que o sumário cita e o DVD não trouxe é completado com o da revisão anterior, com aviso na tela e na impressão (RV-07).
+- **Manuais, DVD:** campo **Escolher pasta** também em Configurações; o sistema reconhece `Program` e `Program_Operational` pelo drive, pela pasta do DVD ou pela `Data`.
+- **Manuais, edições antigas:** a edição que sai pode ser consultada, com aviso de que não vale para o serviço.
+- **Inventário:** conferência com a planilha do SILOMS, somente leitura, com impressão em PDF.
+- **Vencimentos no Calendário** e no quadro da semana do Dashboard, por aeronave e dia (LC-112).
+- **Vencimentos:** execução com data anterior à última, com confirmação e motivo (LC-111).
+- **Panes:** aviso de militar indisponível ao escolher o responsável (LC-110), responsáveis nos detalhes e botão Baixar no anexo.
+- **Inspeções:** campo "Executado por", registro de quem lançou a tarefa e de quem cancelou a inspeção. Exige `alembic upgrade head` (LC-64).
+- **Ciência de Alterações:** botão "Dar ciência em todos", por categoria, com Desfazer (LC-73).
+- **Pedidos:** autor e data da exclusão e da restauração. Exige `alembic upgrade head` (LC-75).
+- **Documentação:** leitura completa do código em `docs/backlog/achados_leitura_completa_2026-12.md` e documentos atualizados com a situação de dezembro de 2026.
+
+### Changed
+- **Menu:** o ícone de publicações abre os manuais novos, também no celular.
+- **Panes:** o cartão do FIM leva ao procedimento pela mensagem de falha e lista todos os do ATA (LC-89).
+- **Inspeções:** o link da tarefa abre a busca dos manuais novos.
+- **Publicações avulsas:** edição na tela, com situação, sucessora e aeronaves (LC-85).
+- **Publicações avulsas:** a busca ignora acento e maiúsculas (LC-94).
+- **Ciência de Alterações:** o item fica na tela até alguém dar ciência, sem prazo de 90 dias, e o total é o real (LC-73).
+- **Pedidos:** aeronave inativa é aceita, com aviso (LC-75).
+- **Calendário:** o dono do evento e o Encarregado também excluem; o ícone saiu dos tipos de evento. Exige `alembic upgrade head` (LC-70).
+- **Inventário:** a coluna "S/N (SILOMS)" passou a se chamar "S/N (SAA29)", que é o que ela mostra.
+- **Tokens de sessão:** `python-jose` trocada por `PyJWT`. As sessões abertas continuam valendo. É preciso rodar `pip install -r requirements-dev.txt` (LC-24).
+- **Mobile:** o Service Worker vale só para `/m/`, busca primeiro no servidor e não barra mais a fonte (LC-13, LC-96, LC-97).
+- **Configuração:** nova variável `APP_TIMEZONE` e `.env.example` igual aos padrões reais (LC-16, LC-93).
+- **Efetivo:** coluna "Situação hoje", com os indisponíveis segundo o Calendário (LC-110).
+- **Dashboard:** caixa "Efetivo hoje", ao lado do Calendário (LC-110).
+- **Aeronaves:** `DISPONIVEL` com pane aberta é respeitado no Dashboard; a inspeção trava a situação; dá para inativar em inspeção; reativar recalcula (LC-35).
+- **Frota:** o Encarregado muda a situação da aeronave, inclusive para inativar e reativar (LC-35).
+- **Aeronaves:** data de início de operação opcional. Exige `alembic upgrade head` (LC-03).
+- **Inventário:** o Mantenedor ajusta número de série e transfere item de outra aeronave, com confirmação (LC-108).
+- **Inventário:** P/N que só muda depois do último "-" é aceito na mesma posição (LC-04).
+- **Inventário:** quem instalou e quem removeu ficam registrados separadamente. Exige `alembic upgrade head` (LC-43).
+- **Vencimentos:** a segunda prorrogação soma ao prazo já estendido, e cancelar volta à anterior (LC-55).
+- **Vencimentos:** a prorrogação avisa faltando 7 dias (LC-02).
+- **Panes:** todos os perfis atribuem a pane a qualquer militar ativo, ao criar e depois (LC-34).
+- **Panes:** lista paginada, com o total de registros (LC-37).
+- **Inspeções:** lista paginada (LC-37); tipo sem tarefas só gera aviso (LC-62); a confirmação e o aviso final seguem a RN-15 (LC-67).
+- **Erros de validação:** as telas mostram o campo e o motivo (LC-41).
+- **Login:** depois de entrar, volta à página que o usuário tentou abrir (LC-29).
+- **`reset_admin.py`:** pede a conta e a senha, em vez de usar o `.env` (LC-100).
+
+### Removed
+- **Sobras:** `INICIO.MD`, `migration_log.txt`, `templates/`, `scratch/` e `seed_equipamentos.py` (LC-105).
+- **Módulo antigo de manuais:** telas, busca, visualizador, envio por ZIP, scripts `scripts/publicacoes` e registro de acesso. `/publicacoes` leva a `/manuais`. Exige `alembic upgrade head` (`b8e4d2c6a913`), que apaga sete tabelas; faça uma cópia do banco antes.
+- **Publicações avulsas:** a estrela de favorito, que nenhuma tela listava.
+- **API `/efetivo/`** e tabela `indisponibilidades`, que não tinham tela. Exige `alembic upgrade head` (LC-110).
+
+### Security
+- **Repositório:** credenciais mascaradas em documentos, backup de banco fora do versionamento e dois scripts destrutivos aposentados (LC-07, LC-08, LC-99 e parte do LC-106).
+- **CSP** enviada também nas respostas de erro (LC-11).
+- **`/docs`, `/redoc` e `/openapi.json`** desativados (LC-12).
+- **Senha:** trocar a senha encerra na hora os acessos abertos (LC-31).
+- **Login:** a mensagem não revela mais se a conta existe (LC-30).
+
+### Fixed
+- **Sessão:** o login não aparece mais fora de hora ao clicar em um link (LC-118).
+- **Carga inicial:** nomes corretos dos tipos de controle CRI, DWL e RBA.
+- **Formulários:** campo obrigatório só com espaços é recusado com aviso, em Inspeções, Efetivo, Publicações avulsas e Inventário (LC-117).
+- **Inspeções:** acentuação das mensagens (LC-116).
+- **Instalação nova:** as migrations voltam a criar um banco do zero (LC-115).
+- **Scripts:** a carga inicial só cria o que falta (LC-103). A limpeza dos dados de teste apaga só panes e inspeções, com cópia do banco e confirmação (LC-101).
+- **Configurações:** aviso em inglês e restos de desenvolvimento (LC-98).
+- **Manuais:** índice danificado mostra o que fazer, e **Verificar acervo** o refaz (LC-86).
+- **Publicações avulsas:** aeronave inexistente ou repetida, aplicabilidade invisível e dois anexos principais (LC-85).
+- **Publicações:** o botão Cancelar volta a funcionar ao retomar um envio agendado.
+- **Sessão:** detalhes de pane e de inspeção, sem sessão, levam ao login (LC-15).
+- **Sessão:** sair com o acesso vencido, usar duas abas e navegar depois de 15 minutos (LC-27, LC-28, LC-29).
+- **Bloqueio:** a contagem de erros volta a zero ao fim dos 15 minutos (LC-30).
+- **Panes:** a foto é gravada antes de ser tratada (LC-25).
+- **Inventário:** a carga pela planilha não grava mais número de série inventado e lista o que não foi importado (LC-04).
+- **Inventário:** data da remoção, P/N conferido na instalação, ordem de exibição, horários, filtro e mensagens (LC-44 a LC-51, LC-93).
+- **Vencimentos:** a mesma situação na tela, no Dashboard e nos PDFs, calculada pela data (LC-02).
+- **Vencimentos:** posição inativa, posição vazia, nomes repetidos, consulta por item e carga de regras (LC-53, LC-54, LC-57 a LC-59, LC-107).
+- **Panes:** anexo em PDF abre na janela (LC-10); horários da exportação e dos detalhes (LC-36); sistema ATA pode ser retirado, e código inexistente tem mensagem clara (LC-32, LC-39).
+- **Inspeções:** PDFs aceitam qualquer texto, usam o horário local e a ordem do Inventário (LC-60, LC-65); exportação completa (LC-61); tarefa desativada não entra (LC-62); aeronave estocada volta a estocada (LC-63); aviso de duração visível (LC-66).
+- **Ciência de Alterações:** serial que saiu em troca no mesmo dia, horário local e ciência só do que existe (LC-72, LC-74, LC-93).
+- **Todas as telas:** gravar com o sistema aberto em duas abas (LC-114).
+- **Calendário:** data sem fuso, dias vizinhos do mês, visão anual, avisos de falha e edição de evento com tipo desativado (LC-69, LC-70, LC-93).
+- **Calendário:** acentuação da tela e dos tipos "Férias" e "Serviço". Exige `alembic upgrade head` (LC-71).
+- **Pedidos:** campos em branco, observação que não se apagava, data do pedido à noite, paginação e busca sem acento (LC-75, LC-76, LC-93, LC-94).
+- **Core:** versão da API correta e mesmo banco padrão no `run_app.py` (LC-21, LC-22).
+
+---
+
+## [1.5.0] - 2026-08
+
+### Added
+- **Publicações:** consulta ao acervo técnico, com busca no conteúdo, árvore de navegação, visualizador em PDF.js, favoritos, publicações avulsas e FIM. Gestão de edições e envio pela web, com processamento imediato ou agendado.
+- **Pedidos:** controle de pedidos de material, com número informado pelo usuário.
+- **Encarregado:** ciência das alterações em panes, inspeções, inventário e vencimentos.
+- **Mobile:** instalação no celular, frota agregada e página da aeronave com quatro abas.
+- **Vencimentos:** histórico de execuções que não pode ser alterado.
+- **Segurança:** cabeçalhos adicionais, limites de requisição por rota e configuração centralizada.
+- **Inventário:** cadastro, edição, inativação e exclusão de slots e itens em `/configuracoes`, com justificativa e trilha em `auditoria_dados_mestres`.
+- **Inventário:** ordem de exibição dos slots e importação XLSX validada contra as posições cadastradas.
+
+### Changed
+- **Configurações:** página exclusiva do administrador, por decisão de produto.
+- **Inspeções:** campos de manual e código da tarefa no catálogo.
+- **Banco:** `sistema` e `posicao_xlsx` obrigatórios em `slots_inventario`, com unicidade de posição e sistema.
+
+### Fixed
+- Revisão FABLE 5 em todos os módulos: sessão, CSRF, status da aeronave, concorrência, exportação e consultas repetidas.
+- Calendário: erro 500 ao ordenar datas com e sem fuso.
+- Login por HTTP em ambiente sem SSL.
+- **Testes:** encerramento da engine nos testes, que deixava o CI travado.
+
+---
+
+## [1.4.0] - 2026-07-27
+
+### Added
+- **Mobile (`/m/`):** primeira versão, com frota, panes e menu lateral.
+
+### Fixed
+- **Aeronaves:** o status passa a acompanhar a abertura e a conclusão de panes, respeitando inspeção, estoque e inativação.
+
+---
+
+## [1.3.0] - 2026-07-25
+
+### Added
+- **Inspeções (Checklist PDF):** Adicionado o botão `[Imprimir (Checklist)]` na tela Detalhes da Inspeção, permitindo a emissão de relatórios em PDF formatados de acordo com o padrão institucional da Força Aérea Brasileira e alinhados à estrutura de `docs/CHECKLIST Delineamento A-29.pdf`.
+- **Backend (Checklist PDF Service):** Endpoint `GET /inspecoes/{inspecao_id}/checklist` e serviço ReportLab (`gerar_pdf_checklist_inspecao`) pré-preenchendo cabeçalho da aeronave/inspeção e inserindo a tabela de *"Vencimentos e Calibrações Controladas da Aeronave"* na seção de Relatório de Voo.
+- **Documentação de Checklist & Automação:** Formatados e reestruturados os documentos `docs/CHECKLIST Delineamento A-29.pdf` e `docs/CHECKLIST Liberação EEXD A-29.pdf` no padrão visual oficial das Ordens de Serviço (OS), acompanhados de scripts de geração em `scripts/gerar_pdf_checklist_delineamento.py` e `scripts/gerar_pdf_checklist_liberacao_eexd.py`.
+
+### Fixed
+- **Segurança (CSRF em Downloads):** Corrigido o erro 403 Forbidden ("Falha na sincronia de segurança") ao tentar realizar ações de POST/PATCH após o download de arquivos PDF/CSV/XLSX/imagens. O `CSRFMiddleware` (`app/shared/middleware/csrf.py`) agora inspeciona o `Content-Type` real da resposta HTTP antes de emitir um novo token, ignorando respostas de arquivos binários não-HTML para não sobrescrever o cookie do cliente.
+- **Segurança (CSP):** Integração do botão `[Imprimir (Checklist)]` realizada via manipuladores de eventos (`addEventListener`) em `app/web/static/js/inspecao_detalhe.js`, sem injeção de scripts/atributos inline, garantindo conformidade com a política `script-src 'self'`.
+
+---
+
+## [1.2.0, complemento] - 2026-05
+
+### Added
+- **RBAC v2:** Implementação do novo papel `INSPETOR`, focado exclusivamente em fiscalização e validação, sem permissões de execução. O Enum `TipoPapel`, matriz de permissões (`RBAC.md`) e dependências (`ExecucaoPermitida`, `InspetorOuAdmin`) foram devidamente atualizados.
+- Usuário de teste (`inspetor`) adicionado ao seed de desenvolvimento.
+
+### Fixed
+- **Segurança (CSRF):** Correção do erro 403 Forbidden ("Falha na sincronia de segurança") ao executar rotas com método `PATCH` (ex: execução de vencimentos) devido a configuração incompleta na biblioteca `fastapi-csrf-protect`.
+- **Frontend:** Atualizada a lógica de `apiFetch` em `app.js` para diferenciar corretamente os erros de permissão de RBAC dos erros genuínos de CSRF (ambos retornam 403), exibindo agora a mensagem correta retornada pela API.
+- **Frontend (RBAC):** Suporte a múltiplos papéis na tag HTML `data-role` (ex: `data-role="ENCARREGADO,INSPETOR"`) para controle preciso de visibilidade de botões.
 
 ---
 
@@ -31,32 +184,6 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ### Added
 - Documentação de análise de bug em `docs/relatorio/relatorio_bug_inativar_anv.md`.
 - Reforço da infraestrutura de eventos no frontend para todos os modais do sistema.
-
----
-
-## [1.3.0] - 2026-07-25
-
-### Added
-- **Inspeções (Checklist PDF):** Adicionado o botão `[Imprimir (Checklist)]` na tela Detalhes da Inspeção, permitindo a emissão de relatórios em PDF formatados de acordo com o padrão institucional da Força Aérea Brasileira e alinhados à estrutura de `docs/CHECKLIST Delineamento A-29.pdf`.
-- **Backend (Checklist PDF Service):** Endpoint `GET /inspecoes/{inspecao_id}/checklist` e serviço ReportLab (`gerar_pdf_checklist_inspecao`) pré-preenchendo cabeçalho da aeronave/inspeção e inserindo a tabela de *"Vencimentos e Calibrações Controladas da Aeronave"* na seção de Relatório de Voo.
-- **Documentação de Checklist & Automação:** Formatados e reestruturados os documentos `docs/CHECKLIST Delineamento A-29.pdf` e `docs/CHECKLIST Liberação EEXD A-29.pdf` no padrão visual oficial das Ordens de Serviço (OS), acompanhados de scripts de geração em `scripts/gerar_pdf_checklist_delineamento.py` e `scripts/gerar_pdf_checklist_liberacao_eexd.py`.
-
-### Fixed
-- **Segurança (CSRF em Downloads):** Corrigido o erro 403 Forbidden ("Falha na sincronia de segurança") ao tentar realizar ações de POST/PATCH após o download de arquivos PDF/CSV/XLSX/imagens. O `CSRFMiddleware` (`app/shared/middleware/csrf.py`) agora inspeciona o `Content-Type` real da resposta HTTP antes de emitir um novo token, ignorando respostas de arquivos binários não-HTML para não sobrescrever o cookie do cliente.
-- **Segurança (CSP):** Integração do botão `[Imprimir (Checklist)]` realizada via manipuladores de eventos (`addEventListener`) em `app/web/static/js/inspecao_detalhe.js`, sem injeção de scripts/atributos inline, garantindo conformidade com a política `script-src 'self'`.
-
----
-
-## [Unreleased]
-
-### Added
-- **RBAC v2:** Implementação do novo papel `INSPETOR`, focado exclusivamente em fiscalização e validação, sem permissões de execução. O Enum `TipoPapel`, matriz de permissões (`RBAC.md`) e dependências (`ExecucaoPermitida`, `InspetorOuAdmin`) foram devidamente atualizados.
-- Usuário de teste (`inspetor`) adicionado ao seed de desenvolvimento.
-
-### Fixed
-- **Segurança (CSRF):** Correção do erro 403 Forbidden ("Falha na sincronia de segurança") ao executar rotas com método `PATCH` (ex: execução de vencimentos) devido a configuração incompleta na biblioteca `fastapi-csrf-protect`.
-- **Frontend:** Atualizada a lógica de `apiFetch` em `app.js` para diferenciar corretamente os erros de permissão de RBAC dos erros genuínos de CSRF (ambos retornam 403), exibindo agora a mensagem correta retornada pela API.
-- **Frontend (RBAC):** Suporte a múltiplos papéis na tag HTML `data-role` (ex: `data-role="ENCARREGADO,INSPETOR"`) para controle preciso de visibilidade de botões.
 
 ---
 
@@ -99,4 +226,3 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ### Added
 - Estrutura inicial do projeto, modelos ORM, schemas Pydantic e documentacao base.
-

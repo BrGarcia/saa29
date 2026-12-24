@@ -9,16 +9,16 @@ from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
+from jwt import PyJWTError
 from sqlalchemy import select, update
 
 from app.bootstrap.config import get_settings
 from app.bootstrap.dependencies import (
     DBSession, CurrentUser, AdminRequired,
-    get_token_from_request,
 )
 from app.modules.auth import schemas, service
 from app.modules.auth.models import TokenBlacklist, TokenRefresh, Usuario
-from app.modules.auth.security import criar_token, criar_refresh_token, decodificar_token
+from app.modules.auth.security import criar_token_de_acesso, criar_refresh_token, decodificar_token
 from app.shared.core.limiter import limiter
 
 logger = logging.getLogger(__name__)
@@ -29,6 +29,20 @@ router = APIRouter()
 def _cookies_secure(settings) -> bool:
     """Retorna True se cookies seguros forem explicitamente exigidos via HTTPS (force_secure_cookies)."""
     return settings.force_secure_cookies
+
+
+# Duas abas, ou uma repetição de rede, enviam o mesmo refresh token quase
+# juntas. Dentro desta janela isso não é tratado como roubo de token (LC-28).
+_TOLERANCIA_RENOVACAO = timedelta(seconds=30)
+
+
+def _renovacao_ja_feita() -> HTTPException:
+    """409: outra aba acabou de renovar. Não entrega token nem derruba sessões;
+    o navegador já tem os cookies novos e só precisa repetir a chamada."""
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail="A sessão acabou de ser renovada por outra aba.",
+    )
 
 
 # ------------------------------------------------------------------ #
@@ -59,12 +73,12 @@ async def login(
         await db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciais inválidas.",
+            detail="Login ou senha incorretos. Após 5 erros seguidos, aguarde 15 minutos.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
     # Criar access token (15 min)
-    access_token = criar_token(dados={"sub": usuario.username})
+    access_token = criar_token_de_acesso(usuario)
     
     # Criar refresh token (settings.refresh_token_expire_days)
     settings = get_settings()
@@ -182,6 +196,11 @@ async def refresh_access_token(
             )
             
         if stored_token.revogado_em is not None:
+            revogado_em = stored_token.revogado_em
+            if revogado_em.tzinfo is None:
+                revogado_em = revogado_em.replace(tzinfo=timezone.utc)
+            if agora - revogado_em < _TOLERANCIA_RENOVACAO:
+                raise _renovacao_ja_feita()
             await db.execute(
                 update(TokenRefresh)
                 .where(
@@ -201,31 +220,16 @@ async def refresh_access_token(
                 detail="Reuso de token detectado. Todos os tokens foram revogados por segurança.",
             )
 
-        # RISCO-08: claim atômico via UPDATE condicional — evita que duas
-        # requisições concorrentes com o mesmo refresh token (duas abas,
-        # retry de rede) leiam o mesmo estado "ainda não revogado" antes de
-        # qualquer commit e ambas rotacionem o mesmo token pai. Só quem
-        # conseguir marcar revogado_em nesta instrução (rowcount == 1)
-        # segue; o perdedor da corrida cai no mesmo caminho de reuso acima.
+        # RISCO-08: claim atômico via UPDATE condicional — duas requisições
+        # concorrentes com o mesmo refresh token leem "ainda não revogado", mas
+        # só uma consegue marcar revogado_em e rotacionar o token.
         claim = await db.execute(
             update(TokenRefresh)
             .where(TokenRefresh.jti == jti, TokenRefresh.revogado_em.is_(None))
             .values(revogado_em=agora)
         )
         if claim.rowcount == 0:
-            await db.execute(
-                update(TokenRefresh)
-                .where(
-                    (TokenRefresh.usuario_id == stored_token.usuario_id) &
-                    (TokenRefresh.revogado_em.is_(None))
-                )
-                .values(revogado_em=agora)
-            )
-            await db.commit()
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Reuso de token detectado. Todos os tokens foram revogados por segurança.",
-            )
+            raise _renovacao_ja_feita()
 
         # Buscar usuário
         try:
@@ -248,7 +252,7 @@ async def refresh_access_token(
             )
         
         # Gerar novo access token
-        new_access_token = criar_token(dados={"sub": usuario.username})
+        new_access_token = criar_token_de_acesso(usuario)
         
         # Gerar novo refresh token (token rotation)
         settings = get_settings()
@@ -312,56 +316,46 @@ async def refresh_access_token(
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Logout de usuário",
 )
-async def logout(
-    request: Request,
-    usuario_atual: CurrentUser,
-    db: DBSession,
-    response: Response,
-    token: str = Depends(get_token_from_request)
-) -> None:
+async def logout(request: Request, db: DBSession, response: Response) -> None:
     """
-    Invalida a sessão do usuário via blacklist do JTI e expurga o Cookie (HttpOnly).
-    Também revoga o Refresh Token se presente.
+    Encerra a sessão: apaga os cookies, invalida o access token e revoga o refresh token.
+
+    Não exige sessão válida (LC-27): quem sai depois de o access token vencer
+    ainda tem um refresh token de 7 dias, que precisa ser revogado.
     """
-    # Deleta cookies do lado do client (BUG-01: path="/" para bater com o
-    # path usado ao setar o cookie — ver comentário em login/refresh)
     response.delete_cookie(key="saa29_token")
+    # path="/" para bater com o path usado ao gravar o cookie (BUG-01).
     response.delete_cookie(key="saa29_refresh_token", path="/")
 
-    # 1. Invalida Access Token (Blacklist)
+    esquema, _, token_header = request.headers.get("Authorization", "").partition(" ")
+    token = token_header if esquema.lower() == "bearer" else request.cookies.get("saa29_token")
+
+    acesso = _ler_token_para_encerrar(token, "access")
+    if acesso and await db.get(TokenBlacklist, acesso["jti"]) is None:
+        db.add(TokenBlacklist(
+            jti=acesso["jti"],
+            expira_em=datetime.fromtimestamp(acesso["exp"], tz=timezone.utc),
+        ))
+
+    renovacao = _ler_token_para_encerrar(request.cookies.get("saa29_refresh_token"), "refresh")
+    if renovacao:
+        await db.execute(
+            update(TokenRefresh)
+            .where(TokenRefresh.jti == renovacao["jti"], TokenRefresh.revogado_em.is_(None))
+            .values(revogado_em=datetime.now(timezone.utc))
+        )
+
+
+def _ler_token_para_encerrar(token: str | None, tipo: str) -> dict | None:
+    """Lê o token de quem está saindo. Vencido ou inválido não precisa ser
+    revogado, porque já não é aceito em lugar nenhum."""
+    if not token:
+        return None
     try:
         payload = decodificar_token(token)
-        jti = payload.get("jti")
-        exp = payload.get("exp")
-        if jti and exp:
-            db.add(TokenBlacklist(
-                jti=jti,
-                expira_em=datetime.fromtimestamp(exp, tz=timezone.utc)
-            ))
-    except Exception:
-        # RISCO-10: sem log, uma falha aqui (ex.: erro transitório de banco)
-        # respondia 204 como se o logout tivesse funcionado, mas o access
-        # token continuava válido e utilizável até expirar naturalmente.
-        logger.warning("Falha ao adicionar access token à blacklist no logout do usuário %s.", usuario_atual.id, exc_info=True)
-
-    # 2. Revoga Refresh Token no Banco
-    refresh_token = request.cookies.get("saa29_refresh_token")
-    if refresh_token:
-        try:
-            rt_payload = decodificar_token(refresh_token)
-            rt_jti = rt_payload.get("jti")
-            if rt_jti:
-                result = await db.execute(
-                    select(TokenRefresh).where(TokenRefresh.jti == rt_jti)
-                )
-                stored_rt = result.scalar_one_or_none()
-                if stored_rt:
-                    stored_rt.revogado_em = datetime.now(timezone.utc)
-        except Exception:
-            logger.warning("Falha ao revogar refresh token no logout do usuário %s.", usuario_atual.id, exc_info=True)
-
-    return None
-
+    except PyJWTError:
+        return None
+    return payload if payload.get("type") == tipo and payload.get("jti") else None
 
 
 @router.get(

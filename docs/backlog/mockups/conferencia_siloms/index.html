@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAA29 - Mockup: Conferência com SILOMS</title>
+    <!-- CSS real do sistema, para o mockup ter a mesma aparência -->
+    <link rel="stylesheet" href="../../../../app/web/static/css/index.css">
+    <link rel="stylesheet" href="conferencia.css">
+</head>
+<body>
+
+<!-- Faixa do mockup: não faz parte da tela real -->
+<nav class="mk-faixa" aria-label="Controles do mockup">
+    <strong>Mockup</strong>
+    <span>Dados fictícios. Ver:</span>
+    <a href="#tela">Tela de inventário</a>
+    <a href="#arquivo">Escolher arquivo</a>
+    <a href="#resultado">Com SN diferentes</a>
+    <a href="#igual">Tudo igual</a>
+    <a href="#outra">Arquivo de outra aeronave</a>
+    <a href="#invalido">Arquivo inválido</a>
+</nav>
+
+<div class="app-container">
+    <main class="main-content">
+        <header class="mk-topo">
+            <div class="mk-marca">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+                </svg>
+                <h1>Eletrônica A-29</h1>
+                <h2>Inventário de Equipamentos</h2>
+            </div>
+            <button type="button" class="btn btn-outline" id="trocar-tema">Trocar tema</button>
+        </header>
+
+        <div class="inv-barra">
+            <select class="form-input" id="inv-aeronave" aria-label="Aeronave"></select>
+            <input type="text" class="form-input" id="inv-filtro" placeholder="Filtrar por equipamento..." aria-label="Filtrar por equipamento">
+            <button type="button" class="btn btn-primary" id="abrir-conferencia">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>
+                </svg>
+                Conferir com SILOMS
+            </button>
+        </div>
+
+        <div class="card glass-panel inv-cartao">
+            <table class="inv-tabela">
+                <thead><tr><th>Loc</th><th>Slot</th><th>P/N</th><th>S/N (SAA29)</th></tr></thead>
+                <tbody id="inv-corpo"></tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<dialog id="conferencia" class="conf" aria-labelledby="conf-titulo">
+
+    <!-- Passo 1: aeronave e arquivo -->
+    <form id="passo-arquivo" class="conf-passo" novalidate>
+        <header class="conf-cabecalho">
+            <h3 id="conf-titulo">Conferir com SILOMS</h3>
+            <button type="button" class="conf-fechar" data-fechar aria-label="Fechar">×</button>
+        </header>
+        <div class="conf-corpo">
+            <p class="conf-nota">Compara a planilha com o inventário do SAA29. Nada é alterado no sistema.</p>
+            <label class="conf-campo">
+                <span>Aeronave</span>
+                <select class="form-input" id="conf-aeronave"></select>
+            </label>
+            <label class="conf-campo">
+                <span>Planilha do SILOMS (.xlsx)</span>
+                <input type="file" class="form-input" id="conf-arquivo" accept=".xlsx">
+            </label>
+            <div id="conf-aviso" class="conf-aviso" role="alert" hidden></div>
+        </div>
+        <footer class="conf-rodape">
+            <button type="button" class="btn btn-outline" data-fechar>Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="btn-comparar">Comparar</button>
+        </footer>
+    </form>
+
+    <!-- Passo 2: resultado -->
+    <section id="passo-resultado" class="conf-passo" hidden>
+        <header class="conf-cabecalho">
+            <div>
+                <h3>Aeronave <span id="res-matricula"></span>: SAA29 × SILOMS</h3>
+                <p class="conf-origem" id="res-origem"></p>
+            </div>
+            <button type="button" class="conf-fechar" data-fechar aria-label="Fechar">×</button>
+        </header>
+        <div class="conf-resumo">
+            <p id="res-frase" class="conf-frase" role="status"></p>
+            <div id="res-filtros" class="conf-filtros" role="group" aria-label="Filtrar posições"></div>
+        </div>
+        <div class="conf-rolagem" tabindex="0" role="region" aria-label="Tabela de conferência">
+            <table class="conf-tabela">
+                <thead>
+                    <tr><th>Loc</th><th>Posição</th><th>P/N</th><th>S/N SAA29</th><th>S/N SILOMS</th><th>Resultado</th></tr>
+                </thead>
+                <tbody id="res-corpo"></tbody>
+            </table>
+        </div>
+        <footer class="conf-rodape">
+            <button type="button" class="btn btn-outline" id="btn-outro">Conferir outra planilha</button>
+            <button type="button" class="btn btn-primary" id="btn-imprimir">Imprimir PDF</button>
+        </footer>
+    </section>
+</dialog>
+
+<!-- Folha impressa: só aparece ao imprimir -->
+<section id="folha" class="folha">
+    <h1>Conferência de inventário: SAA29 × SILOMS</h1>
+    <dl class="folha-dados">
+        <div><dt>Aeronave</dt><dd id="folha-matricula"></dd></div>
+        <div><dt>Planilha</dt><dd id="folha-arquivo"></dd></div>
+        <div><dt>Gerado em</dt><dd id="folha-data"></dd></div>
+        <div><dt>Gerado por</dt><dd>ABC</dd></div>
+    </dl>
+    <p id="folha-frase"></p>
+    <table class="folha-tabela">
+        <thead>
+            <tr><th>Loc</th><th>Posição</th><th>P/N</th><th>SAA29</th><th>SILOMS</th><th>Resultado</th><th class="folha-real">REAL</th></tr>
+        </thead>
+        <tbody id="folha-corpo"></tbody>
+    </table>
+    <p class="folha-instrucao">Preencha a coluna REAL com o número lido na plaqueta do equipamento, em todas as posições.</p>
+    <div class="folha-assinatura"><span>Conferido por</span><span>Data</span></div>
+</section>
+
+<script src="conferencia.js"></script>
+</body>
+</html>

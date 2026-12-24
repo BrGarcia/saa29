@@ -92,7 +92,7 @@ Formato da entrega:
 - Inclua recomendações práticas e objetivas, evitando generalidades.
 - Quando identificar algo que precise ser validado diretamente no código, aponte exatamente o arquivo, trecho ou padrão que deve ser revisado.
 - Ao final, entregue uma lista de “ações imediatas” com as 10 prioridades mais importantes.
-- salve em um arquivo docs/relatorio/codex.md
+- salve em um arquivo docs/backlog/revisor/codex.md
 
 Critérios de qualidade da sua resposta:
 - Seja técnico, direto e rigoroso.

@@ -31,7 +31,6 @@ from app.bootstrap.database import get_session_factory
 # Todos os models precisam estar registrados para o SQLAlchemy resolver
 # os relacionamentos declarados por nome (mesma lista de migrations/env.py).
 import app.modules.auth.models         # noqa: F401
-import app.modules.efetivo.models      # noqa: F401
 import app.modules.aeronaves.models    # noqa: F401
 import app.modules.equipamentos.models # noqa: F401
 import app.modules.vencimentos.models  # noqa: F401

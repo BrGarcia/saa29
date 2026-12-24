@@ -4,23 +4,26 @@ Camada de serviço do Dashboard Central.
 
 Princípios:
     - Apenas queries SELECT (zero DDL, zero escrita)
-    - Importa modelos diretamente — não chama services de outros módulos
+    - Importa modelos diretamente. Exceção: a situação dos vencimentos vem de
+      vencimentos.service, para ser a mesma em todas as telas (LC-02)
     - Retorna schemas Pydantic (não objetos ORM)
     - Todas as funções são async/await com AsyncSession
 """
 
-from datetime import date, datetime, time, timezone
+from collections import Counter
+from datetime import datetime
 
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.modules.panes.models import Pane
-from app.modules.vencimentos.models import ControleVencimento, ProrrogacaoVencimento
+from app.modules.vencimentos.service import listar_situacoes
 from app.modules.inspecoes.models import Inspecao, InspecaoTarefa
 from app.modules.equipamentos.models import Instalacao, ItemEquipamento, SlotInventario
 from app.modules.aeronaves.models import Aeronave
-from app.shared.core.enums import StatusAeronave, StatusTarefaInspecao
+from app.shared.core.enums import StatusAeronave, StatusTarefaInspecao, StatusVencimento
+from app.shared.core.tempo import inicio_do_dia_utc, inicio_do_mes_utc, para_local
 
 from app.modules.dashboard.schemas import (
     DashboardResumo,
@@ -31,12 +34,6 @@ from app.modules.dashboard.schemas import (
     FrotaSummary,
     FrotaAgregadaItem,
 )
-
-
-def _inicio_mes_atual() -> datetime:
-    """Retorna o primeiro instante do mês corrente (UTC)."""
-    hoje = datetime.now(timezone.utc)
-    return hoje.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
 # ---------------------------------------------------------------------------
@@ -58,7 +55,7 @@ async def get_panes_summary(db: AsyncSession) -> PanesSummary:
     total_abertas = (await db.execute(q_abertas)).scalar_one() or 0
 
     # Contagem de panes resolvidas no mês corrente
-    inicio_mes = _inicio_mes_atual()
+    inicio_mes = inicio_do_mes_utc()
     q_resolvidas = select(func.count()).where(
         Pane.status == "RESOLVIDA",
         Pane.ativo == True,  # noqa: E712
@@ -89,7 +86,7 @@ async def get_panes_summary(db: AsyncSession) -> PanesSummary:
                 p.sistema_ata.descricao if p.sistema_ata
                 else p.descricao[:40] + ("..." if len(p.descricao) > 40 else "")
             ),
-            data_abertura=p.data_abertura.isoformat(),
+            data_abertura=para_local(p.data_abertura).isoformat(),
         )
         for p in rows
     ]
@@ -106,20 +103,13 @@ async def get_panes_summary(db: AsyncSession) -> PanesSummary:
 # ---------------------------------------------------------------------------
 
 async def get_vencimentos_summary(db: AsyncSession) -> VencimentosSummary:
-    """Retorna contagem de controles de vencimento agrupados por status."""
-    q = select(
-        ControleVencimento.status,
-        func.count().label("total"),
-    ).group_by(ControleVencimento.status)
-
-    rows = (await db.execute(q)).all()
-    contagens = {row[0]: row[1] for row in rows}
-
+    """Conta os controles instalados na frota por situação, como a tela Vencimentos."""
+    contagens = Counter(s.status for s in await listar_situacoes(db))
     return VencimentosSummary(
-        ok=contagens.get("OK", 0),
-        vencendo=contagens.get("VENCENDO", 0),
-        vencido=contagens.get("VENCIDO", 0),
-        prorrogado=contagens.get("PRORROGADO", 0),
+        ok=contagens[StatusVencimento.OK.value],
+        vencendo=contagens[StatusVencimento.VENCENDO.value],
+        vencido=contagens[StatusVencimento.VENCIDO.value],
+        prorrogado=contagens[StatusVencimento.PRORROGADO.value],
     )
 
 
@@ -178,7 +168,7 @@ def _montar_evento_movimentacao(inst: Instalacao, tipo: str, quando: datetime) -
         tipo=tipo,
         descricao=f"{nome_equip} {verbo} (slot {slot_nome})",
         aeronave_matricula=inst.aeronave.matricula if inst.aeronave else None,
-        data=quando.isoformat(),
+        data=para_local(quando).isoformat(),
     )
 
 
@@ -214,7 +204,7 @@ async def get_movimentacoes_recentes(db: AsyncSession) -> list[MovimentacaoRecen
 
     eventos: list[MovimentacaoRecente] = []
     for inst in instaladas:
-        quando = inst.created_at or datetime.combine(inst.data_instalacao, time.min)
+        quando = inst.created_at or inicio_do_dia_utc(inst.data_instalacao)
         eventos.append(_montar_evento_movimentacao(inst, "INSTALACAO", quando))
     for inst in removidas:
         eventos.append(_montar_evento_movimentacao(inst, "REMOCAO", inst.removido_em))
@@ -233,9 +223,10 @@ async def get_movimentacoes_recentes(db: AsyncSession) -> list[MovimentacaoRecen
 
 async def get_frota_summary(db: AsyncSession) -> FrotaSummary:
     """
-    Retorna contagem de aeronaves e lista individual com status dinâmico.
-    O status é calculado em tempo real para garantir que o Dashboard reflita
-    a realidade operacional (ex: se há inspeção aberta, status é INSPEÇÃO).
+    Retorna contagem de aeronaves e lista individual com a situação de cada uma.
+
+    Vale a situação gravada, a mesma do Controle de Frota: uma pane aberta não a
+    altera aqui, porque a aeronave pode ter sido liberada com ela (LC-35).
     """
     from app.modules.dashboard.schemas import AeronaveStatus
 
@@ -245,17 +236,7 @@ async def get_frota_summary(db: AsyncSession) -> FrotaSummary:
     )
     inspecoes_ativas = {str(id_) for id_ in (await db.execute(q_insp)).scalars().all()}
 
-    # 2. Identificar aeronaves com Panes Abertas
-    q_panes = select(Pane.aeronave_id).where(
-        Pane.status == "ABERTA",
-        Pane.ativo == True  # noqa: E712
-    )
-    # BUG-01: precisa do mesmo tratamento de string que inspecoes_ativas —
-    # sem isso, o "in panes_ativas" abaixo compara str contra set[UUID] e
-    # nunca é True.
-    panes_ativas = {str(id_) for id_ in (await db.execute(q_panes)).scalars().all()}
-
-    # 3. Buscar todas as aeronaves
+    # 2. Buscar todas as aeronaves
     q = select(Aeronave).order_by(Aeronave.matricula.asc())
     aeronaves_rows = (await db.execute(q)).scalars().all()
 
@@ -269,13 +250,9 @@ async def get_frota_summary(db: AsyncSession) -> FrotaSummary:
         # Forçar string para comparação de ID (garante compatibilidade UUID vs UUID)
         ac_id_str = str(a.id)
 
-        # Hierarquia de status do Controle de Frota:
-        # 1. Se há inspeção ativa ➔ INSPEÇÃO
-        # 2. Se há pane aberta e não está sob inspeção/inativa/estocada ➔ INDISPONIVEL
-        if ac_id_str in inspecoes_ativas:
+        # Inspeção ativa prevalece, exceto sobre INATIVA.
+        if ac_id_str in inspecoes_ativas and status_final != StatusAeronave.INATIVA.value:
             status_final = "INSPEÇÃO"
-        elif ac_id_str in panes_ativas and status_final not in ["INSPEÇÃO", "INATIVA", "ESTOCADA"]:
-            status_final = "INDISPONIVEL"
 
         # Incrementar contagem consolidada
         contagens[status_final] = contagens.get(status_final, 0) + 1
@@ -310,8 +287,6 @@ async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
 
     Número fixo de queries, independente da quantidade de aeronaves.
     """
-    from app.modules.vencimentos.service import calcular_status_vencimento
-
     q_aeronaves = (
         select(Aeronave)
         .where(Aeronave.status != StatusAeronave.INATIVA)
@@ -356,54 +331,21 @@ async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
             if chave:
                 tarefas_map[chave] = tarefas_map.get(chave, 0) + total
 
-    # 3. Vencimentos vencidos/vencendo — só controles de itens atualmente
-    # instalados (mesmo recorte de montar_matriz_vencimentos). Status sempre
-    # derivado por calcular_status_vencimento (nunca o campo persistido),
-    # com o mesmo tratamento de prorrogação ativa da matriz.
-    q_vencs = (
-        select(Instalacao.aeronave_id, ControleVencimento.id, ControleVencimento.data_vencimento)
-        .select_from(Instalacao)
-        .join(ItemEquipamento, ItemEquipamento.id == Instalacao.item_id)
-        .join(ControleVencimento, ControleVencimento.item_id == ItemEquipamento.id)
-        .where(Instalacao.data_remocao.is_(None))
-    )
-    venc_rows = (await db.execute(q_vencs)).all()
+    # 3. Vencimentos vencidos e a vencer, com a mesma regra da tela Vencimentos
+    vencimentos_map = Counter((str(s.aeronave_id), s.status) for s in await listar_situacoes(db))
 
-    prorrog_map: dict = {}
-    if venc_rows:
-        controle_ids = {controle_id for _, controle_id, _ in venc_rows}
-        q_prorrog = select(
-            ProrrogacaoVencimento.controle_id, ProrrogacaoVencimento.data_nova_vencimento
-        ).where(
-            ProrrogacaoVencimento.controle_id.in_(controle_ids),
-            ProrrogacaoVencimento.ativo.is_(True),
-        )
-        prorrog_map = {controle_id: data_nova for controle_id, data_nova in (await db.execute(q_prorrog)).all()}
-
-    hoje = date.today()
-    vencidos_map: dict[str, int] = {}
-    vencendo_map: dict[str, int] = {}
-    for aeronave_id, controle_id, data_vencimento in venc_rows:
-        chave = str(aeronave_id)
-        if controle_id in prorrog_map:
-            status_venc = "VENCIDO" if hoje > prorrog_map[controle_id] else "PRORROGADO"
-        else:
-            status_venc = calcular_status_vencimento(data_vencimento, hoje)
-
-        if status_venc == "VENCIDO":
-            vencidos_map[chave] = vencidos_map.get(chave, 0) + 1
-        elif status_venc == "VENCENDO":
-            vencendo_map[chave] = vencendo_map.get(chave, 0) + 1
-
-    # 4. Slots vazios: total de posições configuradas (frota de tipo único —
-    # slots não são filtrados por aeronave, mesma base de
-    # equipamentos.service.listar_inventario_aeronave) menos instalações
-    # ativas de cada aeronave.
-    total_slots = (await db.execute(select(func.count()).select_from(SlotInventario))).scalar_one() or 0
+    # 4. Slots vazios: posições ativas (frota de tipo único — slots não são
+    # filtrados por aeronave, mesma base de
+    # equipamentos.service.listar_inventario_aeronave) menos as ocupadas em
+    # cada aeronave. Posição inativa não conta em nenhum dos dois lados.
+    total_slots = (await db.execute(
+        select(func.count()).select_from(SlotInventario).where(SlotInventario.ativo.is_(True))
+    )).scalar_one() or 0
 
     q_instaladas = (
         select(Instalacao.aeronave_id, func.count())
-        .where(Instalacao.data_remocao.is_(None))
+        .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
+        .where(Instalacao.data_remocao.is_(None), SlotInventario.ativo.is_(True))
         .group_by(Instalacao.aeronave_id)
     )
     instaladas_map = {str(aeronave_id): total for aeronave_id, total in (await db.execute(q_instaladas)).all()}
@@ -413,15 +355,9 @@ async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
         chave = str(aeronave.id)
         status_final = aeronave.status.value if hasattr(aeronave.status, "value") else str(aeronave.status)
 
-        # Mesma hierarquia de status ao vivo de get_frota_summary (não confia
-        # apenas no campo persistido): inspeção ativa > pane aberta > status
-        # gravado — necessária para a ordenação por criticidade (RF-M01).
+        # Mesma regra de get_frota_summary (as inativas já ficaram de fora).
         if chave in inspecoes_map:
             status_final = "INSPEÇÃO"
-        elif chave in panes_map and status_final not in (
-            StatusAeronave.INATIVA.value, StatusAeronave.ESTOCADA.value
-        ):
-            status_final = "INDISPONIVEL"
 
         resultado.append(
             FrotaAgregadaItem(
@@ -431,8 +367,8 @@ async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
                 panes_abertas=panes_map.get(chave, 0),
                 inspecoes_ativas=inspecoes_map.get(chave, 0),
                 tarefas_pendentes=tarefas_map.get(chave, 0),
-                vencimentos_vencidos=vencidos_map.get(chave, 0),
-                vencimentos_vencendo=vencendo_map.get(chave, 0),
+                vencimentos_vencidos=vencimentos_map[chave, StatusVencimento.VENCIDO.value],
+                vencimentos_vencendo=vencimentos_map[chave, StatusVencimento.VENCENDO.value],
                 slots_vazios=max(0, total_slots - instaladas_map.get(chave, 0)),
             )
         )

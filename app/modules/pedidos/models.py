@@ -14,6 +14,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.bootstrap.database import Base
 from app.shared.core.enums import StatusPedido, TipoPedido
+from app.shared.core.tempo import hoje_local
 
 if TYPE_CHECKING:
     from app.modules.aeronaves.models import Aeronave
@@ -63,7 +64,7 @@ class Pedido(Base):
     )
     observacao: Mapped[str | None] = mapped_column(String(1000), nullable=True)
 
-    data_pedido: Mapped[date] = mapped_column(Date, nullable=False, default=date.today)
+    data_pedido: Mapped[date] = mapped_column(Date, nullable=False, default=hoje_local)
     data_atendimento: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     data_cancelamento: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     motivo_cancelamento: Mapped[str | None] = mapped_column(String(500), nullable=True)
@@ -78,6 +79,16 @@ class Pedido(Base):
         ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=True
     )
 
+    # Última exclusão e última restauração. Vazias nos registros anteriores às colunas.
+    excluido_por_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=True
+    )
+    data_exclusao: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    restaurado_por_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=True
+    )
+    data_restauracao: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
     ativo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now(), nullable=False)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
@@ -89,6 +100,8 @@ class Pedido(Base):
     solicitante: Mapped["Usuario"] = relationship(foreign_keys=[solicitante_id], lazy="select")
     atendido_por: Mapped["Usuario | None"] = relationship(foreign_keys=[atendido_por_id], lazy="select")
     cancelado_por: Mapped["Usuario | None"] = relationship(foreign_keys=[cancelado_por_id], lazy="select")
+    excluido_por: Mapped["Usuario | None"] = relationship(foreign_keys=[excluido_por_id], lazy="select")
+    restaurado_por: Mapped["Usuario | None"] = relationship(foreign_keys=[restaurado_por_id], lazy="select")
 
     def __repr__(self) -> str:
         return f"<Pedido id={self.id} numero={self.numero_pedido!r} status={self.status!r}>"

@@ -1,259 +1,182 @@
-# SPECS - SAA29
+# SPECS — Comportamento dos fluxos do SAA29
 
-Documento sincronizado com o codigo-fonte em 22/04/2026.
+> **Sincronizado com o código em 22/12/2026** (versão 1.5.0). Rotas e permissões estão em [`referencia-api.md`](../architecture/referencia-api.md).
+> Os códigos LC indicam defeitos descritos em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
 
-Este documento descreve o comportamento esperado dos fluxos principais do sistema em formato de especificacao funcional.
-
-## 1. Autenticacao
+## 1. Autenticação
 
 ### 1.1 Login
 
-Entrada:
+1. Recebe `username` e `password`.
+2. Verifica se a conta está ativa e não bloqueada.
+3. Compara a senha com o hash: bcrypt sobre SHA-256 em base64.
+4. Emite o access token (15 min) e o refresh token (7 dias), registra o segundo no banco e grava ambos em cookies HttpOnly.
 
-- username
-- password
+Respostas: `200`, `401` para credencial inválida, `429` para conta bloqueada ou excesso de tentativas.
 
-Fluxo:
+### 1.2 Renovação
 
-1. Receber credenciais.
-2. Buscar usuario por username.
-3. Validar status ativo e bloqueio temporario.
-4. Comparar senha com hash armazenado.
-5. Se valido, emitir access token JWT e refresh token.
-6. Persistir refresh token para rastreio e revogacao.
-7. Gravar o access token no cookie `saa29_token`.
-
-Saida:
-
-- `200` com tokens e dados do usuario.
-- `401` para credenciais invalidas.
-- `429` se a conta estiver temporariamente bloqueada.
-
-### 1.2 Refresh
-
-Entrada:
-
-- refresh token
-
-Fluxo:
-
-1. Receber refresh token.
-2. Validar assinatura e tipo.
-3. Confirmar existencia do `jti` no banco.
-4. Verificar se o token nao foi revogado.
-5. Gerar novo access token.
-6. Rotacionar o refresh token.
-
-Saida:
-
-- `200` com novos tokens.
-- `401` se token for invalido, expirado ou revogado.
+1. Valida assinatura, tipo e registro do refresh token.
+2. Revoga o token usado e emite um novo par.
+3. O reuso de um token já trocado revoga **todas** as sessões do usuário.
 
 ### 1.3 Logout
 
-Fluxo:
+Registra o access token na blacklist, revoga a sessão e apaga os cookies. Responde `204`. Com a sessão já expirada, responde `401` (LC-27).
 
-1. Obter token atual do header ou cookie.
-2. Decodificar JWT.
-3. Registrar `jti` em blacklist.
-4. Remover cookie `saa29_token`.
+## 2. Aeronaves
 
-Saida:
+### 2.1 Cadastro
 
-- `204` sem conteudo.
+- Só o Administrador. Matrícula e número de série são únicos.
+- `data_inicio_operacao` é opcional e só informativa. O formulário não a pede.
+- O status inicial padrão é `DISPONIVEL`.
 
-## 2. Cadastro de Aeronave
+### 2.2 Status
 
-Fluxo:
+| Evento | Status resultante |
+|---|---|
+| Abrir inspeção | `INSPEÇÃO`, até encerrar a inspeção ou inativar a aeronave |
+| Abrir pane, ou restaurar pane aberta | `INDISPONIVEL`. Estocada e em inspeção não mudam |
+| Escolha manual, sem inspeção ativa | `DISPONIVEL`, `INDISPONIVEL` ou `ESTOCADA`, mesmo com pane aberta. Vale até a próxima pane |
+| Concluir ou excluir pane, restando outra | Não muda |
+| Concluir ou excluir a última pane | `DISPONIVEL`, se estava `INDISPONIVEL` |
+| Encerrar a última inspeção | `ESTOCADA` se já era; `INDISPONIVEL` com pane aberta; senão, `DISPONIVEL` |
+| Inativar | `INATIVA`. A inspeção ativa continua aberta |
+| Reativar | Recalculado: `INSPEÇÃO` com inspeção ativa; `ESTOCADA` se já era; `INDISPONIVEL` com pane aberta ou se já era; senão, `DISPONIVEL` |
 
-1. Receber dados de aeronave.
-2. Validar unicidade de serial e matricula.
-3. Salvar aeronave.
-4. Retornar aeronave persistida.
+Aeronave `INATIVA` não recebe pane nem inspeção. A escolha manual, a inativação e a reativação cabem ao Encarregado e ao Administrador. Quem reativa pelas telas escolhe a situação, que só não vale com inspeção ativa.
 
-Regras:
+## 3. Panes
 
-- `status` padrao deve ser `OPERACIONAL`.
-- apenas `ADMINISTRADOR` pode criar.
+### 3.1 Criar
 
-## 3. Registro de Pane
+1. Recebe aeronave, descrição, sistema ATA e responsável opcional.
+2. Confere a aeronave e o sistema ATA (`404` se não existirem) e o responsável, que precisa estar ativo (`409`).
+3. Troca descrição vazia por `AGUARDANDO EDICAO`.
+4. Grava a pane `ABERTA`, com autor e data, e atualiza o status da aeronave.
 
-### 3.1 Criar pane
+### 3.2 Editar
 
-Fluxo:
+- Só panes ativas e `ABERTA`.
+- Aceita `descricao`, `sistema_ata_id` e `comentarios`. Outros campos, como `status`, são recusados com `422`.
+- `sistema_ata_id: null` retira o sistema.
+- Depois de criada, a pane pode receber mais responsáveis, com a mesma regra da criação. A tela avisa se o militar está indisponível hoje, sem impedir.
 
-1. Receber aeronave, descricao, sistema/subsistema e responsavel opcional.
-2. Validar existencia da aeronave.
-3. Se descricao estiver vazia, substituir por `AGUARDANDO EDICAO`.
-4. Criar pane com status `ABERTA`.
-5. Registrar `criado_por_id` e `data_abertura`.
-6. Se houver responsavel inicial valido, vincular na tabela de relacionamento.
+### 3.3 Concluir
 
-Saida:
-
-- `201` com pane criada.
-- `404` se a aeronave nao existir.
-
-### 3.2 Editar pane
-
-Fluxo:
-
-1. Carregar pane.
-2. Verificar se a pane esta ativa e com status `ABERTA`.
-3. Permitir alteracao de descricao, sistema/subsistema, comentarios e status conforme regra.
-4. Persistir alteracoes.
-
-Saida:
-
-- `200` com pane atualizada.
-- `409` se a transicao de status for invalida.
-- `404` se a pane nao existir.
-
-### 3.3 Concluir pane
-
-Fluxo:
-
-1. Receber observacao de conclusao.
-2. Validar pane ativa.
-3. Marcar status como `RESOLVIDA`.
-4. Preencher `data_conclusao`.
-5. Registrar `concluido_por_id`.
-
-Saida:
-
-- `200` com pane resolvida.
-- `409` se a pane ja estiver resolvida.
+1. Recebe a observação, opcional.
+2. Marca como `RESOLVIDA`, com data e autor, e recalcula o status da aeronave.
+3. Pane já resolvida responde `409`.
 
 ### 3.4 Anexos
 
-Fluxo:
+- Aceita JPG, PNG, HEIC, HEIF e PDF. O conteúdo real do arquivo precisa combinar com a extensão.
+- Imagens são convertidas, reduzidas e otimizadas em segundo plano.
+- O armazenamento é local ou no R2.
 
-1. Receber arquivo upload.
-2. Validar extensao e tipo MIME.
-3. Armazenar arquivo em storage local ou R2.
-4. Registrar caminho no banco.
+### 3.5 Responsáveis
 
-Saida:
+Encarregado e Administrador atribuem a qualquer militar; o Mantenedor, só a si mesmo.
 
-- `201` com anexo criado.
-- `422` se o arquivo nao for aceito.
+## 4. Inventário
 
-### 3.5 Responsaveis
+### 4.1 PN, slot e item
 
-Fluxo:
+- O PN é único. O slot é único por posição e sistema. O número de série é único dentro do PN.
+- Item novo herda os controles do seu PN.
+- Criar, alterar, inativar ou excluir grava uma linha de auditoria. Excluir exige justificativa.
+- Slot ocupado não pode ser removido.
 
-1. Receber usuario e papel.
-2. Validar permissao do usuario logado.
-3. Registrar responsavel na pane.
+### 4.2 Instalar e remover
 
-Regra:
+1. A instalação recebe item, aeronave, **slot** e data.
+2. O P/N do item precisa ser compatível com o da posição, que deve estar ativa. São compatíveis os P/N iguais ou que só diferem depois do último "-".
+3. Só pode haver uma instalação ativa por item e por posição. A anterior do mesmo item é encerrada.
+4. A remoção registra a data e quem removeu, sem apagar quem instalou. É recusada se for anterior à instalação ou repetida.
 
-- `MANTENEDOR` pode assumir apenas a propria responsabilidade.
+O `status` do item não muda em nenhuma das operações, o que deixa vazia a lista de itens disponíveis no celular (LC-109).
 
-## 4. Inventario de Equipamentos
+### 4.3 Ajuste
 
-### 4.1 Criar modelo
+1. Recebe aeronave, slot e número de série real.
+2. Se o item estiver em outra posição, na mesma aeronave ou em outra, exige confirmação da transferência. A posição de origem fica desinstalada.
+3. Encerra a instalação anterior e cria a nova.
 
-Fluxo:
+### 4.4 Importação por planilha
 
-1. Receber part number, nome generico e descricao.
-2. Validar unicidade do part number.
-3. Persistir modelo.
+1. `preview` lê o XLSX, compara com os slots e devolve a prévia com um token válido por 15 minutos.
+2. `process` aplica as posições daquela prévia.
 
-### 4.2 Criar slot
+Posições ausentes da planilha não são alteradas. A carga troca equipamentos de posição dentro da aeronave, mas não tira nada de outra. No fim, a tela lista o que não foi importado.
 
-Fluxo:
+## 5. Vencimentos
 
-1. Receber nome da posicao, sistema e modelo vinculado.
-2. Validar modelo existente.
-3. Persistir slot.
+### 5.1 Regras
 
-### 4.3 Criar item
+- A periodicidade, em meses, é definida para cada par de **PN e tipo de controle**.
+- A data de vencimento é gravada na execução. O status correto é calculado na leitura:
 
-Fluxo:
+| Condição | Status |
+|---|---|
+| Prorrogação ativa, com mais de 7 dias pela frente | `PRORROGADO` |
+| Prorrogação ativa, com 7 dias ou menos | `VENCENDO` |
+| Data vencida ou sem execução registrada | `VENCIDO` |
+| Vence em até 30 dias | `VENCENDO` |
+| Demais casos | `OK` |
+| Posição sem item | `DESINSTALADO`, na matriz |
 
-1. Receber modelo e numero de serie.
-2. Validar unicidade do SN para o PN.
-3. Persistir item.
-4. Buscar controles vinculados ao modelo.
-5. Criar controles de vencimento herdados para o item.
+A regra é a mesma na tela Vencimentos, no Dashboard, nos PDFs e no Calendário. A coluna `status` do banco só muda na execução e não é usada para exibir.
 
-### 4.4 Associar controle ao modelo
+### 5.2 Execução
 
-Fluxo:
+Atualiza a última execução, calcula o novo vencimento, encerra a prorrogação ativa e grava o histórico. Data anterior à última execução exige confirmação e motivo.
 
-1. Receber modelo e tipo de controle.
-2. Criar associacao.
-3. Propagar controle para todos os itens existentes do modelo.
+### 5.3 Prorrogação
 
-### 4.5 Instalar item
+Exige número do documento e de 1 a 365 dias, somados ao prazo que está valendo. Só uma pode estar ativa por controle. Cancelar faz voltar a anterior, se houver.
 
-Fluxo:
+## 6. Inspeções
 
-1. Receber item, aeronave e data de instalacao.
-2. Encerrar instalacao ativa anterior do item, se existir.
-3. Criar nova instalacao.
+1. A abertura recebe a aeronave e um ou mais tipos, e copia as tarefas ativas dos modelos, sem repetir. Tipo sem tarefas só gera aviso. Não pode haver duas inspeções ativas do mesmo tipo na mesma aeronave.
+2. A data prevista de entrega soma ao início a maior duração entre os tipos e aceita ajuste manual.
+3. A primeira tarefa resolvida leva a inspeção a `EM_ANDAMENTO`. Qualquer perfil executa tarefas e pode lançar a que foi feita por outro militar: ficam gravados quem executou e quem lançou.
+4. A conclusão exige todas as tarefas obrigatórias resolvidas (`CONCLUIDA` ou `N/A`).
+5. Inspeção concluída ou cancelada não pode ser editada, e guarda quem a encerrou e quando.
+6. Conclusão e cancelamento recalculam o status da aeronave.
 
-### 4.6 Remover item
+## 7. Calendário
 
-Fluxo:
+- Todos criam eventos próprios. Encarregado e Administrador gerenciam os de terceiros. Quem pode editar um evento também pode excluí-lo.
+- Evento privado de outra pessoa aparece como "Particular", sem observações, para quem não é Encarregado nem Administrador.
+- As entregas previstas das inspeções e os vencimentos aparecem apenas para leitura. O vencimento é agrupado por aeronave e dia.
 
-1. Receber instalacao e data de remocao.
-2. Marcar a instalacao como encerrada.
-3. Registrar usuario responsavel, se fornecido.
+## 8. Manuais e publicações
 
-### 4.7 Inventario atual
+- Todos consultam os manuais em `/manuais`. A consulta não é registrada.
+- Administrador, Inspetor e Encarregado atualizam, um manual por vez ou vários juntos. O manual que sai fica guardado, e dá para voltar a ele.
+- Só uma operação no acervo por vez.
+- Nos detalhes da pane, a mensagem de falha leva ao procedimento do FIM. Sem mensagem, a tela lista todos os do ATA da pane.
+- Publicação avulsa (BO, BS, NPO, BT) sem aeronave marcada vale para a frota inteira. Ela não pode substituir a si mesma, e só um anexo é o principal.
 
-Fluxo:
+## 9. Pedidos
 
-1. Buscar slots da aeronave.
-2. Cruzar slot com instalacao ativa.
-3. Retornar item, serie, datas e identificacao da aeronave anterior, quando existir.
+1. O usuário digita o número emitido pelo sistema da FAB, que é único (`409` se repetido).
+2. `EMERGENCIA` exige `numero_emergencia`.
+3. `PENDENTE` pode ir a `ATENDIDO` ou `CANCELADO`, ambos finais. Cancelar exige motivo.
+4. Atender é só uma marcação: não altera o inventário.
+5. Aeronave inativa é aceita, com aviso na tela.
+6. A exclusão é reversível e guarda autor e data, assim como a restauração.
 
-### 4.8 Ajuste de inventario
+## 10. Encarregado
 
-Fluxo:
+Reúne conclusões de panes, execuções de tarefas, movimentações de inventário e eventos de vencimento. O item fica na tela até alguém dar ciência, sem prazo. A tela mostra os 100 mais recentes de cada categoria e o total. A carga inicial do inventário, sem autor, não entra.
 
-1. Receber aeronave, slot, numero de serie real e opcao de transferencia.
-2. Localizar slot e item correspondente.
-3. Se o item estiver em outra aeronave, exigir confirmacao para transferencia.
-4. Encerrar instalacao anterior e criar nova instalacao no slot alvo.
+A ciência é única para todos, pode ser dada em uma categoria inteira, pode ser repetida sem erro e pode ser desfeita.
 
-## 5. Controles de Vencimento
+## 11. Padrões gerais
 
-### 5.1 Registrar execucao
-
-Fluxo:
-
-1. Receber id do vencimento e data de execucao.
-2. Buscar controle e seu tipo.
-3. Atualizar data da ultima execucao.
-4. Calcular nova data de vencimento com base na periodicidade do tipo.
-5. Atualizar status para `OK`, `VENCENDO` ou `VENCIDO`.
-
-### 5.2 Regras de calculo
-
-- periodicidade em meses vem de `TipoControle`;
-- status `VENCENDO` pode ser usado quando faltar pouco tempo para o vencimento;
-- o vencimento e persistido, nao calculado apenas em consulta.
-
-## 6. Padroes de API
-
-- Todas as operacoes protegidas exigem JWT valido.
-- O sistema deve aceitar header `Authorization` e cookie `saa29_token`.
-- A camada HTTP deve converter erros de negocio em `400`, `401`, `403`, `404`, `409` ou `422` conforme o caso.
-- Listagens devem suportar filtros e paginação quando aplicavel.
-
-## 7. Validacoes Gerais
-
-- campos obrigatorios nao podem ser omitidos;
-- ids devem ser UUID validos;
-- strings devem respeitar tamanho maximo definido nos schemas;
-- uploads devem rejeitar extensoes nao permitidas;
-- status fora do enum devem ser rejeitados pelo schema.
-
-## 8. Observacoes de Implementacao
-
-- O fluxo de frontend ainda usa rotas HTML em `app/web/pages/router.py` e templates Jinja.
-- O sistema possui regras de seguranca adicionais como CSRF, Trusted Host e rate limiting.
-- O comportamento real das telas deve ser considerado validado pelos testes em `tests/unit` e `tests/security`.
+- Erros de negócio viram `400`, `401`, `403`, `404`, `409` ou `422`; excesso de requisições, `429`.
+- Identificadores são UUID. Valores fora dos enums são recusados.
+- Dados da API passam por `escapeHtml` antes de entrar na página.
+- Nenhum script inline: ver [`CSP.md`](../methodology/CSP.md).

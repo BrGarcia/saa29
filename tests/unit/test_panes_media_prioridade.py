@@ -200,7 +200,7 @@ class TestFiltroDataFim:
 
         hoje = date.today()
         # Pane aberta às 18h de hoje — com o bug antigo (<=), um filtro
-        # data_fim = hoje 00:00 excluiria essa pane.
+        # data_fim = hoje excluiria essa pane.
         await db.execute(
             update(Pane).where(Pane.id == pane.id).values(
                 data_abertura=datetime.combine(hoje, time(18, 0), tzinfo=timezone.utc)
@@ -208,7 +208,7 @@ class TestFiltroDataFim:
         )
         await db.flush()
 
-        filtros = FiltroPane(data_fim=datetime.combine(hoje, time(0, 0), tzinfo=timezone.utc))
+        filtros = FiltroPane(data_fim=hoje)
         resultados = await service.listar_panes(db, filtros)
         ids = {p[0].id for p in resultados}
         assert pane.id in ids
@@ -228,7 +228,7 @@ class TestFiltroDataFim:
         await db.execute(update(Pane).where(Pane.id == pane.id).values(data_abertura=amanha))
         await db.flush()
 
-        filtros = FiltroPane(data_fim=datetime.combine(hoje, time(0, 0), tzinfo=timezone.utc))
+        filtros = FiltroPane(data_fim=hoje)
         resultados = await service.listar_panes(db, filtros)
         ids = {p[0].id for p in resultados}
         assert pane.id not in ids

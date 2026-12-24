@@ -1,26 +1,26 @@
 # api.ctx
 # source: docs/architecture/referencia-api.md
-- Base: http://localhost:8000 (/docs for swagger)
+- Base: http://localhost:8000 (/docs, /redoc and /openapi.json disabled)
 - Auth: JWT (Authorization: Bearer) or Cookie (saa29_token)
 - Endpoints:
-  - /auth: login, refresh, logout, me, usuarios (CRUD + pwd + admin-reset-pwd)
-  - /aeronaves: list, create, detail, update, toggle-status
+  - /auth: login, refresh, logout, me, usuarios (CRUD, restaurar, senha própria, reset admin)
+  - /efetivo: POST /, GET /ativas, GET /usuario/{id}, DELETE /{id}
+  - /aeronaves: list, create (data_inicio_operacao optional), detail, update, status (PATCH, ENC/ADM), toggle-status (INATIVA <-> recalculated)
   - /panes: create, list, detail, update, concluir, anexos (CRUD), responsaveis (Add/Rem), restore, sistemas (Lookup List), export (GET CSV/XLSX)
-  - /equipamentos: tipos-controle, modelos (CRUD), slots (CRUD), itens (CRUD), instalacao, remocao, exec-vencimento, inventario-historico, inventario-aeronave, ajuste-sinc, inventario/export (GET CSV/XLSX)
-  - /inspecoes: integrated (endpoints available in inspections router), export (GET CSV/XLSX), pdf (GET /{id}/pdf), checklist (GET /{id}/checklist)
-  - /dashboard/resumo: GET consolidated metrics for dashboard UI
-  - /calendario/eventos: GET range query with backend privacy censorship and DPE aggregation; POST/PUT/DELETE calendar_events CRUD
-  - /calendario/tipos: GET list active types; POST create, PUT update, DELETE delete types (Restricted to ADMINISTRADOR)
-  - /publicacoes/api/busca: GET FTS5 full-text search over catalog.<rotulo>.db with manual/chapter/ATA filters
-  - /publicacoes/api/catalogo/busca: GET tree search by manual name/path
-  - /publicacoes/api/documentos/{id}: GET document metadata and revision warning banner
-  - /publicacoes/api/fim: GET CAS/EICAS message resolution to FIM manual procedures
-  - /publicacoes/api/fim/por-ata/{ata}: GET FIM procedures for specific ATA chapter
-  - /publicacoes/api/status: GET catalog and index metrics summary
-  - /publicacoes/api/edicoes: GET list editions; POST /{id}/ativar (ADMIN), POST /{id}/arquivar, GET /{id}/relatorio, GET /duplicacao
-  - /publicacoes/api/edicoes/uploads: POST /uploads (start job), POST /uploads/{id}/partes (presigned URL), PUT /uploads/local-parte (dev local PUT), POST /uploads/{id}/concluir (trigger worker), POST /uploads/{id}/cancelar, GET /uploads/{id} (polling)
-  - /publicacoes/avulsas: CRUD for avulsa publications (BS, BO, NPO, BT) with file upload and full-text ementa search
-  - /publicacoes/api/favoritos: GET list favorites; POST toggle favorite
-  - /publicacoes/doc/{id}/pdf: GET authenticated PDF file stream with access audit logging
+  - /equipamentos: PN CRUD (/), slots (/slots, ocupacao, remover, inativar, reativar), itens (/itens, instalar, remover, excluir), auditoria, inventario (/{aeronave_id}, historico, ajuste, export, conferencia-siloms (read-only), upload-xlsx/preview, upload-xlsx/process)
+  - /vencimentos: tipos-controle, regras por PN, matriz, itens/{id}, {id}/executar, {id}/prorrogar (POST, DELETE), {id}/historico
+  - /inspecoes: tipos, tarefas-catalogo, tarefas-template, CRUD, concluir, cancelar, tarefas, export, /{id}/pdf, /{id}/checklist
+  - /dashboard: GET /resumo, GET /frota (mobile)
+  - /api/v1/calendario/eventos: GET range with privacy censorship and DPE; POST, PUT (owner or privileged), DELETE (owner or privileged)
+  - /api/v1/calendario/tipos: GET; POST, PUT, DELETE (ADMIN)
+  - /api/v1/encarregado: GET /pendentes; POST /ciencia, POST /ciencia/lote, POST /ciencia/lote/desfazer, DELETE /ciencia/{id} (Enc/Adm)
+  - /manuais: GET pages (inicio, manual/, doc/, arquivo/ [PDF+Range], lado, revisoes, busca); all login-only, no access log
+  - /manuais/api/{busca,sugestoes,revisoes,destino,links}: GET JSON; /manuais/api/itens: POST read-only
+  - /manuais/api/falhas: GET ?q=<message> or ?ata=<NN> -> FIM procedures (used by pane detail)
+  - /manuais/{favoritos,recentes,historico,anotacoes}: GET pages, session user only
+  - /manuais/api/{favoritos,leituras,anotacoes}: PUT/DELETE, session user only; header X-Manuais-Usuario mismatch -> 409; favoritos|anotacoes /exportar GET, /importar POST
+  - /manuais/atualizar: GET page (Enc/Insp/Adm); /manuais/api/andamento: GET (all)
+  - /manuais/api/atualizacao: GET, POST; /comparar POST; /{id}/{partes,concluir,cancelar} POST; /manuais/api/acervo/{verificar,copiar,retirar,voltar}: POST; /manuais/api/guardados: DELETE (Enc/Insp/Adm; one operation at a time -> 409)
+  - /publicacoes/api/avulsas: CRUD (BO, BS, NPO, BT, OUTRO), anexos, filters (page: /publicacoes/avulsas)
   - /pedidos: GET list (filters status/tipo_pedido/aeronave_id/texto/excluidos, header X-Total-Count), GET /resumo (counters for cards, same filters), POST create (Encarregado/Inspetor/Admin), GET/{id} detail, PUT/{id} update (PENDENTE only), POST /{id}/atender, POST /{id}/cancelar (requires motivo), DELETE /{id} (soft delete), POST /{id}/restaurar, GET /export (CSV/XLSX)
-- HTTP Status: 200/201 (OK/Created), 400 (Bad Request), 401 (Unauth), 403 (Forbidden), 404 (NotFound), 409 (Conflict), 422 (Pydantic Error)
+- HTTP Status: 200/201/204, 400, 401, 403 (RBAC or CSRF), 404, 409, 422, 429 (rate limit or locked account)

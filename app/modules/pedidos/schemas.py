@@ -4,11 +4,17 @@ Schemas Pydantic v2 para o módulo Central de Pedidos.
 """
 
 import uuid
-from datetime import date, datetime
+from datetime import date
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from app.shared.core.enums import StatusPedido, TipoPedido
+from app.shared.core.tempo import DataHoraLocal
+from app.shared.core.texto import Texto
+
+# Usar em modelos com `str_strip_whitespace=True`: só espaços conta como vazio.
+TextoOpcional = Annotated[str | None, AfterValidator(lambda valor: valor or None)]
 
 
 class FiltroPedido(BaseModel):
@@ -23,22 +29,16 @@ class FiltroPedido(BaseModel):
 
 
 class PedidoCreate(BaseModel):
-    numero_pedido: str = Field(..., min_length=1, max_length=50)
-    aeronave_id: uuid.UUID
-    part_number: str = Field(..., min_length=1, max_length=50)
-    nomenclatura: str = Field(..., min_length=1, max_length=100)
-    tipo_pedido: TipoPedido = TipoPedido.NORMAL
-    numero_emergencia: str | None = Field(None, max_length=50)
-    quantidade: int = Field(default=1, ge=1, le=999)
-    observacao: str | None = Field(None, max_length=1000)
+    model_config = ConfigDict(str_strip_whitespace=True)
 
-    @field_validator("numero_pedido")
-    @classmethod
-    def _normalizar_numero_pedido(cls, valor: str) -> str:
-        numero = valor.strip()
-        if not numero:
-            raise ValueError("numero_pedido não pode ser vazio")
-        return numero
+    numero_pedido: Texto = Field(..., max_length=50)
+    aeronave_id: uuid.UUID
+    part_number: Texto = Field(..., max_length=50)
+    nomenclatura: Texto = Field(..., max_length=100)
+    tipo_pedido: TipoPedido = TipoPedido.NORMAL
+    numero_emergencia: TextoOpcional = Field(None, max_length=50)
+    quantidade: int = Field(default=1, ge=1, le=999)
+    observacao: TextoOpcional = Field(None, max_length=1000)
 
     @model_validator(mode="after")
     def _validar_regras(self):
@@ -55,37 +55,32 @@ class PedidoUpdate(BaseModel):
 
     `extra="forbid"`: mesma proteção usada em PaneUpdate contra campos
     desconhecidos silenciosamente ignorados.
+
+    Campo ausente não muda. `observacao` e `numero_emergencia` enviados vazios
+    ou nulos são apagados; nos demais, nulo equivale a ausente.
     """
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    numero_pedido: str | None = Field(None, min_length=1, max_length=50)
-    part_number: str | None = Field(None, min_length=1, max_length=50)
-    nomenclatura: str | None = Field(None, min_length=1, max_length=100)
+    numero_pedido: Texto | None = Field(None, max_length=50)
+    part_number: Texto | None = Field(None, max_length=50)
+    nomenclatura: Texto | None = Field(None, max_length=100)
     tipo_pedido: TipoPedido | None = None
-    numero_emergencia: str | None = Field(None, max_length=50)
+    numero_emergencia: TextoOpcional = Field(None, max_length=50)
     quantidade: int | None = Field(None, ge=1, le=999)
-    observacao: str | None = Field(None, max_length=1000)
-
-    @field_validator("numero_pedido")
-    @classmethod
-    def _normalizar_numero_pedido(cls, valor: str | None) -> str | None:
-        if valor is None:
-            return None
-        numero = valor.strip()
-        if not numero:
-            raise ValueError("numero_pedido não pode ser vazio")
-        return numero
+    observacao: TextoOpcional = Field(None, max_length=1000)
 
 
 class PedidoCancelar(BaseModel):
-    motivo: str = Field(..., min_length=1, max_length=500)
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    motivo: Texto = Field(..., max_length=500)
 
 
 class PedidoOut(BaseModel):
     """Representação plana do pedido.
 
-    ATENÇÃO: aeronave_matricula/solicitante_trigrama/atendido_por_trigrama/
-    cancelado_por_trigrama NÃO são atributos do ORM `Pedido` — não usar
+    ATENÇÃO: aeronave_matricula e os campos `*_trigrama` NÃO são atributos do
+    ORM `Pedido` — não usar
     `PedidoOut.model_validate(pedido)` diretamente. Montar via
     `service._to_out(pedido)`, que já garante que as relações necessárias
     foram carregadas (selectinload) antes de acessá-las.
@@ -104,14 +99,18 @@ class PedidoOut(BaseModel):
     quantidade: int
     observacao: str | None
     data_pedido: date
-    data_atendimento: datetime | None
-    data_cancelamento: datetime | None
+    data_atendimento: DataHoraLocal | None
+    data_cancelamento: DataHoraLocal | None
     motivo_cancelamento: str | None
     solicitante_trigrama: str | None
     atendido_por_trigrama: str | None
     cancelado_por_trigrama: str | None
+    excluido_por_trigrama: str | None
+    data_exclusao: DataHoraLocal | None
+    restaurado_por_trigrama: str | None
+    data_restauracao: DataHoraLocal | None
     ativo: bool
-    created_at: datetime
+    created_at: DataHoraLocal
 
 
 class PedidoResumo(BaseModel):

@@ -4,11 +4,15 @@ Exceções de domínio tipadas e centralização do tratamento de erros (SRP).
 """
 
 import logging
+from urllib.parse import quote
+
 from fastapi import FastAPI, Request, HTTPException, status
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.exception_handlers import http_exception_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
+
+from app.shared.middleware.security import aplicar_headers_seguranca
 
 logger = logging.getLogger(__name__)
 
@@ -36,15 +40,16 @@ class PermissaoNegadaError(SAA29BaseException):
     def __init__(self, detail: str = "Acesso negado"):
         super().__init__(detail=detail, status_code=status.HTTP_403_FORBIDDEN)
 
-class ContaBloqueadaError(SAA29BaseException):
-    """Lançada quando a conta está temporariamente bloqueada por excesso de tentativas de login falhas."""
-    def __init__(self, detail: str = "Conta temporariamente bloqueada."):
-        super().__init__(detail=detail, status_code=status.HTTP_429_TOO_MANY_REQUESTS)
-
 
 # ===========================================================================
 # Configuração de Handlers (Fábrica)
 # ===========================================================================
+
+def _rota_e_pagina(request: Request) -> bool:
+    """True se a rota atendida declara `response_class=HTMLResponse`."""
+    classe = getattr(request.scope.get("route"), "response_class", None)
+    return isinstance(classe, type) and issubclass(classe, HTMLResponse)
+
 
 def setup_exception_handlers(app: FastAPI, api_prefixes: list[str] | None = None) -> None:
     """
@@ -78,12 +83,20 @@ def setup_exception_handlers(app: FastAPI, api_prefixes: list[str] | None = None
             path = request.url.path
             accept = request.headers.get("accept", "").lower()
 
-            is_api = any(path.startswith(p) for p in api_prefixes)
+            # Páginas como /panes/{id}/detalhes vivem sob o prefixo da API:
+            # se a rota declara HTML, é página, qualquer que seja o prefixo.
+            is_api = any(path.startswith(p) for p in api_prefixes) and not _rota_e_pagina(request)
 
             # Se for navegação via browser (HTML) e não for API, redireciona pro login
             if "text/html" in accept and not is_api and path != "/login":
                 logger.warning("[Auth Redirect] Redirecionando %s para /login (Erro %s)", path, exc.status_code)
-                return RedirectResponse(url="/login")
+                # 401: a tela de login tenta renovar a sessão e volta para cá
+                # (LC-29). 403 não volta: o acesso seguiria negado.
+                destino = "/login"
+                if exc.status_code == 401 and request.method == "GET":
+                    origem = path + (f"?{request.url.query}" if request.url.query else "")
+                    destino += f"?voltar={quote(origem, safe='/')}"
+                return RedirectResponse(url=destino)
 
         # Fallback para o handler padrão do FastAPI
         return await http_exception_handler(request, exc)
@@ -105,7 +118,10 @@ def setup_exception_handlers(app: FastAPI, api_prefixes: list[str] | None = None
             request.url.path,
             exc_info=exc,
         )
-        return JSONResponse(
+        resposta = JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"detail": "Erro interno do servidor."},
         )
+        # Esta resposta sai por fora dos middlewares; sem isto, iria sem CSP.
+        aplicar_headers_seguranca(resposta.headers)
+        return resposta

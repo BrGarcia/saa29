@@ -1,2 +1,2 @@
-"""Modulo de calendario operacional."""
+"""Módulo de calendário operacional."""
 

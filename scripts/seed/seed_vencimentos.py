@@ -11,17 +11,15 @@ from app.modules.equipamentos.models import ModeloEquipamento, ItemEquipamento
 from app.shared.core.enums import StatusVencimento
 
 TIPOS = {
-    "CRI": "Controle de Revisão de Itens",
+    "CRI": "Inspeção Crítica",
     "TLV": "Tempo de Limite de Vida",
     "TBO": "Time Between Overhaul",
-    "RBA": "Revisão Baseada em Anos",
-    "DWL": "Diretiva Semanal",
+    "RBA": "Revisão Balizador Acústico",
+    "DWL": "Download Mensal",
 }
 
-async def run(session: AsyncSession):
-    print("🚀 [Vencimentos] Configurando tipos de controle (CRI, TLV, etc)...")
-    
-    # 1. Criar Tipos
+async def garantir_tipos(session: AsyncSession) -> dict[str, TipoControle]:
+    """Cria os tipos de controle que faltam."""
     tp_map = {}
     for nome, desc in TIPOS.items():
         res = await session.execute(select(TipoControle).where(TipoControle.nome == nome))
@@ -31,10 +29,20 @@ async def run(session: AsyncSession):
             session.add(obj)
         tp_map[nome] = obj
     await session.flush()
+    return tp_map
+
+
+async def run(session: AsyncSession):
+    print("🚀 [Vencimentos] Configurando tipos de controle (CRI, TLV, etc)...")
+    tp_map = await garantir_tipos(session)
 
     # TRAVA DE SEGURANÇA: Daqui para baixo são REGRAS DE TESTE e INSTÂNCIAS
     if os.getenv("APP_ENV", "development").lower() == "production":
         print("🛡️ [Vencimentos] Modo Produção: Ignorando regras de exemplo e instâncias físicas.")
+        return
+
+    if await session.scalar(select(EquipamentoControle.id).limit(1)):
+        print("⏭️ [Vencimentos] Já existem regras no banco. Nada a fazer.")
         return
 
     # 2. Configurar Algumas Regras de Exemplo (PN -> Tipo -> Meses)
@@ -46,7 +54,7 @@ async def run(session: AsyncSession):
         ("453-5000-710", "CRI", 12),  # ELT
         ("453-5000-710", "TLV", 60),  # ELT
         ("174521-10-01", "CRI", 24),  # VADR
-        ("MA902B-02", "CRI", 36),     # MDP
+        ("MA902B-01", "CRI", 36),     # MDP
     ]
 
     for pn, ctrl, meses in REGRAS:

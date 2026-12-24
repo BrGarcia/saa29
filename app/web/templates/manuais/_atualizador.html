@@ -1,0 +1,22 @@
+{# Andamento e plano da atualização, em Manuais → Atualizar e em Configurações (atualizar.js). #}
+<section id="em-curso" class="quadro" aria-live="polite"{% if em_curso %} data-operacao="{{ em_curso|tojson|forceescape }}"{% endif %} hidden>
+  <h2 data-titulo></h2>
+  <p data-passo></p>
+  <progress max="1"></progress>
+  <button type="button" class="botao-barra" data-cancelar hidden>Cancelar o envio</button>
+</section>
+
+<form id="plano" hidden>
+  <h2>O que muda</h2>
+  <p data-disco hidden></p>
+  <p data-resumo></p>
+  <ul class="avisos" data-avisos hidden></ul>
+  <div class="rolagem"><table class="tabela">
+    <thead><tr><th scope="col"><span class="oculto">Atualizar</span></th><th scope="col">Manual</th>
+      <th scope="col">Situação</th><th scope="col">No acervo</th><th scope="col">Na pasta</th>
+      <th scope="col" class="num">Tamanho</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p><button class="botao" data-iniciar></button>
+    <button type="button" class="botao-texto" data-desistir>Escolher outra pasta</button></p>
+</form>

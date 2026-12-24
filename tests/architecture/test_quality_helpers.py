@@ -3,17 +3,11 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.aeronaves.models import Aeronave
 
-# --- Módulos que serão criados/refatorados ---
-# from app.shared.core import helpers # Planejado
-
 @pytest.mark.asyncio
-async def test_helper_buscar_aeronave_por_matricula(db: AsyncSession):
-    """
-    TESTE DE QUALIDADE: Valida se o novo helper de busca de aeronave funciona.
-    (Deve falhar inicialmente por falta do helper)
-    """
-    from app.shared.core import helpers
-    
+async def test_buscar_aeronave_por_matricula(db: AsyncSession):
+    """A busca por matrícula encontra a aeronave gravada."""
+    from app.modules.aeronaves.service import buscar_por_matricula
+
     # Setup
     from datetime import date
     anv = Aeronave(id=uuid.uuid4(), matricula="5900", serial_number="SN5900", modelo="A-29", data_inicio_operacao=date(2020, 1, 1))
@@ -21,7 +15,7 @@ async def test_helper_buscar_aeronave_por_matricula(db: AsyncSession):
     await db.commit()
 
     # Execução via helper
-    resultado = await helpers.buscar_aeronave_por_matricula(db, "5900")
+    resultado = await buscar_por_matricula(db, "5900")
     assert resultado is not None
     assert resultado.matricula == "5900"
 

@@ -7,9 +7,12 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
+
 from app.shared.core.enums import StatusInspecao, StatusTarefaInspecao
-from pydantic import ConfigDict, Field
+from app.shared.core.tempo import DataHoraLocal
+from app.shared.core.texto import Texto
+
 
 class AeronaveResumo(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -17,6 +20,7 @@ class AeronaveResumo(BaseModel):
     id: uuid.UUID
     matricula: str
     serial_number: str | None = None
+    status: str | None = None
 
 
 class UsuarioResumo(BaseModel):
@@ -30,15 +34,15 @@ class UsuarioResumo(BaseModel):
 
 
 class TipoInspecaoCreate(BaseModel):
-    codigo: str = Field(min_length=1, max_length=30)
-    nome: str = Field(min_length=1, max_length=150)
+    codigo: Texto = Field(max_length=30)
+    nome: Texto = Field(max_length=150)
     descricao: str | None = None
     duracao_dias: int = Field(default=0, ge=0, le=180)
 
 
 class TipoInspecaoUpdate(BaseModel):
-    codigo: str | None = Field(default=None, min_length=1, max_length=30)
-    nome: str | None = Field(default=None, min_length=1, max_length=150)
+    codigo: Texto | None = Field(default=None, max_length=30)
+    nome: Texto | None = Field(default=None, max_length=150)
     descricao: str | None = None
     duracao_dias: int | None = Field(default=None, ge=0, le=180)
     ativo: bool | None = None
@@ -53,12 +57,18 @@ class TipoInspecaoOut(BaseModel):
     descricao: str | None
     duracao_dias: int
     ativo: bool
-    created_at: datetime
-    updated_at: datetime | None
+    created_at: DataHoraLocal
+    updated_at: DataHoraLocal | None
+
+
+class TipoInspecaoListItem(TipoInspecaoOut):
+    """Tipo com a quantidade de tarefas que uma inspeção nova receberia (LC-62)."""
+
+    total_tarefas: int = 0
 
 
 class TarefaCatalogoCreate(BaseModel):
-    titulo: str = Field(min_length=1, max_length=200)
+    titulo: Texto = Field(max_length=200)
     descricao: str | None = None
     sistema: str | None = Field(default=None, max_length=100)
     manual: str | None = Field(default=None, max_length=100)
@@ -67,7 +77,7 @@ class TarefaCatalogoCreate(BaseModel):
 
 
 class TarefaCatalogoUpdate(BaseModel):
-    titulo: str | None = Field(default=None, min_length=1, max_length=200)
+    titulo: Texto | None = Field(default=None, max_length=200)
     descricao: str | None = None
     sistema: str | None = Field(default=None, max_length=100)
     manual: str | None = Field(default=None, max_length=100)
@@ -85,8 +95,8 @@ class TarefaCatalogoOut(BaseModel):
     manual: str | None
     codigo_tarefa: str | None
     ativa: bool
-    created_at: datetime
-    updated_at: datetime | None
+    created_at: DataHoraLocal
+    updated_at: DataHoraLocal | None
 
 
 class TarefaTemplateCreate(BaseModel):
@@ -108,7 +118,7 @@ class TarefaTemplateOut(BaseModel):
     tarefa_catalogo_id: uuid.UUID
     ordem: int
     obrigatoria: bool
-    created_at: datetime
+    created_at: DataHoraLocal
     tarefa_catalogo: TarefaCatalogoOut | None = None
 
 
@@ -143,7 +153,7 @@ class FiltroInspecao(BaseModel):
 
 class InspecaoTarefaCreate(BaseModel):
     ordem: int | None = Field(default=None, ge=1)
-    titulo: str = Field(min_length=1, max_length=200)
+    titulo: Texto = Field(max_length=200)
     descricao: str | None = None
     sistema: str | None = Field(default=None, max_length=100)
     manual: str | None = Field(default=None, max_length=100)
@@ -175,10 +185,12 @@ class InspecaoTarefaOut(BaseModel):
     observacao_execucao: str | None
     executado_por_id: uuid.UUID | None
     executado_por: UsuarioResumo | None = None
-    data_execucao: datetime | None
+    data_execucao: DataHoraLocal | None
+    lancado_por_id: uuid.UUID | None = None
+    lancado_por: UsuarioResumo | None = None
     pane_id: uuid.UUID | None = None
-    created_at: datetime
-    updated_at: datetime | None
+    created_at: DataHoraLocal
+    updated_at: DataHoraLocal | None
 
 
 class InspecaoOut(BaseModel):
@@ -189,10 +201,11 @@ class InspecaoOut(BaseModel):
     aeronave: AeronaveResumo | None = None
     tipos_aplicados: list[TipoInspecaoOut] = []
     status: StatusInspecao
-    data_abertura: datetime
-    data_inicio: datetime
-    data_fim_prevista: datetime | None
-    data_conclusao: datetime | None
+    data_abertura: DataHoraLocal
+    data_inicio: DataHoraLocal
+    data_fim_prevista: DataHoraLocal | None
+    data_conclusao: DataHoraLocal | None
+    data_cancelamento: DataHoraLocal | None = None
     observacoes: str | None
     aberto_por_id: uuid.UUID
     aberto_por_trigrama: str | None = None
@@ -200,8 +213,11 @@ class InspecaoOut(BaseModel):
     concluido_por_id: uuid.UUID | None
     concluido_por_trigrama: str | None = None
     concluido_por: UsuarioResumo | None = None
-    created_at: datetime
-    updated_at: datetime | None
+    cancelado_por_id: uuid.UUID | None = None
+    cancelado_por_trigrama: str | None = None
+    cancelado_por: UsuarioResumo | None = None
+    created_at: DataHoraLocal
+    updated_at: DataHoraLocal | None
     tarefas: list[InspecaoTarefaOut] = []
 
 
@@ -213,10 +229,10 @@ class InspecaoListItem(BaseModel):
     aeronave: AeronaveResumo | None = None
     tipos_aplicados: list[TipoInspecaoOut] = []
     status: StatusInspecao
-    data_abertura: datetime
-    data_inicio: datetime
-    data_fim_prevista: datetime | None
-    data_conclusao: datetime | None
+    data_abertura: DataHoraLocal
+    data_inicio: DataHoraLocal
+    data_fim_prevista: DataHoraLocal | None
+    data_conclusao: DataHoraLocal | None
     observacoes: str | None
     aberto_por_trigrama: str | None = None
     concluido_por_trigrama: str | None = None

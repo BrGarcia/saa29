@@ -1,0 +1,52 @@
+# Categorias e coleções (RN-04, decisões D-01 e D-09).
+#
+# `manual_type.xml`, da mídia, dá a cada tipo de manual uma categoria numerada (catid), sem
+# nome. Este arquivo dá a cada categoria o nome, a ordem de exibição e a coleção:
+#   colecao = "manutencao" | "operacional" | "boletins"
+#
+# Os nomes são a proposta de 02-ACERVO §7 (D-01, em aberto): troque à vontade. Mudar aqui
+# não exige mexer em código nem em data/.
+
+[categoria.1]
+nome = "Manutenção da aeronave"
+ordem = 1
+colecao = "manutencao"
+
+[categoria.2]
+nome = "Pesquisa de panes e diagramas"
+ordem = 2
+colecao = "manutencao"
+
+[categoria.3]
+nome = "Peças, componentes e estruturas"
+ordem = 3
+colecao = "manutencao"
+
+[categoria.4]
+nome = "Boletins e notícias"
+ordem = 7
+colecao = "boletins"
+
+[categoria.5]
+nome = "Inventário e peso"
+ordem = 4
+colecao = "manutencao"
+
+[categoria.6]
+nome = "Lista de publicações"
+ordem = 5
+colecao = "manutencao"
+
+[categoria.7]
+nome = "Operação de voo"
+ordem = 6
+colecao = "operacional"
+
+# Remanejamento de tipo: manual_type.xml põe as Notícias para Operadores na categoria 5
+# (inventário e peso); aqui elas ficam com os boletins.
+[tipo."5NPO_ALX"]
+categoria = 4
+
+# Para levar os Boletins Operacionais para a coleção Boletins, descomente:
+# [tipo."BO_314PT"]
+# categoria = 4

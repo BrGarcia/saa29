@@ -2,13 +2,19 @@
 
 Este diretório centraliza a documentação de todos os testes do sistema, organizados por domínios de negócio. Para implementar novos testes, oriente-se pelos documentos específicos abaixo.
 
-## 1. Dashboard de Status Geral
+## 1. Situação geral
 
-| Domínio | Documento de Referência | Testes Unitários | Testes de API | Status Geral |
-| :--- | :--- | :--- | :--- | :--- |
-| **Core (Auth/Usuários)** | [tdd_auth.md](tdd_auth.md) | ✅ 100% | ✅ 100% | **Estável** |
-| **Operacional (Anv/Panes)** | [tdd_operacional.md](tdd_operacional.md) | ✅ 90% | ✅ 80% | **Polimento** |
-| **Logística (Inv/Vencim)** | [tdd_logistica.md](tdd_logistica.md) | 🟡 60% | 🟡 40% | **Em Desenvolvimento** |
+> Atualizado em 23/12/2026. A suíte tem **1.201 testes**, sem contar os de navegador: 1.200 passam e 1 é pulado. A cobertura percentual não foi medida nesta revisão.
+
+| Domínio | Documento | Arquivos principais |
+| :--- | :--- | :--- |
+| **Auth e usuários** | [tdd_auth.md](tdd_auth.md) | `unit/test_auth*.py`, `security/` |
+| **Operacional** | [tdd_operacional.md](tdd_operacional.md) | `unit/test_aeronaves*.py`, `unit/test_panes*.py`, `unit/test_inspecoes*.py` |
+| **Logística** | [tdd_logistica.md](tdd_logistica.md) | `unit/test_equipamentos*.py`, `unit/test_inventario.py`, `unit/test_gestao_inventario.py`, `unit/test_vencimentos*.py` |
+| **Manuais e publicações** | — | `manuais/`, `unit/test_publicacoes_avulsas.py` |
+| **Pedidos, efetivo, encarregado, calendário, dashboard e mobile** | — | `unit/test_pedidos.py`, `test_encarregado.py`, `test_dashboard.py`, `test_mobile.py`; `tests/test_calendario.py` |
+
+**Lacunas conhecidas:** a suíte roda sem chaves estrangeiras (LC-20) e não pega os defeitos de [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md). Cada correção deve começar por um teste que reproduza o achado.
 
 ---
 
@@ -42,5 +48,5 @@ python -m pytest
 # Rodar um domínio específico
 python -m pytest tests/unit/test_auth.py
 python -m pytest tests/unit/test_aeronaves.py tests/unit/test_panes.py
-python -m pytest tests/unit/test_equipamentos.py tests/unit/test_inventario.py
+python -m pytest tests/unit/test_equipamentos.py tests/unit/test_inventario.py tests/unit/test_gestao_inventario.py
 ```

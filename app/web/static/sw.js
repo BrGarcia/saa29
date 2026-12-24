@@ -1,5 +1,5 @@
 // SAA29 Service Worker para PWA Mobile
-const CACHE_NAME = 'saa29-mobile-v3';
+const CACHE_NAME = 'saa29-mobile-v4';
 const ASSETS_TO_CACHE = [
   '/static/css/index.css',
   '/static/css/mobile.css',
@@ -29,7 +29,16 @@ self.addEventListener('activate', (event) => {
       keys
         .filter((key) => key.startsWith('saa29-mobile-') && key !== CACHE_NAME)
         .map((key) => caches.delete(key))
-    )).then(() => self.clients.claim())
+    )).then(() => {
+      // Até a versão 1.5 o registro valia para o site inteiro e controlava
+      // também o computador. O navegador atualiza esse registro antigo para
+      // este arquivo, que então se remove. Não dá para fazer isso no app.js:
+      // o registro antigo entregava o app.js velho, do próprio cache (LC-97).
+      if (new URL(self.registration.scope).pathname === '/') {
+        return self.registration.unregister();
+      }
+      return self.clients.claim();
+    })
   );
 });
 
@@ -40,12 +49,13 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/static/') || url.pathname === '/manifest.json'
   );
 
-  if (!isStaticAsset) {
-    event.respondWith(fetch(request));
-    return;
-  }
+  // O resto segue direto pelo navegador. Repassar com fetch() daqui submeteria
+  // a fonte do Google ao connect-src da CSP, que não a autoriza (LC-13).
+  if (!isStaticAsset) return;
 
+  // Rede primeiro: o cache só vale sem conexão. Com o cache primeiro, o
+  // celular mantinha telas antigas até alguém trocar CACHE_NAME (LC-96).
   event.respondWith(
-    caches.match(request).then((cachedResponse) => cachedResponse || fetch(request))
+    fetch(request).catch(() => caches.match(request).then((r) => r || Response.error()))
   );
 });

@@ -4,11 +4,11 @@ Schemas Pydantic v2 do módulo Encarregado — Ciência de Alterações.
 """
 
 import uuid
-from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from app.shared.core.enums import CategoriaCiencia, EventoCiencia
+from app.shared.core.tempo import DataHoraLocal
 
 
 class AlteracaoPendenteItem(BaseModel):
@@ -21,13 +21,19 @@ class AlteracaoPendenteItem(BaseModel):
     titulo: str
     detalhe: str | None
     responsavel_trigrama: str | None
-    data_evento: datetime
+    data_evento: DataHoraLocal
 
 
 class ListaPendentesResponse(BaseModel):
-    """Resposta de `GET /pendentes` — itens agrupados por categoria."""
+    """Resposta de `GET /pendentes` — itens agrupados por categoria.
+
+    Os totais contam tudo o que está pendente; `itens_por_categoria` traz só os
+    mais recentes de cada uma. `consultado_em` volta em `POST /ciencia/lote`.
+    """
 
     total: int
+    totais_por_categoria: dict[CategoriaCiencia, int]
+    consultado_em: DataHoraLocal
     itens_por_categoria: dict[CategoriaCiencia, list[AlteracaoPendenteItem]]
 
 
@@ -58,6 +64,24 @@ class DarCienciaRequest(BaseModel):
         return normalizado
 
 
+class DarCienciaEmLoteRequest(BaseModel):
+    """Payload de `POST /ciencia/lote`. `ate` é o `consultado_em` da lista que
+    o usuário tinha na tela: o que chegou depois não recebe ciência sem ser visto."""
+
+    categoria: CategoriaCiencia
+    ate: AwareDatetime
+
+
+class CienciaEmLoteOut(BaseModel):
+    """Ciências criadas, para o botão Desfazer."""
+
+    ids: list[uuid.UUID]
+
+
+class DesfazerCienciasRequest(BaseModel):
+    ids: list[uuid.UUID] = Field(..., min_length=1)
+
+
 class CienciaOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -66,4 +90,4 @@ class CienciaOut(BaseModel):
     evento: EventoCiencia
     registro_id: str
     usuario_trigrama: str | None
-    dado_em: datetime
+    dado_em: DataHoraLocal

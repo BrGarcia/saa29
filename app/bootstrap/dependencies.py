@@ -7,7 +7,7 @@ from typing import AsyncGenerator, Annotated
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError
+from jwt import PyJWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bootstrap.database import get_session_factory
@@ -76,7 +76,7 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        from app.modules.auth.security import decodificar_token
+        from app.modules.auth.security import decodificar_token, impressao_senha
         payload = decodificar_token(token)
         # Access e refresh tokens são assinados com a mesma chave/algoritmo —
         # sem esta checagem, um refresh token (validade de 7 dias) seria
@@ -96,12 +96,15 @@ async def get_current_user(
         if result.scalar_one_or_none() is not None:
             raise credentials_exception
             
-    except JWTError as exc:
+    except PyJWTError as exc:
         raise credentials_exception from exc
 
     from app.modules.auth.service import buscar_por_username
     usuario = await buscar_por_username(db, username)
     if usuario is None or not usuario.ativo:
+        raise credentials_exception
+    # Senha trocada depois da emissão do token (LC-31).
+    if payload.get("pwd") != impressao_senha(usuario.senha_hash):
         raise credentials_exception
 
     return usuario

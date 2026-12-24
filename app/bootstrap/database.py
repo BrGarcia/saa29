@@ -13,6 +13,8 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import DeclarativeBase
 
+from app.shared.core.db_utils import registrar_funcoes_sqlite
+
 # Engine e SessionLocal são None até a primeira chamada a get_engine()
 _engine: AsyncEngine | None = None
 _AsyncSessionLocal: async_sessionmaker | None = None
@@ -63,6 +65,7 @@ def _register_sqlite_pragmas(engine: AsyncEngine) -> None:
         # tentativas (`database is locked`); com 15000ms, 0/30 falhas.
         cursor.execute("PRAGMA busy_timeout=15000")
         cursor.close()
+        registrar_funcoes_sqlite(dbapi_connection)
 
 
 def get_session_factory() -> async_sessionmaker:

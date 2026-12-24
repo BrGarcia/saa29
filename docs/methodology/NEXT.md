@@ -1,73 +1,43 @@
-# NEXT.md – Status e Próximos Passos
+# NEXT.md — Situação e próximos passos
 
-**Versão Atual:** `1.2.0` (Produção)
+> **Atualizado em:** 22/12/2026 · **Versão:** 1.5.0 · **Branch de trabalho:** `development`
+> **Ambiente:** VPS e hospedagem inativas. O trabalho segue apenas em `localhost`.
 
----
+## 1. Situação
 
-## 📊 Progresso
+| Frente | Situação |
+|---|---|
+| Panes, aeronaves, efetivo, vencimentos, inspeções, calendário e dashboard | Entregues |
+| PDFs da Ordem de Inspeção e do checklist | Entregues |
+| Importação de inventário por planilha | Entregue; falta testar com planilha real |
+| Conferência do inventário com o SILOMS | Entregue na `development`; falta testar com planilha real |
+| Mobile (`/m/`) | Entregue, sem teste em aparelho físico |
+| Pedidos | Entregue |
+| Ciência do encarregado | Entregue |
+| Publicações e FIM | Entregue. A publicação pela tela tem defeito grave (LC-01) |
+| Gestão de slots e itens com auditoria | Entregue |
+| Tela para TV e tablet, WhatsApp, scanner de QR Code | Não iniciados |
 
-| Fase | Status | Descrição |
-|------|--------|-----------|
-| ✅ Fundação e Backend | 100% | Core, Auth, Panes, Aeronaves, Equipamentos, Inspeções e Calendário |
-| ✅ Interface (UI/UX) | 100% | Login, Panes, Efetivo, Frota, Inspeções, Calendário e Configurações |
-| ✅ Segurança | 100% | CSP Estrito, CSRF, Token Rotation e Bloqueio Brute Force Environment-Aware |
-| ✅ Portabilidade | 100% | Suporte nativo e testado a SQLite e PostgreSQL |
-| ✅ Equipamentos & Relatórios | 100% | Gestão de controles, vencimentos e exportação de dados (CSV UTF-8 / XLSX) |
-| ✅ Arquitetura & DDD | 100% | Desacoplamento via `AeronaveLookupProtocol` e 179 testes unitários passing |
-| ✅ Deploy Automatizado | 100% | CI/CD no GitHub Actions com matriz de testes em SQLite & Postgres |
-| 🔲 Ordem de Inspeção (PDF) | Planejado | Emissão de PDF A4 da Ordem de Serviço com checklist e inventário controlado |
-| ✅ Mobile / PWA (Linha de Voo) | 100% | `/m/` instalável (manifest, SW, ícones), Frota agregada, Hub de 4 abas (Panes/Inspeções/Vencimentos/Inventário), Publicações normalizada — ver `docs/backlog/modulo_mobile/02_plano_implementacao.md`. Sem modo offline de gravação (fora de escopo) e sem verificação em aparelho físico Android/iOS. |
+**Qualidade:** 877 testes (874 passam, 3 pulados), `ruff` limpo, 43 migrations em cadeia linear. A leitura completa do código, em dezembro de 2026, encontrou defeitos que a suíte não pega.
 
----
+## 2. Próximas tarefas
 
-## 🚀 Como Rodar (Local)
+1. **Correções da leitura completa:** 109 de 118 resolvidas. Restam a etapa 12 (hospedagem) e a 13 (celular). A situação está em [`NEXT_CORRECOES.md`](../backlog/correcoes/NEXT_CORRECOES.md) e o plano em [`ROADMAP_CORRECOES.md`](../backlog/correcoes/ROADMAP_CORRECOES.md).
+2. **Contratar a hospedagem** e executar a etapa 12. As correções entraram na `main` em 24/12/2026. A publicação automática está desligada até lá ([`merge_main.md`](merge_main.md)).
+3. **API de consulta e conector para o Claude**, prevista para a v2.0: [plano](../backlog/Melhorias%20Futuras/api_consulta_claude.md).
 
-O projeto está otimizado para rodar com **SQLite** sem dependências externas:
+**Decisão de 22/12/2026:** o sistema continua em Python. A migração para Node.js não será feita.
+
+## 3. Como rodar
 
 ```bash
-# 1. Setup
-pip install -r requirements.txt
-cp .env.example .env
-
-# 2. Banco e Dados
-alembic upgrade head
+python -m venv .venv
+.venv\Scripts\activate            # Windows
+pip install -r requirements-dev.txt
+copy .env.example .env
+python -m alembic upgrade head
 python scripts/db/init_db.py
-
-# 3. Execução da Aplicação
 python scripts/run_app.py
 ```
 
----
-
-## 📋 Próximas Tarefas (Visão v1.3.0 & v2.0 - Hangar & Mobilidade)
-
-1. **Emissão de PDF da Ordem de Inspeção (OS)**:
-   - Implementação de gerador ReportLab para compilar o checklist com trigramas e inventário controlado da aeronave em PDF A4.
-   - Endpoint `GET /api/v1/inspecoes/{id}/pdf` e botão de impressão em `inspecao_detalhe.html`.
-
-2. **Carga e Importação em Lote via Excel (XLSX)**:
-   - Interface para upload e validação de inventário massivo via planilha.
-
-3. **Scanner de QR Code**:
-   - Leitura via câmera do dispositivo para busca instantânea de caixas-pretas e células.
-
-4. **Integração com Manual FIM (Fault Isolation Manual)**:
-   - Recomendação de procedimentos de correção ao registrar códigos ATA de panes.
-
----
-
-## 🛠️ Correções e Auditorias Concluídas
-
-- [x] Implementação de `selectinload` para mitigar N+1 queries em inventários e panes.
-- [x] Refatoração de Exceções de Domínio + Global Exception Handler no FastAPI.
-- [x] Configuração de PRAGMA WAL no SQLite para alta concorrência.
-- [x] Refatoração do Frontend com remoção de handlers inline (CSP Hardening).
-- [x] Desacoplamento DDD entre Equipamentos e Aeronaves via `AeronaveLookupProtocol`.
-- [x] Sistema genérico de exportação CSV (UTF-8 BOM) e XLSX em Panes, Inventário e Inspeções.
-- [x] Resolução de 100% das 13 vulnerabilidades e defeitos auditados no `RELATORIO_FINAL.MD`.
-- [x] Suíte automatizada com **179 testes unitários e de integração passing (100% sucesso)**.
-- [x] Interface Mobile PWA da Linha de Voo (`/m/`): CSRF/SW/manifest corrigidos, Frota agregada em 1 fetch, Hub de 4 abas por aeronave, Publicações normalizada com as classes de `mobile.css` (fim do `.card`/`.form-input` de desktop herdado).
-
----
-
-*Última atualização: 2026-08-20*
+O banco local tem dados reais. Copie o arquivo `saa29_local.db` antes de migrar e não recarregue seeds sobre ele.

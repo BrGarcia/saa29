@@ -1,4 +1,6 @@
-# PDF.js vendorizado
+# PDF.js dos anexos das panes
+
+Usado só por `pdf_anexo.js`. Os manuais usam outra cópia, com o visualizador completo, em `app/web/static/vendor/pdfjs/`.
 
 Vendorizado (não via CDN) porque a CSP do projeto é `script-src 'self'` —
 `docs/methodology/CSP.md` documenta o motivo e o delta necessário para o
@@ -13,10 +15,8 @@ worker.
 | Arquivos | `pdf.min.mjs` (API principal, ES module) + `pdf.worker.min.mjs` (worker de parsing/renderização, carregado via `GlobalWorkerOptions.workerSrc`) |
 
 Não inclui `cmaps/` nem `standard_fonts/` (usados para CJK e substituição de
-fontes não embutidas) — o acervo de manuais é em português/inglês com fontes
-Latin embutidas nos PDFs de origem; sem esses diretórios, um PDF que dependa
-de uma fonte padrão não embutida pode renderizar com uma fonte de fallback do
-navegador em vez da exata. Se isso aparecer na prática, adicionar
+fontes não embutidas). Um PDF que dependa disso pode aparecer com uma fonte
+parecida, e não a exata. Se isso acontecer na prática, adicionar
 `package/web/cmaps/` e `package/build/standard_fonts/` do mesmo tarball.
 
 ## Atualizar a versão
@@ -25,5 +25,5 @@ navegador em vez da exata. Se isso aparecer na prática, adicionar
 2. Extrair `package/build/pdf.min.mjs`, `package/build/pdf.worker.min.mjs` e
    `package/LICENSE` (renomeado para `LICENSE-pdfjs.txt`).
 3. Atualizar a tabela acima.
-4. Testar a abertura de um PDF no viewer antes de commitar — mudança de major
+4. Testar a abertura de um anexo em PDF numa pane antes de commitar — mudança de major
    version do pdfjs-dist já quebrou API pública em versões passadas.

@@ -18,6 +18,20 @@ let usuariosCache = [];
 let isAdmin = false;
 
 /**
+ * Preenche a coluna "Situação hoje".
+ * @param {HTMLElement} td
+ * @param {EfetivoUsuario} u
+ * @returns {void}
+ */
+function preencherSituacao(td, u) {
+    // @ts-ignore
+    const { texto, indisponivel } = situacaoHoje(u);
+    td.textContent = indisponivel ? `Indisponível: ${texto}` : texto;
+    td.style.color = indisponivel ? "var(--status-danger)" : "var(--text-secondary)";
+    if (indisponivel) td.style.fontWeight = "600";
+}
+
+/**
  * @param {boolean} forceRefresh
  * @returns {Promise<void>}
  */
@@ -32,6 +46,8 @@ async function loadEfetivo(forceRefresh = false) {
         try {
             // @ts-ignore
             usuariosCache = await apiFetch(`/auth/usuarios?inativos=${incluirInativos}`);
+            // @ts-ignore
+            await carregarIndisponiveis();
         } catch(e) {
             console.error(e);
         }
@@ -52,7 +68,7 @@ async function loadEfetivo(forceRefresh = false) {
 
     body.innerHTML = '';
     if(filtered.length === 0) {
-        body.innerHTML = `<tr><td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Sem registros encontrados.</td></tr>`;
+        body.innerHTML = `<tr><td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Sem registros encontrados.</td></tr>`;
         return;
     }
 
@@ -75,11 +91,16 @@ async function loadEfetivo(forceRefresh = false) {
             <td style="padding: 1rem; font-weight: 500;">${escapeHtml(u.posto)} ${escapeHtml(u.nome)} ${u.trigrama ? `<span style="font-size:0.75rem; font-family:monospace; background:var(--bg-tertiary); padding:0.1rem 0.4rem; border-radius:4px; margin-left:0.25rem;">${escapeHtml(u.trigrama)}</span>` : ''}</td>
             <td style="padding: 1rem; font-family: monospace;">${escapeHtml(u.username)}</td>
             <td style="padding: 1rem;"><span style="color: var(${roleColor}); font-weight: 600; font-size: 0.85rem;">${escapeHtml(u.funcao)}</span></td>
+            <td class="td-situacao" style="padding: 1rem; font-size: 0.85rem;"></td>
             <td style="padding: 1rem; color: var(--text-secondary);">${escapeHtml(u.ramal) || '-'}</td>
             <td style="padding: 0.75rem;">
                 <div class="td-acoes" style="display: flex; gap: 0.4rem; align-items: center;"></div>
             </td>
         `;
+
+        /** @type {HTMLElement | null} */
+        const tdSituacao = tr.querySelector('.td-situacao');
+        if (tdSituacao) preencherSituacao(tdSituacao, u);
 
         const tdAcoes = tr.querySelector('.td-acoes');
         if(isAdmin && tdAcoes) {
@@ -301,8 +322,8 @@ async function salvarEdicaoMembro(e) {
     const editTrigramaInput = document.querySelector('#editTrigramaInput');
 
     const payload = {
-        nome:         editNomeInput?.value || undefined,
-        posto:        editPostoInput?.value || undefined,
+        nome:         editNomeInput?.value,
+        posto:        editPostoInput?.value,
         especialidade:editEspInput?.value || null,
         funcao:       editFuncaoInput?.value || undefined,
         ramal:        editRamalInput?.value || null,
@@ -351,6 +372,10 @@ async function salvarNovaSenha(e) {
         // @ts-ignore
         showToast('Senha alterada com sucesso!', 'success');
         closeResetarSenha();
+        // Trocar a senha encerra as sessões da conta, inclusive esta.
+        const atual = JSON.parse(localStorage.getItem("saa29_user") || '{}');
+        // @ts-ignore
+        if (atual.id === id) clearAuth();
     } catch(err) {
         // @ts-ignore
         showToast(err.message, "error");

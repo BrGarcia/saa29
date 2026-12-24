@@ -1,7 +1,8 @@
 """
 scripts/init_db.py
 Script de inicialização básica (Bootstrap) para o SAA29.
-Garante a existência do usuário Admin e da Frota Padrão.
+Garante o administrador, a frota padrão e os catálogos básicos. Só cria o que falta,
+não altera o que já existe e não carrega dados de teste.
 Seguro para rodar tanto em Dev quanto em Produção.
 """
 import asyncio
@@ -15,17 +16,11 @@ if str(ROOT_DIR) not in sys.path:
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-try:
-    from scripts.seed import seed_equipamentos, seed_aeronaves, seed_sistemas_ata, seed_vencimentos, seed_inspecoes, seed_calendario
-except (ImportError, ModuleNotFoundError):
-    # Fallback para execução direta via python -m scripts.db.init_db
-    from scripts.seed import seed_equipamentos, seed_aeronaves, seed_sistemas_ata, seed_vencimentos, seed_inspecoes, seed_calendario
-
+from scripts.seed import seed_aeronaves, seed_calendario, seed_inspecoes, seed_modelos, seed_sistemas_ata, seed_slots, seed_vencimentos
 from app.bootstrap.database import get_session_factory, get_engine, Base
 
 # Importar TODOS os modelos para o SQLAlchemy Registry (SEC-02/COR-01)
 import app.modules.auth.models         # noqa: F401
-import app.modules.efetivo.models      # noqa: F401
 import app.modules.aeronaves.models    # noqa: F401
 import app.modules.equipamentos.models # noqa: F401
 import app.modules.vencimentos.models  # noqa: F401
@@ -33,6 +28,9 @@ import app.modules.panes.models        # noqa: F401
 import app.modules.inspecoes.models    # noqa: F401
 import app.modules.calendario.models   # noqa: F401
 import app.modules.publicacoes.models  # noqa: F401
+import app.modules.manuais.models  # noqa: F401
+import app.modules.pedidos.models      # noqa: F401
+import app.modules.encarregado.models  # noqa: F401
 
 
 async def init_db():
@@ -53,16 +51,17 @@ async def init_db():
         await seed_aeronaves.run(session)
 
         # 3. Garantir catálogo base de equipamentos (sem serial/instalação)
-        await seed_equipamentos.run(session)
+        await seed_modelos.run(session)
+        await seed_slots.run(session)
 
         # 4. Garantir catálogo de Sistemas ATA
         await seed_sistemas_ata.run(session)
 
         # 5. Garantir Tipos de Inspeção (Estrutura)
-        await seed_inspecoes.run(session)
+        await seed_inspecoes.garantir_tipos(session)
 
         # 6. Garantir Tipos de Controle (Vencimentos)
-        await seed_vencimentos.run(session)
+        await seed_vencimentos.garantir_tipos(session)
 
         # 7. Garantir Tipos de Calendário
         await seed_calendario.run(session)

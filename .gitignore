@@ -7,6 +7,7 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+!app/web/static/vendor/pdfjs/build/
 venv/
 .venv/
 env/
@@ -62,6 +63,9 @@ var/logs/
 var/db
 # WAL/SHM do SQLite — criados enquanto a aplicação roda; `var/db` sozinho não os pega.
 var/db-*
+var/db.*
+*.db-shm
+*.db-wal
 var/uploads/
 var/tmp/
 
@@ -83,8 +87,3 @@ data/
 *.PDF
 *.zip
 
-# Exceção deliberada: a amostra mínima que o CI precisa para exercitar a busca
-# full-text com PDF de verdade (4 arquivos, 168 KB, copiados do acervo). Sem
-# ela, todo o módulo publicacoes deixaria de ser testado em pipeline.
-!tests/fixtures/fim/
-!tests/fixtures/fim/*.PDF

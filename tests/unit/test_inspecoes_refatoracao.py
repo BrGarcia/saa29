@@ -137,7 +137,7 @@ async def test_cancelar_inspecao_sem_pendencias_retorna_aeronave_disponivel(db: 
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.INSPECAO
 
-    await service.cancelar_inspecao(db, inspecao.id)
+    await service.cancelar_inspecao(db, inspecao.id, usuario.id)
 
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.DISPONIVEL
@@ -159,7 +159,7 @@ async def test_cancelar_inspecao_com_pane_aberta_mantem_indisponivel(db: AsyncSe
     )
     await _criar_pane_aberta(db, aeronave.id, usuario.id)
 
-    await service.cancelar_inspecao(db, inspecao.id)
+    await service.cancelar_inspecao(db, inspecao.id, usuario.id)
 
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.INDISPONIVEL

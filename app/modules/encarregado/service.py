@@ -10,10 +10,12 @@ atualiza ou apaga uma linha dessas tabelas. A única escrita é em
 """
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from collections.abc import Iterable
+from datetime import timezone
+from typing import NamedTuple
 
-from sqlalchemy import String, cast, exists, func, literal, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import ColumnElement, String, and_, cast, delete, exists, func, literal, or_, select
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
@@ -23,10 +25,12 @@ from app.modules.encarregado.models import EncarregadoCiencia
 from app.modules.encarregado.schemas import (
     AlteracaoPendenteItem,
     CienciaOut,
+    CienciaEmLoteOut,
+    DarCienciaEmLoteRequest,
     DarCienciaRequest,
     ListaPendentesResponse,
 )
-from app.modules.equipamentos.models import Instalacao, ItemEquipamento, ModeloEquipamento, SlotInventario
+from app.modules.equipamentos.models import REMOVIDO_POR, Instalacao, ItemEquipamento, ModeloEquipamento, SlotInventario
 from app.modules.inspecoes.models import Inspecao, InspecaoTarefa
 from app.modules.panes.models import Pane
 from app.modules.vencimentos.models import (
@@ -37,10 +41,13 @@ from app.modules.vencimentos.models import (
 )
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import CategoriaCiencia, EventoCiencia, StatusPane, StatusTarefaInspecao
+from app.shared.core.tempo import agora_utc
 
-# RN-ENC-01 / RN-ENC-02.
-JANELA_DIAS = 90
+# RN-ENC-02: quantos itens a tela mostra por categoria. O total é sempre informado.
 LIMITE_POR_CATEGORIA = 100
+
+# Linhas por comando nas gravações em lote, abaixo do limite de parâmetros do SQLite.
+TAMANHO_LOTE = 500
 
 ESTOQUE_LABEL = "ESTOQUE"
 
@@ -63,11 +70,55 @@ def _sem_ciencia(categoria: CategoriaCiencia, evento: EventoCiencia, registro_id
     )
 
 
+class _Origem(NamedTuple):
+    """De onde vem um evento: chave, momento em que foi registrado e quais
+    linhas contam como alteração."""
+
+    id: ColumnElement
+    data: ColumnElement
+    condicoes: tuple[ColumnElement[bool], ...]
+
+
+# Todos os pares (categoria, evento) que existem. O que não está aqui não
+# pode receber ciência (LC-74).
+_ORIGENS: dict[tuple[CategoriaCiencia, EventoCiencia], _Origem] = {
+    (CategoriaCiencia.PANES, EventoCiencia.CONCLUSAO): _Origem(
+        Pane.id, Pane.data_conclusao,
+        (Pane.status == StatusPane.RESOLVIDA.value, Pane.ativo.is_(True)),  # RN-ENC-06
+    ),
+    (CategoriaCiencia.INSPECAO, EventoCiencia.EXECUCAO): _Origem(
+        InspecaoTarefa.id, InspecaoTarefa.data_execucao,
+        (InspecaoTarefa.status == StatusTarefaInspecao.CONCLUIDA.value,),
+    ),
+    # Instalação sem autor é da carga inicial, feita com dados do próprio
+    # SILOMS: não há o que transcrever.
+    (CategoriaCiencia.INVENTARIO, EventoCiencia.INSTALACAO): _Origem(
+        Instalacao.id, Instalacao.created_at, (Instalacao.usuario_id.is_not(None),),
+    ),
+    (CategoriaCiencia.INVENTARIO, EventoCiencia.REMOCAO): _Origem(
+        Instalacao.id, Instalacao.removido_em, (Instalacao.data_remocao.is_not(None),),
+    ),
+    (CategoriaCiencia.VENCIMENTOS, EventoCiencia.EXECUCAO): _Origem(
+        ExecucaoVencimentoHistorico.id, ExecucaoVencimentoHistorico.registrado_em, (),
+    ),
+    (CategoriaCiencia.VENCIMENTOS, EventoCiencia.PRORROGACAO): _Origem(
+        ProrrogacaoVencimento.id, ProrrogacaoVencimento.created_at, (ProrrogacaoVencimento.ativo.is_(True),),
+    ),
+}
+
+
+def _pendente(categoria: CategoriaCiencia, evento: EventoCiencia) -> ColumnElement[bool]:
+    """Condição única de "ainda sem ciência", usada na lista, na contagem e no
+    lote. Não há prazo: o item só sai quando alguém dá ciência (LC-73)."""
+    origem = _ORIGENS[categoria, evento]
+    return and_(origem.data.is_not(None), *origem.condicoes, _sem_ciencia(categoria, evento, origem.id))
+
+
 # --------------------------------------------------------------------- #
 # PANES — pane resolvida
 # --------------------------------------------------------------------- #
 
-async def _pendentes_panes(db: AsyncSession, cutoff: datetime, limite: int) -> list[AlteracaoPendenteItem]:
+async def _pendentes_panes(db: AsyncSession, limite: int) -> list[AlteracaoPendenteItem]:
     """Card: `[AERONAVE] [DESCRICAO] [OBSERVACAO_CONCLUSAO] [TRIGRAMA]`."""
     stmt = (
         select(
@@ -81,11 +132,7 @@ async def _pendentes_panes(db: AsyncSession, cutoff: datetime, limite: int) -> l
         .join(Aeronave, Pane.aeronave_id == Aeronave.id)
         .outerjoin(Usuario, Pane.concluido_por_id == Usuario.id)
         .where(
-            Pane.status == StatusPane.RESOLVIDA.value,
-            Pane.ativo == True,  # noqa: E712 — RN-ENC-06
-            Pane.data_conclusao.is_not(None),
-            Pane.data_conclusao >= cutoff,
-            _sem_ciencia(CategoriaCiencia.PANES, EventoCiencia.CONCLUSAO, Pane.id),
+            _pendente(CategoriaCiencia.PANES, EventoCiencia.CONCLUSAO),
         )
         .order_by(Pane.data_conclusao.desc())
         .limit(limite)
@@ -110,7 +157,7 @@ async def _pendentes_panes(db: AsyncSession, cutoff: datetime, limite: int) -> l
 # INSPECAO — tarefa concluída
 # --------------------------------------------------------------------- #
 
-async def _pendentes_inspecao(db: AsyncSession, cutoff: datetime, limite: int) -> list[AlteracaoPendenteItem]:
+async def _pendentes_inspecao(db: AsyncSession, limite: int) -> list[AlteracaoPendenteItem]:
     """Card: `[AERONAVE] [TITULO] [TRIGRAMA]`."""
     stmt = (
         select(
@@ -124,10 +171,7 @@ async def _pendentes_inspecao(db: AsyncSession, cutoff: datetime, limite: int) -
         .join(Aeronave, Inspecao.aeronave_id == Aeronave.id)
         .outerjoin(Usuario, InspecaoTarefa.executado_por_id == Usuario.id)
         .where(
-            InspecaoTarefa.status == StatusTarefaInspecao.CONCLUIDA.value,
-            InspecaoTarefa.data_execucao.is_not(None),
-            InspecaoTarefa.data_execucao >= cutoff,
-            _sem_ciencia(CategoriaCiencia.INSPECAO, EventoCiencia.EXECUCAO, InspecaoTarefa.id),
+            _pendente(CategoriaCiencia.INSPECAO, EventoCiencia.EXECUCAO),
         )
         .order_by(InspecaoTarefa.data_execucao.desc())
         .limit(limite)
@@ -152,24 +196,39 @@ async def _pendentes_inspecao(db: AsyncSession, cutoff: datetime, limite: int) -
 # INVENTARIO — instalação e remoção (2 eventos por linha, esclarecimento §2.2)
 # --------------------------------------------------------------------- #
 
-async def _pendentes_inventario(db: AsyncSession, cutoff: datetime, limite: int) -> list[AlteracaoPendenteItem]:
+async def _pendentes_inventario(db: AsyncSession, limite: int) -> list[AlteracaoPendenteItem]:
     """Card: `[AERONAVE] [SLOT] [SN SAIU] [SN ENTROU] [TRIGRAMA]`."""
     InstalacaoAnterior = aliased(Instalacao)
     ItemAnterior = aliased(ItemEquipamento)
 
-    # "SN que saiu" (esclarecimento §4): instalação anterior no mesmo
-    # (aeronave_id, slot_id), com data_remocao preenchida e anterior à
-    # data_instalacao da linha corrente. Ausente => slot estava vago.
+    # "SN que saiu": o último item removido desta posição até o momento em que
+    # o novo foi registrado. Compara-se o momento do registro, e não o dia,
+    # porque a troca grava a remoção e a instalação na mesma data (LC-72).
+    # Remoções antigas podem não ter o momento: nelas vale o dia. Ausente =>
+    # a posição estava vaga. `datetime()` iguala os formatos com e sem
+    # frações de segundo.
     sn_saiu_subq = (
         select(ItemAnterior.numero_serie)
         .join(InstalacaoAnterior, InstalacaoAnterior.item_id == ItemAnterior.id)
         .where(
             InstalacaoAnterior.aeronave_id == Instalacao.aeronave_id,
             InstalacaoAnterior.slot_id == Instalacao.slot_id,
+            InstalacaoAnterior.id != Instalacao.id,
             InstalacaoAnterior.data_remocao.is_not(None),
-            InstalacaoAnterior.data_remocao < Instalacao.data_instalacao,
+            or_(
+                func.datetime(InstalacaoAnterior.removido_em) <= func.datetime(Instalacao.created_at),
+                and_(
+                    InstalacaoAnterior.removido_em.is_(None),
+                    InstalacaoAnterior.data_remocao <= Instalacao.data_instalacao,
+                ),
+            ),
         )
-        .order_by(InstalacaoAnterior.data_remocao.desc())
+        .order_by(
+            func.coalesce(
+                func.datetime(InstalacaoAnterior.removido_em), func.datetime(InstalacaoAnterior.data_remocao)
+            ).desc(),
+            InstalacaoAnterior.created_at.desc(),
+        )
         .limit(1)
         .correlate(Instalacao)
         .scalar_subquery()
@@ -190,8 +249,7 @@ async def _pendentes_inventario(db: AsyncSession, cutoff: datetime, limite: int)
         .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
         .outerjoin(Usuario, Instalacao.usuario_id == Usuario.id)
         .where(
-            Instalacao.created_at >= cutoff,
-            _sem_ciencia(CategoriaCiencia.INVENTARIO, EventoCiencia.INSTALACAO, Instalacao.id),
+            _pendente(CategoriaCiencia.INVENTARIO, EventoCiencia.INSTALACAO),
         )
         .order_by(Instalacao.created_at.desc())
         .limit(limite)
@@ -208,12 +266,9 @@ async def _pendentes_inventario(db: AsyncSession, cutoff: datetime, limite: int)
         .join(ItemEquipamento, Instalacao.item_id == ItemEquipamento.id)
         .join(Aeronave, Instalacao.aeronave_id == Aeronave.id)
         .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
-        .outerjoin(Usuario, Instalacao.usuario_id == Usuario.id)
+        .outerjoin(Usuario, REMOVIDO_POR == Usuario.id)
         .where(
-            Instalacao.data_remocao.is_not(None),
-            Instalacao.removido_em.is_not(None),
-            Instalacao.removido_em >= cutoff,
-            _sem_ciencia(CategoriaCiencia.INVENTARIO, EventoCiencia.REMOCAO, Instalacao.id),
+            _pendente(CategoriaCiencia.INVENTARIO, EventoCiencia.REMOCAO),
         )
         .order_by(Instalacao.removido_em.desc())
         .limit(limite)
@@ -258,7 +313,7 @@ async def _pendentes_inventario(db: AsyncSession, cutoff: datetime, limite: int)
 # VENCIMENTOS — execução e prorrogação
 # --------------------------------------------------------------------- #
 
-async def _pendentes_vencimentos(db: AsyncSession, cutoff: datetime, limite: int) -> list[AlteracaoPendenteItem]:
+async def _pendentes_vencimentos(db: AsyncSession, limite: int) -> list[AlteracaoPendenteItem]:
     """Card: `[AERONAVE] [EQUIPAMENTO] [TIPO CONTROLE] [NOVO VENCIMENTO] [TRIGRAMA]`."""
     # Aeronave é indireta (esclarecimento §4): item -> instalação ativa
     # (data_remocao IS NULL) -> aeronave. Sem instalação ativa => ESTOQUE.
@@ -281,6 +336,8 @@ async def _pendentes_vencimentos(db: AsyncSession, cutoff: datetime, limite: int
             ExecucaoVencimentoHistorico.id,
             ExecucaoVencimentoHistorico.registrado_em,
             ExecucaoVencimentoHistorico.data_vencimento_calculada,
+            ExecucaoVencimentoHistorico.data_execucao,
+            ExecucaoVencimentoHistorico.observacao,
             ModeloEquipamento.nome_generico,
             TipoControle.nome,
             aeronave_ou_estoque,
@@ -292,10 +349,7 @@ async def _pendentes_vencimentos(db: AsyncSession, cutoff: datetime, limite: int
         .join(TipoControle, ControleVencimento.tipo_controle_id == TipoControle.id)
         .outerjoin(Usuario, ExecucaoVencimentoHistorico.executado_por_id == Usuario.id)
         .where(
-            ExecucaoVencimentoHistorico.registrado_em >= cutoff,
-            _sem_ciencia(
-                CategoriaCiencia.VENCIMENTOS, EventoCiencia.EXECUCAO, ExecucaoVencimentoHistorico.id
-            ),
+            _pendente(CategoriaCiencia.VENCIMENTOS, EventoCiencia.EXECUCAO),
         )
         .order_by(ExecucaoVencimentoHistorico.registrado_em.desc())
         .limit(limite)
@@ -316,11 +370,7 @@ async def _pendentes_vencimentos(db: AsyncSession, cutoff: datetime, limite: int
         .join(TipoControle, ControleVencimento.tipo_controle_id == TipoControle.id)
         .outerjoin(Usuario, ProrrogacaoVencimento.registrado_por_id == Usuario.id)
         .where(
-            ProrrogacaoVencimento.ativo == True,  # noqa: E712
-            ProrrogacaoVencimento.created_at >= cutoff,
-            _sem_ciencia(
-                CategoriaCiencia.VENCIMENTOS, EventoCiencia.PRORROGACAO, ProrrogacaoVencimento.id
-            ),
+            _pendente(CategoriaCiencia.VENCIMENTOS, EventoCiencia.PRORROGACAO),
         )
         .order_by(ProrrogacaoVencimento.created_at.desc())
         .limit(limite)
@@ -330,7 +380,10 @@ async def _pendentes_vencimentos(db: AsyncSession, cutoff: datetime, limite: int
     linhas_prorrogacao = (await db.execute(stmt_prorrogacao)).all()
 
     itens: list[AlteracaoPendenteItem] = []
-    for reg_id, data_evento, nova_data, equipamento, tipo_controle, matricula, trigrama in linhas_execucao:
+    for reg_id, data_evento, nova_data, executado_em, motivo, equipamento, tipo_controle, matricula, trigrama in linhas_execucao:
+        detalhe = f"Novo vencimento: {nova_data:%d/%m/%Y}"
+        if motivo:
+            detalhe += f". Executado em {executado_em:%d/%m/%Y}: {motivo}"
         itens.append(
             AlteracaoPendenteItem(
                 categoria=CategoriaCiencia.VENCIMENTOS,
@@ -338,7 +391,7 @@ async def _pendentes_vencimentos(db: AsyncSession, cutoff: datetime, limite: int
                 registro_id=reg_id.hex,
                 aeronave_matricula=matricula,
                 titulo=f"{equipamento} ({tipo_controle})",
-                detalhe=f"Novo vencimento: {nova_data.isoformat()}",
+                detalhe=detalhe,
                 responsavel_trigrama=trigrama,
                 data_evento=data_evento,
             )
@@ -351,7 +404,7 @@ async def _pendentes_vencimentos(db: AsyncSession, cutoff: datetime, limite: int
                 registro_id=reg_id.hex,
                 aeronave_matricula=matricula,
                 titulo=f"{equipamento} ({tipo_controle})",
-                detalhe=f"Prorrogado até: {nova_data.isoformat()}",
+                detalhe=f"Prorrogado até: {nova_data:%d/%m/%Y}",
                 responsavel_trigrama=trigrama,
                 data_evento=data_evento,
             )
@@ -365,29 +418,98 @@ async def _pendentes_vencimentos(db: AsyncSession, cutoff: datetime, limite: int
 # Agregador
 # --------------------------------------------------------------------- #
 
-async def listar_pendentes(db: AsyncSession) -> ListaPendentesResponse:
-    """RN-ENC-01/02: agrega as 4 categorias, janela de 90 dias, teto de 100
-    itens por categoria. As consultas usam a mesma `AsyncSession` — rodam
-    sequencialmente (uma `AsyncSession` não é segura para uso concorrente)."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=JANELA_DIAS)
+async def _contar_pendentes(db: AsyncSession, categoria: CategoriaCiencia) -> int:
+    total = 0
+    for cat, evento in _ORIGENS:
+        if cat == categoria:
+            stmt = select(func.count(_ORIGENS[cat, evento].id)).where(_pendente(cat, evento))
+            total += (await db.execute(stmt)).scalar_one()
+    return total
 
-    itens_por_categoria = {
-        CategoriaCiencia.PANES: await _pendentes_panes(db, cutoff, LIMITE_POR_CATEGORIA),
-        CategoriaCiencia.INSPECAO: await _pendentes_inspecao(db, cutoff, LIMITE_POR_CATEGORIA),
-        CategoriaCiencia.INVENTARIO: await _pendentes_inventario(db, cutoff, LIMITE_POR_CATEGORIA),
-        CategoriaCiencia.VENCIMENTOS: await _pendentes_vencimentos(db, cutoff, LIMITE_POR_CATEGORIA),
+
+async def listar_pendentes(db: AsyncSession) -> ListaPendentesResponse:
+    """RN-ENC-01/02: agrega as 4 categorias. Mostra até 100 itens de cada uma e
+    informa sempre o total real. As consultas usam a mesma `AsyncSession`:
+    rodam em sequência (uma `AsyncSession` não é segura para uso concorrente)."""
+    consultado_em = agora_utc()
+    buscas = {
+        CategoriaCiencia.PANES: _pendentes_panes,
+        CategoriaCiencia.INSPECAO: _pendentes_inspecao,
+        CategoriaCiencia.INVENTARIO: _pendentes_inventario,
+        CategoriaCiencia.VENCIMENTOS: _pendentes_vencimentos,
     }
-    total = sum(len(itens) for itens in itens_por_categoria.values())
-    return ListaPendentesResponse(total=total, itens_por_categoria=itens_por_categoria)
+    itens = {cat: await buscar(db, LIMITE_POR_CATEGORIA) for cat, buscar in buscas.items()}
+    totais = {
+        cat: len(lista) if len(lista) < LIMITE_POR_CATEGORIA else await _contar_pendentes(db, cat)
+        for cat, lista in itens.items()
+    }
+    return ListaPendentesResponse(
+        total=sum(totais.values()),
+        totais_por_categoria=totais,
+        itens_por_categoria=itens,
+        consultado_em=consultado_em,
+    )
 
 
 # --------------------------------------------------------------------- #
 # Ciência — única escrita do módulo
 # --------------------------------------------------------------------- #
 
-def _to_ciencia_out(ciencia: EncarregadoCiencia) -> CienciaOut:
-    """Pressupõe que `ciencia.usuario` já foi carregado (selectinload) —
-    acessá-lo sem isso dispararia lazy-load síncrono sob AsyncSession."""
+async def _registrar(
+    db: AsyncSession, chaves: Iterable[tuple[CategoriaCiencia, EventoCiencia, str]], usuario_id: uuid.UUID
+) -> list[uuid.UUID]:
+    """Grava uma ciência por chave. Quem já tem ciência fica como está, mesmo
+    que outra pessoa a registre no mesmo instante."""
+    agora = agora_utc()
+    linhas = [
+        {
+            "id": uuid.uuid4(), "categoria": categoria.value, "evento": evento.value,
+            "registro_id": registro_id, "usuario_id": usuario_id, "dado_em": agora,
+        }
+        for categoria, evento, registro_id in chaves
+    ]
+    tabela = EncarregadoCiencia.__table__
+    for i in range(0, len(linhas), TAMANHO_LOTE):
+        await db.execute(sqlite_insert(tabela).on_conflict_do_nothing(), linhas[i:i + TAMANHO_LOTE])
+    return [linha["id"] for linha in linhas]
+
+
+async def dar_ciencia(
+    db: AsyncSession, dados: DarCienciaRequest, usuario_id: uuid.UUID
+) -> CienciaOut:
+    """RN-ENC-03: idempotente — repetir para o mesmo (categoria, evento,
+    registro_id) devolve o registro já existente em vez de 409.
+
+    Raises:
+        ConflitoNegocioError: o evento não existe nessa categoria.
+        EntidadeNaoEncontradaError: a alteração não existe ou deixou de valer
+            (por exemplo, a pane foi excluída).
+    """
+    origem = _ORIGENS.get((dados.categoria, dados.evento))
+    if origem is None:
+        raise domain_exc.ConflitoNegocioError("Este tipo de alteração não existe nessa categoria.")
+
+    stmt = (
+        select(EncarregadoCiencia)
+        .where(
+            EncarregadoCiencia.categoria == dados.categoria.value,
+            EncarregadoCiencia.evento == dados.evento.value,
+            EncarregadoCiencia.registro_id == dados.registro_id,
+        )
+        .options(selectinload(EncarregadoCiencia.usuario))
+    )
+    ciencia = (await db.execute(stmt)).scalar_one_or_none()
+    if ciencia is None:
+        existe = select(origem.id).where(
+            origem.id == uuid.UUID(hex=dados.registro_id), _pendente(dados.categoria, dados.evento)
+        )
+        if (await db.execute(existe)).first() is None:
+            raise domain_exc.EntidadeNaoEncontradaError(
+                "Esta alteração não está mais na lista. Atualize a página."
+            )
+        await _registrar(db, [(dados.categoria, dados.evento, dados.registro_id)], usuario_id)
+        ciencia = (await db.execute(stmt)).scalar_one()
+
     return CienciaOut(
         id=ciencia.id,
         categoria=CategoriaCiencia(ciencia.categoria),
@@ -398,50 +520,19 @@ def _to_ciencia_out(ciencia: EncarregadoCiencia) -> CienciaOut:
     )
 
 
-async def _buscar_ciencia_existente(
-    db: AsyncSession, categoria: CategoriaCiencia, evento: EventoCiencia, registro_id: str
-) -> EncarregadoCiencia | None:
-    stmt = (
-        select(EncarregadoCiencia)
-        .where(
-            EncarregadoCiencia.categoria == categoria.value,
-            EncarregadoCiencia.evento == evento.value,
-            EncarregadoCiencia.registro_id == registro_id,
-        )
-        .options(selectinload(EncarregadoCiencia.usuario))
-    )
-    return (await db.execute(stmt)).scalar_one_or_none()
-
-
-async def dar_ciencia(
-    db: AsyncSession, dados: DarCienciaRequest, usuario_id: uuid.UUID
-) -> CienciaOut:
-    """RN-ENC-03: idempotente — repetir para o mesmo (categoria, evento,
-    registro_id) devolve o registro já existente em vez de 409."""
-    existente = await _buscar_ciencia_existente(db, dados.categoria, dados.evento, dados.registro_id)
-    if existente:
-        return _to_ciencia_out(existente)
-
-    ciencia = EncarregadoCiencia(
-        categoria=dados.categoria.value,
-        evento=dados.evento.value,
-        registro_id=dados.registro_id,
-        usuario_id=usuario_id,
-    )
-    try:
-        # SAVEPOINT: cobre a corrida entre duas chamadas concorrentes de
-        # ciência para o mesmo item (mesmo padrão de pedidos.service).
-        async with db.begin_nested():
-            db.add(ciencia)
-            await db.flush()
-    except IntegrityError:
-        existente = await _buscar_ciencia_existente(db, dados.categoria, dados.evento, dados.registro_id)
-        if existente:
-            return _to_ciencia_out(existente)
-        raise
-
-    await db.refresh(ciencia, ["usuario"])
-    return _to_ciencia_out(ciencia)
+async def dar_ciencia_em_lote(
+    db: AsyncSession, dados: DarCienciaEmLoteRequest, usuario_id: uuid.UUID
+) -> CienciaEmLoteOut:
+    """Dá ciência em tudo o que está pendente numa categoria, inclusive no que
+    passa dos 100 itens exibidos. O que foi registrado depois de `ate`, o
+    momento em que a tela foi carregada, continua na lista."""
+    ate = dados.ate.astimezone(timezone.utc)
+    chaves = []
+    for (categoria, evento), origem in _ORIGENS.items():
+        if categoria == dados.categoria:
+            ids = await db.execute(select(origem.id).where(_pendente(categoria, evento), origem.data <= ate))
+            chaves += [(categoria, evento, registro_id.hex) for registro_id in ids.scalars()]
+    return CienciaEmLoteOut(ids=await _registrar(db, chaves, usuario_id))
 
 
 async def desfazer_ciencia(db: AsyncSession, ciencia_id: uuid.UUID) -> None:
@@ -451,3 +542,9 @@ async def desfazer_ciencia(db: AsyncSession, ciencia_id: uuid.UUID) -> None:
         raise domain_exc.EntidadeNaoEncontradaError("Registro de ciência não encontrado.")
     await db.delete(ciencia)
     await db.flush()
+
+
+async def desfazer_ciencias(db: AsyncSession, ids: list[uuid.UUID]) -> None:
+    """Desfaz um lote. Ciência já desfeita é ignorada."""
+    for i in range(0, len(ids), TAMANHO_LOTE):
+        await db.execute(delete(EncarregadoCiencia).where(EncarregadoCiencia.id.in_(ids[i:i + TAMANHO_LOTE])))

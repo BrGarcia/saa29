@@ -19,20 +19,20 @@ import app.modules.equipamentos.models
 import app.modules.vencimentos.models
 import app.modules.aeronaves.models
 import app.modules.panes.models
-import app.modules.efetivo.models
 import app.modules.calendario.models
 import app.modules.publicacoes.models
+import app.modules.manuais.models
 import app.modules.pedidos.models
 import app.modules.encarregado.models
 
 # --- Configurações e Ciclo de Vida ---
+from app import __version__
 from app.bootstrap.config import get_settings
 from app.bootstrap.events import lifespan
 from app.shared.core.limiter import limiter
 
 # --- Routers ---
 from app.modules.auth.router import router as auth_router
-from app.modules.efetivo.router import router as efetivo_router
 from app.modules.aeronaves.router import router as aeronaves_router
 from app.modules.equipamentos.router import router as equipamentos_router
 from app.modules.vencimentos.router import router as vencimentos_router
@@ -41,6 +41,9 @@ from app.modules.inspecoes.router import router as inspecoes_router
 from app.modules.calendario.router import router as calendario_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.publicacoes.router import router as publicacoes_router
+from app.modules.manuais.comum import responder_indice_danificado
+from app.modules.manuais.indice import IndiceDanificado
+from app.modules.manuais.router import router as manuais_router
 from app.modules.pedidos.router import router as pedidos_router
 from app.modules.encarregado.router import router as encarregado_router
 from app.web.pages.router import router as pages_router
@@ -57,15 +60,17 @@ logger = logging.getLogger(__name__)
 # /<modulo> dos demais, e ficou de fora da cópia que existia em
 # exceptions.py.
 API_PREFIXES = [
-    "/auth/", "/efetivo/", "/aeronaves/", "/equipamentos/", "/vencimentos/",
+    "/auth/", "/aeronaves/", "/equipamentos/", "/vencimentos/",
     "/panes/", "/inspecoes/", "/api/v1/calendario/", "/dashboard/",
     # ATENÇÃO: "/publicacoes/api/", NUNCA "/publicacoes/". O módulo serve
-    # páginas HTML no mesmo prefixo (/publicacoes, /publicacoes/viewer/...);
+    # páginas HTML no mesmo prefixo (/publicacoes/avulsas);
     # registrar o prefixo curto aqui faria o handler global devolver JSON 401
     # para elas em vez de redirecionar para /login — o mesmo bug que o
     # calendário já causou, e por isso todo endpoint JSON do módulo vive sob
-    # o sub-prefixo /api/ (03_especificacao_tecnica.md §3, risco R20).
+    # o sub-prefixo /api/.
     "/publicacoes/api/",
+    # Mesmo padrão: as telas vivem em /manuais; só a API e os PDFs respondem JSON.
+    "/manuais/api/", "/manuais/arquivo/",
     "/pedidos/",
     # Mesmo padrão de exceção do calendário: a página HTML vive em
     # /encarregado (curto), a API JSON em /api/v1/encarregado (longo) — ver
@@ -79,17 +84,19 @@ def create_app() -> FastAPI:
     Factory da aplicação FastAPI.
     Configura middlewares, routers, exception handlers e ciclo de vida.
     """
-    settings = get_settings()
-
     app = FastAPI(
         title="SAA29 – Sistema de Gestão de Panes",
         description=(
             "Sistema web para gestão de panes de manutenção aeronáutica "
             "com foco na Eletrônica da aeronave A-29."
         ),
-        version="1.0.0",
-        docs_url="/docs" if settings.app_debug else None,
-        redoc_url="/redoc" if settings.app_debug else None,
+        version=__version__,
+        # Telas automáticas desativadas: dependem de CDN e script inline, que a
+        # CSP proíbe. O openapi.json era público. Rotas em
+        # docs/architecture/referencia-api.md.
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
         lifespan=lifespan,
     )
 
@@ -99,6 +106,7 @@ def create_app() -> FastAPI:
     # 2. Exception Handlers (Redirects UI e Rate Limits)
     from app.shared.core.exceptions import setup_exception_handlers
     setup_exception_handlers(app, api_prefixes=API_PREFIXES)
+    app.add_exception_handler(IndiceDanificado, responder_indice_danificado)
 
     # 3. Middlewares e Rotas
     _register_middlewares(app)
@@ -111,10 +119,6 @@ def create_app() -> FastAPI:
 def _register_middlewares(app: FastAPI) -> None:
     """Registra os middlewares globais da aplicação."""
     settings = get_settings()
-
-    # Security Headers (MIME, Clickjacking, CSP, HSTS)
-    from app.shared.middleware.security import SecurityHeadersMiddleware
-    app.add_middleware(SecurityHeadersMiddleware)
 
     # Proteção CSRF
     from app.shared.middleware.csrf import CSRFMiddleware
@@ -152,11 +156,16 @@ def _register_middlewares(app: FastAPI) -> None:
         allow_headers=["Content-Type", "Authorization", "X-CSRF-Token"],
     )
 
+    # Security Headers (MIME, Clickjacking, CSP, HSTS). O último registrado é o
+    # mais externo: assim também cobre as respostas que os middlewares acima
+    # geram sozinhos (403 do CSRF, 400 de host inválido, preflight do CORS).
+    from app.shared.middleware.security import SecurityHeadersMiddleware
+    app.add_middleware(SecurityHeadersMiddleware)
+
 
 def _register_routers(app: FastAPI) -> None:
     """Registra todos os routers de domínio na aplicação."""
     app.include_router(auth_router,         prefix="/auth",         tags=["Autenticação"])
-    app.include_router(efetivo_router,      prefix="/efetivo",      tags=["Efetivo"])
     app.include_router(aeronaves_router,    prefix="/aeronaves",    tags=["Aeronaves"])
     app.include_router(equipamentos_router, prefix="/equipamentos", tags=["Equipamentos"])
     app.include_router(vencimentos_router,  prefix="/vencimentos",  tags=["Vencimentos"])
@@ -165,6 +174,7 @@ def _register_routers(app: FastAPI) -> None:
     app.include_router(calendario_router,   prefix="/api/v1/calendario", tags=["Calendario"])
     app.include_router(dashboard_router,    prefix="/dashboard",    tags=["Dashboard"])
     app.include_router(publicacoes_router,  prefix="/publicacoes",  tags=["Publicações"])
+    app.include_router(manuais_router,      prefix="/manuais",      tags=["Manuais"])
     app.include_router(pedidos_router,      prefix="/pedidos",      tags=["Pedidos"])
     app.include_router(encarregado_router,  prefix="/api/v1/encarregado", tags=["Encarregado"])
 
@@ -182,9 +192,7 @@ class _EstaticosRevalidados(StaticFiles):
     modificação e a serve SEM perguntar nada ao servidor. Um deploy que troca
     um `.js` fica então invisível para quem já visitou a página — e o estrago
     não é "a tela não atualizou": JS velho encontrando HTML novo quebra de
-    formas difíceis de diagnosticar (aconteceu de verdade aqui, com o
-    `publicacoes_viewer.js` pré-refactor chamando `getDocument({url:
-    undefined})` sobre o `lista.html` novo).
+    formas difíceis de diagnosticar (já aconteceu aqui).
 
     `no-cache` NÃO desliga o cache — o arquivo continua guardado, só passa a
     ser revalidado por `If-None-Match`. O caso comum vira um 304 vazio, que é
@@ -214,6 +222,9 @@ def _mount_static(app: FastAPI) -> None:
     # distribuição — registrar aqui torna o resultado igual em qualquer
     # ambiente, em vez de depender do que a máquina tem instalado.
     mimetypes.add_type("text/javascript", ".mjs")
+    # O registro do Windows às vezes troca o tipo destes dois.
+    mimetypes.add_type("text/javascript", ".js")
+    mimetypes.add_type("application/wasm", ".wasm")
 
     app.mount("/static", _EstaticosRevalidados(directory="app/web/static"), name="static")
 

@@ -31,7 +31,7 @@ Adotar **FastAPI + SQLAlchemy 2.x async + Pydantic v2** como stack principal, co
 | Banco padrao | SQLite + aiosqlite |
 | Migrações | Alembic |
 | Templates HTML | Jinja2 |
-| Auth | python-jose + passlib |
+| Auth | PyJWT + passlib *(python-jose até 12/2026, LC-24)* |
 | Limite de taxa | slowapi |
 
 ## Alternativas Consideradas

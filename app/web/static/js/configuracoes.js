@@ -294,7 +294,9 @@ async function alterarStatusAeronave(e) {
     const statusAtualMatch = optText.match(/Status:\s*([^)]+)/);
     const statusAtual = statusAtualMatch ? statusAtualMatch[1] : null;
     
-    if (!confirm(`Deseja alterar o status da aeronave ${matricula} para ${novoStatus}?`)) {
+    const avisoInspecao = statusAtual === 'INSPEÇÃO' && novoStatus === 'INATIVA'
+        ? '\n\nA inspeção continua aberta e volta a valer se a aeronave for reativada.' : '';
+    if (!confirm(`Deseja alterar o status da aeronave ${matricula} para ${novoStatus}?${avisoInspecao}`)) {
         return;
     }
     
@@ -307,27 +309,16 @@ async function alterarStatusAeronave(e) {
             return;
         }
 
-        // Regra de Negócio: Se for inativar ou reativar (sair de INATIVA), precisa usar o endpoint toggle
-        if (statusAtual === 'INATIVA' || novoStatus === 'INATIVA') {
-            await apiFetch(`/aeronaves/${aeronaveId}/toggle-status`, { method: "POST" });
-            
-            // Se estava inativa, o toggle mudou para DISPONIVEL. 
-            // Se o usuário pediu outro status (ex: ESTOCADA), precisa de um PUT complementar.
-            if (statusAtual === 'INATIVA' && novoStatus !== 'DISPONIVEL' && novoStatus !== 'INATIVA') {
-                await apiFetch(`/aeronaves/${aeronaveId}`, { 
-                    method: "PUT",
-                    body: { status: novoStatus }
-                });
-            }
-        } else {
-            // Transições comuns (DISPONIVEL <-> ESTOCADA, etc.)
-            await apiFetch(`/aeronaves/${aeronaveId}`, { 
-                method: "PUT",
-                body: { status: novoStatus }
-            });
-        }
+        const aeronave = await apiFetch(`/aeronaves/${aeronaveId}/status`, {
+            method: "PATCH",
+            body: { status: novoStatus }
+        });
 
-        showToast(`Status da aeronave ${matricula} alterado para ${novoStatus}!`, "success");
+        if (aeronave.status === novoStatus) {
+            showToast(`Status da aeronave ${matricula} alterado para ${novoStatus}!`, "success");
+        } else {
+            showToast(`Aeronave ${matricula} reativada em ${aeronave.status}, porque há inspeção ativa.`, "info");
+        }
         closeModalStatus();
     } catch(err) {
         // @ts-ignore
@@ -442,13 +433,14 @@ async function openModalEditarTipo() {
         select.innerHTML = '<option value="" disabled selected>Erro ao carregar</option>';
     }
 
-    select.addEventListener('change', function() {
+    // `onchange`, e não addEventListener: a janela abre várias vezes na mesma página
+    select.onchange = function() {
         const tipo = tiposControleCache.find(t => t.id === this.value);
         if(tipo) {
             if (editarCodigoInput) editarCodigoInput.value = tipo.nome;
             if (editarDescInput) editarDescInput.value = tipo.descricao || '';
         }
-    });
+    };
 }
 
 /**
@@ -660,24 +652,19 @@ async function salvarNovaRegra(e) {
  * @returns {Promise<void>}
  */
 async function removerRegra(modeloId, tipoId) {
-    console.log("INÍCIO: removerRegra", {modeloId, tipoId});
-    
     if(!confirm("Tem certeza que deseja remover esta regra de periodicidade?")) {
-        console.log("CANCELADO: Usuário desistiu");
         return;
     }
 
     try {
-        console.log("DISPARANDO: apiFetch DELETE...");
         await apiFetch(`/vencimentos/regras/${modeloId}/${tipoId}`, {
             method: 'DELETE'
         });
 
-        console.log("SUCESSO: Regra removida");
         showToast("Regra removida com sucesso!", "success");
         await carregarListaRegras();
     } catch(err) {
-        console.error("ERRO FATAL (Network/JS):", err);
+        console.error("Erro ao remover regra:", err);
     }
 }
 
@@ -876,7 +863,7 @@ async function salvarEditarPN(e) {
             method: 'PATCH',
             body: { part_number, nome_generico, descricao }
         });
-        showToast("Part Number updated successfully!", "success");
+        showToast("Part Number atualizado.", "success");
         closeModalEditarPN();
         carregarListaCatalogo();
     } catch(err) {
@@ -1475,14 +1462,14 @@ function closeModalCalendarioTipos() {
 async function carregarListaTiposEvento() {
     const tbody = document.getElementById('lista-tipos-evento-body');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 1rem;">Carregando categorias...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 1rem;">Carregando categorias...</td></tr>';
 
     try {
         tiposEventoCache = await apiFetch('/api/v1/calendario/tipos?only_active=false');
         tbody.innerHTML = '';
         
         if(tiposEventoCache.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 1rem; color: var(--text-secondary);">Nenhuma categoria cadastrada.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 1rem; color: var(--text-secondary);">Nenhuma categoria cadastrada.</td></tr>';
             return;
         }
 
@@ -1491,7 +1478,6 @@ async function carregarListaTiposEvento() {
             tr.style.borderBottom = '1px solid var(--border-color)';
             tr.innerHTML = `
                 <td style="padding: 0.75rem;"><strong>${escapeHtml(t.name)}</strong></td>
-                <td style="padding: 0.75rem; text-align: center; font-size: 1.25rem;">${escapeHtml(t.icon)}</td>
                 <td style="padding: 0.75rem; text-align: center;">
                     <span style="font-size: 0.8rem; font-weight: 600; color: ${t.visibility_type === 'private' ? 'var(--status-warning)' : 'var(--status-ok)'};">
                         ${t.visibility_type === 'private' ? 'Sigiloso' : 'Público'}
@@ -1526,7 +1512,7 @@ async function carregarListaTiposEvento() {
             tbody.appendChild(tr);
         });
     } catch(e) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 1rem; color: var(--status-danger);">Erro ao carregar categorias.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 1rem; color: var(--status-danger);">Erro ao carregar categorias.</td></tr>';
     }
 }
 
@@ -1544,7 +1530,6 @@ function openModalFormTipoEvento(id = null) {
     
     const inputId = /** @type {HTMLInputElement | null} */ (document.getElementById('tipoEventoId'));
     const inputNome = /** @type {HTMLInputElement | null} */ (document.getElementById('nomeTipoEventoInput'));
-    const inputIcon = /** @type {HTMLInputElement | null} */ (document.getElementById('iconTipoEventoInput'));
     const selectSigilo = /** @type {HTMLSelectElement | null} */ (document.getElementById('sigiloTipoEventoInput'));
     const inputColor = /** @type {HTMLInputElement | null} */ (document.getElementById('colorTipoEventoInput'));
     const inputPrivColor = /** @type {HTMLInputElement | null} */ (document.getElementById('privateColorTipoEventoInput'));
@@ -1559,7 +1544,6 @@ function openModalFormTipoEvento(id = null) {
             if (title) title.innerText = 'Editar Categoria';
             if (inputId) inputId.value = t.id;
             if (inputNome) inputNome.value = t.name;
-            if (inputIcon) inputIcon.value = t.icon;
             if (selectSigilo) selectSigilo.value = t.visibility_type;
             if (inputColor) inputColor.value = t.color;
             if (inputPrivColor) inputPrivColor.value = t.private_color || '#94a3b8';
@@ -1596,7 +1580,6 @@ async function salvarTipoEvento(e) {
 
     const inputId = /** @type {HTMLInputElement | null} */ (document.getElementById('tipoEventoId'));
     const inputNome = /** @type {HTMLInputElement | null} */ (document.getElementById('nomeTipoEventoInput'));
-    const inputIcon = /** @type {HTMLInputElement | null} */ (document.getElementById('iconTipoEventoInput'));
     const selectSigilo = /** @type {HTMLSelectElement | null} */ (document.getElementById('sigiloTipoEventoInput'));
     const inputColor = /** @type {HTMLInputElement | null} */ (document.getElementById('colorTipoEventoInput'));
     const inputPrivColor = /** @type {HTMLInputElement | null} */ (document.getElementById('privateColorTipoEventoInput'));
@@ -1607,7 +1590,6 @@ async function salvarTipoEvento(e) {
 
     const body = {
         name: inputNome ? inputNome.value.trim() : "",
-        icon: inputIcon ? inputIcon.value.trim() : "",
         visibility_type: selectSigilo ? selectSigilo.value : "public",
         color: inputColor ? inputColor.value : "#3b82f6",
         private_color: inputPrivColor ? inputPrivColor.value : "#94a3b8",
@@ -1758,6 +1740,7 @@ async function carregarOpcoesCatalogoTarefas() {
             btnEnviar.disabled = false;
             btnEnviar.textContent = 'Enviar e Processar';
         }
+        if (btnCancel) btnCancel.textContent = 'Cancelar';
         previewData = null;
     }
 
@@ -1824,7 +1807,7 @@ async function carregarOpcoesCatalogoTarefas() {
                 if (resultadoDiv) {
                     resultadoDiv.innerHTML = `<div style="color: var(--status-danger);">
                         <strong>Erros encontrados:</strong><br>
-                        ${data.erros.map((/** @type {string} */ e) => `• ${e}`).join('<br>')}
+                        ${data.erros.map((/** @type {string} */ e) => `• ${escapeHtml(e)}`).join('<br>')}
                     </div>`;
                 }
                 if (btnPrevia) {
@@ -1838,11 +1821,11 @@ async function carregarOpcoesCatalogoTarefas() {
 
             // Montar relatório de prévia
             let html = `
-                <h4 style="margin: 0 0 0.75rem;">Pré-visualização — Aeronave ${data.matricula}</h4>
+                <h4 style="margin: 0 0 0.75rem;">Pré-visualização — Aeronave ${escapeHtml(data.matricula)}</h4>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 1rem; background: rgba(0,0,0,0.05); padding: 0.75rem; border-radius: 4px;">
                     <div><strong>Total Slots:</strong> ${data.total_linhas}</div>
-                    <div><strong>No XLSX:</strong> ${data.pns_encontrados}</div>
-                    <div><strong>Não no XLSX:</strong> ${data.pns_ignorados}</div>
+                    <div><strong>Na planilha:</strong> ${data.pns_encontrados}</div>
+                    <div><strong>Fora da planilha:</strong> ${data.pns_ignorados}</div>
                 </div>
                 <div style="font-size: 0.8rem; border: 1px solid var(--border-color); border-radius: 4px; overflow: hidden;">
                     <!-- Cabeçalho Fixo -->
@@ -1860,9 +1843,9 @@ async function carregarOpcoesCatalogoTarefas() {
                             <tbody>
                                 ${data.itens.map((/** @type {any} */ item) => `
                                     <tr style="border-bottom: 1px solid rgba(0,0,0,0.05);">
-                                        <td style="padding: 6px 4px; width: 40%; word-break: break-word;">${item.nome_posicao}</td>
+                                        <td style="padding: 6px 4px; width: 40%; word-break: break-word;">${escapeHtml(item.nome_posicao)}</td>
                                         <td style="padding: 6px 4px; width: 60%; word-break: break-word; color: ${item.status === 'OK' ? 'var(--status-ok)' : item.status === 'REMOVED' ? 'var(--status-warning)' : 'var(--text-secondary)'};">
-                                            ${item.status_msg}
+                                            ${escapeHtml(item.status_msg)}
                                         </td>
                                     </tr>
                                 `).join('')}
@@ -1870,16 +1853,18 @@ async function carregarOpcoesCatalogoTarefas() {
                         </table>
                     </div>
                 </div>
-                <p style="margin-top: 1rem; font-weight: 500; color: var(--primary-color);">Deseja processar e atualizar o banco de dados?</p>
+                <p style="margin-top: 1rem; font-weight: 500; color: var(--primary-color);">${data.pns_encontrados
+                    ? 'Deseja gravar no inventário? As posições fora da planilha ficam como estão.'
+                    : 'Nenhuma posição do SAA29 foi encontrada na planilha. Não há o que gravar.'}</p>
             `;
 
             if (resultadoDiv) resultadoDiv.innerHTML = html;
             if (btnPrevia) btnPrevia.style.display = 'none';
-            if (btnEnviar) btnEnviar.style.display = 'inline-block';
+            if (btnEnviar && data.pns_encontrados) btnEnviar.style.display = 'inline-block';
 
         } catch (err) {
             // @ts-ignore
-            if (resultadoDiv) resultadoDiv.innerHTML = `<p style="color: var(--status-danger);">❌ Erro: ${err.message}</p>`;
+            if (resultadoDiv) resultadoDiv.innerHTML = `<p style="color: var(--status-danger);">❌ Erro: ${escapeHtml(err.message)}</p>`;
             if (btnPrevia) {
                 btnPrevia.disabled = false;
                 btnPrevia.textContent = 'Carregar';
@@ -1903,7 +1888,8 @@ async function carregarOpcoesCatalogoTarefas() {
 
         const body = {
             aeronave_id: previewData.aeronave_id,
-            itens: previewData.itens.map((/** @type {any} */ it) => ({
+            // Fora da planilha não vai: a posição continua como está.
+            itens: previewData.itens.filter((/** @type {any} */ it) => it.status !== 'NOT_FOUND').map((/** @type {any} */ it) => ({
                 slot_id: it.slot_id,
                 sn_final: it.sn_encontrado
             })),
@@ -1916,21 +1902,33 @@ async function carregarOpcoesCatalogoTarefas() {
                 body: body,
             });
 
-            showToast(`Sucesso! ${data.itens_atualizados} itens atualizados.`, 'success');
-            
-            // Exibir resumo final
+            const pendentes = [
+                ...data.erros,
+                ...data.detalhes,
+                ...previewData.itens
+                    .filter((/** @type {any} */ it) => it.status === 'NOT_FOUND')
+                    .map((/** @type {any} */ it) => `${it.nome_posicao}: fora da planilha.`),
+            ];
+            showToast(
+                data.sucesso ? `${data.itens_atualizados} posições conferidas com a planilha.` : 'Parte da planilha não foi importada.',
+                data.sucesso ? 'success' : 'error'
+            );
+
+            // A janela fica aberta para a leitura do que não foi importado.
             if (resultadoDiv) {
                 resultadoDiv.innerHTML = `
-                    <div style="text-align: center; padding: 1rem;">
-                        <div style="color: var(--status-ok); font-size: 2rem; margin-bottom: 0.5rem;">✅</div>
-                        <h4 style="margin: 0;">Processamento Concluído</h4>
-                        <p>${data.itens_atualizados} de ${data.total_linhas} slots foram atualizados para a aeronave ${previewData.matricula}.</p>
-                    </div>
+                    <h4 style="margin: 0 0 0.5rem;">Aeronave ${escapeHtml(previewData.matricula)}</h4>
+                    <p style="margin: 0 0 0.75rem;">${data.itens_atualizados} de ${data.total_linhas} posições da planilha foram gravadas.</p>
+                    ${pendentes.length ? `
+                        <strong>Não importado (${pendentes.length}), sem alteração no inventário:</strong>
+                        <ul style="margin: 0.5rem 0 0; padding-left: 1.25rem; max-height: 180px; overflow-y: auto; font-size: 0.85rem;">
+                            ${pendentes.map((/** @type {string} */ p) => `<li>${escapeHtml(p)}</li>`).join('')}
+                        </ul>` : ''}
                 `;
             }
-            
+
             if (btnEnviar) btnEnviar.style.display = 'none';
-            setTimeout(fecharModal, 3000);
+            if (btnCancel) btnCancel.textContent = 'Fechar';
 
         } catch (err) {
             // @ts-ignore

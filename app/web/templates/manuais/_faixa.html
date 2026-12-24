@@ -1,0 +1,5 @@
+{# A busca no texto ainda não vê todos os documentos. #}
+{% if andamento %}
+<p class="faixa" role="status" data-andamento>A busca no texto ainda não lê todo o acervo: <span data-lidos>{{ andamento.indexados|milhar }}</span> de
+  <span data-total>{{ andamento.total|milhar }}</span> documentos. Navegar, ler e seguir links já funcionam.</p>
+{% endif %}

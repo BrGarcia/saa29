@@ -7,6 +7,7 @@ import io
 import uuid
 from datetime import datetime, date
 from typing import Any
+from xml.sax.saxutils import escape
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,19 +22,57 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER
 
 from app.modules.inspecoes.models import Inspecao, InspecaoTarefa
-from app.modules.equipamentos.models import Instalacao, ItemEquipamento
+from app.modules.equipamentos.models import Instalacao, ItemEquipamento, SlotInventario
 from app.modules.vencimentos.models import ControleVencimento
+from app.modules.vencimentos.service import calcular_status_vencimento, prazo_prorrogado
 from app.shared.core import exceptions as domain_exc
+from app.shared.core.enums import StatusInspecao, StatusTarefaInspecao
+from app.shared.core.tempo import agora_utc, para_local
 
 
-def _format_date(d: Any, fmt: str = "%d/%m/%Y") -> str:
+def _texto(valor: Any, vazio: str = "---") -> str:
+    """Prepara um texto do banco para o Paragraph, que lê o conteúdo como XML.
+
+    Sem isto, `<b>` digitado numa observação impedia gerar o documento, e
+    `<img src>` fazia o servidor abrir o arquivo indicado (LC-60).
+    """
+    if valor is None or not str(valor).strip():
+        return vazio
+    return escape(str(valor)).replace("\n", "<br/>")
+
+
+def _data(d: datetime | date | None) -> str:
+    """Só o dia, no fuso da unidade."""
     if not d:
         return "---"
-    if isinstance(d, datetime):
-        return d.strftime(fmt + " %H:%M")
-    if isinstance(d, date):
-        return d.strftime(fmt)
-    return str(d)
+    return (para_local(d) if isinstance(d, datetime) else d).strftime("%d/%m/%Y")
+
+
+def _data_hora(d: datetime | None) -> str:
+    return para_local(d).strftime("%d/%m/%Y %H:%M") if d else "---"
+
+
+def _sigla(usuario: Any) -> str:
+    """Trigrama do militar ou, na falta dele, o nome (LC-65)."""
+    return _texto((usuario.trigrama or usuario.nome) if usuario else None)
+
+
+def _situacao(inspecao: Inspecao) -> str:
+    """Status, com o autor e a data do encerramento quando houver."""
+    texto = f"<b>{inspecao.status.replace('_', ' ')}</b>"
+    encerramento = {
+        StatusInspecao.CONCLUIDA.value: (inspecao.concluido_por, inspecao.data_conclusao),
+        StatusInspecao.CANCELADA.value: (inspecao.cancelado_por, inspecao.data_cancelamento),
+    }.get(inspecao.status)
+    if encerramento and encerramento[0]:
+        texto += f"<br/>por {_sigla(encerramento[0])} em {_data_hora(encerramento[1])}"
+    return texto
+
+
+def _ordem_no_inventario(inst: Instalacao) -> tuple:
+    """A mesma ordem da tela de Inventário."""
+    slot = inst.slot
+    return (slot.ordem_exibicao is None, slot.ordem_exibicao or 0, slot.sistema, slot.nome_posicao)
 
 
 async def _carregar_inspecao_para_pdf(db: AsyncSession, inspecao_id: uuid.UUID) -> Inspecao:
@@ -48,6 +87,7 @@ async def _carregar_inspecao_para_pdf(db: AsyncSession, inspecao_id: uuid.UUID) 
             selectinload(Inspecao.tipos_aplicados),
             selectinload(Inspecao.aberto_por),
             selectinload(Inspecao.concluido_por),
+            selectinload(Inspecao.cancelado_por),
             selectinload(Inspecao.tarefas).selectinload(InspecaoTarefa.executado_por),
         )
     )
@@ -69,17 +109,24 @@ async def _carregar_instalacoes_aeronave(
     """
     stmt_inst = (
         select(Instalacao)
-        .where(Instalacao.aeronave_id == aeronave_id, Instalacao.data_remocao.is_(None))
+        .where(
+            Instalacao.aeronave_id == aeronave_id,
+            Instalacao.data_remocao.is_(None),
+            Instalacao.slot.has(SlotInventario.ativo.is_(True)),
+        )
         .options(
             selectinload(Instalacao.slot),
             selectinload(Instalacao.item).selectinload(ItemEquipamento.modelo),
             selectinload(Instalacao.item)
             .selectinload(ItemEquipamento.controles_vencimento)
-            .selectinload(ControleVencimento.tipo_controle),
+            .options(
+                selectinload(ControleVencimento.tipo_controle),
+                selectinload(ControleVencimento.prorrogacoes),
+            ),
         )
     )
     res_inst = await db.execute(stmt_inst)
-    todas_instalacoes = list(res_inst.scalars().all())
+    todas_instalacoes = sorted(res_inst.scalars().all(), key=_ordem_no_inventario)
 
     itens_controlados = [
         inst for inst in todas_instalacoes if inst.item and inst.item.controles_vencimento
@@ -221,18 +268,18 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
     # --- BLOCO 1: IDENTIFICAÇÃO DA INSPEÇÃO ---
     elements.append(Paragraph("<b>1. IDENTIFICAÇÃO DA INSPEÇÃO</b>", section_heading))
     
-    matricula = inspecao.aeronave.matricula if inspecao.aeronave else "---"
-    tipos_str = " / ".join([t.nome for t in inspecao.tipos_aplicados]) if inspecao.tipos_aplicados else "---"
-    aberto_por_str = inspecao.aberto_por.trigrama if (inspecao.aberto_por and inspecao.aberto_por.trigrama) else (inspecao.aberto_por.nome if inspecao.aberto_por else "---")
+    matricula = _texto(inspecao.aeronave.matricula if inspecao.aeronave else None)
+    tipos_str = _texto(" / ".join(t.nome for t in inspecao.tipos_aplicados))
+    aberto_por_str = _sigla(inspecao.aberto_por)
     
-    dt_inicio = _format_date(inspecao.data_inicio, "%d/%m/%Y")
-    dt_dpe = _format_date(inspecao.data_fim_prevista, "%d/%m/%Y")
-    dt_gerado = datetime.now().strftime("%d/%m/%Y %H:%M")
+    dt_inicio = _data(inspecao.data_inicio)
+    dt_dpe = _data(inspecao.data_fim_prevista)
+    dt_gerado = _data_hora(agora_utc())
 
     info_data = [
         [
             Paragraph("<b>Aeronave:</b>", label_style), Paragraph(matricula, val_style),
-            Paragraph("<b>Status Inspeção:</b>", label_style), Paragraph(f"<b>{inspecao.status}</b>", val_style),
+            Paragraph("<b>Status Inspeção:</b>", label_style), Paragraph(_situacao(inspecao), val_style),
         ],
         [
             Paragraph("<b>Tipo(s) Inspeção:</b>", label_style), Paragraph(tipos_str, val_style),
@@ -244,11 +291,11 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
         ],
         [
             Paragraph("<b>Emitido em:</b>", label_style), Paragraph(dt_gerado, val_style),
-            Paragraph("<b>Observações:</b>", label_style), Paragraph(inspecao.observacoes or "Nenhuma", val_style),
+            Paragraph("<b>Observações:</b>", label_style), Paragraph(_texto(inspecao.observacoes, "Nenhuma"), val_style),
         ]
     ]
 
-    info_table = Table(info_data, colWidths=[95, 165, 110, 150])
+    info_table = Table(info_data, colWidths=[95, 165, 110, 150], splitInRow=1)
     info_table.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor("#F8FAFC")),
         ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor("#CBD5E1")),
@@ -291,23 +338,18 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
         ])
     else:
         for idx, t in enumerate(tarefas_ordenadas, start=1):
-            titulo_para = Paragraph(f"<b>{t.titulo}</b><br/><font color='#555555'>{t.descricao or ''}</font>", cell_style)
-            
-            if t.status == "CONCLUIDA":
-                executor_str = t.executado_por.trigrama if t.executado_por else (t.executado_por.nome if t.executado_por else "---")
-                dt_exec = _format_date(t.data_execucao)
-                status_para = Paragraph("<font color='#166534'><b>CONCLUÍDA</b></font>", cell_style_center)
-                resp_para = Paragraph(f"<b>{executor_str}</b>", cell_style_center)
-                dt_para = Paragraph(dt_exec, cell_style_center)
-                obs_para = Paragraph(t.observacao_execucao or "---", cell_style)
-            elif t.status == "ANOMALIA":
-                executor_str = t.executado_por.trigrama if t.executado_por else (t.executado_por.nome if t.executado_por else "---")
-                dt_exec = _format_date(t.data_execucao)
-                status_para = Paragraph("<font color='#991B1B'><b>ANOMALIA</b></font>", cell_style_center)
-                resp_para = Paragraph(f"<b>{executor_str}</b>", cell_style_center)
-                dt_para = Paragraph(dt_exec, cell_style_center)
-                obs_para = Paragraph(t.observacao_execucao or "---", cell_style)
-            else: # PENDENTE ou EM_ANDAMENTO
+            titulo_para = Paragraph(
+                f"<b>{_texto(t.titulo)}</b><br/><font color='#555555'>{_texto(t.descricao, '')}</font>", cell_style
+            )
+
+            if t.status != StatusTarefaInspecao.PENDENTE.value:
+                nao_aplicavel = t.status == StatusTarefaInspecao.NA.value
+                rotulo, cor = ("NÃO APLICÁVEL", "#475569") if nao_aplicavel else ("CONCLUÍDA", "#166534")
+                status_para = Paragraph(f"<font color='{cor}'><b>{rotulo}</b></font>", cell_style_center)
+                resp_para = Paragraph(f"<b>{_sigla(t.executado_por)}</b>", cell_style_center)
+                dt_para = Paragraph(_data_hora(t.data_execucao), cell_style_center)
+                obs_para = Paragraph(_texto(t.observacao_execucao), cell_style)
+            else:
                 status_para = Paragraph("[ &nbsp; ] OK &nbsp; [ &nbsp; ] NOk", manual_field_style)
                 resp_para = Paragraph("", manual_field_style)
                 dt_para = Paragraph("____/____/____", manual_field_style)
@@ -325,7 +367,7 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
                 visto_para,
             ])
 
-    tarefas_table = Table(tarefas_data, colWidths=[26, 160, 70, 65, 65, 70, 64])
+    tarefas_table = Table(tarefas_data, colWidths=[26, 160, 70, 65, 65, 70, 64], repeatRows=1, splitInRow=1)
     tarefas_table.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,0), colors.HexColor("#1F497D")),
         ('ALIGN', (0,0), (-1,0), 'CENTER'),
@@ -367,16 +409,17 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
         ])
     else:
         for inst in itens_controlados:
-            slot_nome = inst.slot.nome_posicao if inst.slot else "---"
+            slot_nome = _texto(inst.slot.nome_posicao)
             item = inst.item
-            nome_eq = item.modelo.nome_generico if (item and item.modelo) else "---"
-            pn = item.modelo.part_number if (item and item.modelo) else "---"
-            sn = item.numero_serie if item else "---"
+            nome_eq = _texto(item.modelo.nome_generico)
+            pn = _texto(item.modelo.part_number)
+            sn = _texto(item.numero_serie)
 
-            for ctrl in (item.controles_vencimento if item else []):
-                tipo_ctrl_nome = ctrl.tipo_controle.nome if ctrl.tipo_controle else "---"
-                dt_venc = _format_date(ctrl.data_vencimento, "%d/%m/%Y")
-                status_venc = ctrl.status or "OK"
+            for ctrl in sorted(item.controles_vencimento, key=lambda c: c.tipo_controle.nome):
+                tipo_ctrl_nome = _texto(ctrl.tipo_controle.nome)
+                prorrogado_ate = prazo_prorrogado(ctrl)
+                dt_venc = _data(prorrogado_ate or ctrl.data_vencimento)
+                status_venc = calcular_status_vencimento(ctrl.data_vencimento, prorrogado_ate=prorrogado_ate)
 
                 venc_color = "#166534"
                 if status_venc == "VENCIDO":
@@ -422,8 +465,8 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
     inv_full_headers = [
         Paragraph("<b>Slot / Posição</b>", table_header_style),
         Paragraph("<b>Part Number (PN)</b>", table_header_style),
-        Paragraph("<b>SILOMS</b>", table_header_style),
-        Paragraph("<b>REAL</b>", table_header_style),
+        Paragraph("<b>S/N no SAA29</b>", table_header_style),
+        Paragraph("<b>S/N real</b>", table_header_style),
         Paragraph("<b>Data Instalação</b>", table_header_style),
     ]
     
@@ -439,17 +482,17 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
         ])
     else:
         for inst in todas_instalacoes:
-            slot_nome = inst.slot.nome_posicao if inst.slot else "---"
+            slot_nome = _texto(inst.slot.nome_posicao)
             item = inst.item
-            pn = item.modelo.part_number if (item and item.modelo) else "---"
-            sn_siloms = item.numero_serie if item else "---"
+            pn = _texto(item.modelo.part_number)
+            sn = _texto(item.numero_serie)
             real_campo = Paragraph("", manual_field_style)
-            dt_inst = _format_date(inst.data_instalacao, "%d/%m/%Y")
+            dt_inst = _data(inst.data_instalacao)
 
             inv_full_rows.append([
                 Paragraph(slot_nome, cell_style),
                 Paragraph(pn, cell_style_center),
-                Paragraph(sn_siloms, cell_style_center),
+                Paragraph(sn, cell_style_center),
                 real_campo,
                 Paragraph(dt_inst, cell_style_center),
             ])
@@ -621,12 +664,12 @@ async def gerar_pdf_checklist_inspecao(db: AsyncSession, inspecao_id: uuid.UUID)
     # --- BLOCO 1: IDENTIFICAÇÃO DA AERONAVE E INSPEÇÃO ---
     elements.append(Paragraph("<b>1. IDENTIFICAÇÃO DA AERONAVE E INSPEÇÃO</b>", section_heading))
 
-    matricula = inspecao.aeronave.matricula if inspecao.aeronave else "---"
-    tipos_str = " / ".join([t.nome for t in inspecao.tipos_aplicados]) if inspecao.tipos_aplicados else "---"
-    aberto_por_str = inspecao.aberto_por.trigrama if (inspecao.aberto_por and inspecao.aberto_por.trigrama) else (inspecao.aberto_por.nome if inspecao.aberto_por else "---")
+    matricula = _texto(inspecao.aeronave.matricula if inspecao.aeronave else None)
+    tipos_str = _texto(" / ".join(t.nome for t in inspecao.tipos_aplicados))
+    aberto_por_str = _sigla(inspecao.aberto_por)
     
-    dt_inicio = _format_date(inspecao.data_inicio, "%d/%m/%Y")
-    dt_dpe = _format_date(inspecao.data_fim_prevista, "%d/%m/%Y")
+    dt_inicio = _data(inspecao.data_inicio)
+    dt_dpe = _data(inspecao.data_fim_prevista)
 
     info_data = [
         [
@@ -638,7 +681,7 @@ async def gerar_pdf_checklist_inspecao(db: AsyncSession, inspecao_id: uuid.UUID)
             Paragraph("<b>Inspetor Responsável:</b>", label_style), Paragraph(aberto_por_str, val_style),
         ],
         [
-            Paragraph("<b>Status:</b>", label_style), Paragraph(f"<b>{inspecao.status}</b>", val_style),
+            Paragraph("<b>Status:</b>", label_style), Paragraph(_situacao(inspecao), val_style),
             Paragraph("<b>DPE (Previsão):</b>", label_style), Paragraph(dt_dpe, val_style),
         ]
     ]
@@ -724,16 +767,17 @@ async def gerar_pdf_checklist_inspecao(db: AsyncSession, inspecao_id: uuid.UUID)
         ])
     else:
         for inst in itens_controlados:
-            slot_nome = inst.slot.nome_posicao if inst.slot else "---"
+            slot_nome = _texto(inst.slot.nome_posicao)
             item = inst.item
-            nome_eq = item.modelo.nome_generico if (item and item.modelo) else "---"
-            pn = item.modelo.part_number if (item and item.modelo) else "---"
-            sn = item.numero_serie if item else "---"
+            nome_eq = _texto(item.modelo.nome_generico)
+            pn = _texto(item.modelo.part_number)
+            sn = _texto(item.numero_serie)
 
-            for ctrl in (item.controles_vencimento if item else []):
-                tipo_ctrl_nome = ctrl.tipo_controle.nome if ctrl.tipo_controle else "---"
-                dt_venc = _format_date(ctrl.data_vencimento, "%d/%m/%Y")
-                status_venc = ctrl.status or "OK"
+            for ctrl in sorted(item.controles_vencimento, key=lambda c: c.tipo_controle.nome):
+                tipo_ctrl_nome = _texto(ctrl.tipo_controle.nome)
+                prorrogado_ate = prazo_prorrogado(ctrl)
+                dt_venc = _data(prorrogado_ate or ctrl.data_vencimento)
+                status_venc = calcular_status_vencimento(ctrl.data_vencimento, prorrogado_ate=prorrogado_ate)
 
                 venc_color = "#166534"
                 if status_venc == "VENCIDO":

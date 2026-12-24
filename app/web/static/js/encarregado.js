@@ -1,7 +1,7 @@
 /**
  * app/web/static/js/encarregado.js
  * Ciência de Alterações — lista pendências (RN-ENC-01/02), registra e desfaz
- * ciência (RN-ENC-03/04). Módulo é read-only sobre os dados de origem: a
+ * ciência (RN-ENC-03/04), de um item ou de uma categoria inteira. Módulo é read-only sobre os dados de origem: a
  * única escrita é POST/DELETE em /api/v1/encarregado/ciencia.
  */
 (function () {
@@ -16,7 +16,10 @@
     const undoTexto = document.getElementById("enc-undo-texto");
     const undoBtn = document.getElementById("enc-undo-btn");
 
-    let ultimaCiencia = null; // { id } — usado pelo botão Desfazer
+    /** @type {string[]} Ciências que o botão Desfazer retira. */
+    let ultimasCiencias = [];
+    /** Momento da consulta que está na tela. O lote não vai além dele. */
+    let consultadoEm = null;
     let undoTimeout = null;
 
     function podeDarCiencia() {
@@ -71,18 +74,31 @@
         return div;
     }
 
-    function renderCategoria(categoria, itens) {
+    function renderCategoria(categoria, itens, total) {
         const container = document.getElementById(`cards-${categoria}`);
         const contador = document.getElementById(`contador-${categoria}`);
+        const botaoTodos = document.querySelector(`[data-action="visto-todos"][data-categoria="${categoria}"]`);
         if (!container || !contador) return;
 
+        if (botaoTodos) {
+            botaoTodos.hidden = total === 0 || !podeDarCiencia();
+            botaoTodos.dataset.total = String(total);
+        }
+
         container.innerHTML = "";
-        contador.textContent = String(itens.length);
-        contador.classList.toggle("tem-pendencia", itens.length > 0);
+        contador.textContent = String(total);
+        contador.classList.toggle("tem-pendencia", total > 0);
 
         if (itens.length === 0) {
             container.innerHTML = '<div class="estado-vazio">Nenhuma alteração pendente de ciência.</div>';
             return;
+        }
+        if (total > itens.length) {
+            const aviso = document.createElement("div");
+            aviso.className = "enc-aviso-corte";
+            aviso.textContent = `Mostrando os ${itens.length} mais recentes de ${total}. `
+                + "Os demais aparecem conforme estes recebem ciência.";
+            container.appendChild(aviso);
         }
         itens.forEach((item) => container.appendChild(renderCard(item)));
     }
@@ -90,9 +106,14 @@
     async function carregar() {
         try {
             const resposta = await apiFetch("/api/v1/encarregado/pendentes");
+            consultadoEm = resposta.consultado_em;
             totalEl.textContent = String(resposta.total);
             CATEGORIAS.forEach((categoria) => {
-                renderCategoria(categoria, resposta.itens_por_categoria[categoria] || []);
+                renderCategoria(
+                    categoria,
+                    resposta.itens_por_categoria[categoria] || [],
+                    resposta.totais_por_categoria[categoria] || 0,
+                );
             });
         } catch (e) {
             CATEGORIAS.forEach((categoria) => {
@@ -104,16 +125,16 @@
 
     function esconderUndo() {
         undoBar.style.display = "none";
-        ultimaCiencia = null;
+        ultimasCiencias = [];
         clearTimeout(undoTimeout);
     }
 
-    function mostrarUndo(ciencia, tituloItem) {
-        ultimaCiencia = ciencia;
-        undoTexto.textContent = `Ciência registrada: ${tituloItem}`;
+    function mostrarUndo(ids, texto, duracaoMs) {
+        ultimasCiencias = ids;
+        undoTexto.textContent = texto;
         undoBar.style.display = "flex";
         clearTimeout(undoTimeout);
-        undoTimeout = setTimeout(esconderUndo, 8000);
+        undoTimeout = setTimeout(esconderUndo, duracaoMs);
     }
 
     async function darCiencia(cardEl) {
@@ -129,17 +150,41 @@
                 body: { categoria, evento, registro_id: registroId },
             });
             cardEl.classList.add("enc-card-saindo");
-            mostrarUndo(ciencia, tituloItem);
+            mostrarUndo([ciencia.id], `Ciência registrada: ${tituloItem}`, 8000);
             setTimeout(carregar, 220);
         } catch (e) {
             // apiFetch já notificou o erro.
         }
     }
 
-    async function desfazerUltima() {
-        if (!ultimaCiencia) return;
+    async function darCienciaEmTodos(botao) {
+        const { categoria, total, nome } = botao.dataset;
+        const quantos = total === "1" ? "1 item" : `${total} itens`;
+        if (!confirm(`Dar ciência em tudo de ${nome}?\n\n${quantos}, inclusive os que não aparecem na tela.`)) return;
+
+        botao.disabled = true;
         try {
-            await apiFetch(`/api/v1/encarregado/ciencia/${ultimaCiencia.id}`, { method: "DELETE" });
+            const { ids } = await apiFetch("/api/v1/encarregado/ciencia/lote", {
+                method: "POST",
+                body: { categoria, ate: consultadoEm },
+            });
+            const feito = ids.length === 1 ? "1 item" : `${ids.length} itens`;
+            if (ids.length) mostrarUndo(ids, `Ciência registrada em ${feito} de ${nome}.`, 20000);
+            await carregar();
+        } catch (e) {
+            // apiFetch já notificou o erro.
+        } finally {
+            botao.disabled = false;
+        }
+    }
+
+    async function desfazerUltima() {
+        if (!ultimasCiencias.length) return;
+        try {
+            await apiFetch("/api/v1/encarregado/ciencia/lote/desfazer", {
+                method: "POST",
+                body: { ids: ultimasCiencias },
+            });
             showToast("Ciência desfeita.", "success");
             esconderUndo();
             await carregar();
@@ -155,6 +200,10 @@
             const card = botao.closest(".enc-card");
             if (card) darCiencia(card);
         });
+    });
+
+    document.querySelectorAll('[data-action="visto-todos"]').forEach((botao) => {
+        botao.addEventListener("click", () => darCienciaEmTodos(botao));
     });
 
     if (undoBtn) undoBtn.addEventListener("click", desfazerUltima);

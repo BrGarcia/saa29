@@ -14,7 +14,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER
 
 
-def gerar_pdf_checklist_eexd(filename: str = "docs/CHECKLIST Liberação EEXD A-29.pdf"):
+def gerar_pdf_checklist_eexd(filename: str = "docs/legacy/CHECKLIST Liberação EEXD A-29.pdf"):
     """Gera o arquivo PDF do Checklist de Liberação EEXD A-29 com o layout padronizado da OS."""
     os.makedirs(os.path.dirname(filename), exist_ok=True)
 

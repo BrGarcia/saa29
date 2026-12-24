@@ -1,7 +1,7 @@
 # ADR-004: Módulo `publicacoes` — Índice Separado, Indexação Offline, Extração Permissiva
 
 **Data:** 2026-08-05
-**Status:** Proposto
+**Status:** Substituído pelo [ADR-006](006-modulo-manuais.md) em 23/12/2026. O módulo descrito aqui foi retirado; ficaram as publicações avulsas
 **Decisores:** Bruno Garcia
 
 ---

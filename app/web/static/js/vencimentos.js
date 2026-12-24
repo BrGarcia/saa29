@@ -10,6 +10,8 @@
  * @property {string} status
  * @property {string} [vencimento_id]
  * @property {string} tipo_controle_nome
+ * @property {number} periodicidade_meses
+ * @property {boolean} prorrogado
  * @property {string} [data_vencimento]
  * @property {string} [data_nova_vencimento]
  * @property {string} [data_ultima_exec]
@@ -43,6 +45,13 @@
 let matrizGlobal = null;
 /** @type {string} */
 let filtroStatusAtual = 'todos';
+/**
+ * Controles desenhados na tela, pelo id do vencimento.
+ * @type {Map<string, {ctrl: VencimentoControle, info: string}>}
+ */
+const controlesPorId = new Map();
+/** Controle aberto nas janelas. @type {VencimentoControle | null} */
+let controleAtual = null;
 
 document.addEventListener("DOMContentLoaded", async () => {
     // 1. Configurar Listeners Primeiro (Para que a UI responda mesmo durante o loading)
@@ -62,17 +71,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             const row = e.target.closest('.clickable-control');
             if (!row) return;
 
-            const vencId = row.dataset.vencId;
-            const infoLabel = row.dataset.infoLabel || '';
-            const isProrrogado = row.dataset.isProrrogado;
-            const novaVenc = row.dataset.novaVenc;
-            const docProrrog = row.dataset.docProrrog;
-            const lastExec = row.dataset.lastExec;
-            const lastUser = row.dataset.lastUser;
-
-            if (vencId) {
-                openModalExecutar(vencId, infoLabel, isProrrogado === 'true', novaVenc, docProrrog, lastExec, lastUser);
-            }
+            const alvo = controlesPorId.get(row.dataset.vencId || '');
+            if (alvo) openModalExecutar(alvo.ctrl, alvo.info);
         });
     }
 
@@ -83,10 +83,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     const formProrrog = document.getElementById('formProrrogarVencimento');
     if (formProrrog) formProrrog.addEventListener('submit', salvarProrrogacao);
 
+    document.getElementById('exec-data-input')?.addEventListener('input', atualizarPreviaExecucao);
+    document.getElementById('prorrog-dias-input')?.addEventListener('input', atualizarPreviaProrrogacao);
+    document.getElementById('prorrog-data-input')?.addEventListener('input', atualizarPreviaProrrogacao);
+
     // Botões estáticos e filtros de status
     setupStaticListeners();
 
-    // 2. Carregar os dados
+    // 2. Carregar os dados. O Calendário abre a tela já filtrada pela aeronave.
+    const aeronave = new URLSearchParams(window.location.search).get('aeronave');
+    // @ts-ignore
+    if (aeronave && filtroTexto) filtroTexto.value = aeronave;
     await carregarMatriz();
 });
 
@@ -149,14 +156,14 @@ async function carregarMatriz() {
         if (secaoCron) secaoCron.style.display = 'block';
         
         atualizarContadores(dados.aeronaves);
-        renderizarGrid(dados.aeronaves);
+        aplicarFiltros();
         renderizarCronograma(dados.aeronaves);
 
     } catch (err) {
         console.error(err);
         grid.innerHTML = `<div class="card glass-panel" style="padding: 2rem; text-align: center; color: var(--status-danger);">
             Erro ao carregar dados: ${// @ts-ignore
-            err.message}
+            escapeHtml(err.message)}
         </div>`;
     }
 }
@@ -205,7 +212,7 @@ function criarCardAeronave(aeronave) {
             else if (s === 'VENCENDO') warn++;
             else if (s === 'VENCIDO') danger++;
             else if (s === 'PRORROGADO') prorrog++;
-            else if (s === 'FALTANTE') incompleto++;
+            else if (s === 'DESINSTALADO') incompleto++;
             else pendente++;
         });
     });
@@ -222,7 +229,7 @@ function criarCardAeronave(aeronave) {
 
     // Header do card
     const header = document.createElement('div');
-    const isAllOk = !isVencido && incompleto === 0 && (ok > 0 || warn > 0);
+    const isAllOk = !isVencido && incompleto === 0 && (ok > 0 || warn > 0 || prorrog > 0);
     const temControles = (ok + danger + warn + prorrog + incompleto + pendente) > 0;
     
     header.className = `acft-card-header ${isAllOk ? 'status-all-ok' : ''}`;
@@ -244,7 +251,7 @@ function criarCardAeronave(aeronave) {
                 ${pillsHtml || (temControles ? '' : '<span style="font-size:0.8rem;color:var(--text-secondary);">Sem controles</span>')}
             </div>
         </div>
-        <span class="badge ${statusAnvCls}" style="font-size: 0.65rem; padding: 0.2rem 0.6rem; border: 1px solid rgba(255,255,255,0.1)">${statusAnv}</span>
+        <span class="badge ${statusAnvCls}" style="font-size: 0.65rem; padding: 0.2rem 0.6rem; border: 1px solid rgba(255,255,255,0.1)">${escapeHtml(statusAnv)}</span>
     `;
 
     // Body com chips de equipamentos
@@ -288,19 +295,20 @@ function criarChipEquipamento(slot, aeronave) {
     let controlesHtml = '';
     slot.controles.forEach(ctrl => {
         const statusCls = mapStatusCls(ctrl.status);
-        const dataVenc = (ctrl.status === 'PRORROGADO') ? ctrl.data_nova_vencimento : ctrl.data_vencimento;
-        const dataText = dataVenc ? formatarData(dataVenc) : (ctrl.status === 'FALTANTE' ? 'NÃO INSTALADO' : '---');
+        const isDesinstalado = ctrl.status === 'DESINSTALADO';
+        const isProrrogado = ctrl.prorrogado;
+        const dataVenc = ctrl.data_nova_vencimento || ctrl.data_vencimento;
+        const dataText = dataVenc ? formatarData(dataVenc) : (isDesinstalado ? 'DESINSTALADO' : '---');
         const vencId = ctrl.vencimento_id || '';
         const infoLabel = `${aeronave.matricula} / ${nomeChip} / ${ctrl.tipo_controle_nome}`;
 
-        const isProrrogado = ctrl.status === 'PRORROGADO';
-        const isFaltante = ctrl.status === 'FALTANTE';
+        if (vencId) controlesPorId.set(vencId, { ctrl, info: infoLabel });
 
         let titleText = isProrrogado 
             ? `PRORROGADO (Engenharia) Doc: ${ctrl.numero_documento_prorrogacao || 'N/A'}\nNova Data: ${dataText}\nVenc. Original: ${formatarData(ctrl.data_vencimento || '')}`
             : (ctrl.data_vencimento ? 'Vence: ' + formatarData(ctrl.data_vencimento) : 'Sem execução registrada');
         
-        if (isFaltante) titleText = "EQUIPAMENTO NÃO INSTALADO NO SLOT";
+        if (isDesinstalado) titleText = "Nenhum equipamento instalado nesta posição";
         
         if (ctrl.data_ultima_exec) {
             titleText += `\nÚltima Execução: ${formatarData(ctrl.data_ultima_exec)}`;
@@ -312,15 +320,9 @@ function criarChipEquipamento(slot, aeronave) {
         // @ts-ignore
         controlesHtml += `
             <div class="ctrl-row ${statusCls} ${vencId && slot.numero_serie ? 'clickable-control' : ''}" 
-                 title="${titleText}"
-                 data-venc-id="${vencId || ''}"
-                 data-info-label="${escapeHtml(infoLabel)}"
-                 data-is-prorrogado="${isProrrogado}"
-                 data-nova-venc="${ctrl.data_nova_vencimento || ''}"
-                 data-doc-prorrog="${escapeHtml(ctrl.numero_documento_prorrogacao || '')}"
-                 data-last-exec="${ctrl.data_ultima_exec || ''}"
-                 data-last-user="${escapeHtml(ctrl.executado_por_trigrama || '')}">
-                <span class="ctrl-nome">${ctrl.tipo_controle_nome}${isProrrogado ? '*' : ''}</span>
+                 title="${escapeHtml(titleText)}"
+                 data-venc-id="${escapeHtml(vencId)}">
+                <span class="ctrl-nome">${escapeHtml(ctrl.tipo_controle_nome)}${isProrrogado ? '*' : ''}</span>
                 <span class="ctrl-data">${dataText}</span>
             </div>
         `;
@@ -345,7 +347,7 @@ function criarChipEquipamento(slot, aeronave) {
  * @returns {void}
  */
 function atualizarContadores(aeronaves) {
-    let ok = 0, warn = 0, danger = 0, pendente = 0, prorrog = 0, incompleto = 0;
+    let ok = 0, warn = 0, danger = 0, prorrog = 0;
     aeronaves.forEach(a => {
         a.slots.forEach(s => {
             s.controles.forEach(c => {
@@ -354,9 +356,6 @@ function atualizarContadores(aeronaves) {
                 else if (st === 'VENCENDO') warn++;
                 else if (st === 'VENCIDO') danger++;
                 else if (st === 'PRORROGADO') prorrog++;
-                else if (st === 'FALTANTE') incompleto++;
-                else if (st === 'PENDENTE') pendente++;
-                else pendente++; // Fallback
             });
         });
     });
@@ -434,9 +433,9 @@ function renderizarCronograma(aeronaves) {
     // 1. Coletar todos os controles com data
     /** @type {any[]} */
     const itens = [];
-    const hoje = new Date();
-    const limite = new Date();
-    limite.setMonth(hoje.getMonth() + 6);
+    // @ts-ignore
+    const hoje = hojeLocalIso();
+    const limite = somarMeses(hoje, 6);
  
     aeronaves.forEach(acft => {
         acft.slots.forEach(slot => {
@@ -444,14 +443,12 @@ function renderizarCronograma(aeronaves) {
                 const dataStr = ctrl.data_nova_vencimento || ctrl.data_vencimento;
                 if (!dataStr) return;
  
-                const dataVenc = new Date(dataStr + 'T12:00:00'); // Evitar problemas de timezone
-                if (dataVenc >= hoje && dataVenc <= limite) {
+                if (dataStr >= hoje && dataStr <= limite) {
                     itens.push({
                         aeronave: acft.matricula,
                         sistema: slot.nome_posicao || slot.sistema,
                         controle: ctrl.tipo_controle_nome,
-                        vencimento: dataVenc,
-                        vencimentoStr: dataStr,
+                        vencimento: dataStr,
                         status: ctrl.status
                     });
                 }
@@ -469,7 +466,7 @@ function renderizarCronograma(aeronaves) {
     containerVazio.style.display = 'none';
  
     // 2. Ordenar por data
-    itens.sort((a, b) => a.vencimento - b.vencimento);
+    itens.sort((a, b) => a.vencimento.localeCompare(b.vencimento));
  
     // 3. Renderizar
     itens.forEach(it => {
@@ -482,7 +479,7 @@ function renderizarCronograma(aeronaves) {
             <td><span style="font-weight:600; color:var(--text-primary);">${escapeHtml(it.sistema)}</span></td>
             <td><span class="cron-acft">${escapeHtml(it.aeronave)}</span></td>
             <td>${escapeHtml(it.controle)}</td>
-            <td><span class="cron-date">${formatarData(it.vencimentoStr)}</span></td>
+            <td><span class="cron-date">${formatarData(it.vencimento)}</span></td>
             <td><span class="badge ${statusCls.replace('status-', 'badge-')}" style="font-size:0.65rem;">${statusLabel}</span></td>
         `;
         body.appendChild(tr);
@@ -504,7 +501,7 @@ function mapStatusCls(status) {
         case 'VENCENDO': return 'status-vencendo';
         case 'VENCIDO': return 'status-vencido';
         case 'PRORROGADO': return 'status-prorrogado';
-        case 'FALTANTE': return 'status-incompleta';
+        case 'DESINSTALADO': return 'status-incompleta';
         default: return 'status-pendente';
     }
 }
@@ -519,55 +516,110 @@ function formatarData(dataStr) {
     return `${d}/${m}/${y}`;
 }
 
+/**
+ * Soma meses como o servidor: 31/08 + 6 meses = 28/02 (ou 29).
+ * @param {string} dataStr
+ * @param {number} meses
+ * @returns {string}
+ */
+function somarMeses(dataStr, meses) {
+    const [y, m, d] = dataStr.split('-').map(Number);
+    const ultimoDia = new Date(y, m - 1 + meses + 1, 0).getDate();
+    // @ts-ignore
+    return dataLocalIso(new Date(y, m - 1 + meses, Math.min(d, ultimoDia)));
+}
+
+/**
+ * @param {string} dataStr
+ * @param {number} dias
+ * @returns {string}
+ */
+function somarDias(dataStr, dias) {
+    const [y, m, d] = dataStr.split('-').map(Number);
+    // @ts-ignore
+    return dataLocalIso(new Date(y, m - 1, d + dias));
+}
+
+/**
+ * @param {string} seletor
+ * @returns {string}
+ */
+function valorDe(seletor) {
+    /** @type {HTMLInputElement | null} */
+    const el = document.querySelector(seletor);
+    return el ? el.value.trim() : '';
+}
+
+/**
+ * @param {string} id
+ * @param {string} texto
+ * @returns {void}
+ */
+function escrever(id, texto) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = texto;
+}
+
 // ─────────────────────────────────────────────
 // Modal de Execução
 // ─────────────────────────────────────────────
 
 /**
- * @param {string} vencimentoId
+ * @param {VencimentoControle} ctrl
  * @param {string} info
- * @param {boolean} prorrogado
- * @param {string} [dataNova]
- * @param {string} [doc]
- * @param {string} [lastExec]
- * @param {string} [lastUser]
  * @returns {void}
  */
-function openModalExecutar(vencimentoId, info, prorrogado = false, dataNova = '', doc = '', lastExec = '', lastUser = '') {
-    /** @type {HTMLInputElement | null} */
-    const execVencId = document.querySelector('#exec-vencimento-id');
-    const execInfo = document.getElementById('exec-info-label');
+function openModalExecutar(ctrl, info) {
+    controleAtual = ctrl;
+    escrever('exec-info-label', info);
+
     /** @type {HTMLInputElement | null} */
     const execData = document.querySelector('#exec-data-input');
+    // @ts-ignore
+    if (execData) execData.value = hojeLocalIso();
 
-    if (execVencId) execVencId.value = vencimentoId;
-    if (execInfo) execInfo.innerText = info;
-    if (execData) execData.value = new Date().toISOString().split('T')[0];
-    
     const execLastLabel = document.getElementById('exec-last-label');
     if (execLastLabel) {
-        if (lastExec) {
-            execLastLabel.innerText = `Última Execução: ${formatarData(lastExec)} ${lastUser ? `por ${lastUser}` : ''}`;
-            execLastLabel.style.display = 'block';
-        } else {
-            execLastLabel.style.display = 'none';
-        }
-    }
-    
-    // Alerta de Prorrogação
-    const alert = document.getElementById('exec-prorrog-alert');
-    if (alert) {
-        if (prorrogado) {
-            const desc = document.getElementById('exec-prorrog-desc');
-            if (desc) desc.innerText = `Até ${formatarData(dataNova || '')} (Doc: ${doc || 'N/A'})`;
-            alert.style.display = 'block';
-        } else {
-            alert.style.display = 'none';
-        }
+        const autor = ctrl.executado_por_trigrama ? ` por ${ctrl.executado_por_trigrama}` : '';
+        execLastLabel.textContent = `Última Execução: ${formatarData(ctrl.data_ultima_exec || '')}${autor}`;
+        execLastLabel.style.display = ctrl.data_ultima_exec ? 'block' : 'none';
     }
 
+    const alerta = document.getElementById('exec-prorrog-alert');
+    if (alerta) alerta.style.display = ctrl.prorrogado ? 'block' : 'none';
+    escrever('exec-prorrog-desc',
+        `Até ${formatarData(ctrl.data_nova_vencimento || '')} (Doc: ${ctrl.numero_documento_prorrogacao || 'N/A'})`);
+
+    atualizarPreviaExecucao();
     const modal = document.getElementById('modal-executar-controle');
     if (modal) modal.style.display = 'flex';
+}
+
+/**
+ * A data escolhida é anterior à última execução?
+ * @param {string} data
+ * @returns {boolean}
+ */
+function ehRetroativa(data) {
+    return Boolean(data && controleAtual?.data_ultima_exec && data < controleAtual.data_ultima_exec);
+}
+
+/**
+ * Mostra o vencimento que a data vai gerar e pede o motivo se ela for retroativa.
+ * @returns {void}
+ */
+function atualizarPreviaExecucao() {
+    if (!controleAtual) return;
+    const data = valorDe('#exec-data-input');
+    escrever('exec-previa', data ? `Novo vencimento: ${formatarData(somarMeses(data, controleAtual.periodicidade_meses))}` : '');
+
+    const retroativa = ehRetroativa(data);
+    const aviso = document.getElementById('exec-retroativa');
+    if (aviso) aviso.hidden = !retroativa;
+    /** @type {HTMLTextAreaElement | null} */
+    const motivo = document.querySelector('#exec-motivo-input');
+    if (motivo) motivo.required = retroativa;
+    escrever('btnConfirmarExec', retroativa ? 'Confirmar data anterior' : 'Confirmar');
 }
 
 /**
@@ -587,13 +639,9 @@ function closeModalExecutar() {
  */
 async function salvarExecucao(e) {
     e.preventDefault();
-    /** @type {HTMLInputElement | null} */
-    const execVencId = document.querySelector('#exec-vencimento-id');
-    const id = execVencId ? execVencId.value : "";
-
-    /** @type {HTMLInputElement | null} */
-    const execData = document.querySelector('#exec-data-input');
-    const data = execData ? execData.value : "";
+    const id = controleAtual?.vencimento_id;
+    const data = valorDe('#exec-data-input');
+    const retroativa = ehRetroativa(data);
 
     /** @type {HTMLButtonElement | null} */
     const btn = document.querySelector('#btnConfirmarExec');
@@ -609,7 +657,11 @@ async function salvarExecucao(e) {
         // @ts-ignore
         await apiFetch(`/vencimentos/${id}/executar`, {
             method: 'PATCH',
-            body: { data_ultima_exec: data }
+            body: {
+                data_ultima_exec: data,
+                confirmar_retroativa: retroativa,
+                observacao: retroativa ? valorDe('#exec-motivo-input') : null
+            }
         });
         // @ts-ignore
         showToast('Execução registrada com sucesso!', 'success');
@@ -623,20 +675,6 @@ async function salvarExecucao(e) {
     }
 }
 
-// @ts-ignore
-window.openModalExecutar = openModalExecutar;
-// @ts-ignore
-window.closeModalExecutar = closeModalExecutar;
-// @ts-ignore
-window.openModalProrrogarFromExec = openModalProrrogarFromExec;
-// @ts-ignore
-window.closeModalProrrogar = closeModalProrrogar;
-// @ts-ignore
-window.cancelarProrrogacao = cancelarProrrogacao;
-// @ts-ignore
-window.filtrarStatus = filtrarStatus;
-
-
 // ─────────────────────────────────────────────
 // Modal de Prorrogação
 // ─────────────────────────────────────────────
@@ -645,28 +683,32 @@ window.filtrarStatus = filtrarStatus;
  * @returns {void}
  */
 function openModalProrrogarFromExec() {
-    /** @type {HTMLInputElement | null} */
-    const execVencId = document.querySelector('#exec-vencimento-id');
-    const vencId = execVencId ? execVencId.value : "";
-    
-    const infoEl = document.getElementById('exec-info-label');
-    const info = infoEl ? infoEl.innerText : "";
-    
+    escrever('prorrog-info-label', document.getElementById('exec-info-label')?.textContent || '');
     closeModalExecutar();
-    
-    /** @type {HTMLInputElement | null} */
-    const prorrogVencId = document.querySelector('#prorrog-vencimento-id');
-    if (prorrogVencId) prorrogVencId.value = vencId;
-    
-    const prorrogInfo = document.getElementById('prorrog-info-label');
-    if (prorrogInfo) prorrogInfo.innerText = info;
-    
+
     /** @type {HTMLInputElement | null} */
     const prorrogData = document.querySelector('#prorrog-data-input');
-    if (prorrogData) prorrogData.value = new Date().toISOString().split('T')[0];
-    
+    // @ts-ignore
+    if (prorrogData) prorrogData.value = hojeLocalIso();
+    atualizarPreviaProrrogacao();
+
     const modal = document.getElementById('modal-prorrogacao-vencimento');
     if (modal) modal.style.display = 'flex';
+}
+
+/**
+ * Mostra o prazo atual e o novo. Os dias somam ao prazo que está valendo.
+ * @returns {void}
+ */
+function atualizarPreviaProrrogacao() {
+    if (!controleAtual) return;
+    const prazo = controleAtual.data_nova_vencimento || controleAtual.data_vencimento;
+    const base = prazo || valorDe('#prorrog-data-input');
+    const dias = parseInt(valorDe('#prorrog-dias-input'), 10);
+    const origem = prazo
+        ? `Prazo atual: ${formatarData(prazo)}${controleAtual.prorrogado ? ' (já prorrogado)' : ''}.`
+        : 'Sem vencimento registrado: conta da data de concessão.';
+    escrever('prorrog-previa', base && dias > 0 ? `${origem} Novo prazo: ${formatarData(somarDias(base, dias))}.` : origem);
 }
 
 /**
@@ -686,26 +728,9 @@ function closeModalProrrogar() {
  */
 async function salvarProrrogacao(e) {
     e.preventDefault();
-    /** @type {HTMLInputElement | null} */
-    const prorrogVencId = document.querySelector('#prorrog-vencimento-id');
-    const id = prorrogVencId ? prorrogVencId.value : "";
-    
-    /** @type {HTMLInputElement | null} */
-    const docInput = document.querySelector('#prorrog-doc-input');
-    const doc = docInput ? docInput.value : "";
-    
-    /** @type {HTMLInputElement | null} */
-    const dataInput = document.querySelector('#prorrog-data-input');
-    const data = dataInput ? dataInput.value : "";
-    
-    /** @type {HTMLInputElement | null} */
-    const diasInput = document.querySelector('#prorrog-dias-input');
-    const dias = diasInput ? diasInput.value : "";
-    
-    /** @type {HTMLInputElement | null} */
-    const motivoInput = document.querySelector('#prorrog-motivo-input');
-    const motivo = motivoInput ? motivoInput.value : "";
-    
+    const id = controleAtual?.vencimento_id;
+    if (!id) return;
+
     /** @type {HTMLButtonElement | null} */
     const btn = document.querySelector('#btnConfirmarProrrog');
 
@@ -715,10 +740,10 @@ async function salvarProrrogacao(e) {
         await apiFetch(`/vencimentos/${id}/prorrogar`, {
             method: 'POST',
             body: {
-                numero_documento: doc,
-                data_concessao: data,
-                dias_adicionais: parseInt(dias),
-                motivo: motivo
+                numero_documento: valorDe('#prorrog-doc-input'),
+                data_concessao: valorDe('#prorrog-data-input'),
+                dias_adicionais: parseInt(valorDe('#prorrog-dias-input'), 10),
+                motivo: valorDe('#prorrog-motivo-input') || null
             }
         });
         // @ts-ignore
@@ -737,20 +762,19 @@ async function salvarProrrogacao(e) {
  * @returns {Promise<void>}
  */
 async function cancelarProrrogacao() {
-    /** @type {HTMLInputElement | null} */
-    const execVencId = document.querySelector('#exec-vencimento-id');
-    const id = execVencId ? execVencId.value : "";
+    const id = controleAtual?.vencimento_id;
     if (!id) return;
     
-    if (!confirm('Deseja realmente CANCELAR a prorrogação deste item? O status voltará ao real imediatamente.')) return;
+    if (!confirm('Cancelar a prorrogação deste item? Volta a valer o prazo anterior.')) return;
     
     try {
         // @ts-ignore
-        await apiFetch(`/vencimentos/${id}/prorrogar`, {
+        const resposta = await apiFetch(`/vencimentos/${id}/prorrogar`, {
             method: 'DELETE'
         });
+        const ate = resposta?.prorrogado_ate;
         // @ts-ignore
-        showToast('Prorrogação cancelada.', 'success');
+        showToast(ate ? `Prorrogação cancelada. Volta a valer a anterior, até ${formatarData(ate)}.` : 'Prorrogação cancelada.', 'success');
         closeModalExecutar();
         await carregarMatriz();
     } catch (err) {

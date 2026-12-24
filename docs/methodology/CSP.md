@@ -100,43 +100,74 @@ A adoção estrita das **Regras 1 e 2** acima resolve definitivamente os atritos
 
 ---
 
-## 4. Plano de Implementação e Auditoria (Página por Página)
+## 4. Auditoria por página
 
-A pedido, foi realizada uma varredura completa na pasta `app/web` (templates e scripts) para identificar todos os pontos de falha e aplicar a estratégia da **Opção 1 (Atributos `data-*`)** e **Meta Tags**. 
+> **Última revisão:** 22/12/2026, por varredura de todos os templates e scripts de `app/web`.
 
-A excelente notícia é que a arquitetura do SAA29 já está muito bem separada (Jinja entregando a "casca" e o JS buscando dados via API `fetch`). 
+**Resultado:** nenhum script inline, nenhum atributo de evento (`onclick` e similares), nenhum `javascript:` e nenhum `eval` em código próprio. A regra "Zero Inline Scripts" está cumprida em todas as páginas.
 
-Abaixo está o resultado da auditoria de CSP em 100% das páginas do sistema:
-
-| Página / Template | Status CSP | Estratégia de Passagem de Dados (Opção 1) |
+| Página / Template | Status | Como recebe os dados |
 | :--- | :---: | :--- |
-| `base.html` | ✅ Seguro | Utiliza `<meta name="csrf-token" content="...">` para o token de segurança. Sem eventos `onclick`. |
-| `panes/detalhe.html` | ✅ Seguro | **(Corrigido)** Substituído script inline por `<div id="pane-data" data-pane-id="{{ pane_id }}"></div>`. O arquivo `panes_detalhe.js` lê esse DOM. |
-| `panes/lista.html` | ✅ Seguro | Totalmente assíncrono. O JS busca as panes via `/panes` (GET). Nenhuma injeção Jinja necessária. |
-| `aeronaves.html` | ✅ Seguro | Totalmente assíncrono. O JS busca os dados via API. Nenhuma injeção Jinja. |
-| `configuracoes.html` | ✅ Seguro | Totalmente assíncrono. Não requer variáveis do backend no carregamento inicial. |
-| `efetivo.html` | ✅ Seguro | Totalmente assíncrono. O JS busca usuários via `/auth/usuarios`. |
-| `inventario.html` | ✅ Seguro | Totalmente assíncrono. |
-| `vencimentos.html` | ✅ Seguro | Totalmente assíncrono. |
-| `dashboard.html` | ✅ Seguro | Totalmente assíncrono. |
-| `login.html` | ✅ Seguro | Formulário puro. Sem injeção de variáveis necessárias. |
+| `base.html` | ✅ | Token CSRF em `<meta name="csrf-token">` |
+| `login.html` | ✅ | Formulário puro |
+| `dashboard.html` | ✅ | API |
+| `panes/lista.html` | ✅ | API |
+| `panes/detalhe.html` | ✅ | `data-pane-id`. Anexo em PDF em `<canvas>` |
+| `aeronaves.html` | ✅ | API |
+| `efetivo.html` | ✅ | API |
+| `inventario.html` | ✅ | API. Script separado para a conferência com o SILOMS |
+| `vencimentos.html` | ✅ | API |
+| `inspecoes/lista.html`, `inspecoes/detalhe.html` | ✅ | API e `data-*` |
+| `calendario.html` | ✅ | API |
+| `pedidos.html` | ✅ | API |
+| `encarregado.html` | ✅ | API |
+| `configuracoes.html` | ✅ | API. Script separado para inventário |
+| `publicacoes/avulsas.html` | ✅ | API |
+| `manuais/*.html` | ✅ | `data-*` e parte renderizada no servidor. PDF no visualizador do PDF.js, em moldura (ver §6) |
+| `mobile/*.html` (`/m/`) | ✅ com pendência | API e `data-*`. Prévia de foto usa `blob:` (ver §4.1) |
 
-### Conclusão Final da Auditoria
-Com a correção aplicada na página `panes/detalhe.html`, **o SAA29 alcançou 100% de conformidade com a CSP**. Não há mais nenhum `<script>` inline injetando código no sistema em lugar algum do projeto. O sistema está estruturalmente blindado e pronto para produção com a regra de "Zero Inline Scripts" devidamente implementada.
+### 4.1 Pendências conhecidas
+
+Nenhuma delas permite executar script. O detalhe está em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
+
+| Achado | Problema | Correção que respeita a política |
+| :--- | :--- | :--- |
+| LC-09 | A prévia da foto no mobile usa `blob:`, que `img-src` não autoriza | Ler o arquivo como `data:`, já permitido |
+
+> **Regra:** nenhuma pendência deve ser resolvida afrouxando a política. Em especial, `'unsafe-inline'`, `'unsafe-eval'` e `blob:` não entram em `script-src`.
+
+### 4.2 Política em vigor
+
+Definida em `app/shared/middleware/security.py`, junto com `X-Frame-Options: DENY` (exceção na §6):
+
+```text
+default-src 'self';
+script-src 'self';
+style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+font-src 'self' https://fonts.gstatic.com;
+img-src 'self' data: https://*.r2.cloudflarestorage.com;
+connect-src 'self' https://*.r2.cloudflarestorage.com;
+frame-src 'self' https://*.r2.cloudflarestorage.com;
+worker-src 'self'
+```
+
+`'unsafe-inline'` vale **apenas para estilos**. Os endereços do Cloudflare R2 existem para anexos e para o envio de edições direto do navegador.
+
+### 4.3 Como conferir uma página nova
+
+1. Procurar `<script>` com código e atributos `on...=` no template.
+2. Abrir a página no navegador e checar o console por `Refused to ... Content Security Policy`.
+3. Incluir a página na tabela acima.
 
 ---
 
-## 5. Delta do viewer de PDF (módulo `publicacoes`, M1)
+## 5. PDF em `<canvas>` (anexos das panes)
 
-O viewer de manuais (`app/web/templates/publicacoes/viewer.html`,
-`app/web/static/js/publicacoes_viewer.js`) usa PDF.js vendorizado
-(`app/web/static/js/pdfjs/`, ver `README.md` daquela pasta) para renderizar o
-PDF em `<canvas>` — nunca `<iframe>`/`<embed>`/`<object>` (decisão **D-F**,
-`docs/backlog/modulo_publicacoes/03_especificacao_tecnica.md` §4.4): o
+O anexo em PDF das panes (`pdf_anexo.js`, LC-10) usa o PDF.js vendorizado em
+`app/web/static/js/pdfjs/` (ver `README.md` daquela pasta) e desenha em
+`<canvas>`, nunca em `<iframe>`, `<embed>` ou `<object>`: o
 `X-Frame-Options: DENY` global bloqueia qualquer elemento que crie um
-*browsing context*, mesmo same-origin — confirmado como bug real e já
-presente no sistema em `panes_detalhe.js` (anexo tipo `DOCUMENTO`), registrado
-em `docs/backlog/revisor/achados_panes_iframe_pdf.md`.
+*browsing context*, mesmo same-origin.
 
 **Delta aplicado:** `worker-src 'self'` em `app/shared/middleware/security.py`.
 
@@ -151,27 +182,35 @@ desse fallback se `default-src` for restringido no futuro. **Não foi preciso
 modo de compatibilidade do PDF.js (worker via Blob), o que não acontece aqui
 porque o arquivo é servido pela mesma origem.
 
-**Como isto foi verificado:** por leitura do código-fonte do PDF.js
-vendorizado (`pdf.min.mjs`, versão `6.2.108`) e por análise estática da
-requisição que o módulo dispara — **não** por inspeção do console de um
-navegador real rodando a aplicação, que não estava disponível nesta sessão de
-implementação. Antes de considerar o item fechado, alguém com acesso a um
-navegador deve:
-
-1. Abrir `/publicacoes/viewer/{id}` de um documento real;
-2. Checar o console por qualquer linha `Refused to ... because it violates
-   the following Content Security Policy directive`;
-3. Se aparecer alguma violação de `worker-src` ou `connect-src`, ampliar a
-   diretiva correspondente **nesta mesma seção**, documentando o delta.
-
-Registrado como pendência em
-`docs/backlog/modulo_publicacoes/08_status_de_implementacao.md`.
+**Como isto foi verificado:** primeiro por leitura do PDF.js vendorizado
+(`pdf.min.mjs`, versão `6.2.108`) e, depois, em Chrome real, com um documento do
+acervo e nos dois temas: **nenhuma violação de CSP no console**. O registro está em
+[`08_status_de_implementacao.md`](../backlog/modulo_publicacoes/08_status_de_implementacao.md).
+Se uma atualização do PDF.js gerar violação, documente o ajuste nesta mesma seção.
 
 **Outros dois pontos já cobertos sem mudança de CSP:**
 - `connect-src 'self'` já existia e cobre o `fetch()` que o PDF.js faz para
-  baixar o PDF (`/publicacoes/doc/{id}/pdf`) e o `fetch()` do próprio
-  `apiFetch` para os metadados (`/publicacoes/api/documentos/{id}`) — ambos
-  same-origin.
+  baixar o PDF, sempre same-origin.
 - `script-src 'self'` já cobre o `<script type="module">` que importa o
   build do PDF.js — módulos ES seguem a mesma diretiva de scripts clássicos,
   sem exceção própria de CSP.
+
+---
+
+## 6. Visualizador do módulo `manuais`
+
+O módulo usa o visualizador oficial do PDF.js, sem alteração, em `app/web/static/vendor/pdfjs/`. Ele abre numa moldura (`<iframe>`) dentro da página do documento. **A CSP não mudou.**
+
+**Moldura.** `X-Frame-Options` passa de `DENY` para `SAMEORIGIN` só nestes endereços:
+
+- `/manuais` e o que vem abaixo dele;
+- o `viewer.html` do PDF.js;
+- `/login`, quando volta para `/manuais`. Sem isso, a sessão vencida não se renovaria dentro do lado a lado.
+
+`SAMEORIGIN` aceita apenas páginas do próprio SAA29. O resto do sistema continua em `DENY`.
+
+**Imagens.** O PDF.js usa `blob:` na impressão e nas miniaturas, que a política não aceita. `integracao.js` entrega essas imagens como `data:`, já permitido.
+
+**WebAssembly.** A política impede a compilação, e o PDF.js segue sem ele. Nenhum dos 6.080 PDFs do acervo tem imagem JPEG 2000 ou JBIG2. Alguns usam perfil de cor, e nesses o console mostra um aviso, sem prejuízo da leitura.
+
+**Verificação.** Os testes de `tests/manuais/navegador` abrem o Chrome e falham se a CSP barrar algo. `tests/manuais/test_seguranca.py` confere os cabeçalhos.

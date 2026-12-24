@@ -11,7 +11,7 @@ Cobertura:
     RISCO-06 atualizar_tipo_inspecao protegido contra corrida de UNIQUE
     RISCO-07 listar_inspecoes/contar_tarefas_por_inspecao não carregam
              InspecaoTarefa completa só para contar progresso
-    MELHORIA-10 abrir_inspecao valida templates antes de mutar estado
+    MELHORIA-10 substituída pelo LC-62: tipo sem tarefas é permitido
     MELHORIA-11 filtro por tipo com .distinct() e ordenação com desempate
 """
 
@@ -31,7 +31,7 @@ from app.modules.inspecoes import schemas, service
 from app.modules.inspecoes.router import router as inspecoes_router
 from app.modules.panes.models import Pane
 from app.shared.core import exceptions as domain_exc
-from app.shared.core.enums import StatusAeronave, StatusTarefaInspecao
+from app.shared.core.enums import StatusTarefaInspecao
 
 from tests.unit.test_inspecoes_refatoracao import criar_usuario_teste, criar_aeronave_teste, criar_tipo_com_tarefas
 
@@ -346,34 +346,6 @@ async def test_endpoint_listar_inspecoes_usa_queries_constantes_independente_do_
     # inspeção — a asserção principal é que a listagem não trava/estoura
     # tempo com volume; como proxy, checamos que fica num teto razoável fixo.
     assert queries_com_15_tarefas < 20
-
-
-# ------------------------------------------------------------------ #
-#  MELHORIA-10 — validar antes de mutar estado
-# ------------------------------------------------------------------ #
-
-@pytest.mark.asyncio
-async def test_abrir_inspecao_sem_templates_nao_move_aeronave_para_inspecao(db: AsyncSession):
-    """Antes, a checagem de templates só acontecia depois de
-    `aeronave.status = INSPECAO` já estar setado em memória — mesmo com o
-    rollback do get_db cobrindo isso em produção, testar a função de service
-    isoladamente (sem passar pelo router/rollback de request) expõe o efeito
-    colateral caso a validação não seja movida para antes da mutação."""
-    usuario = await criar_usuario_teste(db)
-    aeronave = await criar_aeronave_teste(db)
-    tipo = await service.criar_tipo_inspecao(
-        db, schemas.TipoInspecaoCreate(codigo=f"VAZIO-{uuid.uuid4().hex[:6]}", nome="Sem templates")
-    )
-
-    with pytest.raises(domain_exc.ConflitoNegocioError, match="tarefas template"):
-        await service.abrir_inspecao(
-            db,
-            schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id]),
-            usuario.id,
-        )
-
-    await db.refresh(aeronave)
-    assert aeronave.status == StatusAeronave.DISPONIVEL.value
 
 
 # ------------------------------------------------------------------ #

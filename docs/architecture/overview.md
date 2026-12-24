@@ -1,222 +1,163 @@
-# Visao Geral da Arquitetura - SAA29
+# Visão Geral da Arquitetura — SAA29
 
-Documento sincronizado com o codigo-fonte em 22/04/2026.
-Fontes principais: `app/bootstrap/*`, `app/modules/*`, `app/shared/*` e `app/web/*`.
+> **Sincronizado com o código em 22/12/2026** (versão 1.5.0, branch `development`).
+> Fontes: `app/bootstrap`, `app/modules`, `app/shared` e `app/web`.
 
-## 1. Estilo Arquitetural
+## 1. Estilo arquitetural
 
-O SAA29 adota um **monolito modular em camadas**.
-O fluxo principal e:
-
-```text
-Cliente -> Router FastAPI -> Service -> ORM SQLAlchemy -> Banco de dados
-```
-
-Camadas e responsabilidades:
+O SAA29 é um **monólito modular em camadas**:
 
 ```text
-CLIENTE (browser / cliente HTTP)
-    |
-    v
-WEB OU API
-    |
-    +--> app/web/pages/router.py  -> paginas HTML
-    +--> app/modules/*/router.py  -> endpoints JSON
-    |
-    v
-SERVICES
-    | regras de negocio, orquestracao e validacoes de dominio
-    v
-MODELS / ORM
-    | entidades SQLAlchemy e relacoes
-    v
-DATABASE
-    | SQLite async por padrao, com SQLite WAL habilitado
+Navegador -> Router FastAPI -> Service -> ORM SQLAlchemy -> SQLite
 ```
 
-Regras principais:
+| Camada | Onde fica | Responsabilidade |
+|---|---|---|
+| Páginas | `app/web/pages/` | Valida a sessão e entrega o HTML (Jinja2) |
+| API | `app/modules/*/router.py` | Valida entrada e permissão, chama o service |
+| Regras | `app/modules/*/service.py` | Regras de negócio e acesso ao ORM |
+| Entidades | `app/modules/*/models.py` | Tabelas e relações |
+| Contratos | `app/modules/*/schemas.py` | Entrada e saída em Pydantic v2 |
 
-- O router nao acessa o banco diretamente.
-- As regras de negocio ficam na camada `service`.
-- Os modelos ORM ficam em `models.py` dentro de cada modulo.
-- Configuracao, sessão e bootstrap da aplicacao ficam em `app/bootstrap`.
-- Regras compartilhadas ficam em `app/shared`.
+Não existe camada `repositories/`: o service usa a sessão do SQLAlchemy diretamente. Por exceção, `auth`, `panes` e `equipamentos` ainda têm consultas pontuais no router.
 
-## 2. Estrutura do Projeto
+**Transação:** a dependência `get_db` faz commit ao fim da requisição e rollback em caso de erro. Alguns services também fazem commit próprio.
+
+## 2. Estrutura do projeto
 
 ```text
 app/
-├── bootstrap/        -> create_app, config, database, dependencies
-├── modules/
-│   ├── auth/         -> autenticao, usuarios, JWT, blacklist e refresh token
-│   ├── aeronaves/    -> cadastro e status de aeronaves
-│   ├── equipamentos/ -> modelos, slots, itens, instalacoes e controles
-│   ├── inspecoes/    -> tipos de inspeção, catálogo de tarefas e execução de inspeções
-│   └── panes/        -> panes, anexos e responsaveis
+├── bootstrap/          # Montagem da aplicação
+│   ├── main.py         # create_app, middlewares e routers
+│   ├── events.py       # Início e encerramento da aplicação
+│   ├── config/         # Configurações (Pydantic Settings) e parâmetros de imagem
+│   ├── database.py     # Engine assíncrona, PRAGMAs e eventos
+│   ├── dependencies.py # Sessão, autenticação e perfis
+│   └── tasks.py        # Backup, limpezas e processamento noturno
+├── modules/            # Domínios (seção 3)
 ├── shared/
-│   ├── core/         -> enums, helpers, storage, validadores, limiter
-│   └── middleware/   -> CSRF
+│   ├── core/           # Enums, exceções, storage, validação de arquivos, exportação, limites
+│   └── middleware/     # Cabeçalhos de segurança (CSP) e CSRF
 └── web/
-    ├── pages/        -> rotas HTML
-    ├── templates/    -> Jinja2
-    └── static/       -> CSS, JS e assets
+    ├── pages/          # Rotas HTML do desktop e do mobile (/m/)
+    ├── templates/      # Jinja2
+    └── static/         # CSS, JS, PDF.js e Service Worker
+migrations/             # Alembic: 50 revisões, head c7f3a1e84d62
+scripts/                # Banco, carga inicial, manutenção, publicações e PDFs
+tests/                  # Unidade, integração, segurança e arquitetura
+var/                    # Uploads, acervo e índices gerados (fora do Git)
 ```
 
-Arquivos de apoio:
+## 3. Módulos
 
-- `migrations/` para Alembic.
-- `scripts/` para automacoes operacionais.
-- `data/`, `uploads/` e `var/` para arquivos gerados em execucao.
+| Módulo | Prefixo | Responsabilidade |
+|---|---|---|
+| `auth` | `/auth` | Usuários, JWT, renovação e bloqueio de conta |
+| `aeronaves` | `/aeronaves` | Cadastro e status da frota |
+| `panes` | `/panes` | Ciclo das panes, anexos e responsáveis |
+| `equipamentos` | `/equipamentos` | PNs, slots, itens, instalações, importação XLSX e auditoria |
+| `vencimentos` | `/vencimentos` | Controles periódicos, execuções e prorrogações |
+| `inspecoes` | `/inspecoes` | Tipos, catálogo de tarefas, execução e PDFs |
+| `calendario` | `/api/v1/calendario` | Eventos do efetivo e datas previstas de entrega (DPE) |
+| `dashboard` | `/dashboard` | Resumo da frota. Só leitura, sem tabelas |
+| `publicacoes` | `/publicacoes` | Publicações avulsas: BO, BS, NPO e BT, com anexos e aplicabilidade |
+| `manuais` | `/manuais` | Catálogo, leitura, links entre PDFs, lado a lado, busca, códigos de falha do FIM, favoritos e anotações por militar, e atualização do acervo |
+| `pedidos` | `/pedidos` | Pedidos de material |
+| `encarregado` | `/api/v1/encarregado` | Ciência das alterações feitas nos demais módulos |
 
-## 3. Bootstrap da Aplicacao
+As tabelas de cada domínio estão em [`Database.md`](Database.md) e as rotas em [`referencia-api.md`](referencia-api.md).
 
-O ponto de entrada principal e `app/bootstrap/main.py`.
-Ele:
+### Dependências entre módulos
 
-- importa explicitamente todos os modelos para registrar o mapeamento SQLAlchemy;
-- cria a aplicacao FastAPI;
-- registra middlewares de seguranca, CSRF, CORS e Trusted Host;
-- monta os routers de `auth`, `aeronaves`, `equipamentos`, `panes` e das paginas HTML;
-- monta `app/web/static` em `/static`;
-- executa inicializacoes no lifespan:
-    - Garante a existência da frota padrão;
-    - Inicia a rotina de limpeza automática de tokens expirados (`limpar_tokens_expirados`);
-    - Executa o backup orientado a eventos para R2 quando configurado;
-    - Garante o fechamento limpo do pool de conexões via `dispose_engine()` no shutdown.
+- `dashboard` e `encarregado` leem os modelos dos outros domínios.
+- `panes` e `inspecoes` atualizam o status da aeronave por `sincronizar_status_aeronave`.
+- `equipamentos` chama `vencimentos` para que um item novo herde os controles do seu PN.
+- `aeronaves`, `inspecoes` e `panes` formam um ciclo, contido por imports dentro de funções. Mover um deles para o topo do arquivo quebra a inicialização.
+- `pedidos` é independente do catálogo de equipamentos, por decisão de projeto.
 
-Nota: O módulo `app/modules/inspecoes` está totalmente integrado, registrado no bootstrap e ativo no frontend.
+## 4. Inicialização e tarefas de fundo
 
-## 4. Fluxo de Requisicao
+`app/bootstrap/main.py` importa todos os modelos, registra middlewares e routers e publica `/static`. `events.py` cuida do início e do encerramento. Rodam ao iniciar ou em segundo plano:
 
-O SAA29 adota uma arquitetura **Zero Trust** para o frontend:
+- limpeza de tokens expirados;
+- limpeza de anexos travados no processamento de imagem;
+- recuperação de envios de edição interrompidos;
+- processamento noturno das edições agendadas (6h UTC, 3h de Brasília);
+- backup do banco no Cloudflare R2, quando configurado, 120 s após a última atividade.
 
-1. **Requisicao de Pagina HTML:** O `app/web/pages/router.py` valida a sessao e o papel do usuario (RBAC) *antes* de renderizar o template Jinja2.
-2. **Requisicao de Dados (API):** Os endpoints em `app/modules/*/router.py` validam o JWT (presente no cookie ou header) e as permissoes especificas do recurso.
-3. **Consumo no Frontend:** O Vanilla JS consome as APIs e manipula o DOM utilizando funcoes de escape (`escapeHtml`) para prevenir XSS persistente ou refletido.
+A aplicação supõe **um único processo**. Com mais de um worker, as rotinas de recuperação interferem entre si (achado LC-06).
 
-Exemplo simplificado para uma operacao de pane:
+Seeds não rodam na inicialização: a carga é manual, por `scripts/db/init_db.py` e `scripts/seed/seed.py`.
 
-```text
-POST /panes/{pane_id}/concluir
-    |
-    v
-router.py valida input e permissao
-    |
-    v
-service.py aplica regras de dominio
-    |
-    v
-SQLAlchemy grava Pane, Anexo, PaneResponsavel e relacoes
-    |
-    v
-Banco persiste a transacao
-    |
-    v
-Pydantic serializa a resposta
-```
+## 5. Requisição
 
-Exemplo simplificado para inventario:
+1. **Página:** o router confere a sessão e renderiza a casca do HTML. Sem sessão, redireciona para `/login`.
+2. **Dados:** o JavaScript da página chama a API com `apiFetch`, que envia o cookie e o token CSRF e renova a sessão quando ela expira.
+3. **Permissão:** a dependência da rota valida o JWT, a blacklist, a conta ativa e o perfil. Ver [`RBAC.md`](RBAC.md).
+4. **Tela:** o conteúdo vindo da API passa por `escapeHtml` antes de entrar no DOM.
 
-```text
-GET /equipamentos/inventario/{aeronave_id}
-    |
-    v
-router.py chama service.listar_inventario_aeronave()
-    |
-    v
-service.py cruza Slots, Itens, Instalacoes e Aeronave
-    |
-    v
-resposta consolidada em JSON
-```
+Middlewares, na ordem em que a requisição passa: CORS, host confiável (quando `ALLOWED_HOSTS` não é `*`), CSRF e cabeçalhos de segurança.
 
-## 5. Dominios e Entidades
+## 6. Frontend e CSP
 
-```text
-auth:
-  usuarios
-  token_blacklist
-  token_refresh
+Não há framework nem etapa de build. **Scripts inline são proibidos**: todo comportamento fica em arquivo `.js` próprio e os dados chegam por `data-*` ou pela API. PDFs são desenhados em `<canvas>` com o PDF.js local, nunca em `<iframe>`. A regra completa está em [`CSP.md`](../methodology/CSP.md).
 
-aeronaves:
-  aeronaves
+O mobile (`/m/`) tem templates e scripts próprios e pode ser instalado como aplicativo. Gravar sem rede está fora do escopo.
 
-panes:
-  panes
-  anexos
-  pane_responsaveis
-
-equipamentos:
-  modelos_equipamento
-  slots_inventario
-  tipos_controle
-  equipamento_controles
-  itens_equipamento
-  instalacoes
-  controle_vencimentos
-
-inspecoes:
-  tipos_inspecao
-  tarefas_catalogo
-  tarefas_template
-  inspecoes
-  inspecao_evento_tipos
-  inspecao_tarefas
-```
-
-## 6. Relacionamentos Principais
+## 7. Relações principais
 
 ```mermaid
 erDiagram
     USUARIOS ||--o{ PANES : "cria / conclui"
     USUARIOS ||--o{ PANE_RESPONSAVEIS : "assume"
-    USUARIOS ||--o{ INSTALACOES : "registra"
-
     AERONAVES ||--o{ PANES : "recebe"
-    AERONAVES ||--o{ INSTALACOES : "recebe"
-
+    SISTEMAS_ATA ||--o{ PANES : "classifica"
     PANES ||--o{ ANEXOS : "tem"
     PANES ||--o{ PANE_RESPONSAVEIS : "tem"
 
     MODELOS_EQUIPAMENTO ||--o{ SLOTS_INVENTARIO : "define"
     MODELOS_EQUIPAMENTO ||--o{ ITENS_EQUIPAMENTO : "origina"
     MODELOS_EQUIPAMENTO ||--o{ EQUIPAMENTO_CONTROLES : "exige"
-
     TIPOS_CONTROLE ||--o{ EQUIPAMENTO_CONTROLES : "compõe"
-    TIPOS_CONTROLE ||--o{ CONTROLE_VENCIMENTOS : "classifica"
-
     ITENS_EQUIPAMENTO ||--o{ INSTALACOES : "entra em"
-    ITENS_EQUIPAMENTO ||--o{ CONTROLE_VENCIMENTOS : "possui"
-
     SLOTS_INVENTARIO ||--o{ INSTALACOES : "localiza"
+    AERONAVES ||--o{ INSTALACOES : "recebe"
+    ITENS_EQUIPAMENTO ||--o{ CONTROLE_VENCIMENTOS : "possui"
+    CONTROLE_VENCIMENTOS ||--o{ EXECUCOES_VENCIMENTO_HISTORICO : "registra"
+    CONTROLE_VENCIMENTOS ||--o{ PRORROGACOES_VENCIMENTO : "estende"
 
     AERONAVES ||--o{ INSPECOES : "sofre"
+    INSPECOES ||--o{ INSPECAO_EVENTO_TIPOS : "aplica"
+    TIPOS_INSPECAO ||--o{ INSPECAO_EVENTO_TIPOS : "compõe"
     TIPOS_INSPECAO ||--o{ TAREFAS_TEMPLATE : "contém"
     TAREFAS_CATALOGO ||--o{ TAREFAS_TEMPLATE : "origina"
     INSPECOES ||--o{ INSPECAO_TAREFAS : "executa"
-    TAREFAS_CATALOGO ||--o{ INSPECAO_TAREFAS : "baseia"
-    INSPECAO_TAREFAS |o--o| PANES : "pode gerar"
+
+    PUBLICACOES_AVULSAS ||--o{ PUBLICACAO_AVULSA_ANEXOS : "tem"
 ```
 
-## 7. Decisoes de Arquitetura
+## 8. Decisões de arquitetura
 
-| ADR | Decisao |
-|-----|---------|
-| [ADR-001](./adr/001-stack-tecnologica.md) | Stack principal, bootstrap e persistencia |
-| [ADR-002](./adr/002-autenticacao-jwt.md) | Autenticacao JWT com refresh token e blacklist |
-| [ADR-003](./adr/003-heranca-controles-vencimento.md) | Heranca de controles de vencimento no service layer |
-| [RBAC](./RBAC.md) | Matriz de permissões e controle de acesso baseado em papéis |
+| Registro | Decisão |
+|---|---|
+| [ADR-001](./adr/001-stack-tecnologica.md) | Tecnologias principais e persistência |
+| [ADR-002](./adr/002-autenticacao-jwt.md) | JWT com renovação e blacklist |
+| [ADR-003](./adr/003-heranca-controles-vencimento.md) | Herança de controles no service |
+| [ADR-004](./adr/004-modulo-publicacoes.md) | Publicações: substituído pelo ADR-006 |
+| [ADR-006](./adr/006-modulo-manuais.md) | Manuais: motor do `manuais-a29`, sem PyMuPDF |
 
-## 8. Consideracoes Nao Funcionais
+O banco é **SQLite por decisão definitiva** (RN-14). Trechos de documentos antigos que citam PostgreSQL perderam a validade.
 
-| Requisito | Implementacao atual |
-|-----------|---------------------|
-| Desempenho | SQLAlchemy async, SQLite WAL e consultas agregadas no service |
-| Seguranca | Zero Trust em HTML/API, JWT 15min, Refresh Token HttpOnly, CSP estrita, CSRF prod-restricted, _escape_like contra SQLi |
-| Rastreabilidade | Soft delete, auditoria de datas, blacklist de JWT, refresh token persistido, limpeza automatica de sessoes |
-| Uploads | Validacao de MIME/tamanho e armazenamento local ou R2 com backup assincrono |
-| Testabilidade | Camadas desacopladas, dependencias injetadas e banco isolado nos testes |
+## 9. Características gerais
 
-## 9. Observacao Importante
+| Tema | Como é tratado |
+|---|---|
+| Desempenho | Acesso assíncrono, SQLite em modo WAL, consultas agregadas |
+| Segurança | CSP estrita, CSRF, cookies HttpOnly, JWT de 15 min, limites de requisição, validação do conteúdo dos arquivos |
+| Rastreabilidade | Exclusão lógica, auditoria de dados mestres, histórico de execuções, ciência do encarregado |
+| Arquivos | Disco local ou Cloudflare R2, pela mesma interface (`StorageService`) |
+| Testes | 877 testes; banco em memória, com chaves estrangeiras ligadas e cada teste desfeito por inteiro |
 
-Este documento descreve o estado atual do projeto. Quando houver mudanca em modelos, rotas ou bootstrap, a atualizacao deve começar por esta pasta para evitar divergencia entre arquitetura e implementacao.
+## 10. Ambiente atual
+
+Desde dezembro de 2026 a VPS e a hospedagem estão inativas: o sistema roda apenas em `localhost`. Antes de reativar uma hospedagem, resolva LC-05, LC-06, LC-17, LC-18 e LC-19 de [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).

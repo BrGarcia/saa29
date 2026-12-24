@@ -1,0 +1,31 @@
+{% extends "manuais/_catalogo.html" %}
+{% block titulo %}Manuais — SAA29{% endblock %}
+{% block corpo %}
+{% include "manuais/_topo.html" %}
+<div class="lista">
+{% if total == 0 %}
+  <h1>Nenhum manual no acervo</h1>
+  <p>Os manuais ainda não foram carregados neste computador. Depois de copiar as pastas dos manuais
+  para o acervo, rode <code>python -m scripts.manuais.varrer</code> e abra esta tela de novo.</p>
+{% else %}
+  {% include "manuais/_campo_busca.html" %}{% include "manuais/_faixa.html" %}
+  {% include "manuais/_abas.html" %}
+  {% for nome, lista in grupos %}
+  <section>
+    <h2>{{ nome }}</h2>
+    <ul class="itens">
+    {%- for m in lista %}
+      <li><a class="manual" href="/manuais/manual/{{ m.pasta|url }}">
+        <span class="nome">{% if m.sigla %}<strong>{{ m.sigla }}</strong> · {% endif %}{{ m.descricao }}</span>
+        <span class="rev"{% if m.revisao.aprox %} title="data do arquivo mais recente"{% endif %}>{{ m.revisao|revisao }}</span>
+      </a></li>
+    {%- endfor %}
+    </ul>
+  </section>
+  {% else %}
+  <p>Nenhum manual nesta coleção.</p>
+  {% endfor %}
+  {% if tem_aprox %}<p class="nota">≈ data do arquivo mais recente (o manual não declara a data da revisão)</p>{% endif %}
+{% endif %}
+</div>
+{% endblock %}

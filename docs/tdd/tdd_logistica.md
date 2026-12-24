@@ -2,7 +2,7 @@
 
 Documentação de testes para a gestão de materiais, rastreabilidade física e controle de periodicidade.
 
-**Arquivos de testes:** `tests/unit/test_equipamentos.py`, `tests/unit/test_inventario.py`
+**Arquivos de testes:** `tests/unit/test_equipamentos*.py`, `test_inventario.py`, `test_gestao_inventario.py`, `test_vencimentos*.py`
 
 ## 1. Cenários de Teste
 
@@ -27,7 +27,7 @@ Documentação de testes para a gestão de materiais, rastreabilidade física e 
 | CT-L08 | Criar Regra por PN | Vincular PN a Controle com Meses. | ✅ |
 | CT-L09 | Propagação de Regra | Criar ControleVencimento para itens existentes. | ✅ |
 | CT-L10 | Registrar Execução | Calcular próxima data baseada na regra do PN. | ✅ |
-| CT-L11 | Prorrogar Vencimento | Adicionar dias extras via documento da Engenharia. | ✅ |
+| CT-L11 | Prorrogar Vencimento | Registrar nova data com documento e motivo. | ✅ |
 | CT-L12 | Cancelar Prorrogação | Desativar extensão de prazo ativa. | ✅ |
 | CT-L13 | Execução vs Prorrogação | Registrar execução deve desativar prorrogação ativa. | ✅ |
 | CT-L14 | Matriz de Vencimentos | Gerar visão Frota x Equipamento x Controle. | ✅ |
@@ -59,3 +59,5 @@ Documentação de testes para a gestão de materiais, rastreabilidade física e 
 - **Falha:** `ImportError` em testes de upload no módulo de Panes.
 - **Solução:** Instalado `python-magic-bin` no ambiente Windows.
 - **Status:** ✅ Ambiente configurado e testes passando.
+
+> **Nota de 22/12/2026:** achados abertos deste domínio: LC-56 e LC-109, do celular, em [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).

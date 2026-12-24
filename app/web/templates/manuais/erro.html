@@ -1,0 +1,33 @@
+{% extends "manuais/_catalogo.html" %}
+{% block titulo %}{{ tipo|capitalize }} não encontrado — Manuais{% endblock %}
+{% block corpo %}
+<header class="barra"><nav class="trilha"><a href="/manuais">Manuais</a> <span class="sep">›</span> <strong>{{ tipo|capitalize }} não encontrado</strong></nav></header>
+<div class="lista">
+  <h1>{{ tipo|capitalize }} não encontrado</h1>
+  <p>O endereço aponta para algo que não está no acervo:</p>
+  <p><code id="caminho-pedido">{{ caminho }}</code></p>
+  {% if tipo == "documento" %}
+  {% if origem %}
+  <p id="origem">O link está em <a href="{{ origem.url }}">{{ origem.titulo }}</a>.</p>
+  {% endif %}
+  <p>Pode ser um link do próprio manual para um documento que não veio na mídia.
+  Código para procurar: <strong id="sugestao">{{ sugestao }}</strong></p>
+  {% if sugeridos %}
+  <h2>Documentos com o código {{ sugestao }}{% if manual_do_link %} em {{ manual_do_link.nome_curto }}{% endif %}</h2>
+  <ul class="itens documentos" id="sugeridos">
+  {%- for d in sugeridos %}
+    <li><a href="/manuais/doc/{{ d.caminho|url }}"><span class="nome">{{ d.titulo }}</span></a></li>
+  {%- endfor %}
+  </ul>
+  {% elif sugestao %}
+  <p class="nota">Nenhum documento do acervo tem esse código no nome.</p>
+  {% endif %}
+  {% if sugestao %}
+  <p><a id="buscar-texto" href="/manuais/busca?q={{ sugestao|urlencode }}">Buscar “{{ sugestao }}” em todo o acervo, também no texto</a></p>
+  {% endif %}
+  {% else %}
+  <p>Se a pasta acabou de ser copiada para o acervo, ela aparece depois da próxima atualização do índice.</p>
+  {% endif %}
+  <p><button type="button" class="botao-texto" data-voltar>← Voltar</button> · <a href="/manuais">Manuais</a></p>
+</div>
+{% endblock %}

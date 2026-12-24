@@ -23,7 +23,7 @@ status_tarefa_inspecao: PENDENTE_CONCLUIDA_NA
 rotulo_edicao: acervo_edition_version_identifier (ex: 2026, 2027)
 catalog_db: sqlite_fts5_search_index_per_edition (catalog.<rotulo>.db)
 upload_job: publication_zip_upload_and_processing_tracker
-single_flight_lock: concurrency_guard_allowing_only_one_active_upload (uq_publicacoes_upload_jobs_ativo_unico)
+single_flight_lock: os_level_lock_allowing_one_manuals_operation_at_a_time (manuais/trava.py)
 avulsa: standalone_publication_bulletin_or_norm (BS, BO, NPO, BT)
 explorador_acervo: tree_file_explorer_for_manuals
 rbac: role_based_access_control
@@ -33,3 +33,7 @@ csrf: forged_request_protection
 service_layer: business_logic_layer
 soft_delete: logical_disable_without_physical_delete
 r2: cloudflare_s3_compatible_storage
+ciencia: acknowledgement_of_a_change_by_encarregado
+auditoria_dados_mestres: before_after_trail_for_pn_slot_item
+preview_token: signed_token_binding_xlsx_preview_to_process
+LC_xx: defect_id_in_achados_leitura_completa_2026_12

@@ -1,78 +1,130 @@
 """
-scripts/maintenance/limpar_dados_producao.py
+Apaga as panes e as inspeções, para começar a usar o sistema sem os registros de teste.
 
-Limpa todos os dados operacionais temporários de Panes e Inspeções no ambiente de produção,
-mantendo intactos o cadastro da Frota (Aeronaves), o Inventário de Equipamentos (Loc, Slot, PN, SN, etc.),
-o Catálogo de Tipos de Inspeção, Usuários e o Módulo de Publicações.
+    python scripts/maintenance/limpar_dados_producao.py
+
+Feche o sistema antes. O script mostra o que vai sair, guarda uma cópia do banco e só
+continua se for digitada a palavra LIMPAR.
+
+Sai: panes, com anexos e responsáveis; inspeções, com as tarefas; e a ciência dada a elas.
+Fica: todo o resto, inclusive os tipos de inspeção, o catálogo de tarefas, os modelos,
+o inventário, os vencimentos e os pedidos.
 """
 
 import asyncio
+import sqlite3
 import sys
+from datetime import datetime
 from pathlib import Path
-from dotenv import load_dotenv
+
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import AsyncSession
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-load_dotenv()
+import app.bootstrap.main  # noqa: E402, F401  registra todos os modelos
+from app.bootstrap.config import get_settings  # noqa: E402
+from app.bootstrap.database import dispose_engine, get_session_factory  # noqa: E402
+from app.modules.aeronaves.models import Aeronave  # noqa: E402
+from app.modules.encarregado.models import EncarregadoCiencia  # noqa: E402
+from app.modules.inspecoes.models import Inspecao, InspecaoEventoTipo, InspecaoTarefa  # noqa: E402
+from app.modules.panes.models import Anexo, Pane, PaneResponsavel  # noqa: E402
+from app.modules.panes.service import sincronizar_status_aeronave  # noqa: E402
+from app.shared.core.enums import CategoriaCiencia, StatusAeronave, StatusPane  # noqa: E402
+from app.shared.core.storage import get_storage_service  # noqa: E402
 
-from sqlalchemy import delete, update
-from app.bootstrap.database import get_session_factory
+PALAVRA = "LIMPAR"
+SEM_ARQUIVO = ("processando", "ERRO")
 
-# Importar TODOS os modelos para resolução do SQLAlchemy
-import app.modules.auth.models         # noqa: F401
-import app.modules.efetivo.models      # noqa: F401
-import app.modules.aeronaves.models    # noqa: F401
-import app.modules.equipamentos.models # noqa: F401
-import app.modules.vencimentos.models  # noqa: F401
-import app.modules.panes.models        # noqa: F401
-import app.modules.inspecoes.models    # noqa: F401
-import app.modules.calendario.models   # noqa: F401
-import app.modules.publicacoes.models  # noqa: F401
 
-from app.modules.inspecoes.models import Inspecao, InspecaoTarefa, InspecaoEventoTipo, TarefaTemplate, TarefaCatalogo
-from app.modules.panes.models import Pane, Anexo, PaneResponsavel
-from app.modules.aeronaves.models import Aeronave
-from app.shared.core.enums import StatusAeronave
+async def contar(db: AsyncSession) -> dict[str, int]:
+    tabelas = {"panes": Pane, "anexos de panes": Anexo, "inspeções": Inspecao, "tarefas de inspeções": InspecaoTarefa}
+    return {nome: await db.scalar(select(func.count()).select_from(t)) or 0 for nome, t in tabelas.items()}
 
-async def limpar_dados():
-    print("🧹 [Produção] Iniciando limpeza de Panes, Inspeções e Tarefas Template...")
-    
-    AsyncSessionLocal = get_session_factory()
-    async with AsyncSessionLocal() as session:
-        # 1. Limpar tarefas instanciadas, templates e catálogo de tarefas
-        res_t = await session.execute(delete(InspecaoTarefa))
-        res_tmpl = await session.execute(delete(TarefaTemplate))
-        res_cat = await session.execute(delete(TarefaCatalogo))
-        res_et = await session.execute(delete(InspecaoEventoTipo))
-        res_i = await session.execute(delete(Inspecao))
-        
-        # 2. Limpar anexos, responsáveis e panes
-        res_an = await session.execute(delete(Anexo))
-        res_pr = await session.execute(delete(PaneResponsavel))
-        res_p = await session.execute(delete(Pane))
 
-        # 3. Resetar o status de todas as aeronaves ativas para DISPONIVEL
-        res_acft = await session.execute(
-            update(Aeronave)
-            .where(Aeronave.status != StatusAeronave.INATIVA)
-            .values(status=StatusAeronave.DISPONIVEL)
+async def limpar(db: AsyncSession) -> list[str]:
+    """Apaga os registros e devolve os arquivos dos anexos, que saem depois do commit."""
+    arquivos = [c for c in (await db.scalars(select(Anexo.caminho_arquivo))).all() if c and c not in SEM_ARQUIVO]
+    # Só muda a situação de quem está assim por causa do que vai sair (RN-15).
+    com_pane = select(Pane.aeronave_id).where(Pane.status == StatusPane.ABERTA, Pane.ativo.is_(True))
+    aeronaves = (
+        await db.scalars(
+            select(Aeronave.id).where(or_(Aeronave.status == StatusAeronave.INSPECAO, Aeronave.id.in_(com_pane)))
         )
+    ).all()
 
-        await session.commit()
+    await db.execute(
+        delete(EncarregadoCiencia).where(
+            EncarregadoCiencia.categoria.in_([CategoriaCiencia.PANES.value, CategoriaCiencia.INSPECAO.value])
+        )
+    )
+    for tabela in (InspecaoTarefa, InspecaoEventoTipo, Inspecao, Anexo, PaneResponsavel, Pane):
+        await db.execute(delete(tabela))
+    for aeronave_id in aeronaves:
+        await sincronizar_status_aeronave(db, aeronave_id)
+    return arquivos
 
-        print("✅ Clean-up concluído com sucesso:")
-        print(f"   - Inspeções removidas: {res_i.rowcount}")
-        print(f"   - Tarefas instanciadas removidas: {res_t.rowcount}")
-        print(f"   - Tarefas template removidas: {res_tmpl.rowcount}")
-        print(f"   - Tarefas do catálogo removidas: {res_cat.rowcount}")
-        print(f"   - Vínculos de eventos de inspeção removidos: {res_et.rowcount}")
-        print(f"   - Panes removidas: {res_p.rowcount}")
-        print(f"   - Anexos de panes removidos: {res_an.rowcount}")
-        print(f"   - Responsáveis de panes removidos: {res_pr.rowcount}")
-        print(f"   - Aeronaves atualizadas para DISPONIVEL: {res_acft.rowcount}")
-        print("🛡️ Frota, Equipamentos (PN, SN, Slot, Loc) e Tipos de Inspeção (Y, 2A, 2C, etc.) foram mantidos INTACTOS.")
+
+async def apagar_arquivos(arquivos: list[str]) -> list[str]:
+    """Devolve os que não foi possível apagar."""
+    storage, falhas = get_storage_service(), []
+    for caminho in arquivos:
+        try:
+            apagado = await storage.delete(caminho)
+        except Exception as erro:  # um arquivo com problema não impede os outros
+            print(f"   {caminho}: {erro}")
+            apagado = False
+        if not apagado:
+            falhas.append(caminho)
+    return falhas
+
+
+def copiar_banco(url: str) -> Path:
+    origem = Path(make_url(url).database or "")
+    if not origem.is_file():
+        raise FileNotFoundError(f"Banco não encontrado: {origem}")
+    copia = origem.with_name(f"{origem.name}.bak_{datetime.now():%Y%m%d_%H%M%S}_pre_limpeza")
+    de, para = sqlite3.connect(origem), sqlite3.connect(copia)
+    try:
+        de.backup(para)
+        if para.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise RuntimeError("A cópia do banco saiu com defeito.")
+    finally:
+        para.close()
+        de.close()
+    return copia
+
+
+async def main() -> int:
+    url = get_settings().database_url
+    async with get_session_factory()() as db:
+        quantos = await contar(db)
+        print(f"Banco: {make_url(url).database}\nVai apagar:")
+        for nome, total in quantos.items():
+            print(f"   {total} {nome}")
+        if not any(quantos.values()):
+            print("Nada a apagar.")
+            return 0
+        try:
+            resposta = await asyncio.to_thread(input, f"Digite {PALAVRA} para continuar: ")
+        except EOFError:
+            resposta = ""
+        if resposta.strip() != PALAVRA:
+            print("Nada foi alterado.")
+            return 1
+        print(f"Cópia do banco: {await asyncio.to_thread(copiar_banco, url)}")
+        arquivos = await limpar(db)
+        await db.commit()
+    falhas = await apagar_arquivos(arquivos)
+    await dispose_engine()
+    print(f"Pronto. {len(arquivos) - len(falhas)} arquivos de anexos apagados.")
+    if falhas:
+        print("Não foi possível apagar estes arquivos:", *falhas, sep="\n   ")
+    return 0
+
 
 if __name__ == "__main__":
-    asyncio.run(limpar_dados())
+    sys.exit(asyncio.run(main()))

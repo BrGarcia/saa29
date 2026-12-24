@@ -83,6 +83,10 @@ async def run(session: AsyncSession):
         await session.flush()
         print(f"   + {len(CATALOGO_RAW)} tarefas no catálogo.")
 
+    # Modelo já montado, mesmo que só para um tipo, foi ajustado por alguém: não mexe.
+    if await session.scalar(select(TarefaTemplate.id).limit(1)):
+        return
+
     # 2. Templates (Vincular aos tipos que já foram criados pelo seed_inspecoes)
     res_tipos = await session.execute(select(TipoInspecao))
     tipos_dict = {t.codigo: t for t in res_tipos.scalars().all()}

@@ -1,5 +1,7 @@
 # SAA29 – Manual do Usuário e Operação
 
+> Atualizado em 22/12/2026, para a versão 1.5.0.
+
 ## 1. Introdução e Propósito do Projeto
 O **SAA29 (Sistema de Gestão de Panes – Eletrônica A-29)** foi desenvolvido para centralizar, simplificar e dar transparência à gestão da manutenção de aviônicos da frota A-29. O foco principal é garantir que a informação sobre o estado das aeronaves e componentes flua sem ruídos entre quem executa a manutenção e quem a gerencia.
 
@@ -13,78 +15,119 @@ O **SAA29 (Sistema de Gestão de Panes – Eletrônica A-29)** foi desenvolvido 
 ## 2. Visão Geral dos Módulos
 
 ### 📊 Dashboard
-É a sala de situação. Apresenta um resumo em tempo real:
-*   **Status da Frota:** Quantas aeronaves estão disponíveis, em inspeção ou indisponíveis.
-*   **Panes Ativas:** Lista rápida do que precisa de atenção imediata.
-*   **Calendário:** Prazos de inspeções (DPE) e indisponibilidades de pessoal.
+Resumo da situação: status de cada aeronave, panes críticas, vencimentos, inspeções ativas e calendário da semana.
+
+> ⚠️ O cartão de **vencimentos** pode mostrar como em dia um item já vencido. Confira sempre na tela **Vencimentos**.
 
 ### ✈️ Frota (Aeronaves)
-Gerenciamento central das células. Aqui se altera o status operacional da aeronave (Ex: DISPONÍVEL para INDISPONÍVEL).
+Consulta das aeronaves. O status muda sozinho:
+*   abriu pane → **Indisponível**;
+*   abriu inspeção → **Inspeção**;
+*   sem pane aberta e sem inspeção ativa → **Disponível**.
+
+Encarregado e Administrador podem inativar e reativar uma aeronave.
 
 ### 🛠️ Panes
-Onde o trabalho começa. Uma "Pane" é qualquer discrepância eletrônica encontrada.
-*   Registro de descrição, sistema afetado (ATA) e anexos (fotos da falha).
-*   Histórico de quem trabalhou e como a pane foi resolvida.
+Uma "pane" é qualquer discrepância encontrada.
+*   Registro de descrição, sistema afetado (ATA), fotos e PDFs.
+*   Histórico de quem trabalhou e de como foi resolvida.
 
-### 📦 Inventário e Equipamentos
-Controle de "quem está onde". Permite instalar e remover componentes (S/N) de slots específicos das aeronaves, mantendo o histórico de movimentação de material.
+### 📦 Inventário
+Mostra qual equipamento (S/N) está em cada posição da aeronave, com instalação, remoção e histórico. Faça a instalação pelo computador: no celular, a lista de itens disponíveis ainda aparece vazia.
+
+**Conferir com SILOMS:** escolha a aeronave e a planilha baixada do SILOMS para ver as diferenças entre os dois sistemas. Nada é alterado, e a tabela pode ser impressa para a conferência na aeronave. O PDF segue o filtro escolhido; para imprimir tudo, use "Todas".
 
 ### ⏳ Vencimentos
-Monitoramento automático de prazos de calibração, inspeções de itens e limites de vida (TLV/CRI). O sistema avisa visualmente quando um item está próximo do vencimento.
+Prazos de calibração e teste de cada equipamento. O aviso começa 30 dias antes. Se o prazo precisar de extensão, o Encarregado ou o Inspetor registra a prorrogação com o número do documento.
 
 ### 📅 Inspeções
-Gestão de revisões programadas (Fases Y, A, C). Inclui lista de tarefas obrigatórias que devem ser marcadas como concluídas para que a aeronave retorne ao status disponível.
+Revisões programadas (Y, A, C e outras), com lista de tarefas e data prevista de entrega (DPE). Permite imprimir a Ordem de Inspeção e o checklist. Ao lançar uma tarefa feita por um colega, escolha o nome dele em **Executado por**.
+
+### 🗓️ Calendário
+Férias, dispensas e serviços da equipe, junto com as entregas previstas das inspeções. Eventos particulares aparecem sem detalhes para os colegas.
+
+### 📚 Publicações
+Manuais técnicos da aeronave, no ícone **Manuais** do menu: navegação por manual e capítulo, leitura na própria tela e links que levam de um manual ao outro. A busca aceita palavra, código ATA, P/N ou código de falha, como `ADC 001`, e mostra o procedimento do FIM. **Lado a lado** abre dois documentos juntos. A estrela guarda manuais e documentos em **Favoritos**, e **Recentes** reabre cada um na página em que você parou. Realces, notas e desenhos feitos no visualizador são guardados sozinhos. Favoritos, histórico e anotações são só seus, em qualquer computador. Boletins e normas ficam em **Publicações avulsas**, com as aeronaves a que se aplicam.
+
+Nos detalhes da pane, o cartão **Procedimentos do FIM** leva direto ao procedimento: digite a mensagem mostrada na aeronave, como `ADC 001`, ou escolha na lista do ATA.
+
+### 🧾 Central de Pedidos
+Acompanhamento dos pedidos de material. O número é o emitido pelo sistema da FAB; aqui ele é apenas transcrito. Marcar como atendido não altera o inventário. Pedido excluído pode ser restaurado em **Ver excluídos**.
+
+### 👁️ Ciência de Alterações
+Lista o que mudou em panes, inspeções, inventário e vencimentos. O item fica ali até o Encarregado dar ciência, um a um ou com **Dar ciência em todos**, por categoria. Os demais podem consultar.
+
+### 📱 Celular (`/m/`)
+Versão para a linha de voo. Cada aeronave tem quatro abas: Panes, Inspeções, Vencimentos e Inventário. Pode ser instalada na tela inicial, mas **precisa de conexão** para gravar.
+
+### ⚙️ Configurações
+Cadastros do sistema. Só o Administrador acessa.
 
 ---
 
 ## 3. Papéis e Responsabilidades
 
-O sistema adapta-se ao seu nível de acesso. Veja o que é esperado de cada perfil:
-
 ### 🔧 Mantenedor
-*   **O que faz:** Abre panes ao identificar falhas, registra a execução de tarefas de inspeção, instala/remove equipamentos e resolve panes.
-*   **O que é esperado:** Registro fiel e detalhado das ações realizadas. Fotos de boa qualidade em panes facilitam o diagnóstico.
-*   **O que não pode fazer:** Alterar configurações do sistema, gerenciar o efetivo ou apagar registros de terceiros.
+*   **O que faz:** registra e conclui panes, executa tarefas de inspeção, instala e remove equipamentos e registra a execução de vencimentos.
+*   **O que é esperado:** registro fiel e detalhado. Boas fotos ajudam o diagnóstico.
+*   **O que não pode fazer:** editar a descrição de uma pane já criada, abrir inspeções ou alterar configurações.
 
 ### 🛡️ Inspetor
-*   **O que faz:** Vistoria o trabalho realizado pelos mantenedores. Tem poder de validar ou reabrir tarefas e panes.
-*   **O que é esperado:** Rigor na conferência. O Inspetor é a última barreira de segurança antes da aeronave voar.
-*   **O que não pode fazer:** O Inspetor **não deve** ser o mesmo que executou a tarefa (segregação de funções).
+*   **O que faz:** abre, acompanha, conclui e cancela inspeções; prorroga vencimentos; cuida de pedidos e de publicações avulsas.
+*   **O que é esperado:** rigor na conferência. É a última barreira de segurança antes do voo.
+*   **Atenção:** pode executar tarefas do checklist, porque o efetivo é reduzido. O nome de quem executou fica registrado.
 
 ### 📋 Encarregado
-*   **O que faz:** Gerencia a prioridade das panes, aloca o pessoal e decide o status operacional da frota.
-*   **O que é esperado:** Visão sistêmica. Manter o dashboard limpo e as prioridades claras para a equipe.
-*   **O que não pode fazer:** Embora tenha permissões amplas, não deve atropelar o fluxo de inspeção sem a devida validação técnica.
+*   **O que faz:** distribui panes, coordena inspeções, corrige o inventário, inativa aeronaves e dá ciência das alterações.
+*   **O que é esperado:** visão do conjunto e prioridades claras para a equipe.
 
 ### ⚙️ Administrador
-*   **O que faz:** Configura o sistema, cadastra novos usuários, gerencia a frota e o catálogo de equipamentos.
-*   **O que é esperado:** Manutenção da integridade dos dados e suporte aos usuários.
+*   **O que faz:** cadastra usuários, aeronaves, equipamentos e regras de vencimento.
+*   **O que é esperado:** cuidar da integridade dos dados. Não use este perfil na operação diária.
+
+A tabela completa está em [`RBAC.md`](../architecture/RBAC.md).
 
 ---
 
 ## 4. Guia de Referência Rápida (Passo a Passo)
 
-### Para o Mantenedor: "Encontrei uma falha na aeronave"
-1.  Acesse **Panes** > **Nova Pane**.
-2.  Selecione a **Aeronave**, o **Sistema (ATA)** e descreva a falha.
-3.  **Anexe uma foto** se possível. Clique em **Salvar**.
-4.  Ao consertar, vá na pane e clique em **Resolver**, descrevendo a ação corretiva.
+### "Encontrei uma falha na aeronave"
+1.  Em **Panes**, clique em **Registrar Pane** (no celular, **Nova Pane**).
+2.  Escolha a **aeronave** e o **sistema (ATA)** e descreva a falha.
+3.  Se possível, **anexe uma foto** e salve.
+4.  Depois do conserto, abra a pane, clique em **Concluir e Assinar** e descreva o que foi feito.
 
-### Para o Encarregado: "Preciso saber quais aviões voam amanhã"
-1.  Olhe o **Dashboard** no card **Status da Frota**.
-2.  Aeronaves em **Verde (Disponível)** estão prontas.
-3.  Aeronaves em **Laranja (Inspeção)**: clique para ver a data de conclusão prevista (DPE) no calendário.
+### "Preciso saber quais aeronaves voam amanhã"
+1.  Veja o status da frota no **Dashboard**.
+2.  Para as que estão em inspeção, consulte a data prevista (DPE) no **Calendário** ou em **Inspeções**.
+3.  Confirme os prazos dos equipamentos em **Vencimentos**.
 
-### Para o Inspetor: "Preciso liberar uma aeronave que saiu de inspeção"
-1.  Vá em **Inspeções** > Selecione a inspeção da aeronave.
-2.  Confira se todas as tarefas estão **Concluídas**.
-3.  Verifique se não há panes **Abertas** impeditivas para aquela aeronave.
-4.  Clique em **Concluir Inspeção**. O status da aeronave voltará automaticamente para **Disponível**.
+### "Preciso liberar uma aeronave que saiu de inspeção"
+1.  Em **Inspeções**, abra a inspeção da aeronave.
+2.  Confira se as tarefas obrigatórias estão **Concluídas** ou marcadas como **N/A**.
+3.  Conclua a inspeção.
+4.  A aeronave volta a **Disponível** somente se não houver pane aberta nem outra inspeção ativa. Com pane aberta, ela fica **Indisponível**. O sistema informa a situação ao concluir.
 
-### Para Todos: "Vou sair de férias/licença"
-1.  Acesse o módulo **Efetivo** (ou seu Perfil).
-2.  Clique em **Registrar Indisponibilidade**.
-3.  Selecione o motivo e o período. Isso aparecerá no calendário para o Encarregado planejar as equipes.
+### "Fiz a calibração de um equipamento"
+1.  Em **Vencimentos**, localize a aeronave e o equipamento.
+2.  Abra o controle e registre a **data da execução**. O novo prazo é calculado sozinho.
+
+### "Vou sair de férias"
+1.  Abra o **Calendário** e crie um evento.
+2.  Escolha o tipo, informe o início e o fim e salve.
+
+### "Preciso consultar um manual"
+1.  Em **Manuais**, escolha o manual ou pesquise uma palavra ou o código de falha.
+2.  Confira a revisão indicada no alto da tela antes de usar o procedimento.
+
+### "Chegou uma revisão nova dos manuais"
+*Administrador, Inspetor ou Encarregado, num computador.*
+1.  Em **Manuais**, abra **Atualizar** e clique em **Escolher pasta**. O Administrador também encontra o botão em **Configurações**. Escolha o drive do DVD, a pasta **Data** dele ou a pasta de um manual só; o sistema reconhece se é o Program ou o Program_Operational. O navegador pergunta se pode enviar os arquivos; confirme.
+2.  Confira a tabela do que muda e clique em **Atualizar**. Não feche a página até o envio terminar.
+3.  Se algo der errado, use **Voltar a esta revisão**. A revisão que saiu fica guardada até alguém apagar.
+4.  Para consultar a edição antiga, abra o manual e use o link **Edições antigas**. Ela não vale para o serviço.
+
+O aviso amarelo **Revisão anterior** marca um documento que o sumário cita, mas que não veio no DVD: ele é da revisão indicada no aviso.
 
 ---
 

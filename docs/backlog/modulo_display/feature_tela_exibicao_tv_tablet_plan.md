@@ -4,6 +4,7 @@
 > **Data:** 2026-08-16
 > **Referência:** `docs/backlog/feature_tela_exibicao_tv_tablet.md` (revisada contra o código em 2026-08-16)
 > **Status:** 🟢 Pronto para execução
+> **Nota de 22/12/2026:** `app/shared/core/helpers.py` foi removido (LC-23). As funções que este plano cria ali devem ficar no serviço do módulo dono da regra.
 > **Escopo deste documento:** passo a passo técnico para implementar o painel de exibição contínua (TV de hangar / tablet), ancorado nos padrões reais já existentes no repositório. As páginas `mobile/base_mobile.html` e `publicacoes_viewer.js` (tela cheia) são as referências de estilo mais próximas; o módulo `dashboard` existente é a referência de service 100% leitura.
 
 > ⚠️ **Nota de coordenação:** este plano toca arquivos **compartilhados** com o restante do sistema

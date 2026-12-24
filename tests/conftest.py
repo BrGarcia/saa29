@@ -35,7 +35,8 @@ from app.bootstrap.main import app
 from app.bootstrap.database import Base, dispose_engine
 from app.bootstrap.dependencies import get_db, get_current_user
 from app.modules.auth.models import Usuario
-from app.modules.auth.security import hash_senha, criar_token
+from app.modules.auth.security import hash_senha, criar_token_de_acesso
+from app.shared.core.db_utils import registrar_funcoes_sqlite
 from app.shared.middleware.csrf import TESTING_CSRF_BYPASS_SECRET
 
 # --- Engine de testes (SQLite in-memory) ---
@@ -50,13 +51,14 @@ test_engine = create_async_engine(
 @event.listens_for(test_engine.sync_engine, "connect")
 def _enable_sqlite_pragmas(dbapi_connection, connection_record):
     cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
     cursor.execute("PRAGMA journal_mode=WAL")
     cursor.execute("PRAGMA synchronous=NORMAL")
     cursor.close()
+    registrar_funcoes_sqlite(dbapi_connection)
     # Desliga o begin/commit implícito do driver pysqlite/aiosqlite: sem isto,
     # SAVEPOINT (`Session.begin_nested()`, usado por
-    # `calendario.service.create_event_type` e — a partir da correção do
-    # RISCO-01 — por `publicacoes.service._favoritar`/`obter_ou_criar_edicao`)
+    # `calendario.service.create_event_type` e pelas publicações avulsas)
     # é "liberado" (RELEASE SAVEPOINT) de um jeito que o driver confunde com
     # commit implícito da transação inteira: um `session.rollback()` LOGO
     # DEPOIS não desfaz nada, e a linha sobrevive para o próximo teste que
@@ -178,10 +180,18 @@ async def criar_tabelas():
 
 @pytest_asyncio.fixture
 async def db() -> AsyncSession:
-    """Sessão de banco com rollback automático após cada teste."""
-    async with TestSessionLocal() as session:
-        yield session
-        await session.rollback()
+    """Sessão de banco desfeita por inteiro após cada teste.
+
+    A sessão roda dentro de uma transação externa: um `commit()` feito pela
+    aplicação fecha só um savepoint, e o rollback final desfaz tudo. Sem isso,
+    rotas que gravam explicitamente deixavam dados para o teste seguinte.
+    """
+    async with test_engine.connect() as conexao:
+        transacao = await conexao.begin()
+        async with TestSessionLocal(bind=conexao, join_transaction_mode="create_savepoint") as session:
+            yield session
+        if transacao.is_active:
+            await transacao.rollback()
 
 
 @pytest_asyncio.fixture
@@ -321,6 +331,22 @@ async def usuario_no_banco(db: AsyncSession, dados_usuario_valido: dict) -> Usua
 
 
 @pytest_asyncio.fixture
+async def usuario_id(db: AsyncSession) -> uuid.UUID:
+    """ID de um usuário gravado no banco, para chamar serviços que registram autoria.
+
+    As chaves estrangeiras estão ligadas na suíte: um `uuid.uuid4()` solto
+    falha aqui, como falharia na aplicação.
+    """
+    usuario = Usuario(
+        nome="Autor de Teste", posto="Sgt", especialidade="ELT", funcao="MANTENEDOR",
+        username=f"autor_{uuid.uuid4().hex[:8]}", senha_hash="nao-usada-para-login",  # noqa: S106
+    )
+    db.add(usuario)
+    await db.flush()
+    return usuario.id
+
+
+@pytest_asyncio.fixture
 async def usuario_e_token(
     client: AsyncClient,
     db: AsyncSession,
@@ -345,7 +371,7 @@ async def usuario_e_token(
     await db.flush()
 
     # Gerar token JWT
-    token = criar_token(dados={"sub": usuario.username})
+    token = criar_token_de_acesso(usuario)
 
     return {
         "usuario": usuario,
@@ -410,7 +436,7 @@ async def usuario_mantenedor_e_token(
     db.add(usuario)
     await db.flush()
 
-    token = criar_token(dados={"sub": usuario.username})
+    token = criar_token_de_acesso(usuario)
     return {
         "usuario": usuario,
         "token": token,
@@ -436,7 +462,7 @@ async def usuario_encarregado_e_token(
     db.add(usuario)
     await db.flush()
 
-    token = criar_token(dados={"sub": usuario.username})
+    token = criar_token_de_acesso(usuario)
     return {
         "usuario": usuario,
         "token": token,

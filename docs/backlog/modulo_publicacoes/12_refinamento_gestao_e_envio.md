@@ -1,5 +1,7 @@
 # Refinamento — Gestão e Envio das Publicações a partir do Disco Completo
 
+> **Nota de 22/12/2026:** conferido no código: **B-01, B-02, B-04 e B-05 estão corrigidos**. O B-03 também, com outra solução: extensões perigosas são ignoradas, em vez de haver uma lista do que é permitido. Do B-06, a retomada do acompanhamento foi entregue; o reenvio de uma parte com falha, não. As seções 3, 5, 6 e 7 (remessas acumulativas) **não foram implementadas**.
+
 > **Data:** 2026-08-10 · **Escopo:** especificação executável, sem código nesta entrega.
 >
 > Este documento traduz os achados de

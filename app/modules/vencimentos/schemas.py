@@ -4,9 +4,18 @@ Schemas Pydantic v2 para Inteligência Temporal e Vencimentos.
 """
 
 import uuid
-from datetime import datetime, date
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-from app.shared.core.enums import StatusVencimento, OrigemControle
+from datetime import date
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+
+from app.shared.core.enums import OrigemControle, StatusVencimento
+from app.shared.core.tempo import DataHoraLocal, hoje_local
+
+CodigoControle = Annotated[
+    str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=10)
+]
+TextoOpcional = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None
 
 
 # ============================================================
@@ -15,12 +24,12 @@ from app.shared.core.enums import StatusVencimento, OrigemControle
 
 class TipoControleCreate(BaseModel):
     """Catálogo de códigos de controle. Periodicidade definida em EquipamentoControle."""
-    nome: str = Field(..., max_length=10)
+    nome: CodigoControle
     descricao: str | None = None
 
 class TipoControleUpdate(BaseModel):
     """Atualização de tipo de controle existente."""
-    nome: str | None = Field(default=None, max_length=10)
+    nome: CodigoControle | None = None
     descricao: str | None = None
 
 class TipoControleOut(BaseModel):
@@ -28,7 +37,7 @@ class TipoControleOut(BaseModel):
     id: uuid.UUID
     nome: str
     descricao: str | None
-    created_at: datetime
+    created_at: DataHoraLocal
 
 
 # ============================================================
@@ -46,8 +55,8 @@ class EquipamentoControleOut(BaseModel):
     modelo_id: uuid.UUID
     tipo_controle_id: uuid.UUID
     periodicidade_meses: int
-    created_at: datetime
-    updated_at: datetime | None = None
+    created_at: DataHoraLocal
+    updated_at: DataHoraLocal | None = None
     alterado_por_id: uuid.UUID | None = None
 
     # Campos auxiliares para o frontend
@@ -61,12 +70,14 @@ class EquipamentoControleOut(BaseModel):
 
 class ControleVencimentoUpdate(BaseModel):
     data_ultima_exec: date
-    observacao: str | None = None
+    observacao: TextoOpcional = None
+    # Data anterior à última execução: só com confirmação e motivo em `observacao`.
+    confirmar_retroativa: bool = False
 
     @field_validator("data_ultima_exec")
     @classmethod
     def data_nao_pode_ser_futura(cls, v: date) -> date:
-        if v > date.today():
+        if v > hoje_local():
             raise ValueError("Data de execução não pode estar no futuro.")
         return v
 
@@ -80,7 +91,9 @@ class ControleVencimentoOut(BaseModel):
     status: StatusVencimento
     origem: OrigemControle
     executado_por_id: uuid.UUID | None = None
-    created_at: datetime
+    prorrogado: bool = False
+    data_nova_vencimento: date | None = None
+    created_at: DataHoraLocal
 
 
 class ExecucaoVencimentoHistoricoOut(BaseModel):
@@ -93,7 +106,7 @@ class ExecucaoVencimentoHistoricoOut(BaseModel):
     periodicidade_meses: int
     executado_por_id: uuid.UUID | None
     observacao: str | None
-    registrado_em: datetime
+    registrado_em: DataHoraLocal
 
 
 # ============================================================
@@ -107,7 +120,8 @@ class VencimentoCelulaOut(BaseModel):
     data_ultima_exec: date | None = None
     executado_por_trigrama: str | None = None
     data_vencimento: date | None = None
-    status: str | None = None  # OK, VENCENDO, VENCIDO, PRORROGADO
+    periodicidade_meses: int
+    status: str  # OK, VENCENDO, VENCIDO, PRORROGADO ou DESINSTALADO (posição vazia)
     prorrogado: bool = False
     data_nova_vencimento: date | None = None
     numero_documento_prorrogacao: str | None = None
@@ -141,11 +155,13 @@ class MatrizVencimentosOut(BaseModel):
 # ============================================================
 
 class ProrrogacaoVencimentoCreate(BaseModel):
-    numero_documento: str
+    numero_documento: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)
+    ]
     data_concessao: date
-    dias_adicionais: int
-    motivo: str | None = None
-    observacao: str | None = None
+    dias_adicionais: int = Field(..., ge=1, le=365)
+    motivo: TextoOpcional = None
+    observacao: TextoOpcional = None
 
 class ProrrogacaoVencimentoOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -159,4 +175,4 @@ class ProrrogacaoVencimentoOut(BaseModel):
     observacao: str | None
     registrado_por_id: uuid.UUID | None
     ativo: bool
-    created_at: datetime
+    created_at: DataHoraLocal

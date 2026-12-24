@@ -449,6 +449,18 @@
         font-family: monospace;
         font-weight: 600;
     }
+
+    .exec-retroativa {
+        margin-top: 1rem;
+        padding: 0.75rem;
+        border: 1px solid var(--status-warning);
+        border-radius: var(--radius-md);
+        font-size: 0.85rem;
+    }
+
+    .exec-retroativa .form-label {
+        margin-top: 0.5rem;
+    }
 </style>
 
 <!-- Modal para Registro de Execução -->
@@ -465,7 +477,6 @@
             </button>
         </div>
         <form id="formExecutarControle">
-            <input type="hidden" id="exec-vencimento-id">
             <div
                 style="margin-bottom: 1.5rem; padding: 1rem; background: rgba(0,0,0,0.05); border-radius: var(--radius-md);">
                 <p
@@ -478,6 +489,13 @@
             <div class="form-group">
                 <label class="form-label">Data de Execução *</label>
                 <input type="date" id="exec-data-input" class="form-input" required>
+                <small id="exec-previa" style="color: var(--text-secondary); font-size: 0.8rem;"></small>
+            </div>
+            <div id="exec-retroativa" class="exec-retroativa" hidden>
+                <strong>Data anterior à última execução</strong>
+                <label class="form-label" for="exec-motivo-input">Motivo *</label>
+                <textarea id="exec-motivo-input" class="form-input" rows="2" maxlength="500"
+                    placeholder="Ex.: bateria instalada hoje, fabricada em ago/2024"></textarea>
             </div>
             <div id="exec-prorrog-alert"
                 style="display: none; margin-top: 1rem; padding: 0.75rem; background: var(--status-prorrogado-bg); border: 1px solid var(--status-prorrogado); border-radius: var(--radius-md); font-size: 0.8rem; color: var(--status-prorrogado);">
@@ -531,8 +549,6 @@
             </button>
         </div>
         <form id="formProrrogarVencimento">
-            <input type="hidden" id="prorrog-vencimento-id">
-
             <div
                 style="margin-bottom: 1.5rem; padding: 1rem; background: var(--status-prorrogado-bg); border-radius: var(--radius-md); border: 1px solid var(--status-prorrogado);">
                 <p
@@ -544,7 +560,7 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
                 <div class="form-group">
                     <label class="form-label">Nº A.T. *</label>
-                    <input type="text" id="prorrog-doc-input" class="form-input" placeholder="Ex: 68500000XXXX"
+                    <input type="text" id="prorrog-doc-input" maxlength="50" class="form-input" placeholder="Ex: 68500000XXXX"
                         required>
                 </div>
                 <div class="form-group">
@@ -557,13 +573,12 @@
                 <label class="form-label">Dias Adicionais *</label>
                 <input type="number" id="prorrog-dias-input" class="form-input" min="1" max="365" placeholder="Qtd dias"
                     required>
-                <small style="color: var(--text-secondary); font-size: 0.75rem;">A nova data será calculada a partir do
-                    vencimento original.</small>
+                <small id="prorrog-previa" style="color: var(--text-secondary); font-size: 0.8rem;"></small>
             </div>
 
             <div class="form-group">
                 <label class="form-label">Motivo / Justificativa</label>
-                <textarea id="prorrog-motivo-input" class="form-input" rows="3"
+                <textarea id="prorrog-motivo-input" class="form-input" rows="3" maxlength="500"
                     placeholder="Descreva brevemente o motivo da prorrogação..."></textarea>
             </div>
 

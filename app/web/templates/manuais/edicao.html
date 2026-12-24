@@ -1,0 +1,35 @@
+{# Manual ou capítulo de uma edição antiga, guardada quando a nova chegou. Só consulta. #}
+{% extends "manuais/_catalogo.html" %}
+{% block titulo %}{{ capitulo or nome_curto }} — edição antiga — Manuais{% endblock %}
+{% block corpo %}
+{% set raiz = base ~ "/manual/" ~ pasta|url %}
+<header class="barra"><nav class="trilha" aria-label="Trilha">
+  <a href="/manuais">Manuais</a> <span class="sep" aria-hidden="true">›</span>
+  {% if trilha %}<a href="{{ raiz }}">{{ nome_curto }} (edição antiga)</a>{% else %}<strong>{{ nome_curto }} (edição antiga)</strong>{% endif %}
+  {%- for c in trilha %}
+  <span class="sep" aria-hidden="true">›</span>
+  {% if loop.last %}<strong>{{ c.rotulo }}</strong>{% else %}<a href="{{ raiz }}/{{ c.caminho|url }}">{{ c.rotulo }}</a>{% endif %}
+  {%- endfor %}
+</nav></header>
+<div class="lista">
+  <div class="cabeca"><h1><span class="sigla">{{ nome_curto }}</span> {{ descricao }}</h1></div>
+  <p class="faixa antiga" role="note"><strong>Edição antiga: {{ revisao_texto }}.</strong> Só para consulta, não vale para o serviço.
+    {%- if em_uso %} <a href="/manuais/manual/{{ pasta|url }}">Abrir a edição em uso</a>{% endif %}</p>
+  {% if capitulo %}<h2>{{ capitulo }}</h2>{% endif %}
+  {% if capitulos %}
+  <ul class="itens">
+  {%- for c in capitulos %}
+    <li class="pasta"><a href="{{ raiz }}/{{ c.caminho|url }}"><span class="nome">{{ c.rotulo }}</span><span class="n">{{ c.documentos }} doc.</span></a></li>
+  {%- endfor %}
+  </ul>
+  {% endif %}
+  {% if documentos %}
+  <ul class="itens documentos">
+  {%- for d in documentos %}
+    <li><a href="{{ base }}/doc/{{ d.caminho|url }}"><span class="nome">{{ d.titulo }}</span>
+      {%- with a = anterior(d.caminho) %}{% if a %} <span class="selo anterior">{{ a }}</span>{% endif %}{% endwith %}</a></li>
+  {%- endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endblock %}

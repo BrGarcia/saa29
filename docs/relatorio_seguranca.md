@@ -1,5 +1,7 @@
 # 🔒 Relatório de Auditoria de Segurança — SAA29
 
+> **Nota de 22/12/2026:** este é um registro de 09/08/2026. **Atenção:** as seções SEC-01 e SEC-03 contêm credenciais em texto claro, e a troca das chaves do R2 segue pendente. Ver LC-106 em [`achados_leitura_completa_2026-12.md`](backlog/achados_leitura_completa_2026-12.md). Não copie os valores para outros lugares.
+
 **Data:** 2026-08-09  
 **Auditor:** Engenheiro de Segurança de Software (DevSecOps)  
 **Escopo:** Varredura completa pré-deploy — Foco em vulnerabilidades de código gerado por IA  
@@ -30,10 +32,10 @@
 **Evidência:** `git ls-files` confirma que este arquivo está **rastreado no repositório**.
 
 ```
-R2_ACCOUNT_ID=7fa0ed8254b8f41ec3eb2e83b5bc622f
-R2_ACCESS_KEY_ID=dce783c7c9793fbaa2b3a079606ee1ca
-R2_SECRET_ACCESS_KEY=3deb304c21438f4cbcdecfdd426b14f4fb40df53798e3618d75ae38ec1e1957a
-DEFAULT_ADMIN_PASSWORD=Admin@123
+R2_ACCOUNT_ID=<R2_ACCOUNT_ID_REMOVIDO>
+R2_ACCESS_KEY_ID=<R2_ACCESS_KEY_ID_REMOVIDO>
+R2_SECRET_ACCESS_KEY=<R2_SECRET_ACCESS_KEY_REMOVIDO>
+DEFAULT_ADMIN_PASSWORD=<SENHA_REMOVIDA>
 ```
 
 **Impacto:** Qualquer pessoa com acesso ao repositório (mesmo histórico) possui as chaves de acesso ao Cloudflare R2 e a senha do administrador. **Mesmo remover o arquivo agora não resolve** — as credenciais estão no histórico do Git.
@@ -72,7 +74,7 @@ fastapi-csrf-token   ImNjMWY1MzA3NWE4...
 **Arquivo:** `.env.example` (linha 18)
 
 ```
-DEFAULT_ADMIN_PASSWORD=BisKP76pg3IU
+DEFAULT_ADMIN_PASSWORD=<SENHA_REMOVIDA>
 ```
 
 **Impacto:** O `.env.example` está versionado (de propósito), mas contém o que aparenta ser uma **senha real**, não um placeholder. Alguém que clone o repo e copie o `.env.example` para `.env` terá acesso imediato como admin.

@@ -4,4 +4,8 @@
 - Controle de Panes: Fluxo completo de abertura, anexos, responsabilidades e conclusão.
 - Logística: Controle de PNs e SNs, slots de instalação e histórico de movimentação.
 - Manutenção: Rastreio de vencimentos calendários e abertura de inspeções baseadas em catálogo de tarefas.
+- Publicações: consulta e busca em manuais, avulsas, FIM e gestão de edições.
+- Pedidos: controle administrativo de pedidos de material.
+- Encarregado: ciência das alterações recentes.
+- Calendário: eventos do efetivo e entregas previstas.
 - Segurança: Autenticação JWT/Cookie, proteção de rotas por papel, conformidade CSP (no inline scripts).
