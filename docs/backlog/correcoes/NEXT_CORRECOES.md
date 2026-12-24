@@ -9,7 +9,8 @@
 | **Etapa atual** | 11 · Limpeza final (aguardando validação) |
 | **Branch** | `fix/etapa-11-limpeza` |
 | **Resolvidos** | 108 de 118. Em andamento: LC-106 |
-| **Testes** | 1248 (1247 passam, 1 pulado) e mais 77 no Chrome |
+| **Testes** | 1274 (1273 passam, 1 pulado) e mais 78 no Chrome |
+| **Em paralelo** | `feat/manuais-completar-revisao`, criada a partir da etapa 11 (aguardando validação) |
 
 ## 2. Próximos passos
 
@@ -54,12 +55,13 @@
 - [x] Correções da etapa 11: LC-98, LC-101, LC-103 a LC-105 e LC-115, encontrado nela.
 - [x] [Revisão dos achados](../revisao_dos_achados_2026-12-23.md), com LC-116 e LC-117 corrigidos.
 - [x] LC-118, da revisão: login pedido fora de hora ao trocar de página.
-- [ ] Validação da etapa 11 pelo responsável.
+- [x] [SSM completado com a revisão anterior](../resolvidos/modulo_publicacoes/RV-07_ssm_completado_com_a_revisao_anterior.md) (RV-07) e [atualização pelo DVD, com edições antigas](../resolvidos/modulo_publicacoes/atualizacao_pelo_dvd_e_edicoes_antigas.md).
+- [ ] Validação da etapa 11 e das mudanças nos manuais pelo responsável.
 - [ ] Merge na `development`.
 
 ## 3. Depende do responsável
 
-- [ ] **PDFs do módulo antigo** (`var/publicacoes`): decidir o que fazer com a pasta. A [comparação](../modulo_publicacoes/14_plano_incorporacao_manuais_a29.md#comparação-com-os-pdfs-antigos) mostrou que faltam 114 desenhos do SSM no acervo novo ([RV-07](../revisao_dos_achados_2026-12-23.md)). **Não apagar** até resolver.
+- [ ] **PDFs do módulo antigo** (`var/publicacoes`): decidir o que fazer com a pasta. A [comparação](../modulo_publicacoes/14_plano_incorporacao_manuais_a29.md#comparação-com-os-pdfs-antigos) mostrou que faltavam 114 desenhos do SSM; 112 já foram copiados para o acervo novo ([RV-07](../revisao_dos_achados_2026-12-23.md)). **Não apagar** sem nova autorização.
 - [ ] **Pasta `scratch/`:** decidir sobre a chave de acesso à VPS e os dois scripts de senha guardados nela, fora do Git.
 - [ ] **Entre as etapas 10 e 11, ou antes, se possível:** trazer uma planilha real do SILOMS, guardada **fora da pasta do projeto**, para a [verificação em aberto](ROADMAP_CORRECOES.md#5-verificação-em-aberto-planilha-real-do-siloms).
 - [x] **Etapa 11:** cópia dos manuais testada no R2 real, com a chave nova, em 23/12/2026.

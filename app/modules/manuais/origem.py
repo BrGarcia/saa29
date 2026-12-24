@@ -6,8 +6,10 @@ TXT que dizem a revisão. Isso basta para comparar com o acervo sem enviar nenhu
 Formatos aceitos:
 
     data      uma pasta com um manual em cada subpasta (o acervo, ou uma cópia dele);
-    legado    a mídia original da Embraer, com Program/ e Program_Operational/. O mesmo manual
-              aparece em até três gerações: vale a mais nova, inteira, sem misturar arquivos.
+    disco     um DVD da Embraer (Program ou Program_Operational), os dois juntos, ou só a pasta
+              Data de um deles. O mesmo manual aparece em mais de uma geração: vale a de revisão
+              mais nova, inteira. As outras só servem para completar o que faltou nela
+              (completar.py).
 """
 
 from __future__ import annotations
@@ -19,14 +21,14 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from . import catalogo
+from . import catalogo, completar
 
-# Gerações da mídia legada, da mais nova para a mais antiga → pasta dos version/<MANUAL>.txt
-GERACOES = {
-    "program/data/data-alx/data": None,
-    "program/data": "program/version",
-    "program_operational/data": "program_operational/version",
-}
+PROGRAM, OPERACIONAL = "Program", "Program_Operational"
+# A geração mais nova de um DVD vem dentro da pasta Data dele.
+DATA_NOVA = "data-alx/data"
+# O que só existe na raiz do DVD operacional, e os manuais que só ele traz.
+ARQUIVOS_DO_OPERACIONAL = ("dopdata.exe", "dopdata.ini", "installation_operational.pdf")
+MANUAIS_DO_OPERACIONAL = {"1bs_alx_0000", "2bi_alx_0000", "5npo_alx_0000"}
 NAO_E_MANUAL = {"data-alx", catalogo.PASTA_VERSION}
 # A mesma publicação com nome de pasta diferente entre gerações.
 ALIAS = {"bo_314pt_0000": "bo_314pt"}
@@ -60,13 +62,16 @@ class Fonte:
     arquivos: dict[str, Arquivo]  # caminho dentro do manual → arquivo
     revisao: catalogo.Revisao
     version_txt: Arquivo | None = None
+    # revisões mais antigas do mesmo manual, só com os arquivos que podem completá-lo
+    anteriores: list[Fonte] = field(default_factory=list)
 
     @property
     def bytes(self) -> int:
-        return sum(a.bytes for a in self.arquivos.values())
+        proprios = sum(a.bytes for a in self.arquivos.values())
+        return proprios + sum(f.bytes for f in self.anteriores)
 
     def listagem(self) -> dict[str, int]:
-        return {c.lower(): a.bytes for c, a in self.arquivos.items()}
+        return completar.sem_os_completados({c.lower(): a.bytes for c, a in self.arquivos.items()})
 
 
 @dataclass
@@ -75,6 +80,16 @@ class Origem:
     raiz: dict[str, Arquivo] = field(default_factory=dict)  # XML da raiz, pelo nome
     raiz_xml: catalogo.Raiz = field(default_factory=lambda: catalogo.Raiz({}, {}))
     avisos: list[str] = field(default_factory=list)
+    discos: list[str] = field(default_factory=list)  # PROGRAM, OPERACIONAL ou nenhum
+
+
+@dataclass(frozen=True)
+class Disco:
+    """Um DVD da Embraer, onde quer que esteja na pasta escolhida."""
+
+    nome: str
+    data: PurePosixPath
+    version: PurePosixPath | None
 
 
 def chave(nome: str) -> str:
@@ -176,6 +191,8 @@ def _montar_arvore(lista: Iterable[tuple[str, int, float]]) -> tuple[_Arvore, di
         if indice >= MAX_ARQUIVOS:
             raise OrigemInvalida("A pasta tem arquivos demais. Escolha a que traz os manuais.")
         caminhos[indice] = caminho
+        # a raiz de um DVD não tem nome: conforme o navegador, o caminho começa por "E:/"
+        caminho = re.sub(r"^[A-Za-z]:[/\\]*", "", caminho)
         if not all(visivel(p) for p in caminho.split("/") if p):
             continue
         seguro = caminho_seguro(caminho)
@@ -188,31 +205,75 @@ def _montar_arvore(lista: Iterable[tuple[str, int, float]]) -> tuple[_Arvore, di
     return _Arvore(arquivos), caminhos
 
 
+def _nome_do_disco(arvore: _Arvore, raiz: PurePosixPath | None, data: PurePosixPath) -> str:
+    if raiz is not None and any(arvore.achar(raiz / n) for n in ARQUIVOS_DO_OPERACIONAL):
+        return OPERACIONAL
+    if raiz is not None and raiz.name.lower() in (PROGRAM.lower(), OPERACIONAL.lower()):
+        return OPERACIONAL if raiz.name.lower() == OPERACIONAL.lower() else PROGRAM
+    if any(m.name.lower() in MANUAIS_DO_OPERACIONAL for m in arvore.manuais(data)):
+        return OPERACIONAL
+    return PROGRAM
+
+
+def _disco(arvore: _Arvore, pasta: PurePosixPath) -> Disco | None:
+    """O DVD que tem `pasta` como raiz, ou como a pasta Data."""
+    data = arvore.pasta(pasta, "data")
+    if data is not None and data in arvore.com_pdf:
+        version = arvore.pasta(pasta, catalogo.PASTA_VERSION)
+        if (
+            version is not None
+            or arvore.pasta(data, DATA_NOVA)
+            or pasta.name.lower() in (PROGRAM.lower(), OPERACIONAL.lower())
+        ):
+            return Disco(_nome_do_disco(arvore, pasta, data), data, version)
+    if arvore.pasta(pasta, DATA_NOVA) or (
+        pasta.name.lower() == "data"
+        and any(m.name.lower() in MANUAIS_DO_OPERACIONAL for m in arvore.manuais(pasta))
+        and not arvore.achar(pasta / "manual_type.xml")
+    ):
+        return Disco(_nome_do_disco(arvore, None, pasta), pasta, None)
+    return None
+
+
+def _discos(arvore: _Arvore) -> list[Disco]:
+    """O DVD, ou os dois, se estiverem lado a lado; os dois seguem em ordem, Program primeiro."""
+    for base in arvore.bases():
+        disco = _disco(arvore, base)
+        if disco:
+            return [disco]
+        lado_a_lado = [
+            d
+            for nome in (PROGRAM, OPERACIONAL)
+            if (pasta := arvore.pasta(base, nome.lower())) and (d := _disco(arvore, pasta))
+        ]
+        if lado_a_lado:
+            return lado_a_lado
+    return []
+
+
 def _localizar(
     arvore: _Arvore, conhecidos: set[str]
-) -> tuple[str, PurePosixPath, list[PurePosixPath]]:
-    """(formato, pasta base, manuais). `conhecidos`: chaves dos manuais que o acervo já tem."""
+) -> tuple[PurePosixPath, list[PurePosixPath]]:
+    """(pasta base, manuais) de uma pasta que não é um DVD. `conhecidos`: chaves dos manuais
+    que o acervo já tem."""
     bases = arvore.bases()
     for base in bases:
-        if any(arvore.pasta(base, g) for g in GERACOES):
-            return "legado", base, []
-    for base in bases:
         if base.name.lower() == "data" and arvore.manuais(base):
-            return "data", base, arvore.manuais(base)
+            return base, arvore.manuais(base)
     raiz_xml = ("manual_details.xml", "manual_type.xml")
     for base in bases:
         manuais = arvore.manuais(base)
         if manuais and any(arvore.achar(base / n) for n in raiz_xml):
-            return "data", base, manuais
+            return base, manuais
         # Sem os XML da raiz, só entra o que tem marca da Embraer ou já existe no acervo:
         # uma pasta qualquer com PDFs não vira manual.
         manuais = [
             m for m in manuais if m in arvore.com_marca or chave(m.name) in conhecidos
         ]
         if manuais:
-            return "data", base, manuais
+            return base, manuais
     raise OrigemInvalida(
-        "Não há manuais nesta pasta. Escolha o CD, o pendrive, a pasta data ou a pasta de um manual."
+        "Não há manuais nesta pasta. Escolha o DVD, a pasta Data dele ou a pasta de um manual."
     )
 
 
@@ -232,31 +293,53 @@ def _fonte(
     return Fonte(pasta.name, arquivos, rev, arvore.arquivos[txt] if txt else None)
 
 
-def _do_legado(arvore: _Arvore, base: PurePosixPath, textos: Path, origem: Origem) -> None:
+def _dos_discos(arvore: _Arvore, discos: list[Disco], textos: Path, origem: Origem) -> None:
     presentes: dict[str, list[Fonte]] = {}
     raiz: PurePosixPath | None = None
-    for geracao, version in GERACOES.items():
-        pasta = arvore.pasta(base, geracao)
-        if pasta is None:
-            continue
-        if raiz is None and arvore.achar(pasta / "manual_type.xml"):
-            raiz = pasta
-        pasta_version = arvore.pasta(base, version) if version else None
-        for manual in arvore.manuais(pasta):
-            presentes.setdefault(chave(manual.name), []).append(
-                _fonte(arvore, manual, pasta_version, textos)
-            )
+    for disco in discos:
+        origem.discos.append(disco.nome)
+        for pasta, version in (
+            (arvore.pasta(disco.data, DATA_NOVA), None),
+            (disco.data, disco.version),
+        ):
+            if pasta is None:
+                continue
+            if raiz is None and arvore.achar(pasta / "manual_type.xml"):
+                raiz = pasta
+            for manual in arvore.manuais(pasta):
+                presentes.setdefault(chave(manual.name), []).append(
+                    _fonte(arvore, manual, version, textos)
+                )
     for fontes in presentes.values():
-        escolhida = fontes[0]
+        # a revisão mais nova; sem data declarada para decidir, a geração mais nova
+        escolhida = max(fontes, key=lambda f: "" if f.revisao.aprox else f.revisao.data)
         origem.fontes[escolhida.nome] = escolhida
-        mais_nova = max(fontes, key=lambda f: (not f.revisao.aprox, f.revisao.data))
-        if not escolhida.revisao.aprox and mais_nova.revisao.data > escolhida.revisao.data:
+        _guardar_anteriores(escolhida, [f for f in fontes if f is not escolhida])
+    if any(d.version is None for d in discos):
+        sem_data = sum(f.revisao.aprox or not f.revisao.data for f in origem.fontes.values())
+        if sem_data:
             origem.avisos.append(
-                f"{escolhida.nome}: outra pasta da mídia declara data posterior "
-                f"({mais_nova.revisao.data_br}) à da geração usada ({escolhida.revisao.data_br})."
+                f"A revisão de {sem_data} manuais fica fora da pasta Data. Para comparar também a "
+                "data deles, escolha o DVD inteiro."
             )
     if raiz is not None:
         _ler_raiz(arvore, raiz, textos, origem)
+
+
+def _guardar_anteriores(escolhida: Fonte, outras: list[Fonte]) -> None:
+    """Das gerações mais antigas, só o que não há na escolhida: pode ter faltado nela."""
+    antigas = [
+        f
+        for f in outras
+        if f.revisao.data and not f.revisao.aprox and f.revisao.data < escolhida.revisao.data
+    ]
+    nomes = list(escolhida.arquivos)
+    for f in sorted(antigas, key=lambda f: f.revisao.data, reverse=True):
+        servem = completar.que_faltam(nomes, f.arquivos)
+        if servem:
+            f.arquivos = {c: f.arquivos[c] for c in servem}
+            escolhida.anteriores.append(f)
+            nomes += servem
 
 
 def _ler_raiz(arvore: _Arvore, base: PurePosixPath, textos: Path, origem: Origem) -> None:
@@ -282,10 +365,11 @@ def ler(
             if caminho is not None and precisa_do_conteudo(str(caminho)):
                 (pasta / caminho).parent.mkdir(parents=True, exist_ok=True)
                 (pasta / caminho).write_bytes(conteudo)
-        formato, base, manuais = _localizar(arvore, {chave(n) for n in conhecidos})
-        if formato == "legado":
-            _do_legado(arvore, base, pasta, origem)
+        discos = _discos(arvore)
+        if discos:
+            _dos_discos(arvore, discos, pasta, origem)
         else:
+            base, manuais = _localizar(arvore, {chave(n) for n in conhecidos})
             version = arvore.pasta(base, catalogo.PASTA_VERSION)
             for manual in manuais:
                 origem.fontes[manual.name] = _fonte(arvore, manual, version, pasta)

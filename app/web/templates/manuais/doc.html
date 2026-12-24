@@ -6,7 +6,8 @@
 <header class="barra">
   {% set atual = titulo %}{% include "manuais/_trilha.html" %}
   {% set tipo, item = "doc", caminho %}{% include "manuais/_estrela.html" %}
-  <span class="rev" id="revisao">{% if m %}{{ m.revisao|revisao }}{% else %}fora do índice{% endif %}</span>
+  {% if anterior %}<span class="rev anterior" id="revisao" title="O sumário da revisão em uso{% if m %} ({{ m.revisao|revisao }}){% endif %} cita este documento, mas a mídia não o trouxe.">{{ anterior }}</span>
+  {%- else %}<span class="rev" id="revisao">{% if m %}{{ m.revisao|revisao }}{% else %}fora do índice{% endif %}</span>{% endif %}
   <button type="button" class="botao-barra" id="abrir-referencias" aria-controls="referencias"
     aria-expanded="false" title="Quem este documento cita e quem o cita">Referências</button>
   <button type="button" class="botao-barra" id="abrir-lado"

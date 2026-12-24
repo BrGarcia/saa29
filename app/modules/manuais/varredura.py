@@ -103,7 +103,7 @@ def _e_pdf(nome: str) -> bool:
     return nome.lower().endswith(".pdf") and not _oculto(nome)
 
 
-def _percorrer_manual(data: Path, pasta: str) -> ManualEncontrado:
+def percorrer_manual(data: Path, pasta: str) -> ManualEncontrado:
     """Todos os PDFs de um manual, em qualquer profundidade, sem abrir nenhum (RN-01)."""
     achado = ManualEncontrado(pasta)
     pendentes = [pasta]
@@ -151,7 +151,7 @@ def descobrir(data: Path) -> tuple[list[ManualEncontrado], list[str]]:
             continue
         try:
             if e.is_dir():
-                m = _percorrer_manual(data, e.name)
+                m = percorrer_manual(data, e.name)
                 if m.erro:
                     erros.append(m.erro)
                 if m.pdfs or m.erro:  # pasta sem PDF não é manual

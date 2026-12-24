@@ -9,39 +9,21 @@
 <div class="lista" id="atualizar">
   <h1>Atualizar os manuais</h1>
 
-  <section id="em-curso" class="quadro" aria-live="polite"{% if em_curso %} data-operacao="{{ em_curso|tojson|forceescape }}"{% endif %} hidden>
-    <h2 data-titulo></h2>
-    <p data-passo></p>
-    <progress max="1"></progress>
-    <button type="button" class="botao-barra" data-cancelar hidden>Cancelar o envio</button>
-  </section>
-
   <section id="escolher">
-    <p>Escolha o CD, o pendrive, a pasta <strong>data</strong> ou a pasta de um manual só. Antes de
-      trocar qualquer coisa, você vê o que muda.</p>
+    <p>Escolha o DVD da Embraer (<strong>Program</strong> ou <strong>Program_Operational</strong>), a pasta
+      <strong>Data</strong> dele ou a pasta de um manual só. O sistema reconhece qual é e mostra o que muda
+      antes de trocar qualquer coisa.</p>
     <p class="nota">O navegador pergunta se pode enviar os arquivos da pasta. Só vai a lista deles; os
       PDFs seguem depois que você confirmar os manuais.</p>
     <label class="botao">Escolher pasta<input class="oculto" type="file" id="pasta" webkitdirectory multiple></label>
     <p id="escolha-aviso" role="status"></p>
   </section>
 
-  <form id="plano" hidden>
-    <h2>O que muda</h2>
-    <p data-resumo></p>
-    <ul class="avisos" data-avisos hidden></ul>
-    <div class="rolagem"><table class="tabela">
-      <thead><tr><th scope="col"><span class="oculto">Atualizar</span></th><th scope="col">Manual</th>
-        <th scope="col">Situação</th><th scope="col">No acervo</th><th scope="col">Na pasta</th>
-        <th scope="col" class="num">Tamanho</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-    <p><button class="botao" data-iniciar></button>
-      <button type="button" class="botao-texto" data-desistir>Escolher outra pasta</button></p>
-  </form>
+  {% include "manuais/_atualizador.html" %}
 
   {% if guardados %}
   <section id="guardados">
-    <h2>Revisões anteriores guardadas <span class="n">{{ mb(guardados|sum(attribute="bytes")) }}</span></h2>
+    <h2>Edições antigas guardadas <span class="n">{{ mb(guardados|sum(attribute="bytes")) }}</span></h2>
     <p class="nota">Ao voltar a uma revisão, a que está em uso fica guardada no lugar dela.</p>
     <div class="rolagem"><table class="tabela">
       <thead><tr><th scope="col">Manual</th><th scope="col">Revisão</th><th scope="col">Saiu do acervo</th>
@@ -51,7 +33,8 @@
         <tr data-pasta="{{ g.pasta }}" data-guardado="{{ g.id }}">
           <td>{{ g.pasta }}</td><td>{{ g.revisao }}</td><td>{{ data_hora(g.quando) }}</td>
           <td class="num">{{ mb(g.bytes) }}</td>
-          <td class="acoes"><button type="button" class="botao-barra" data-acao="voltar" data-confirmar="Confirmar a volta?">Voltar a esta revisão</button>
+          <td class="acoes"><a class="botao-barra" href="/manuais/edicoes/{{ g.id }}/manual/{{ g.pasta|url }}">Consultar</a>
+            <button type="button" class="botao-barra" data-acao="voltar" data-confirmar="Confirmar a volta?">Voltar a esta revisão</button>
             <button type="button" class="botao-barra" data-acao="apagar" data-confirmar="Apagar de vez?">Apagar</button></td>
         </tr>
       {%- endfor %}

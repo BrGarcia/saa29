@@ -90,3 +90,55 @@ def test_javascript_e_servidor_concordam_sobre_os_textos():
     assert origem.precisa_do_conteudo("CD/Program/version/M.txt")
     assert not origem.precisa_do_conteudo("CD/M/A.PDF") and not origem.precisa_do_conteudo("CD/M/a.txt")
     assert catalogo.PASTA_VERSION in js
+
+
+# ----------------------------------------------------------------------------- qual é o DVD
+
+
+def ler_como(pasta: Path, nome: str):
+    """A mesma pasta, com o nome que o navegador daria a ela ("" na raiz de um drive)."""
+    arquivos = [(p.relative_to(pasta).as_posix(), p) for p in sorted(pasta.rglob("*")) if p.is_file()]
+    lista = [(f"{nome}/{c}" if nome else c, p.stat().st_size, p.stat().st_mtime) for c, p in arquivos]
+    textos = {
+        i: p.read_bytes()
+        for i, (_, p) in enumerate(arquivos)
+        if origem.precisa_do_conteudo(lista[i][0])
+    }
+    return origem.ler(lista, textos, [])
+
+
+@pytest.mark.parametrize("nome", ["", "E:", "DVD_VIDEO", "Program"])
+def test_dvd_program_pela_raiz(midia, nome):
+    o = ler_como(midia / "Program", nome)
+    assert o.discos == ["Program"] and not o.avisos
+    assert o.fontes["MAN_X_1111"].revisao.rotulo == "TSN 5"
+    assert "1BS_ALX_0000" not in o.fontes
+
+
+@pytest.mark.parametrize("nome", ["", "E:", "ALX_OP", "Program_Operational"])
+def test_dvd_operacional_pela_raiz(midia, nome):
+    o = ler_como(midia / "Program_Operational", nome)
+    assert o.discos == ["Program_Operational"]
+    assert o.fontes["MAN_X_1111"].revisao.rotulo == "Rev. 08" and "1BS_ALX_0000" in o.fontes
+
+
+def test_dvd_pela_pasta_data(midia):
+    o = ler_como(midia / "Program/Data", "Data")
+    # sem a geração mais nova, que fica dentro da Data, valeria a antiga
+    assert o.discos == ["Program"] and o.fontes["MAN_X_1111"].revisao.rotulo == "TSN 5"
+    assert not o.avisos
+    o = ler_como(midia / "Program_Operational/Data", "Data")
+    assert o.discos == ["Program_Operational"]
+    assert "escolha o DVD inteiro" in o.avisos[0]  # as revisões ficam na pasta version, ao lado
+
+
+def test_os_dois_dvds_juntos_e_outras_pastas(midia, acervo):
+    assert ler(midia)[0].discos == ["Program", "Program_Operational"]
+    assert ler(acervo)[0].discos == [] == ler(acervo / "MAN_A_0001")[0].discos
+
+
+def test_vale_a_revisao_mais_nova_em_qualquer_geracao(tmp_path):
+    f.pub_xml(f.criar_pdf(tmp_path / "Program/Data/Data-ALX/Data/M_0001/A.PDF", 1, "a").parent, 5, "20200101")
+    f.criar_pdf(tmp_path / "Program_Operational/Data/M_0001/A.PDF", 1, "b")
+    f._version(tmp_path / "Program_Operational/version", "M_0001", "9", "03/01/2027")
+    assert ler(tmp_path)[0].fontes["M_0001"].revisao.rotulo == "Rev. 9"

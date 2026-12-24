@@ -1,0 +1,23 @@
+{# Documento de uma edição antiga: o mesmo visualizador, sem favoritos, anotações nem referências. #}
+{% extends "manuais/_leitura.html" %}
+{% block titulo %}{{ titulo }} — edição antiga — Manuais{% endblock %}
+{% block classe %}leitor{% endblock %}
+{% block atributos %} data-caminho="{{ caminho }}" data-edicao="{{ edicao }}" data-manual="{{ nome_curto }}" data-rodape="{{ rodape }}" data-revisao="EDIÇÃO ANTIGA: {{ revisao_texto }}" data-nome="{{ nome }}"{% endblock %}
+{% block corpo %}
+<header class="barra">
+  <nav class="trilha" aria-label="Trilha">
+    <a href="/manuais">Manuais</a> <span class="sep" aria-hidden="true">›</span>
+    <a href="{{ base }}/manual/{{ pasta|url }}">{{ nome_curto }} (edição antiga)</a> <span class="sep" aria-hidden="true">›</span>
+    {% if capitulo %}<a class="meio" href="{{ base }}/manual/{{ pasta|url }}/{{ capitulo|url }}">{{ capitulo.rsplit("/", 1)[-1] }}</a> <span class="sep" aria-hidden="true">›</span>{% endif %}
+    <strong class="atual" title="{{ titulo }}">{{ titulo }}</strong>
+  </nav>
+  <span class="rev antiga" id="revisao" title="Só para consulta, não vale para o serviço">Edição antiga: {{ revisao_texto }}</span>
+  {% if em_uso %}<a class="botao-barra" href="/manuais/doc/{{ em_uso|url }}">Abrir a edição em uso</a>{% endif %}
+  <span id="aviso" class="aviso" role="status" hidden></span>
+</header>
+<div class="area-leitura"><iframe id="quadro" title="{{ titulo }}" allow="fullscreen"></iframe></div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/manuais/integracao.js"></script>
+<script src="/static/js/manuais/impressao.js"></script>
+{% endblock %}

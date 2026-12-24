@@ -33,7 +33,17 @@ def do_chefe(abrir_sessao, servidor):
 
 @pytest.fixture()
 def tela(navegador, servidor, do_chefe):
-    contexto = navegador.new_context(locale="pt-BR", storage_state=do_chefe)
+    yield from _abrir(navegador, servidor, do_chefe)
+
+
+@pytest.fixture()
+def tela_do_admin(navegador, servidor, abrir_sessao):
+    """Configurações é só do Administrador."""
+    yield from _abrir(navegador, servidor, abrir_sessao(servidor, "admin"))
+
+
+def _abrir(navegador, servidor, sessao):
+    contexto = navegador.new_context(locale="pt-BR", storage_state=sessao)
     pag = contexto.new_page()
     pag.set_default_timeout(20000)
     barrados = []
@@ -155,3 +165,44 @@ def test_cabe_na_tela_do_celular(tela, pendrive):
     tela.set_viewport_size({"width": 375, "height": 800})
     _escolher(tela, pendrive)
     assert tela.evaluate("document.documentElement.scrollWidth") <= 375
+
+
+def test_atualizar_por_configuracoes_e_consultar_a_edicao_antiga(
+    tela_do_admin, servidor, lugar, tmp_path
+):
+    tela = tela_do_admin
+    # um DVD Program: raiz com Data e version, e a geração nova dentro da Data
+    dvd = tmp_path / "DVD_VIDEO"
+    novo = dvd / "Data" / "Data-ALX" / "Data" / "MAN_B_0002"
+    shutil.copytree(lugar.data / "MAN_B_0002", novo, copy_function=shutil.copy2)
+    f.pub_xml(novo, 12, "20261201")
+    f.auxiliar_xml(novo.parent / f.DOC_B2, "Documento sintético B2")
+    (dvd / "version").mkdir()
+    (dvd / "version" / "MAN_B_0002.txt").write_text("Rev. 1", encoding="cp1252")
+
+    tela.goto(servidor + "/configuracoes")
+    _escolher(tela, dvd)
+    assert "Program (manutenção)" in tela.inner_text("[data-disco]")
+    assert tela.locator("#plano input:checked").count() == 1
+    tela.click("[data-iniciar]")
+    tela.wait_for_url("**/manuais/atualizar#feitas", timeout=60000)
+    assert "MAN_B_0002" in tela.inner_text("#feitas li >> nth=0")
+
+    tela.goto(servidor + "/manuais/manual/MAN_B_0002")
+    assert "TSN 12" in tela.inner_text(".cabeca")
+    tela.click("#edicoes-antigas a >> nth=0")
+    assert "não vale para o serviço" in tela.inner_text(".faixa.antiga")
+    tela.click(".itens li.pasta a >> nth=0")
+    tela.click(".itens.documentos a >> nth=0")
+    tela.wait_for_selector("html[data-pronto='1']", state="attached")
+    assert "Edição antiga" in tela.inner_text("#revisao")
+    quadro = tela.frame_locator("#quadro")
+    quadro.locator(".textLayer span").first.wait_for()
+    # os links do documento continuam dentro da edição antiga
+    quadro.locator(".annotationLayer a[href]").first.wait_for(state="attached")
+    enderecos = tela.evaluate(
+        "[...document.getElementById('quadro').contentDocument.querySelectorAll('.annotationLayer a[href]')]"
+        ".map((a) => a.href)"
+    )
+    de_pdf = [e for e in enderecos if ".PDF" in e.upper()]
+    assert de_pdf and all("/manuais/edicoes/" in e for e in de_pdf)

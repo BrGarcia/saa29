@@ -28,7 +28,8 @@ Ele lê os PDFs com o PyMuPDF, de licença AGPL-3.0. Essa licença exige entrega
 8. **O que é de cada militar fica no banco**, e não no navegador, porque os computadores são compartilhados. A exceção é temporária: ao sair da página, a anotação ainda não confirmada fica copiada no navegador, no nome de quem anotou, até a próxima tela dele confirmar o envio.
 9. **Anotações vão ao servidor uma a uma**, cada qual com o seu código. Assim duas abas no mesmo documento não se sobrescrevem, e repetir um envio não duplica.
 10. **Cada gravação informa o militar da página** (`X-Manuais-Usuario`). Se outro entrou no mesmo navegador, o servidor recusa com 409.
-11. **A atualização troca o manual inteiro**, por renomeação no mesmo disco. O que sai fica em `substituidos/`, ao lado do acervo, até alguém apagar.
+11. **A atualização troca o manual inteiro**, por renomeação no mesmo disco. O que sai fica em `substituidos/`, ao lado do acervo, até alguém apagar. Pode ser consultado em `/manuais/edicoes`, sem entrar no índice.
+    O que o sumário novo cita e a mídia não trouxe é completado com a revisão anterior, marcado por um arquivo `.anterior` ao lado do PDF (RV-07).
 12. **A troca e a leitura rodam em processo separado** (`scripts/manuais/operar.py`). Assim não param o servidor e terminam mesmo se ele reiniciar.
 13. **O andamento e o histórico das atualizações ficam em arquivos JSON**, em `atualizacoes/`, e não no banco. Eles descrevem as pastas do disco e são lidos por processos diferentes; restaurar o banco não pode contradizê-los.
 14. **As travas são do sistema operacional** (`app/modules/manuais/trava.py`), e não um arquivo de PID: se o processo morre, soltam-se sozinhas.

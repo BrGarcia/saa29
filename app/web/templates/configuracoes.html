@@ -2,6 +2,8 @@
 
 {% block page_title %}Configurações do Sistema{% endblock %}
 
+{% block head %}<link rel="stylesheet" href="/static/css/manuais.css">{% endblock %}
+
 {% block content %}
 {#
    Esta página é ADMIN-ONLY, por decisão de produto: ajustes e configurações
@@ -218,9 +220,15 @@
             <p style="color: var(--text-secondary); font-size: 0.9rem; margin: 0; flex-grow: 1;">
                 Atualização dos manuais do A-29 e cadastro das publicações avulsas (BO, BS, NPO e BT).
             </p>
+            <div class="manuais" id="escolher">
+                <strong>Atualizar os manuais</strong>
+                <p class="nota">Escolha o DVD da Embraer ou a pasta Data dele. Você vê o que muda antes de trocar.</p>
+                <label class="botao">Escolher pasta<input class="oculto" type="file" id="pasta" webkitdirectory multiple></label>
+                <p id="escolha-aviso" role="status"></p>
+            </div>
             <div style="display: flex; gap: 0.5rem; flex-direction: column;">
                 <a class="btn btn-publicacao" href="/manuais/atualizar">
-                    Atualizar Manuais
+                    Edições Antigas e Histórico
                 </a>
                 <a class="btn btn-publicacao" href="/publicacoes/avulsas">
                     Publicações Avulsas
@@ -254,6 +262,8 @@
         </div>
 
     </div>
+
+    <div class="manuais" id="atualizar">{% include "manuais/_atualizador.html" %}</div>
 
 </div>
 
@@ -1142,4 +1152,5 @@
 {% block scripts %}
 <script src="/static/js/configuracoes.js"></script>
 <script src="/static/js/configuracoes_inventario.js"></script>
+<script src="/static/js/manuais/atualizar.js"></script>
 {% endblock %}

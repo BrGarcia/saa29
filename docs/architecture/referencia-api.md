@@ -255,6 +255,7 @@ Base: `/manuais`. Todas as rotas exigem login. As que gravam mexem só no que é
 | GET | `/manuais/api/favoritos/exportar` e `/anotacoes/exportar` | O próprio | Arquivo JSON |
 | POST | `/manuais/api/favoritos/importar` e `/anotacoes/importar` | O próprio | Arquivo de até 20 MB |
 | GET | `/manuais/api/andamento` | Todos | Documentos que a busca já lê; `null` quando lê todos |
+| GET | `/manuais/edicoes/{id}/manual/{pasta}` e `/edicoes/{id}/doc/{caminho}` | Todos | Edição antiga guardada, só para consulta. O PDF e `/api/destino` aceitam `?edicao={id}` |
 | GET | `/manuais/atualizar` e `/atualizar/relatorio` | Enc., Insp. e Adm. | Tela de atualização; relatório da última leitura |
 | GET | `/manuais/api/atualizacao` | Enc., Insp. e Adm. | Operação em curso |
 | GET | `/manuais/api/falhas` | Todos | Procedimentos do FIM de uma mensagem (`q`) ou de um capítulo (`ata`), para a tela da pane |

@@ -13,6 +13,9 @@ Commits da `development` que ainda não chegaram à `main`.
 ### Added
 - **Manuais:** novo módulo em `/manuais`, vindo do `manuais-a29`: catálogo, leitura, links entre PDFs, referências, lado a lado, busca com código de falha do FIM, revisões e impressão. Favoritos, histórico e anotações ficam no banco, por militar. Exige `pip install -r requirements.txt`, `alembic upgrade head` (`c7f3a1e84d62`) e `python -m scripts.manuais.varrer` (ADR-006).
 - **Manuais, atualização:** Administrador, Inspetor e Encarregado atualizam em `/manuais/atualizar`, escolhendo o CD, o pendrive ou a pasta de um manual, com comparação antes, volta à revisão anterior e cópia no R2.
+- **Manuais, revisão anterior:** o documento que o sumário cita e o DVD não trouxe é completado com o da revisão anterior, com aviso na tela e na impressão (RV-07).
+- **Manuais, DVD:** campo **Escolher pasta** também em Configurações; o sistema reconhece `Program` e `Program_Operational` pelo drive, pela pasta do DVD ou pela `Data`.
+- **Manuais, edições antigas:** a edição que sai pode ser consultada, com aviso de que não vale para o serviço.
 - **Inventário:** conferência com a planilha do SILOMS, somente leitura, com impressão em PDF.
 - **Vencimentos no Calendário** e no quadro da semana do Dashboard, por aeronave e dia (LC-112).
 - **Vencimentos:** execução com data anterior à última, com confirmação e motivo (LC-111).

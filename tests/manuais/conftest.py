@@ -142,6 +142,7 @@ async def preparar():
     async with get_session_factory()() as s:
         for nome, funcao in (
             ("leitor", "MANTENEDOR"), ("outro", "MANTENEDOR"), ("chefe", "ENCARREGADO"),
+            ("admin", "ADMINISTRADOR"),
         ):
             s.add(Usuario(nome=nome, posto="3S", funcao=funcao, username=nome,
                           trigrama=nome[:3].upper(), senha_hash=hash_senha("%s")))

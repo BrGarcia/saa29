@@ -10,13 +10,15 @@ from __future__ import annotations
 import datetime as dt
 import html
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .config import Categoria, Categorias, ler_texto
 
 # version/<PASTA DO MANUAL>.txt fica nesta pasta de data/ (RN-06, nível 2); não é manual.
 PASTA_VERSION = "version"
+# Ao lado de um PDF que veio da revisão anterior (completar.py): a revisão de onde ele veio.
+EXT_ANTERIOR = ".anterior"
 
 
 # ----------------------------------------------------------------------------- RN-03 / RN-04
@@ -301,7 +303,21 @@ def ler_auxiliar(pdf: Path) -> Auxiliar:
 
     Ausente, ilegível ou malformado → Auxiliar vazio (E-03): título pelo nome do arquivo e
     sem selo. Nunca levanta exceção.
+
+    Os selos dizem o que mudou na revisão do próprio documento: num documento completado com
+    a revisão anterior, não dizem nada sobre a que está em uso.
     """
+    aux = _auxiliar(pdf)
+    return replace(aux, revisao=None, rev_temporaria=False) if revisao_anterior(pdf) else aux
+
+
+def revisao_anterior(pdf: Path) -> str:
+    """'Rev. 10, 25/04/2016' num documento completado com a revisão anterior; senão, ''."""
+    marca = pdf.with_suffix(EXT_ANTERIOR)
+    return " ".join(_ler(marca).split())[:80] if marca.is_file() else ""
+
+
+def _auxiliar(pdf: Path) -> Auxiliar:
     for ext in (".xml", ".XML"):
         aux = pdf.with_suffix(ext)
         if aux.is_file():

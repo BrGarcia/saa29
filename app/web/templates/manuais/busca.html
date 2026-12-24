@@ -90,6 +90,7 @@
   {%- for o in r.documentos %}
     <li id="d{{ loop.index0 }}"><a href="/manuais/doc/{{ o.caminho|url }}">
       <span class="nome">{{ o.titulo }}</span>
+      {%- with a = anterior(o.caminho) %}{% if a %} <span class="selo anterior">{{ a }}</span>{% endif %}{% endwith %}
       <span class="onde">{% if varias_colecoes %}<span class="colecao">{{ ROTULO_COLECAO.get(o.colecao, o.colecao) }}</span> · {% endif %}{{ sigla(o.manual_tipo) if o.manual != PASTA_AVULSOS else "Avulsos" }}{% if o.capitulo %} › {{ o.capitulo }}{% endif %}</span>
     </a></li>
   {%- endfor %}
@@ -105,6 +106,7 @@
   {%- for o in r.paginas %}
     <li id="t{{ loop.index0 }}"><a href="/manuais/doc/{{ o.caminho|url }}{{ fragmento(r.consulta, o.pagina) }}">
       <span class="nome">{{ o.titulo }}</span><span class="n">página {{ o.pagina }}</span>
+      {%- with a = anterior(o.caminho) %}{% if a %} <span class="selo anterior">{{ a }}</span>{% endif %}{% endwith %}
       <span class="onde">{% if varias_colecoes %}<span class="colecao">{{ ROTULO_COLECAO.get(o.colecao, o.colecao) }}</span> · {% endif %}{{ sigla(o.manual_tipo) if o.manual != PASTA_AVULSOS else "Avulsos" }}{% if o.capitulo %} › {{ o.capitulo }}{% endif %}</span>
       <span class="trecho">{{ o.trecho_html|safe }}</span>
     </a></li>

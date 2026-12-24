@@ -1,4 +1,5 @@
-/* Atualização dos manuais (só Administrador, Inspetor e Encarregado).
+/* Atualização dos manuais (só Administrador, Inspetor e Encarregado), em Manuais → Atualizar e
+ * em Configurações.
  *
  *   1. a pasta escolhida vira uma lista de nomes e tamanhos, enviada com os poucos XML e TXT
  *      que dizem a revisão de cada manual: o servidor responde o que muda;
@@ -12,6 +13,11 @@
   const ARQUIVOS_POR_LOTE = 200;
   const TENTATIVAS = 5;
   const INTERVALO = 1500;
+  const TELA = "/manuais/atualizar"; // onde fica o resultado
+  const DISCO = {
+    Program: "Program (manutenção)",
+    Program_Operational: "Program_Operational (operacional)",
+  };
   const SITUACAO = {
     novo: "Novo",
     mais_recente: "Revisão mais nova",
@@ -100,7 +106,10 @@
   }
 
   function mostrarPlano() {
-    const { manuais, avisos } = comparacao;
+    const { manuais, avisos, discos } = comparacao;
+    const disco = plano.querySelector("[data-disco]");
+    disco.textContent = `DVD identificado: ${discos.map((d) => DISCO[d]).join(" e ")}.`;
+    disco.hidden = !discos.length;
     const corpo = plano.querySelector("tbody");
     corpo.replaceChildren();
     for (const m of [...manuais].sort((a, b) => b.marcado - a.marcado)) {
@@ -152,7 +161,7 @@
     if (!cabe) {
       resumo.textContent = `Os marcados somam ${mb(total)} e o disco do servidor só tem ${mb(comparacao.livre)} livres.`;
     } else if (n) {
-      resumo.textContent = `${n} de ${comparacao.manuais.length} manuais marcados, ${mb(total)}. A revisão que sai fica guardada.`;
+      resumo.textContent = `${n} de ${comparacao.manuais.length} manuais marcados, ${mb(total)}. A edição que sai fica guardada para consulta.`;
     } else if (comparacao.manuais.some((m) => m.marcado)) {
       resumo.textContent = "Nenhum manual marcado.";
     } else {
@@ -299,7 +308,10 @@
       try {
         const { em_curso } = await apiFetch(API + "atualizacao");
         erros = 0;
-        if (!em_curso) return location.reload(); // o resultado está em "Últimas atualizações"
+        if (!em_curso) {
+          // o resultado está em "Últimas atualizações"
+          return location.pathname === TELA ? location.reload() : location.assign(TELA + "#feitas");
+        }
         mostrar(em_curso);
       } catch {
         erros = Math.min(erros + 1, 10);
@@ -307,7 +319,13 @@
     }
   }
 
-  if (quadro.dataset.operacao) acompanhar(JSON.parse(quadro.dataset.operacao));
+  if (quadro.dataset.operacao) {
+    acompanhar(JSON.parse(quadro.dataset.operacao));
+  } else if (location.pathname !== TELA) {
+    apiFetch(API + "atualizacao")
+      .then(({ em_curso }) => em_curso && acompanhar(em_curso))
+      .catch(() => {}); // sem resposta agora: escolher a pasta avisa se houver outra em curso
+  }
 
   // ---------------------------------------------------------------- botões
 

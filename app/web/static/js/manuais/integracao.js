@@ -11,7 +11,8 @@
  *   5. nos links para outro PDF, mostra ao passar o mouse o título do documento de destino, e
  *      marca os que apontam para arquivo ausente;
  *   6. Shift+clique num link para outro PDF abre o destino ao lado (lado.js);
- *   7. adapta o visualizador ao SAA29: renova a sessão quando ela vence no meio da leitura e
+ *   7. numa edição antiga (data-edicao), os links ficam dentro dela;
+ *   8. adapta o visualizador ao SAA29: renova a sessão quando ela vence no meio da leitura e
  *      troca as imagens blob:, que a CSP proíbe, por data:.
  */
 (() => {
@@ -21,7 +22,11 @@
   const quadro = document.getElementById("quadro");
   const aviso = document.getElementById("aviso");
   const urlDoc = location.href.split("#", 1)[0];
-  const urlArquivo = "/manuais/arquivo/" + caminho.split("/").map(encodeURIComponent).join("/");
+  const edicao = document.body.dataset.edicao || ""; // edição antiga, só para consulta
+  const urlArquivo =
+    "/manuais/arquivo/" +
+    caminho.split("/").map(encodeURIComponent).join("/") +
+    (edicao && `?edicao=${encodeURIComponent(edicao)}`);
   const VISUALIZADOR = "/static/vendor/pdfjs/web/viewer.html";
 
   let aplicativo = null; // PDFViewerApplication da moldura
@@ -81,6 +86,7 @@
     const parametros = new URLSearchParams({ doc: caminho });
     if (pedido.tipo === "nome") parametros.set("nome", pedido.nome);
     else parametros.set("pagina", String(pedido.indice));
+    if (edicao) parametros.set("edicao", edicao);
     return apiFetch("/manuais/api/destino?" + parametros);
   }
 
@@ -148,7 +154,7 @@
   /* Título do documento de destino ao passar o mouse num link para outro PDF.
    * Uma consulta por página de links (/manuais/api/itens), guardada aqui. */
   const titulos = new Map(); // caminho → {existe, titulo, manual} | Promise
-  const prefixoDoc = location.origin + "/manuais/doc/";
+  const prefixoDoc = location.origin + (edicao ? `/manuais/edicoes/${edicao}/doc/` : "/manuais/doc/");
   const DICA_LADO = "\nShift+clique: abrir ao lado";
   // Na tela lado a lado, o link troca só este lado (a moldura de cima); sozinho, a janela toda.
   const ALVO = window.parent === window ? "_top" : "_parent";
@@ -267,7 +273,7 @@
             window.ManuaisLado?.abrirAoLado(a.href);
           });
         }
-        dicas(camada).catch(() => {});
+        if (!edicao) dicas(camada).catch(() => {}); // os títulos vêm do índice, que é do acervo em uso
       });
       aplicativo.eventBus.on("pagesinit", () => aplicarFragmento(inicial, destinoDeChegada), {
         once: true,

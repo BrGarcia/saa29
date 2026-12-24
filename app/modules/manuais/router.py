@@ -18,7 +18,18 @@ from pydantic import BaseModel, Field
 from app.bootstrap.config import get_settings
 from app.bootstrap.dependencies import get_current_user
 
-from . import busca, catalogo, falhas, indice, links, router_atualizacao, router_pessoal, service
+from . import (
+    busca,
+    catalogo,
+    edicoes,
+    falhas,
+    indice,
+    links,
+    router_atualizacao,
+    router_edicoes,
+    router_pessoal,
+    service,
+)
 from .comum import AcervoAtual, tela
 from .config import COLECOES, PREFIXO
 from .router_pessoal import Pessoais, PosicaoGuardada
@@ -27,6 +38,10 @@ from .service import Acervo
 router = APIRouter(dependencies=[Depends(get_current_user)])
 router.include_router(router_pessoal.router)
 router.include_router(router_atualizacao.router)
+router.include_router(router_edicoes.router)
+
+# O acervo em uso ou, com `?edicao=`, uma edição antiga.
+AcervoOuEdicao = Annotated[Acervo, Depends(router_edicoes.acervo_ou_edicao)]
 
 COOKIE_COLECAO = "manuais_colecao"  # a última aba usada na página inicial
 PASSO_DA_BUSCA = 20
@@ -144,7 +159,10 @@ def manual(request: Request, ac: AcervoAtual, eu: Pessoais, pasta: str):
         return _nao_encontrado(request, ac, pasta, "manual")
     if m.pasta != pasta:
         return _mudou_para(service.url_manual(m.pasta))
-    return tela(request, "manual", eu=eu, m=m, capitulos=capitulos, documentos=docs, trilha=[])
+    return tela(
+        request, "manual", eu=eu, m=m, capitulos=capitulos, documentos=docs, trilha=[],
+        anterior=ac.revisao_anterior, antigas=edicoes.do_manual(ac, m.pasta),
+    )
 
 
 @router.get("/manual/{pasta}/{caminho:path}", response_class=HTMLResponse)
@@ -171,6 +189,7 @@ def capitulo(request: Request, ac: AcervoAtual, eu: Pessoais, pasta: str, caminh
         capitulos=subcapitulos,
         documentos=docs,
         trilha=trilha,
+        anterior=ac.revisao_anterior,
     )
 
 
@@ -196,6 +215,7 @@ def documento(
             if m is not None and len(partes) > 2:
                 trilha = indice.trilha_do_capitulo(con, m.id, "/".join(partes[1:-1]))
     nome = achado.rsplit("/", 1)[-1]
+    anterior = ac.revisao_anterior(achado)
     return tela(
         request,
         "doc",
@@ -207,12 +227,13 @@ def documento(
         m=m,
         trilha=trilha,
         rodape=ac.impressao.aviso if ac.impressao.rodape else "",
-        revisao_texto=service.revisao(m.revisao) if m else "revisão não informada",
+        anterior=anterior,
+        revisao_texto=anterior or (service.revisao(m.revisao) if m else "revisão não informada"),
     )
 
 
 @router.get("/arquivo/{caminho:path}")
-def arquivo(ac: AcervoAtual, caminho: str) -> Response:
+def arquivo(ac: AcervoOuEdicao, caminho: str) -> Response:
     """O PDF. Atende pedido parcial (Range): o visualizador abre o documento aos poucos."""
     achado = ac.localizar_pdf(caminho)
     if achado is None:
@@ -326,6 +347,7 @@ def pagina_busca(
         passo=PASSO_DA_BUSCA,
         MAX_CONTAGEM=busca.MAX_CONTAGEM,
         fragmento=busca.fragmento,
+        anterior=ac.revisao_anterior,
         varias_colecoes=not filtros.colecao and not filtros.manual,
         falhas=achados,
         sugestoes_falha=sugestoes,
@@ -395,7 +417,7 @@ def api_revisoes(ac: AcervoAtual):
 
 @router.get("/api/destino")
 def api_destino(
-    ac: AcervoAtual,
+    ac: AcervoOuEdicao,
     doc: str = Query(..., description="caminho do documento no acervo"),
     nome: str | None = Query(None, description="destino nomeado, como escrito no link"),
     pagina: int | None = Query(None, description="índice da página no PDF (0 = primeira)"),

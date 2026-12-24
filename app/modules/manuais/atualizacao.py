@@ -36,7 +36,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import catalogo, extracao, falhas, indice, origem, varredura
+from . import catalogo, completar, extracao, falhas, indice, origem, varredura
 from .trava import Trava, trava
 
 log = logging.getLogger("manuais")
@@ -91,6 +91,11 @@ class Lugar:
     def substituidos(self) -> Path:
         return self.data.parent / "substituidos"
 
+    def pasta_guardada(self, id_: str) -> Path | None:
+        """O que saiu do acervo na operação `id_`, se ainda estiver guardado."""
+        pasta = self.substituidos / id_
+        return pasta if _id_valido(id_) and pasta.is_dir() else None
+
     @property
     def registros(self) -> Path:
         return self.data.parent / "atualizacoes"
@@ -132,7 +137,8 @@ def _mover(de: Path, para: Path) -> None:
 
 
 def listagem(pasta: Path) -> tuple[dict[str, int], float | None]:
-    """({caminho em minúsculas: bytes}, data do PDF mais novo) de uma pasta de manual."""
+    """({caminho em minúsculas: bytes}, data do PDF mais novo) de uma pasta de manual, sem o que
+    foi completado com a revisão anterior."""
     itens: dict[str, int] = {}
     recente: float | None = None
     for raiz, pastas, nomes in os.walk(pasta):
@@ -145,7 +151,7 @@ def listagem(pasta: Path) -> tuple[dict[str, int], float | None]:
             itens[relativo.lower()] = st.st_size
             if nome.lower().endswith(".pdf"):
                 recente = max(recente or 0, st.st_mtime)
-    return itens, recente
+    return completar.sem_os_completados(itens), recente
 
 
 def pastas_de_manual(data: Path) -> list[str]:
@@ -305,6 +311,11 @@ def rotulo(rev: catalogo.Revisao) -> str:
     return " · ".join(x for x in (rev.rotulo, data) if x) or "revisão não informada"
 
 
+def _por_extenso(rev: catalogo.Revisao) -> str:
+    """'Rev. 10, 25/04/2016': como a marca de um documento completado aparece."""
+    return rotulo(rev).replace(" · ", ", ")
+
+
 def _livre(lugar: Lugar) -> int:
     pasta = lugar.data
     while not pasta.exists():
@@ -346,6 +357,7 @@ def comparar_com_o_acervo(lugar: Lugar, trazido: origem.Origem) -> dict:
         )
     return {
         "manuais": manuais,
+        "discos": trazido.discos,
         "avisos": trazido.avisos,
         "livre": max(_livre(lugar) - FOLGA_BYTES, 0),
     }
@@ -375,6 +387,10 @@ def iniciar(
             lista.append(_item(a, f"manuais/{m['pasta']}/{caminho}"))
         if fonte.version_txt:
             lista.append(_item(fonte.version_txt, f"version/{m['pasta']}.txt"))
+        for n, antiga in enumerate(fonte.anteriores):
+            for caminho, a in antiga.arquivos.items():
+                lista.append(_item(a, f"anteriores/{m['pasta']}/{n}/{caminho}"))
+        m["anteriores"] = [_por_extenso(f.revisao) for f in fonte.anteriores]
     lista += [_item(a, f"raiz/{nome}") for nome, a in trazido.raiz.items()]
     with _porteira(lugar):
         reg = _abrir(
@@ -382,8 +398,11 @@ def iniciar(
             "atualizar",
             usuario,
             estado=RECEBENDO,
-            de=de[:200],
-            manuais=[{k: m[k] for k in ("pasta", "situacao", "de", "para", "bytes")} for m in plano],
+            de=" e ".join(f"DVD {d}" for d in trazido.discos) or de[:200],
+            manuais=[
+                {k: m[k] for k in ("pasta", "situacao", "de", "para", "bytes", "anteriores")}
+                for m in plano
+            ],
             total=sum(i["bytes"] for i in lista),
         )
         try:
@@ -727,6 +746,7 @@ def _trocar_pelos_enviados(lugar: Lugar, reg: dict) -> None:
         try:
             _conferir(copia, lugar.data / pasta, reg, pasta)
             txt = preparo / "version" / f"{pasta}.txt"
+            _completar(lugar, reg, m, copia, txt)
             _trocar(lugar, reg, pasta, copia, txt if txt.is_file() else None)
         except (OSError, ErroDeAtualizacao) as erro:
             motivo = erro.strerror if isinstance(erro, OSError) and erro.strerror else str(erro)
@@ -767,6 +787,28 @@ def _conferir(copia: Path, atual: Path, reg: dict, pasta: str) -> None:
                 f"{pasta}/{relativo.as_posix()}: MD5 diferente do declarado, igual ao do "
                 "acervo anterior (defeito conhecido da mídia)."
             )
+
+
+def _completar(lugar: Lugar, reg: dict, m: dict, copia: Path, txt: Path) -> None:
+    """Acrescenta à revisão que chega o que ela cita e não trouxe, tirado das mais antigas: a
+    que está em uso e as outras gerações da mesma mídia."""
+    pasta = m["pasta"]
+    nova = catalogo.revisao_declarada(copia, txt)
+    em_uso = catalogo.revisao_do_manual(lugar.data, pasta, None)
+    fontes = [
+        (lugar.preparo / reg["id"] / "anteriores" / pasta / str(n), revisao)
+        for n, revisao in enumerate(m["anteriores"])
+    ]
+    if (lugar.data / pasta).is_dir() and not (em_uso.data and em_uso.data > nova.data):
+        mais_antiga = bool(em_uso.data) and em_uso.data < nova.data
+        fontes.insert(0, (lugar.data / pasta, _por_extenso(em_uso) if mais_antiga else ""))
+    feitos, faltando = completar.completar(copia, fontes)
+    if feitos:
+        reg["avisos"].append(
+            f"{pasta}: documentos que o sumário cita e não vieram, completados com a revisão "
+            f"anterior e com o aviso em cada um: {len(feitos)}."
+            + (f" Citados que continuam faltando: {faltando}." if faltando else "")
+        )
 
 
 def _cobertos(raiz: catalogo.Raiz, pastas: list[str]) -> set[str]:

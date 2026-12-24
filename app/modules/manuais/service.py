@@ -156,6 +156,11 @@ class Acervo:
     def arquivo(self, caminho: str) -> Path:
         return self.data.joinpath(*caminho.split("/"))
 
+    def revisao_anterior(self, caminho: str) -> str:
+        """'Revisão anterior: Rev. 10, 25/04/2016' se o documento não é da revisão em uso."""
+        rev = catalogo.revisao_anterior(self.arquivo(caminho))
+        return f"Revisão anterior: {rev}" if rev else ""
+
 
 def andamento(con: sqlite3.Connection) -> dict | None:
     """Quantos documentos a busca no texto já vê; None quando vê todos."""
@@ -185,7 +190,7 @@ def situacao_de_documentos(ac: Acervo, caminhos: list[str]) -> dict[str, dict]:
                 "url": url_doc(achado),
                 "titulo": d.titulo if d else catalogo.titulo_pelo_nome(achado.rsplit("/", 1)[-1]),
                 "manual": m.nome_curto if m else "",
-                "revisao": revisao(m.revisao) if m else "",
+                "revisao": ac.revisao_anterior(achado) or (revisao(m.revisao) if m else ""),
             }
     return resposta
 
