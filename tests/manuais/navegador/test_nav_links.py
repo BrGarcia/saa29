@@ -281,6 +281,29 @@ def test_link_com_a_sessao_vencida_chega_ao_mesmo_ponto(pagina, servidor, acesso
     assert topo_visivel(pagina) == pytest.approx(400, abs=2)
 
 
+def test_conexao_interrompida_nao_encerra_a_sessao(pagina, servidor, acesso_vence):
+    """LC-118: ao trocar de página, o navegador corta a renovação que estava em curso."""
+    abrir(pagina, servidor + A)
+    saidas = []
+    pagina.on("request", lambda r: saidas.append(r.url) if r.url.endswith("/auth/logout") else None)
+    usuario = "() => localStorage.getItem('saa29_user')"
+
+    acesso_vence()
+    pagina.route("**/auth/refresh", lambda rota: rota.abort())
+    erro = pagina.evaluate("() => apiFetch('/auth/me').then(() => '', (e) => e.message)")
+    assert erro == "Falha de conexão ao renovar a sessão."
+    assert pagina.evaluate(usuario)
+
+    pagina.unroute("**/auth/refresh")
+    assert pagina.evaluate("() => apiFetch('/auth/me').then((u) => u.id)")  # a renovação volta a valer
+    pagina.route("**/auth/me", lambda rota: rota.abort())
+    with pagina.expect_event("requestfailed", lambda r: r.url.endswith("/auth/me")):
+        pagina.goto(servidor + "/dashboard")
+    pagina.wait_for_timeout(300)
+    assert pagina.url.endswith("/dashboard") and pagina.evaluate(usuario)
+    assert saidas == []
+
+
 def test_miniaturas_aparecem_sob_a_csp(pagina, servidor):
     v = abrir(pagina, servidor + B)
     v.locator("#viewsManagerToggleButton").click()

@@ -153,6 +153,8 @@ async function postSessao(url) {
         method: "POST",
         headers: { "X-CSRF-Token": lerCsrf() },
         credentials: "same-origin",
+        // Termina mesmo que a página mude: o cookie novo precisa chegar (LC-118).
+        keepalive: true,
     });
     let res = await enviar();
     if (res.status === 403) {
@@ -169,7 +171,10 @@ async function postSessao(url) {
  * Compartilha uma única promise entre chamadas concorrentes — evita disparar
  * N refreshes em paralelo quando várias requisições recebem 401 ao mesmo
  * tempo (ex.: as abas do hub mobile buscando dados juntas).
- * @returns {Promise<boolean>} true se a renovação teve sucesso.
+ * @returns {Promise<boolean>} true se a renovação teve sucesso; false se o
+ *   servidor a recusou, ou seja, a sessão acabou.
+ * @throws {Error} se a conexão falhou ou foi interrompida pela troca de página.
+ *   Não quer dizer que a sessão acabou.
  */
 async function tentarRefresh() {
     if (!refreshPromise) {
@@ -184,10 +189,10 @@ async function tentarRefresh() {
                 }
                 return res.ok;
             } catch (e) {
-                return false;
+                throw new Error("Falha de conexão ao renovar a sessão.");
             }
         })();
-        refreshPromise.finally(() => { refreshPromise = null; });
+        refreshPromise.catch(() => {}).finally(() => { refreshPromise = null; });
     }
     return refreshPromise;
 }

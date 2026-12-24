@@ -346,6 +346,11 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **Origem:** RV-03 da [revisão dos achados](revisao_dos_achados_2026-12-23.md).
 - **Impacto:** BAIXA.
 
+### LC-118 · Login pedido fora de hora ao trocar de página 🔴
+- **✅ Resolvido (24/12/2026, etapa 11):** Conexão cortada não encerra mais a sessão. [Registro](resolvidos/core_infra/LC-118_login_fora_de_hora.md).
+- **Origem:** RV-06 da [revisão dos achados](revisao_dos_achados_2026-12-23.md).
+- **Impacto:** MÉDIA.
+
 ---
 
 ## 16. Ordem das correções
@@ -470,3 +475,4 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-115 | 11 | 23/12/2026 | Banco novo volta a ser criado; teste automático impede que se repita | [registro](resolvidos/core_infra/LC-115_banco_novo_pelas_migrations.md) |
 | LC-116 | 11 | 23/12/2026 | Acentuação corrigida; um teste confere as mensagens de todos os módulos | [registro](resolvidos/modulo_inspecoes/LC-116_mensagens_sem_acento.md) |
 | LC-117 | 11 | 23/12/2026 | Uma regra única recusa o campo em branco | [registro](resolvidos/core_infra/LC-117_campo_so_com_espacos.md) |
+| LC-118 | 11 | 24/12/2026 | Conexão cortada não encerra mais a sessão | [registro](resolvidos/core_infra/LC-118_login_fora_de_hora.md) |

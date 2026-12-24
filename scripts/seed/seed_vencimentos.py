@@ -11,11 +11,11 @@ from app.modules.equipamentos.models import ModeloEquipamento, ItemEquipamento
 from app.shared.core.enums import StatusVencimento
 
 TIPOS = {
-    "CRI": "Controle de Revisão de Itens",
+    "CRI": "Inspeção Crítica",
     "TLV": "Tempo de Limite de Vida",
     "TBO": "Time Between Overhaul",
-    "RBA": "Revisão Baseada em Anos",
-    "DWL": "Diretiva Semanal",
+    "RBA": "Revisão Balizador Acústico",
+    "DWL": "Download Mensal",
 }
 
 async def garantir_tipos(session: AsyncSession) -> dict[str, TipoControle]:

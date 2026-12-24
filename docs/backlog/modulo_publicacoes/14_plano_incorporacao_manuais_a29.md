@@ -155,7 +155,7 @@ Feita em 23/12/2026, pelo conteúdo de cada arquivo, sem apagar nada.
 
 - **Os 6.080 PDFs novos estão todos no antigo, idênticos.**
 - O antigo guarda três gerações do mesmo conjunto: 2010 a 2014, 2015 a 2019 e 2017 a 2020. O novo usa, para cada manual, só a mais recente. Exemplo: FIM de 22/07/2020 e AMM Parte II de 18/11/2020.
-- Os 10.121 conteúdos que só existem no antigo são revisões anteriores e os PDFs de ajuda do programa da Embraer. **Nenhum manual existe só lá.**
+- Os 10.121 conteúdos que só existem no antigo são revisões anteriores e os PDFs de ajuda do programa da Embraer. Nenhum manual existe só lá, **mas 112 desenhos do SSM, sim** ([RV-07](../revisao_dos_achados_2026-12-23.md), 24/12/2026).
 - **Há outra cópia da mídia original**, em `manuais-a29/acervo`: os 40.179 arquivos são idênticos aos de `var/publicacoes/acervo`.
 - Nenhuma publicação avulsa usa a pasta, e o sistema não a lê mais.
 - A pasta tem 4,4 GB: 3,8 GB da mídia original, 0,6 GB de índices antigos e sobras de envios de teste.

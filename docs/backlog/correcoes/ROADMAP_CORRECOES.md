@@ -1,4 +1,4 @@
-# Roadmap das correções (LC-01 a LC-117)
+# Roadmap das correções (LC-01 a LC-118)
 
 > **Criado em:** 22/12/2026 · **Problemas descritos em:** [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md)
 > **Situação e próximo passo:** [`NEXT_CORRECOES.md`](NEXT_CORRECOES.md)
@@ -428,6 +428,7 @@ Respondidas em 22/12/2026.
 | `[x]` | LC-115 | Permitir criar um banco novo pelas migrations (encontrado na etapa) |
 | `[x]` | LC-116 | Acentuar as mensagens de Inspeções (encontrado na revisão) |
 | `[x]` | LC-117 | Recusar campo obrigatório só com espaços (encontrado na revisão) |
+| `[x]` | LC-118 | Não pedir login fora de hora ao trocar de página (encontrado na revisão) |
 
 **Como validar:**
 

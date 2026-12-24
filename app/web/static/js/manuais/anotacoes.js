@@ -242,7 +242,7 @@
       setInterval(salvar, 1500);
       // Com uma ferramenta aberta, a sessão não vence entre um traço e a saída da página.
       setInterval(() => {
-        if (app.pdfViewer.annotationEditorMode > 0) tentarRefresh();
+        if (app.pdfViewer.annotationEditorMode > 0) tentarRefresh().catch(() => {});
       }, RENOVAR);
 
       const d = janela.document;

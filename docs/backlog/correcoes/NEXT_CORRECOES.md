@@ -1,6 +1,6 @@
 # NEXT das correções
 
-> **Atualizado em:** 23/12/2026 · **Plano completo:** [`ROADMAP_CORRECOES.md`](ROADMAP_CORRECOES.md)
+> **Atualizado em:** 24/12/2026 · **Plano completo:** [`ROADMAP_CORRECOES.md`](ROADMAP_CORRECOES.md)
 
 ## 1. Onde estamos
 
@@ -8,8 +8,8 @@
 |---|---|
 | **Etapa atual** | 11 · Limpeza final (aguardando validação) |
 | **Branch** | `fix/etapa-11-limpeza` |
-| **Resolvidos** | 107 de 117. Em andamento: LC-106 |
-| **Testes** | 1248 (1247 passam, 1 pulado) e mais 76 no Chrome |
+| **Resolvidos** | 108 de 118. Em andamento: LC-106 |
+| **Testes** | 1248 (1247 passam, 1 pulado) e mais 77 no Chrome |
 
 ## 2. Próximos passos
 
@@ -53,13 +53,13 @@
 - [x] Merge da etapa 10 na `development`.
 - [x] Correções da etapa 11: LC-98, LC-101, LC-103 a LC-105 e LC-115, encontrado nela.
 - [x] [Revisão dos achados](../revisao_dos_achados_2026-12-23.md), com LC-116 e LC-117 corrigidos.
-- [ ] Decidir sobre o RV-06 da revisão: login pedido sem necessidade ao trocar de página.
+- [x] LC-118, da revisão: login pedido fora de hora ao trocar de página.
 - [ ] Validação da etapa 11 pelo responsável.
 - [ ] Merge na `development`.
 
 ## 3. Depende do responsável
 
-- [ ] **PDFs do módulo antigo** (`var/publicacoes`): decidir o que fazer com a pasta. A [comparação](../modulo_publicacoes/14_plano_incorporacao_manuais_a29.md#comparação-com-os-pdfs-antigos) está feita: os manuais novos têm a revisão mais recente de cada um.
+- [ ] **PDFs do módulo antigo** (`var/publicacoes`): decidir o que fazer com a pasta. A [comparação](../modulo_publicacoes/14_plano_incorporacao_manuais_a29.md#comparação-com-os-pdfs-antigos) mostrou que faltam 114 desenhos do SSM no acervo novo ([RV-07](../revisao_dos_achados_2026-12-23.md)). **Não apagar** até resolver.
 - [ ] **Pasta `scratch/`:** decidir sobre a chave de acesso à VPS e os dois scripts de senha guardados nela, fora do Git.
 - [ ] **Entre as etapas 10 e 11, ou antes, se possível:** trazer uma planilha real do SILOMS, guardada **fora da pasta do projeto**, para a [verificação em aberto](ROADMAP_CORRECOES.md#5-verificação-em-aberto-planilha-real-do-siloms).
 - [x] **Etapa 11:** cópia dos manuais testada no R2 real, com a chave nova, em 23/12/2026.

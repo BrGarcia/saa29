@@ -18,9 +18,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             };
             localStorage.setItem("saa29_user", JSON.stringify(minUser));
         } catch (e) {
-            localStorage.removeItem("saa29_user");
-            window.location.href = "/login";
-            return;
+            // Conexão interrompida, por exemplo ao trocar de página: a sessão
+            // continua valendo, e a tela segue com os dados já guardados.
         }
     }
 

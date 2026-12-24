@@ -167,6 +167,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-105_sobras_na_raiz.md](core_infra/LC-105_sobras_na_raiz.md) — Sobras removidas do repositório.
 - [LC-115_banco_novo_pelas_migrations.md](core_infra/LC-115_banco_novo_pelas_migrations.md) — Banco novo volta a ser criado pelas migrations.
 - [LC-117_campo_so_com_espacos.md](core_infra/LC-117_campo_so_com_espacos.md) — Uma regra única recusa o campo em branco.
+- [LC-118_login_fora_de_hora.md](core_infra/LC-118_login_fora_de_hora.md) — Conexão cortada não encerra mais a sessão.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)

@@ -66,6 +66,8 @@ Commits da `development` que ainda não chegaram à `main`.
 - **Login:** a mensagem não revela mais se a conta existe (LC-30).
 
 ### Fixed
+- **Sessão:** o login não aparece mais fora de hora ao clicar em um link (LC-118).
+- **Carga inicial:** nomes corretos dos tipos de controle CRI, DWL e RBA.
 - **Formulários:** campo obrigatório só com espaços é recusado com aviso, em Inspeções, Efetivo, Publicações avulsas e Inventário (LC-117).
 - **Inspeções:** acentuação das mensagens (LC-116).
 - **Instalação nova:** as migrations voltam a criar um banco do zero (LC-115).
