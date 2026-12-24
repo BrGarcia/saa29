@@ -20,7 +20,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | **Concluída** em 23/12/2026 |
 | 9 | Calendário | 4 | `fix/etapa-09-calendario` | **Concluída** em 23/12/2026 |
 | 10 | Publicações | 19 | `feature/etapa-10-manuais-a29` | **Concluída** em 23/12/2026 |
-| 11 | Limpeza final | 6 | `fix/etapa-11-limpeza` | **Concluída** em 24/12/2026; o LC-106 depende do responsável |
+| 11 | Limpeza final | 6 | `fix/etapa-11-limpeza` | **Concluída** em 24/12/2026 |
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
 | 13 | Mobile | 5 | `fix/etapa-13-mobile` | Adiada até resolver as pendências críticas |
 
@@ -86,7 +86,7 @@ Se a decisão for não corrigir, o arquivo registra o motivo em "Solução".
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[~]` | LC-106 | Mascarar os valores nos cinco documentos. A troca das credenciais foi levada para a etapa 11 |
+| `[x]` | LC-106 | Mascarar os valores nos cinco documentos. A troca das credenciais foi levada para a etapa 11 |
 | `[x]` | LC-08 | Retirar do versionamento o backup do banco e os dois arquivos `var/db.r2tmp-*`, mantendo as cópias locais |
 | `[x]` | LC-07 | Mover `scripts/test_seed_refactor.py` para `docs/legacy/scripts/`, com trava |
 | `[x]` | LC-99 | Mover `scripts/maintenance/cleanup_production.py` para `docs/legacy/scripts/`, com trava |
@@ -419,7 +419,7 @@ Respondidas em 22/12/2026.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[~]` | LC-106 | Trocar as chaves do R2 e as senhas expostas (**ação do responsável**). A limpeza do histórico do Git fica para antes do lançamento final |
+| `[x]` | LC-106 | Trocar as chaves do R2 e as senhas expostas (**ação do responsável**). A limpeza do histórico do Git fica para antes do lançamento final |
 | `[x]` | LC-101 | Corrigir ou remover `limpar_dados_producao.py`. **Não executar até lá** |
 | `[x]` | LC-103 | Permitir repetir os seeds sem duplicar nem sobrescrever dados |
 | `[x]` | LC-98 | Remover restos de desenvolvimento e traduzir a mensagem em inglês |
@@ -483,7 +483,7 @@ Nenhum no momento.
 
 ## 5. Verificação em aberto: planilha real do SILOMS
 
-**Prazo:** depois da etapa 10 e antes da etapa 11. Se a planilha chegar antes, vale antecipar para a **etapa 4**, que trata da carga inicial. Decidido em 22/12/2026, porque não havia planilha disponível.
+**Prazo:** quando houver oportunidade. É pendência, mas **não impede o andamento do projeto**, por decisão do responsável em 24/12/2026.
 
 - [ ] Os P/N e os códigos de posição da planilha batem com os do SAA29 (poucas linhas em "Não localizado").
 - [ ] Os números de série exibidos são iguais aos da planilha.

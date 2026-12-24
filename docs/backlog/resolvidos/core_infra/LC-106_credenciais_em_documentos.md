@@ -1,6 +1,6 @@
 # LC-106 · Credenciais em texto claro dentro de documentos versionados
 
-> **Etapa:** 0 · **Em andamento desde:** 22/12/2026 · **Branch:** `fix/etapa-00-preparacao`
+> **Etapa:** 0 · **Resolvido em:** 24/12/2026 · **Branch:** `fix/etapa-00-preparacao`
 
 ## Problema
 Cinco documentos traziam os valores reais das chaves do Cloudflare R2 e de **três senhas** diferentes. O achado original citava uma só; a conferência automática encontrou as outras duas.
@@ -13,8 +13,8 @@ Os mesmos valores continuam no histórico do Git, inclusive em arquivos que já 
 **Na etapa 11, por decisão do responsável**, porque o projeto ainda não guarda dado sensível:
 
 1. Criar chaves novas do R2: **feito em 23/12/2026**. Estão só no `.env`. A cópia dos manuais foi enviada e baixada de volta, com os 12.727 arquivos idênticos.
-2. Apagar a chave antiga na Cloudflare: pendente.
-3. Confirmar que nenhuma conta usa as senhas expostas: pendente.
+2. Apagar a chave antiga na Cloudflare: **feito pelo responsável em 24/12/2026**.
+3. Confirmar que nenhuma conta usa as senhas expostas: **conferido em 24/12/2026**. As três eram senhas iniciais da conta `admin`, sugeridas nos primeiros documentos e scripts. Nenhuma das quatro contas do banco local nem o `.env` as usa.
 
 **Antes do lançamento final:** limpar o histórico do Git (abaixo). Até lá ele é mantido, por segurança, por decisão do responsável em 22/12/2026.
 

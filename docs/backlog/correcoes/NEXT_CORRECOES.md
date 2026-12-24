@@ -8,7 +8,7 @@
 |---|---|
 | **Etapa atual** | 11 concluída. Próximas: 12 (hospedagem) e 13 (celular), adiadas |
 | **Branch** | `development` |
-| **Resolvidos** | 108 de 118. Em andamento: LC-106 |
+| **Resolvidos** | 109 de 118. Os nove restantes são das etapas 12 e 13 |
 | **Testes** | 1274 (1273 passam, 1 pulado) e mais 78 no Chrome |
 
 ## 2. Próximos passos
@@ -61,10 +61,10 @@
 ## 3. Depende do responsável
 
 - [ ] **PDFs do módulo antigo** (`var/publicacoes`): decidir o que fazer com a pasta. A [comparação](../modulo_publicacoes/14_plano_incorporacao_manuais_a29.md#comparação-com-os-pdfs-antigos) mostrou que faltavam 114 desenhos do SSM; 112 já foram copiados para o acervo novo ([RV-07](../revisao_dos_achados_2026-12-23.md)). **Não apagar** sem nova autorização.
-- [ ] **Pasta `scratch/`:** decidir sobre a chave de acesso à VPS e os dois scripts de senha guardados nela, fora do Git.
-- [ ] **Entre as etapas 10 e 11, ou antes, se possível:** trazer uma planilha real do SILOMS, guardada **fora da pasta do projeto**, para a [verificação em aberto](ROADMAP_CORRECOES.md#5-verificação-em-aberto-planilha-real-do-siloms).
+- [x] **Pasta `scratch/`:** chave de acesso e dois scripts de senha da VPS antiga excluídos em 24/12/2026.
+- [ ] **Planilha real do SILOMS (não impede o andamento):** quando houver oportunidade, trazer uma, guardada **fora da pasta do projeto**, para a [verificação em aberto](ROADMAP_CORRECOES.md#5-verificação-em-aberto-planilha-real-do-siloms).
 - [x] **Etapa 11:** cópia dos manuais testada no R2 real, com a chave nova, em 23/12/2026.
-- [ ] **Etapa 11 (LC-106):** chave nova do R2 criada e em uso. Falta apagar a antiga na Cloudflare e confirmar que nenhuma conta usa as três senhas que estavam nos documentos.
+- [x] **LC-106:** chave antiga do R2 excluída na Cloudflare pelo responsável, e nenhuma conta usa as três senhas que estavam nos documentos (24/12/2026).
 - [ ] **Antes do lançamento final (LC-106):** limpar o histórico do Git, mantido até lá por segurança. O passo a passo está em [`LC-106_credenciais_em_documentos.md`](../resolvidos/core_infra/LC-106_credenciais_em_documentos.md).
 
 ## 4. Registro das etapas

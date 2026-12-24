@@ -2,7 +2,7 @@
 
 > **Data:** 23/12/2026 · **Base:** branch `fix/etapa-11-limpeza`, commit `47f8687`
 > **Regra desta revisão:** nada foi alterado no código, no banco nem nos outros documentos.
-> **Depois da revisão, no mesmo dia:** RV-02 e RV-03 corrigidos como LC-116 e LC-117; RV-06 acrescentado. Em 24/12/2026, RV-06 corrigido como LC-118; RV-07 acrescentado e resolvido.
+> **Depois da revisão, no mesmo dia:** RV-02 e RV-03 corrigidos como LC-116 e LC-117; RV-06 acrescentado. Em 24/12/2026, RV-06 corrigido como LC-118; RV-07 acrescentado e resolvido; LC-106 encerrado.
 
 ## 1. Resultado
 

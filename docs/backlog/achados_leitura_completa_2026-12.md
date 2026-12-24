@@ -260,7 +260,7 @@ A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publi
 ## 15. Complementos da revisão dos documentos
 
 ### LC-106 · Credenciais em texto claro dentro de documentos versionados 🔴
-- **⏳ Em andamento (22/12/2026, etapa 0):** valores mascarados nos cinco documentos. Eram três senhas, e não uma. A troca das credenciais ficou para a etapa 11, e a limpeza do histórico do Git para antes do lançamento final. [Registro](resolvidos/core_infra/LC-106_credenciais_em_documentos.md).
+- **✅ Resolvido (24/12/2026, etapa 11):** valores mascarados nos cinco documentos, chaves do R2 trocadas e nenhuma das três senhas em uso. Ficou a limpeza do histórico do Git para antes do lançamento final. [Registro](resolvidos/core_infra/LC-106_credenciais_em_documentos.md).
 - **Onde:** `docs/relatorio_seguranca.md` (SEC-01 e SEC-03) e quatro arquivos antigos: `docs/legacy/IMPLEMENTATION_PLAN.md` e, em `docs/legacy/auditorias_antigas/`, `PROGRESS_2026_04_20.md`, `RELATORIO_COMPLETO.MD` e `relatorio_completo_implementacao.md`.
 - **O que acontece:** o relatório que denuncia o vazamento reproduz os valores: identificador e chaves do Cloudflare R2 e uma senha de administrador. A senha também aparece nos arquivos antigos.
 - **Situação:** o próprio checklist mantém desmarcadas a troca das chaves do R2 e a limpeza do histórico do Git.
