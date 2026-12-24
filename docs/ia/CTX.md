@@ -63,7 +63,7 @@ where_to_look:
 - stage_status: docs/backlog/correcoes/NEXT_CORRECOES.md; next: docs/methodology/NEXT.md
 
 current_focus:
-- open_defects: LC-05, LC-17, LC-18, LC-19 (hosting); LC-09, LC-56, LC-92, LC-95, LC-109 (mobile); RV-01, RV-04, RV-08 (docs/backlog/revisao_dos_achados_2026-12-23.md)
+- open_defects: LC-05, LC-17, LC-18, LC-19 (hosting); LC-09, LC-56, LC-92, LC-95, LC-109 (mobile); RV-01, RV-04 (docs/backlog/revisao_dos_achados_2026-12-23.md)
 - waiting_user: fate of var/publicacoes; real SILOMS sheet for a test (does not block); git history cleanup before final launch (LC-106)
 - planned_v2: read-only query API and Claude connector (docs/backlog/Melhorias Futuras/api_consulta_claude.md)
 - fix_workflow: one branch per stage from development; fix, test, docs/backlog/resolvidos/<modulo>/LC-XX_*.md, update achados; merge to development only after user validation

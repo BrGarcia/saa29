@@ -9,7 +9,7 @@
 | **Etapa atual** | 11 concluída. Próximas: 12 (hospedagem) e 13 (celular), adiadas |
 | **Branch** | `development` |
 | **Resolvidos** | 109 de 118. Os nove restantes são das etapas 12 e 13 |
-| **Testes** | 1274 (1273 passam, 1 pulado) e mais 78 no Chrome |
+| **Testes** | 1275 (1274 passam, 1 pulado) e mais 77 no Chrome |
 
 ## 2. Próximos passos
 

@@ -10,7 +10,7 @@ root:
 - tests/: automated_tests
 - var/: runtime (out of Git): manuais/{acervo,indice,preparo,substituidos,atualizacoes}, uploads, logs, tmp
 - var/publicacoes/: PDFs of the old module; not used by the app; do not delete without user ok
-- uploads/: attachments folder when UPLOAD_DIR=uploads, as in this machine's .env (default is var/uploads). Holds real files: do not delete (RV-08)
+- uploads/: attachments folder when UPLOAD_DIR=uploads, as in this machine's .env (default is var/uploads). Holds the real attachments among old test files: do not delete
 - data/, static/: empty leftovers, out of Git
 - saa29_local.db: active database, out of Git
 - files: requirements.txt, requirements-dev.txt, alembic.ini, pytest.ini, ruff.toml, jsconfig.json, gunicorn_conf.py, Dockerfile, docker-compose.yml, .env.example
