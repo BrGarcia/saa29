@@ -20,7 +20,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 8 | Encarregado e Pedidos | 5 | `fix/etapa-08-encarregado-pedidos` | **Concluída** em 23/12/2026 |
 | 9 | Calendário | 4 | `fix/etapa-09-calendario` | **Concluída** em 23/12/2026 |
 | 10 | Publicações | 19 | `feature/etapa-10-manuais-a29` | **Concluída** em 23/12/2026 |
-| 11 | Limpeza final | 6 | `fix/etapa-11-limpeza` | Pronta: aguarda a validação e as chaves novas do R2 |
+| 11 | Limpeza final | 6 | `fix/etapa-11-limpeza` | **Concluída** em 24/12/2026; o LC-106 depende do responsável |
 | 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
 | 13 | Mobile | 5 | `fix/etapa-13-mobile` | Adiada até resolver as pendências críticas |
 

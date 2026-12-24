@@ -6,11 +6,10 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 11 · Limpeza final (aguardando validação) |
-| **Branch** | `fix/etapa-11-limpeza` |
+| **Etapa atual** | 11 concluída. Próximas: 12 (hospedagem) e 13 (celular), adiadas |
+| **Branch** | `development` |
 | **Resolvidos** | 108 de 118. Em andamento: LC-106 |
 | **Testes** | 1274 (1273 passam, 1 pulado) e mais 78 no Chrome |
-| **Em paralelo** | `feat/manuais-completar-revisao`, criada a partir da etapa 11 (aguardando validação) |
 
 ## 2. Próximos passos
 
@@ -56,8 +55,8 @@
 - [x] [Revisão dos achados](../revisao_dos_achados_2026-12-23.md), com LC-116 e LC-117 corrigidos.
 - [x] LC-118, da revisão: login pedido fora de hora ao trocar de página.
 - [x] [SSM completado com a revisão anterior](../resolvidos/modulo_publicacoes/RV-07_ssm_completado_com_a_revisao_anterior.md) (RV-07) e [atualização pelo DVD, com edições antigas](../resolvidos/modulo_publicacoes/atualizacao_pelo_dvd_e_edicoes_antigas.md).
-- [ ] Validação da etapa 11 e das mudanças nos manuais pelo responsável.
-- [ ] Merge na `development`.
+- [x] Validação da etapa 11 e das mudanças nos manuais pelo responsável, em 24/12/2026.
+- [x] Merge na `development`.
 
 ## 3. Depende do responsável
 
@@ -83,3 +82,4 @@
 | 8 | 23/12/2026 | 23/12/2026 | 23/12/2026 | 5 achados resolvidos. LC-114 encontrado, para a etapa 9. Tem migration (`e5a7c2f91b46`) |
 | 9 | 23/12/2026 | 23/12/2026 | 23/12/2026 | LC-69 a LC-71 e LC-114 resolvidos; LC-93 encerrado. Tem duas migrations (`f2b8d4a63c57` e `a6c1e9d27b84`) |
 | 10 | 23/12/2026 | 23/12/2026 | 23/12/2026 | `manuais-a29` incorporado e módulo antigo retirado; 19 achados resolvidos. LC-92 segue para a etapa 13. Tem duas migrations (`c7f3a1e84d62` e `b8e4d2c6a913`) |
+| 11 | 23/12/2026 | 24/12/2026 | 24/12/2026 | LC-98, LC-101, LC-103 a LC-105, LC-115 a LC-118 e RV-07 resolvidos, com a atualização dos manuais pelo DVD. LC-106 depende do responsável |
