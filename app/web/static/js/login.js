@@ -100,6 +100,7 @@ async function handleLogin(e) {
         const data = await response.json();
 
         if (data.usuario) guardarSessao(data.usuario); // app.js
+        localStorage.removeItem("saa29_oficina"); // o seletor volta para "Ambas" a cada login
         if (typeof showToast === "function") showToast("Acesso autorizado. Carregando Painel...", "success");
         else alert("Acesso autorizado");
 

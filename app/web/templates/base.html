@@ -29,7 +29,7 @@
                             <path d="M22 2L11 13" />
                             <path d="M22 2l-7 20-4-9-9-4 20-7z" />
                         </svg>
-                        <h1 style="margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px;">Eletrônica
+                        <h1 id="nome-sistema" style="margin: 0; white-space: nowrap; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px;">Manutenção
                             A-29</h1>
                     </div>
                     <div style="width: 1px; height: 24px; background: var(--border-color);"></div>
@@ -37,6 +37,13 @@
                         id="page-title">{% block page_title %}{% endblock %}</h2>
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    {# Só nas telas que filtram por oficina; "" vale para qualquer janela. Preenchido por oficinas.js. #}
+                    {% set janela = {"/dashboard": "", "/encarregado": "CIENCIA", "/panes": "PANES", "/pedidos": "PEDIDOS",
+                        "/inspecoes": "INSPECOES", "/inventario": "INVENTARIO", "/vencimentos": "VENCIMENTOS",
+                        "/calendario": "VENCIMENTOS", "/frota": "PANES"}.get(request.url.path) %}
+                    {% if janela is not none %}
+                    <div id="seletor-oficina" class="seletor-oficina" data-janela="{{ janela }}" role="group" aria-label="Oficina" hidden></div>
+                    {% endif %}
                     <!-- Navegação Administrativa (visível via JS) -->
                     <nav id="admin-nav"
                         style="display: none; align-items: center; gap: 0.5rem; margin-right: 0.5rem; border-right: 1px solid var(--border-color); padding-right: 1rem;">

@@ -91,7 +91,7 @@ def create_app() -> FastAPI:
         title="SAA29 – Sistema de Gestão de Panes",
         description=(
             "Sistema web para gestão de panes de manutenção aeronáutica "
-            "com foco na Eletrônica da aeronave A-29."
+            "da frota A-29, por oficina."
         ),
         version=__version__,
         # Telas automáticas desativadas: dependem de CDN e script inline, que a

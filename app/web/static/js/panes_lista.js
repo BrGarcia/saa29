@@ -238,6 +238,8 @@ async function openNuevaPaneModal(aeronaveId, matricula) {
 
     const origem = /** @type {HTMLSelectElement} */ (document.getElementById('oficinaInput'));
     Oficinas.preencherSelect(origem, Oficinas.atua(), Oficinas.atua().length > 1 ? "-- Escolha a oficina --" : undefined);
+    const escolhida = Oficinas.selecionada();
+    if (escolhida && Oficinas.podeAlterar(escolhida)) origem.value = escolhida;
     // @ts-ignore
     document.getElementById('oficinaCampo').hidden = !Oficinas.varias();
     await mudouOficinaDaPane();

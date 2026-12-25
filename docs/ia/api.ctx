@@ -6,7 +6,7 @@
 - CSRF: every POST, PUT, PATCH and DELETE needs cookie fastapi-csrf-token + header X-CSRF-Token, also with Bearer and on login, refresh and logout -> 403 without it
 - /auth: login, refresh, logout (PUBLIC; logout works with an expired session, 204); me, usuarios GET, PUT usuarios/senha (own password) (ALL); usuarios POST, PUT, DELETE, restaurar, senha of others (ADM)
 - /oficinas: GET active ones (ALL; ?todas=true ADM), PUT /{sigla} {ativa} (ADM)
-- Workshop access (ADR-007): record of another workshop -> 404 like a missing one; read-only -> 403 on write; lists accept ?oficina=
+- Workshop access (ADR-007): record of another workshop -> 404 like a missing one; read-only -> 403 on write; lists accept ?oficina= (apiFetch sends the top bar selector on every GET, only in pages that show it)
 - /aeronaves: GET, horas, {id}/horas (ALL); POST horas (EA); POST, PUT (ADM); PATCH /{id}/status, POST /{id}/toggle-status (EA)
 - /panes: sistemas, list, create, detail, export, PUT, concluir, anexos (POST, GET, download), responsaveis (POST; there is no removal route) (ALL); PUT of descricao or sistema_ata_id (EIA); DELETE anexo, DELETE pane, restaurar (EA); POST /{id}/oficinas {oficinas, motivo} (EIA); ?passadas=true
 - /equipamentos:

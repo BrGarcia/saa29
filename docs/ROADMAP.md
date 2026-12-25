@@ -1,6 +1,6 @@
 # ROADMAP.md – Roteiro de Entregas e Evolução SAA29
 
-**Projeto:** SAA29 – Sistema de Gestão de Panes – Eletrônica A-29
+**Projeto:** SAA29 – Sistema de Gestão de Panes – Manutenção A-29
 
 ---
 

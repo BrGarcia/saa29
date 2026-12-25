@@ -3,7 +3,7 @@
 > Atualizado em 24/12/2026.
 
 ## 1. Introdução e Propósito do Projeto
-O **SAA29 (Sistema de Gestão de Panes – Eletrônica A-29)** foi desenvolvido para centralizar, simplificar e dar transparência à gestão da manutenção de aviônicos da frota A-29. O foco principal é garantir que a informação sobre o estado das aeronaves e componentes flua sem ruídos entre quem executa a manutenção e quem a gerencia.
+O **SAA29 (Sistema de Gestão de Panes – Manutenção A-29)** foi desenvolvido para centralizar, simplificar e dar transparência à gestão da manutenção da frota A-29, por oficina: Eletrônica (BET) e Elétrica (BEI). O foco principal é garantir que a informação sobre o estado das aeronaves e componentes flua sem ruídos entre quem executa a manutenção e quem a gerencia.
 
 ### Princípios do Sistema
 *   **Simplicidade:** Interfaces diretas para ações rápidas no pátio ou oficina.
@@ -13,6 +13,15 @@ O **SAA29 (Sistema de Gestão de Panes – Eletrônica A-29)** foi desenvolvido 
 ---
 
 ## 2. Visão Geral dos Módulos
+
+### 🔀 As duas oficinas
+Cada pane, tarefa de inspeção, equipamento, vencimento e pedido tem a sua oficina. Você vê e altera o que é da sua. O Administrador pode liberar a consulta a uma janela da outra, sem alteração. Abrir pelo endereço um registro que não é seu mostra "não encontrado".
+
+A situação da aeronave é uma só: a pane aberta de qualquer oficina a deixa indisponível, e cada uma vê apenas que há pendência na outra.
+
+Quem acompanha as duas tem, no alto da tela, o seletor **Ambas, BET, BEI**. Ele muda as listas e os totais e volta para **Ambas** a cada entrada no sistema. As etiquetas dizem de quem é cada registro.
+
+Enquanto só uma oficina estiver ativa, nada disso aparece.
 
 ### 📊 Dashboard
 Resumo da situação: status de cada aeronave, panes críticas, vencimentos, inspeções ativas, calendário da semana e quem está indisponível hoje. Quem acompanha as duas oficinas vê, embaixo de cada total, a parte de cada uma.
@@ -60,7 +69,7 @@ Lista o que mudou em panes, inspeções, inventário e vencimentos. O item fica 
 Versão para a linha de voo. Cada aeronave tem quatro abas: Panes, Inspeções, Vencimentos e Inventário. Pode ser instalada na tela inicial, mas **precisa de conexão** para gravar.
 
 ### ⚙️ Configurações
-Cadastros do sistema. Só o Administrador acessa.
+Cadastros do sistema. Só o Administrador acessa. Em **Oficinas**, ele ativa ou desativa uma oficina: desativar esconde tudo o que é dela e não apaga nada.
 
 ---
 

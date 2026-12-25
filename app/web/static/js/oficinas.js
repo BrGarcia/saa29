@@ -7,6 +7,9 @@
  * barra o acesso é o servidor.
  *
  * Com uma só oficina ativa, nada de oficina aparece nas telas.
+ *
+ * O seletor da barra superior estreita as listas e os totais da tela em que aparece. A
+ * escolha vai em toda leitura de `apiFetch` (app.js) e volta para "Ambas" a cada login.
  */
 
 /**
@@ -15,6 +18,8 @@
  */
 
 const Oficinas = (() => {
+    const SELETOR = "saa29_oficina";
+
     /** @type {Record<Janela, string>} */
     const JANELAS = {
         PANES: "Panes",
@@ -61,14 +66,62 @@ const Oficinas = (() => {
     const podeAlterar = (sigla) => atua().includes(sigla);
 
     /**
-     * Oficinas que a pessoa vê em uma janela, na ordem do cadastro.
+     * Oficinas que a pessoa pode ver em uma janela, na ordem do cadastro.
+     * @param {string} janela Vazio vale para qualquer uma.
+     * @returns {Oficina[]}
+     */
+    function permitidas(janela) {
+        const consultas = sessao().consultas || [];
+        return ativas().filter((o) => atua().includes(o.sigla)
+            || consultas.some((/** @type {any} */ c) => c.oficina === o.sigla && (!janela || c.janela === janela)));
+    }
+
+    /** @returns {Oficina[]} Opções do seletor desta página; vazio se ela não tem seletor. */
+    function opcoesDoSeletor() {
+        const seletor = document.getElementById("seletor-oficina");
+        const opcoes = seletor ? permitidas(seletor.dataset.janela || "") : [];
+        return opcoes.length > 1 ? opcoes : [];
+    }
+
+    /** @returns {string | null} Oficina escolhida no seletor, ou null em "Ambas" e nas telas sem ele. */
+    function selecionada() {
+        const escolha = localStorage.getItem(SELETOR);
+        return opcoesDoSeletor().some((o) => o.sigla === escolha) ? escolha : null;
+    }
+
+    /**
+     * As permitidas, estreitadas pelo seletor.
      * @param {Janela} janela
      * @returns {Oficina[]}
      */
-    function visiveis(janela) {
-        const consultas = sessao().consultas || [];
-        return ativas().filter((o) => atua().includes(o.sigla)
-            || consultas.some((/** @type {any} */ c) => c.oficina === o.sigla && c.janela === janela));
+    const visiveis = (janela) => permitidas(janela).filter((o) => [null, o.sigla].includes(selecionada()));
+
+    /**
+     * Nome no alto da tela e seletor. Quem atua em uma oficina só lê o nome dela.
+     * @returns {void}
+     */
+    function montarBarra() {
+        const titulo = document.getElementById("nome-sistema");
+        const sigla = selecionada() || (atua().length === 1 ? atua()[0] : null);
+        if (titulo) titulo.textContent = `${sigla ? nome(sigla) : "Manutenção"} A-29`;
+
+        const seletor = document.getElementById("seletor-oficina");
+        if (!seletor) return;
+        const opcoes = opcoesDoSeletor();
+        seletor.hidden = !opcoes.length;
+        seletor.replaceChildren(...[{ sigla: "", nome: "Ambas as oficinas" }, ...opcoes].map((o) => {
+            const botao = document.createElement("button");
+            botao.type = "button";
+            botao.textContent = o.sigla || "Ambas";
+            botao.title = o.nome;
+            botao.dataset.oficina = o.sigla;
+            botao.setAttribute("aria-pressed", String(o.sigla === (selecionada() || "")));
+            botao.addEventListener("click", () => {
+                localStorage.setItem(SELETOR, o.sigla);
+                window.location.reload();
+            });
+            return botao;
+        }));
     }
 
     /**
@@ -155,7 +208,9 @@ const Oficinas = (() => {
         .map((c) => /** @type {HTMLInputElement} */ (c).value);
 
     return {
-        JANELAS, garantir, ativas, varias, atua, podeAlterar, visiveis, mostrarEtiquetas, mostrarNoRegistro, nome,
+        JANELAS, garantir, ativas, varias, atua, podeAlterar, visiveis, selecionada, montarBarra, mostrarEtiquetas, mostrarNoRegistro, nome,
         etiquetas, faixa, preencherSelect, preencherCaixas, caixasMarcadas,
     };
 })();
+
+Oficinas.montarBarra();

@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 return;
             }
             guardarSessao(data); // app.js
+            Oficinas.montarBarra(); // o acesso pode ter mudado desde a última página
         } catch (e) {
             // Conexão interrompida, por exemplo ao trocar de página: a sessão
             // continua valendo, e a tela segue com os dados já guardados.

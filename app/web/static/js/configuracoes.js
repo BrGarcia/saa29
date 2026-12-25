@@ -139,6 +139,13 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('btn-config-calendario-tipos')?.addEventListener('click', openModalCalendarioTipos);
     document.getElementById('btn-close-modal-calendario-tipos')?.addEventListener('click', closeModalCalendarioTipos);
     document.getElementById('btn-close-calendario-tipos')?.addEventListener('click', closeModalCalendarioTipos);
+
+    // Oficinas
+    document.getElementById('btn-oficinas')?.addEventListener('click', () => {
+        mostrarModalOficinas(true);
+        carregarOficinas();
+    });
+    document.getElementById('btn-close-oficinas')?.addEventListener('click', () => mostrarModalOficinas(false));
     
     document.getElementById('btn-novo-tipo-evento')?.addEventListener('click', () => openModalFormTipoEvento());
     document.getElementById('btn-close-form-tipo-evento')?.addEventListener('click', closeModalFormTipoEvento);
@@ -1496,6 +1503,59 @@ function openModalCalendarioTipos() {
     const modal = document.getElementById('modal-calendario-tipos');
     if (modal) modal.style.display = 'flex';
     carregarListaTiposEvento();
+}
+
+/**
+ * @param {boolean} aberto
+ * @returns {void}
+ */
+function mostrarModalOficinas(aberto) {
+    const modal = document.getElementById('modal-oficinas');
+    if (modal) modal.style.display = aberto ? 'flex' : 'none';
+}
+
+/**
+ * Lista todas as oficinas, inclusive as inativas, com o botão de cada uma.
+ * @returns {Promise<void>}
+ */
+async function carregarOficinas() {
+    const lista = document.getElementById('lista-oficinas');
+    if (!lista) return;
+    /** @type {{sigla: string, nome: string, ativa: boolean}[]} */
+    const oficinas = await apiFetch('/oficinas/?todas=true');
+    const ativas = oficinas.filter((o) => o.ativa).length;
+    lista.replaceChildren(...oficinas.map((o) => {
+        const linha = document.createElement('div');
+        linha.className = 'linha-oficina';
+        linha.innerHTML = `${Oficinas.etiquetas([o.sigla])} <strong>${escapeHtml(o.nome)}</strong>
+            <span>${o.ativa ? 'Ativa' : 'Inativa'}</span>`;
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = `btn btn-compacto ${o.ativa ? 'btn-outline' : 'btn-primary'}`;
+        botao.textContent = o.ativa ? 'Desativar' : 'Ativar';
+        // Uma precisa ficar ativa.
+        botao.disabled = o.ativa && ativas === 1;
+        botao.addEventListener('click', () => definirOficinaAtiva(o, !o.ativa));
+        linha.appendChild(botao);
+        return linha;
+    }));
+}
+
+/**
+ * @param {{sigla: string, nome: string}} oficina
+ * @param {boolean} ativa
+ * @returns {Promise<void>}
+ */
+async function definirOficinaAtiva(oficina, ativa) {
+    const pergunta = ativa
+        ? `Ativar a oficina ${oficina.nome} (${oficina.sigla})? O seletor e as etiquetas passam a aparecer.`
+        : `Desativar a oficina ${oficina.nome} (${oficina.sigla})? Tudo dela some das telas de todos. Nada é apagado.`;
+    if (!confirm(pergunta)) return;
+    await apiFetch(`/oficinas/${encodeURIComponent(oficina.sigla)}`, { method: 'PUT', body: { ativa } });
+    guardarSessao(await obterSessao()); // app.js
+    Oficinas.montarBarra();
+    showToast(`Oficina ${oficina.nome} ${ativa ? 'ativada' : 'desativada'}.`, 'success');
+    await carregarOficinas();
 }
 
 /**

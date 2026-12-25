@@ -11,7 +11,7 @@ Este roadmap transforma as decisões de `docs/plano_oficinas_bet_bei.md` em oito
 - [x] **3 · Vencimentos e inventário:** P/N, Vencimentos, Inventário e horas de voo
 - [x] **4 · Inspeções:** cartões, "Finalizar", Ordem e checklist por oficina
 - [x] **5 · Módulos que cruzam os outros:** Pedidos, Calendário, Dashboard e Ciência
-- [ ] **6 · Telas das duas oficinas e fechamento**
+- [x] **6 · Telas das duas oficinas e fechamento**
 - [ ] **7 · Servidor, só com a Eletrônica**
 - [ ] **8 · Entrada da Elétrica**
 
@@ -201,13 +201,13 @@ Branch `feature/oficinas-05-pedidos-dashboard-ciencia`
 ## Etapa 6 · Telas das duas oficinas e fechamento
 Branch `feature/oficinas-06-telas`
 
-- [ ] **6.1** Seletor "Ambas, BET, BEI" na barra superior, só para quem vê mais de uma oficina ativa. `apiFetch` envia a escolha em um ponto só, e ela volta para "Ambas" a cada login.
-- [ ] **6.2** Nomes: "MANUTENÇÃO A-29" no login e na visão das duas oficinas. Quem vê uma só lê o nome dela.
-- [ ] **6.3** Janela "Oficinas" em Configurações, para ativar ou desativar. Fica por último de propósito: antes, ativar a Elétrica mostraria registros ainda sem filtro.
-- [ ] **6.4** Teste de varredura sem nenhuma rota pendente.
-- [ ] **6.5** Testes no navegador com sete contas: Mantenedor BET, Mantenedor BEI, Mantenedor com consulta liberada, Inspetor das duas, Encarregado das duas, Encarregado só da BEI e Administrador.
-- [ ] **6.6** Celular, sem ajuste visual. Quem atua nas duas passa a escolher a oficina ao abrir pane, ao concluir pane em conjunto e ao acrescentar cartão, porque sem isso o servidor recusaria.
-- [ ] **6.7** Documentos: manual do usuário, `RBAC.md`, `Database.md`, `referencia-api.md`, `CSP.md`, `docs/ia/` e changelog.
+- [x] **6.1** Seletor "Ambas, BET, BEI" na barra superior, só para quem vê mais de uma oficina ativa. `apiFetch` envia a escolha em um ponto só, e ela volta para "Ambas" a cada login.
+- [x] **6.2** Nomes: "MANUTENÇÃO A-29" no login e na visão das duas oficinas. Quem vê uma só lê o nome dela.
+- [x] **6.3** Janela "Oficinas" em Configurações, para ativar ou desativar. Fica por último de propósito: antes, ativar a Elétrica mostraria registros ainda sem filtro.
+- [x] **6.4** Teste de varredura sem nenhuma rota pendente.
+- [x] **6.5** Testes no navegador com sete contas: Mantenedor BET, Mantenedor BEI, Mantenedor com consulta liberada, Inspetor das duas, Encarregado das duas, Encarregado só da BEI e Administrador.
+- [x] **6.6** Celular, sem ajuste visual. Quem atua nas duas passa a escolher a oficina ao abrir pane, ao concluir pane em conjunto e ao acrescentar cartão, porque sem isso o servidor recusaria.
+- [x] **6.7** Documentos: manual do usuário, `RBAC.md`, `Database.md`, `referencia-api.md`, `CSP.md`, `docs/ia/` e changelog.
 
 **Como validar**
 - No sistema de sempre, só o nome no login muda. Não aparecem seletor nem etiquetas.

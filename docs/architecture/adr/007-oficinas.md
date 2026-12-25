@@ -13,11 +13,11 @@ O SAA29 atende só a oficina de Eletrônica (BET). A de Elétrica (BEI) trabalha
 3. **O perfil diz o que a pessoa pode fazer; a oficina diz em quais registros.** Os quatro perfis não mudam. `usuario_oficinas` diz onde o militar atua; `usuario_consultas`, quais janelas de outra oficina ele só consulta.
 4. **Um ponto único de acesso.** `get_escopo` lê o cadastro a cada requisição e entrega um `Escopo` (`app/shared/core/escopo.py`) aos serviços. Login e token não mudam, e a alteração no cadastro vale na hora.
 5. **O registro de outra oficina não existe para quem não pode vê-lo:** 404, com a mesma mensagem do registro inexistente. Quem só consulta e tenta alterar recebe 403. Listas, totais, exportações e PDFs filtram na consulta ao banco.
-6. **O seletor da tela só estreita.** Vale para listas e totais. Abrir ou alterar um registro depende só da permissão.
+6. **O seletor da tela só estreita.** Vale para listas e totais, nas telas em que aparece. `apiFetch` o envia em toda leitura. Abrir ou alterar um registro depende só da permissão.
 7. **Ninguém assume uma oficina.** Ela vem do cadastro de quem registra ou é informada. Só o pedido pode ficar sem oficina, e aparece para todas.
 8. **A oficina fica no registro que manda nos outros.** Posição, item, instalação e vencimento seguem o P/N; anexo e responsável seguem a pane; o cartão tem a própria.
 9. **A situação da aeronave olha todas as oficinas**, sem filtro.
-10. **Um teste percorre as rotas** (`tests/security/test_varredura_oficinas.py`) e reprova a que não usa o escopo nem está na lista de exceções.
+10. **Um teste percorre as rotas** (`tests/security/test_varredura_oficinas.py`) e reprova a que não usa o escopo nem está na lista de exceções. Outro (`test_vazamento_oficinas.py`) chama todas como quem é da outra oficina.
 
 ## Alternativas descartadas
 

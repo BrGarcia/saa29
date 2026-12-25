@@ -24,7 +24,11 @@ Duas oficinas, BET (Eletrônica) e BEI (Elétrica), na branch `feature/oficinas-
 - **Pedidos:** oficina definida pelo P/N, escolhida por quem cadastra ou em branco ("Sem oficina"), quando o pedido é das duas. Exige `alembic upgrade head` (`a7c2e5b8d914`).
 - **Dashboard:** a parte de cada oficina embaixo do total. **Ciência:** um bloco por oficina.
 
+- **Seletor "Ambas, BET, BEI"** na barra superior, para quem vê as duas oficinas. Volta para "Ambas" a cada login.
+- **Configurações:** janela "Oficinas", para ativar ou desativar.
+
 ### Changed
+- **Nome:** "MANUTENÇÃO A-29" no login e para quem atua nas duas oficinas; quem atua em uma lê o nome dela.
 - **Panes:** o código leva a oficina e fica gravado na abertura: `012/BET/26` no lugar de `012/26`, com uma sequência por oficina.
 - **Panes:** a lista de sistemas ATA traz primeiro os cinco mais usados pela oficina, e a de responsáveis, só quem atua na pane.
 - **Inventário e Pedidos:** as exportações ganharam a coluna "Oficina", no fim.

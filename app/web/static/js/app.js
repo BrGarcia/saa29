@@ -251,7 +251,8 @@ function mostrarRegistroNaoEncontrado(mensagem, endereco, rotulo) {
 async function clearAuth() {
     // 1. Limpeza Local imediata para garantir que a UI deslogue
     localStorage.removeItem("saa29_user");
-    
+    localStorage.removeItem("saa29_oficina");
+
     // 2. Tenta notificar o servidor (opcional para o cliente, mas bom para segurança)
     try {
         await postSessao("/auth/logout");
@@ -288,6 +289,19 @@ function hojeLocalIso() {
 }
 
 /**
+ * Acrescenta a oficina do seletor (oficinas.js) a uma leitura. O leitor de manuais não o tem.
+ *
+ * @param {string} endpoint
+ * @param {string} metodo
+ * @returns {string}
+ */
+function comOficinaDoSeletor(endpoint, metodo) {
+    const oficina = typeof Oficinas === "undefined" || metodo !== "GET" ? null : Oficinas.selecionada();
+    if (!oficina || /[?&]oficina=/.test(endpoint)) return endpoint;
+    return `${endpoint}${endpoint.includes("?") ? "&" : "?"}oficina=${encodeURIComponent(oficina)}`;
+}
+
+/**
  * Função utilitária para chamadas à API com suporte a CSRF e tratamento de erros automático.
  *
  * @param {string} endpoint - O endpoint da API (ex: "/aeronaves/")
@@ -295,6 +309,8 @@ function hojeLocalIso() {
  * @returns {Promise<any>} O payload retornado em formato JSON
  */
 async function apiFetch(endpoint, options = {}) {
+    endpoint = comOficinaDoSeletor(endpoint, (options.method || "GET").toUpperCase());
+
     // Para endpoints na mesma origem, envia os Cookies de sessão (HttpOnly)
     options.credentials = 'same-origin';
     

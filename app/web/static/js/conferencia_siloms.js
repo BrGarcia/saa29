@@ -274,7 +274,7 @@
         botao.textContent = 'Comparando...';
         try {
             // @ts-ignore
-            const resposta = await apiFetch('/equipamentos/inventario/conferencia-siloms', { method: 'POST', body: dados });
+            const resposta = await apiFetch(comOficinaDoSeletor('/equipamentos/inventario/conferencia-siloms', 'GET'), { method: 'POST', body: dados });
             if (pedido !== pedidoAtual) return undefined;
             mostrarResultado(resposta, arquivo.name);
         } catch (err) {
