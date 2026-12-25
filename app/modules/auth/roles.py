@@ -16,6 +16,9 @@ ADMINISTRADOR = "ADMINISTRADOR"
 # Papéis com privilégio operacional (podem agir em nome de terceiros)
 PRIVILEGED_FUNCTIONS: frozenset[str] = frozenset({ENCARREGADO, ADMINISTRADOR})
 
+# Quem abre e finaliza inspeções
+FINALIZA_INSPECAO: frozenset[str] = frozenset({ENCARREGADO, INSPETOR, ADMINISTRADOR})
+
 # Apenas o papel de administrador
 ADMIN_FUNCTIONS: frozenset[str] = frozenset({ADMINISTRADOR})
 

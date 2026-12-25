@@ -21,6 +21,7 @@ from app.modules.dashboard.schemas import (
     DashboardResumo, PanesSummary, VencimentosSummary,
     InspecaoAtiva, FrotaSummary,
 )
+from app.shared.core.escopo import Escopo
 from tests.apoio import BET
 
 # ---------------------------------------------------------------------------
@@ -122,12 +123,21 @@ async def _criar_instalacao(db: AsyncSession, aeronave_id,
 
 
 async def _criar_inspecao(db: AsyncSession, aeronave_id, aberto_por_id,
-                          status: str = "ABERTA"):
-    from app.modules.inspecoes.models import Inspecao
+                          status: str = "ABERTA", cartoes=(("BET", "PENDENTE"),), finalizadas=(), dpe=None):
+    from app.modules.inspecoes.models import Inspecao, InspecaoOficina, InspecaoTarefa
     inspecao = Inspecao(
         aeronave_id=aeronave_id,
         status=status,
         aberto_por_id=aberto_por_id,
+        data_fim_prevista=dpe,
+        vinculos_oficina=[
+            InspecaoOficina(oficina=o, finalizada_em=datetime.now(timezone.utc) if o in finalizadas else None)
+            for o in ("BET", "BEI")
+        ],
+        tarefas=[
+            InspecaoTarefa(oficina=o, ordem=n, titulo=f"Cartão {n}", status=s, obrigatoria=n > 0)
+            for n, (o, s) in enumerate(cartoes)
+        ],
     )
     db.add(inspecao)
     await db.flush()
@@ -392,17 +402,54 @@ async def test_inspecoes_ativas_retorna_instancias_corretas(db: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_inspecoes_ativas_limitadas_a_5_itens(db: AsyncSession):
+async def test_inspecoes_ativas_limitadas_a_7_com_a_dpe_mais_proxima_primeiro(db: AsyncSession):
     """MELHORIA-07: diferente de panes/movimentações, get_inspecoes_ativas
     não tinha .limit(...) — o card podia crescer sem teto."""
     aeronave = await _criar_aeronave(db, f"TEST{uuid.uuid4().hex[:3]}")
     usuario = await _criar_usuario(db)
-    for _ in range(8):
-        await _criar_inspecao(db, aeronave.id, usuario.id, status="ABERTA")
+    await _criar_inspecao(db, aeronave.id, usuario.id)  # sem DPE: por último
+    base = datetime(2026, 12, 25, tzinfo=timezone.utc)
+    dias = [5, -3, 9, 1, 7, 2, 8]
+    ids = {d: str((await _criar_inspecao(db, aeronave.id, usuario.id, dpe=base + timedelta(days=d))).id) for d in dias}
 
     resultado = await service.get_inspecoes_ativas(db, escopo=BET)
+    assert [r.inspecao_id for r in resultado] == [ids[d] for d in sorted(dias)]
 
-    assert len(resultado) <= 5
+    # As que não têm o que fazer não ocupam lugar no limite.
+    await _criar_inspecao(db, aeronave.id, usuario.id, cartoes=(("BEI", "PENDENTE"),), dpe=base - timedelta(days=30))
+    assert len(await service.get_inspecoes_ativas(db, escopo=BET)) == 7
+
+
+P, C, NA = "PENDENTE", "CONCLUIDA", "N/A"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("cartoes", "finalizadas", "mantenedor", "encarregado"), [
+    ([("BET", P), ("BET", C)], (), {"BET": False}, {"BET": False}),
+    ([("BET", P), ("BEI", P)], (), {"BET": False, "BEI": False}, {"BET": False, "BEI": False}),
+    ([("BET", C), ("BET", NA)], (), None, {"BET": True}),
+    ([("BET", C), ("BEI", P)], (), {"BEI": False}, {"BET": True, "BEI": False}),
+    ([("BET", C), ("BEI", P)], ("BET",), {"BEI": False}, {"BEI": False}),
+    ([("BET", P), ("BET", C)], ("BET",), None, None),  # o primeiro é opcional
+    ([], (), None, None),
+])
+async def test_inspecoes_ativas_so_com_o_que_falta_fazer(db, cartoes, finalizadas, mantenedor, encarregado):
+    aeronave = await _criar_aeronave(db, f"TEST{uuid.uuid4().hex[:3]}")
+    usuario = await _criar_usuario(db)
+    await _criar_inspecao(db, aeronave.id, usuario.id, cartoes=cartoes, finalizadas=finalizadas)
+
+    for pode_finalizar, esperado in ((False, mantenedor), (True, encarregado)):
+        for selecionada in (None, "BET", "BEI"):
+            escopo = Escopo.montar(["BET", "BEI"], atua=["BET", "BEI"], selecionada=selecionada)
+            partes = {o: c for o, c in (esperado or {}).items() if selecionada in (None, o)}
+            resultado = await service.get_inspecoes_ativas(db, escopo, pode_finalizar)
+            assert [{p.oficina: p.cumprida for p in r.oficinas} for r in resultado] == ([partes] if partes else [])
+            assert [r.falta_finalizar for r in resultado] == ([all(partes.values())] if partes else [])
+
+    # Quem só consulta a oficina não a finaliza: não vê a parte cumprida dela.
+    consulta = Escopo.montar(["BET", "BEI"], atua=["BEI"], consultas=[("BET", "INSPECOES")])
+    resultado = await service.get_inspecoes_ativas(db, consulta, pode_finalizar=True)
+    assert not [p for r in resultado for p in r.oficinas if p.oficina == "BET" and p.cumprida]
 
 
 # ===========================================================================
@@ -626,7 +673,7 @@ async def test_frota_agregada_conta_panes_inspecoes_e_vencimentos(db: AsyncSessi
     usuario = await _criar_usuario(db)
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA")
 
-    inspecao = await _criar_inspecao(db, aeronave.id, usuario.id, status="EM_ANDAMENTO")
+    inspecao = await _criar_inspecao(db, aeronave.id, usuario.id, status="EM_ANDAMENTO", cartoes=())
     db.add(InspecaoTarefa(inspecao_id=inspecao.id, ordem=1, titulo="Tarefa X", status="PENDENTE", oficina="BET"))
     await db.flush()
 

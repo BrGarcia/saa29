@@ -24,7 +24,9 @@ Quem acompanha as duas tem, no alto da tela, o seletor **Ambas, BET, BEI**. Ele 
 Enquanto só uma oficina estiver ativa, nada disso aparece.
 
 ### 📊 Dashboard
-Resumo da situação: status de cada aeronave, panes críticas, vencimentos, inspeções ativas, calendário da semana e quem está indisponível hoje. Quem acompanha as duas oficinas vê, embaixo de cada total, a parte de cada uma.
+Resumo da situação: status de cada aeronave, panes críticas, vencimentos, inspeções ativas, calendário da semana e quem está indisponível hoje. Quem acompanha as duas oficinas vê, junto de cada total, a parte de cada uma, com o seletor em **Ambas**.
+
+Em **Inspeções Ativas** ficam só as inspeções com cartão pendente da sua oficina, até sete, com a DPE mais próxima primeiro. Com todos os cartões cumpridos, a inspeção sai da tela do mantenedor e fica em verde para o Encarregado e o Inspetor, até a oficina finalizar. Todas continuam na página de Inspeções.
 
 ### ✈️ Frota (Aeronaves)
 Consulta das aeronaves. O status muda sozinho:

@@ -210,7 +210,7 @@ InspetorOuAdmin = Annotated[
 ]
 
 EncarregadoInspetorOuAdmin = Annotated[
-    Usuario, Depends(require_role(roles.ENCARREGADO, roles.INSPETOR, roles.ADMINISTRADOR))
+    Usuario, Depends(require_role(*sorted(roles.FINALIZA_INSPECAO)))
 ]
 
 ExecucaoPermitida = Annotated[

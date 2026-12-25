@@ -41,7 +41,8 @@
  * @property {string} status
  * @property {string} matricula
  * @property {string[]} [tipos]
- * @property {{oficina: string, finalizada: boolean}[]} oficinas
+ * @property {boolean} falta_finalizar
+ * @property {{oficina: string, cumprida: boolean}[]} oficinas Partes a fazer ou a finalizar
  */
 
 /**
@@ -187,7 +188,7 @@ function renderPanes(data) {
         <a href="/panes/${pane.id}/detalhes" class="list-item">
             <div class="item-main">
                 <span class="item-tag">${escapeHtml(pane.matricula)}</span>
-                ${Oficinas.mostrarNoRegistro('PANES', pane.oficinas) ? Oficinas.etiquetas(pane.oficinas) : ''}
+                ${Oficinas.mostrarEtiquetas('PANES') ? Oficinas.etiquetas(pane.oficinas) : ''}
                 <span class="item-desc">${escapeHtml(pane.sistema || 'Geral')}</span>
             </div>
             <span class="item-meta">${formatarDataRelativa(pane.data_abertura)}</span>
@@ -229,7 +230,7 @@ function renderInspecoes(inspecoes) {
     if (!list) return;
 
     if (!inspecoes || inspecoes.length === 0) {
-        list.innerHTML = '<div class="loading-placeholder">Sem inspeções em andamento.</div>';
+        list.innerHTML = '<div class="loading-placeholder">Nenhuma inspeção com cartões pendentes.</div>';
         return;
     }
 
@@ -237,10 +238,11 @@ function renderInspecoes(inspecoes) {
         const tipos = (insp.tipos && insp.tipos.length > 0) ? insp.tipos.join(' + ') : 'Inspeção';
         const color = insp.status === 'EM_ANDAMENTO' ? 'var(--status-ok)' : 'var(--status-warning)';
         return `
-            <a href="/inspecoes/${insp.inspecao_id}/detalhes" class="chip">
+            <a href="/inspecoes/${insp.inspecao_id}/detalhes" class="chip${insp.falta_finalizar ? ' chip-cumprida' : ''}"
+                ${insp.falta_finalizar ? 'title="Cartões cumpridos, falta finalizar"' : ''}>
                 <span class="chip-status" style="background: ${color}"></span>
                 ${escapeHtml(insp.matricula)} — ${escapeHtml(tipos)}
-                ${Oficinas.varias() ? insp.oficinas.map((o) => `${Oficinas.etiquetas([o.oficina])}${o.finalizada ? ' finalizada' : ''}`).join(' ') : ''}
+                ${Oficinas.mostrarEtiquetas('INSPECOES') ? insp.oficinas.map((o) => `<span class="${o.cumprida ? 'parte-cumprida' : ''}">${Oficinas.etiquetas([o.oficina])}</span>`).join(' ') : ''}
             </a>
         `;
     }).join('');

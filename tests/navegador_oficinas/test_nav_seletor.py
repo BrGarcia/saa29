@@ -52,6 +52,12 @@ def test_seletor_estreita_as_telas_e_volta_no_login(abrir, servidor, _sessoes):
         pagina.wait_for_load_state("networkidle")
         texto = pagina.locator("main").inner_text()
         assert "TESTE-BEI" in texto and "TESTE-BET" not in texto, tela
+    # No dashboard, etiqueta de oficina só em "Ambas".
+    assert pagina.locator("#inspecoes-list .chip").count() > 0
+    assert pagina.locator("main .oficina-pill").count() == 0
+    _escolher(pagina, "Ambas")
+    assert pagina.locator("#inspecoes-list .oficina-pill").count() > 0
+    _escolher(pagina, "BEI")
 
     # Onde nada é filtrado, o seletor não aparece.
     pagina.goto(servidor + "/efetivo")
