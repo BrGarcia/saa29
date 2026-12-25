@@ -75,6 +75,30 @@ def test_etapa_1_contas_e_capitulos_ata(banco):
     assert dict(banco.sql("SELECT codigo, descricao FROM sistemas_ata")) == antigos
 
 
+def _pane(banco, n, abertura, ativo=1, status="ABERTA"):
+    banco.sql(
+        "INSERT INTO panes (id, aeronave_id, status, descricao, data_abertura, criado_por_id, ativo, created_at) "
+        "VALUES (?, ?, ?, 'x', ?, ?, ?, ?)", f"{n:032}", "d" * 32, status, abertura, "c" * 32, ativo, AGORA)
+
+
+def test_etapa_2_panes_mantem_o_numero_da_tela(banco):
+    banco.sql(
+        "INSERT INTO aeronaves (id, serial_number, matricula, modelo, status, horas_voo_total, created_at) "
+        "VALUES (?, '1', '5900', 'A-29', 'DISPONIVEL', 0, ?)", "d" * 32, AGORA)
+    # 01/01/2026 às 01:30 em UTC ainda é 31/12/2025 na unidade. A excluída ocupa o número.
+    _pane(banco, 4, "2026-03-01 12:00:00.000000", status="RESOLVIDA")
+    _pane(banco, 3, "2026-02-01 12:00:00", ativo=0)
+    _pane(banco, 2, "2026-02-01 12:00:00")
+    _pane(banco, 1, "2026-01-01 01:30:00")
+    banco.alembic("upgrade", "d4e8b2f7a603")
+    assert banco.sql("SELECT CAST(id AS INTEGER), codigo, oficina_origem, oficina_resolveu FROM panes ORDER BY id") == [
+        (1, "001/BET/25", "BET", None), (2, "001/BET/26", "BET", None),
+        (3, "002/BET/26", "BET", None), (4, "003/BET/26", "BET", "BET")]
+    assert banco.sql("SELECT oficina, COUNT(*) FROM pane_oficinas GROUP BY 1") == [("BET", 4)]
+    banco.alembic("downgrade", ANTES)
+    assert banco.sql("SELECT COUNT(*) FROM panes") == [(4,)]
+
+
 def test_banco_de_teste_e_uma_copia(banco, tmp_path):
     """O script só lê o banco em uso. A cópia tem a Elétrica ativa e as contas fictícias."""
     antes = (tmp_path / "antigo.db").read_bytes()

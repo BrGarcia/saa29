@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 24/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `c1a7e5d3b901` · **37 tabelas de domínio** · 52 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `d4e8b2f7a603` · **39 tabelas de domínio** · 53 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -22,7 +22,7 @@
 | Oficinas | `app/modules/oficinas` | `oficinas` |
 | Autenticação | `app/modules/auth` | `usuarios`, `usuario_oficinas`, `usuario_consultas`, `token_blacklist`, `token_refresh` |
 | Aeronaves | `app/modules/aeronaves` | `aeronaves` |
-| Panes | `app/modules/panes` | `sistemas_ata`, `panes`, `anexos`, `pane_responsaveis` |
+| Panes | `app/modules/panes` | `sistemas_ata`, `panes`, `pane_oficinas`, `pane_mudancas`, `anexos`, `pane_responsaveis` |
 | Equipamentos | `app/modules/equipamentos` | `modelos_equipamento`, `slots_inventario`, `itens_equipamento`, `instalacoes`, `auditoria_dados_mestres` |
 | Vencimentos | `app/modules/vencimentos` | `tipos_controle`, `equipamento_controles`, `controle_vencimentos`, `execucoes_vencimento_historico`, `prorrogacoes_vencimento` |
 | Inspeções | `app/modules/inspecoes` | `tipos_inspecao`, `tarefas_catalogo`, `tarefas_template`, `inspecoes`, `inspecao_evento_tipos`, `inspecao_tarefas` |
@@ -147,6 +147,9 @@ Discrepâncias registradas. `ativo=false` é a lixeira.
 | Coluna | Tipo | Restrições |
 |---|---|---|
 | `id` | UUID | PK |
+| `codigo` | String(20) | UNIQUE · NN. Exemplo: `012/BET/26` |
+| `oficina_origem` | String(10) | FK→oficinas.sigla(RESTRICT) · NN |
+| `oficina_resolveu` | String(10) | FK→oficinas.sigla(RESTRICT) |
 | `aeronave_id` | UUID | FK→aeronaves.id(RESTRICT) · NN |
 | `status` | String(20) | NN · =ABERTA |
 | `sistema_ata_id` | UUID | FK→sistemas_ata.id(RESTRICT) |
@@ -160,6 +163,21 @@ Discrepâncias registradas. `ativo=false` é a lixeira.
 | `concluido_por_id` | UUID | FK→usuarios.id(RESTRICT) |
 | `created_at` | DateTime tz | NN |
 | `updated_at` | DateTime tz | — |
+
+O número do código é gravado na abertura, com uma sequência por oficina e por ano (`APP_TIMEZONE`). A pane excluída conta, e a mudança de oficina não altera o código.
+
+### 6.2.1 `pane_oficinas` e `pane_mudancas`
+
+`pane_oficinas` (`pane_id` + `oficina`, PK) diz quais oficinas estão com a pane: uma, ou as duas quando ela é em conjunto. `pane_mudancas` guarda cada troca e não é alterada depois.
+
+| Coluna de `pane_mudancas` | Tipo | Restrições |
+|---|---|---|
+| `id` | UUID | PK |
+| `pane_id` | UUID | FK→panes.id(CASCADE) · NN |
+| `de`, `para` | String(60) | NN. Siglas separadas por vírgula |
+| `motivo` | Text | NN. O que já foi testado |
+| `usuario_id` | UUID | FK→usuarios.id(RESTRICT) · NN |
+| `created_at` | DateTime tz | NN |
 
 ### 6.3 `anexos`
 
@@ -665,6 +683,6 @@ Uma linha por realce, nota ou desenho.
 ## 16. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar c1a7e5d3b901
+python -m alembic heads       # deve mostrar d4e8b2f7a603
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```

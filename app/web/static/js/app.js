@@ -221,6 +221,30 @@ function guardarSessao(dados) {
 }
 
 /**
+ * Troca o conteúdo da página por um aviso, quando o registro do endereço não existe
+ * ou é de outra oficina. As duas situações dão a mesma mensagem, a do servidor.
+ *
+ * @param {string} mensagem
+ * @param {string} endereco - Para onde o botão leva.
+ * @param {string} rotulo
+ * @returns {void}
+ */
+function mostrarRegistroNaoEncontrado(mensagem, endereco, rotulo) {
+    const area = document.querySelector("main .registro-area") || document.querySelector("main.mobile-content");
+    if (!area) return;
+    const aviso = document.createElement("div");
+    aviso.className = "card glass-panel registro-nao-encontrado";
+    const texto = document.createElement("h2");
+    texto.textContent = mensagem;
+    const link = document.createElement("a");
+    link.href = endereco;
+    link.className = "btn btn-primary";
+    link.textContent = rotulo;
+    aviso.append(texto, link);
+    area.replaceChildren(aviso);
+}
+
+/**
  * Limpa a sessão local do usuário e redireciona para a tela de login.
  * @returns {Promise<void>}
  */
@@ -347,7 +371,7 @@ async function apiFetch(endpoint, options = {}) {
                 }).join("; ");
             }
             if (typeof errMsg !== 'string') errMsg = JSON.stringify(errMsg);
-            throw new Error(errMsg);
+            throw Object.assign(new Error(errMsg), { status: response.status });
         }
 
         // Total de registros das listas paginadas, para quem pediu.

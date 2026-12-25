@@ -15,6 +15,16 @@ Duas oficinas, BET (Eletrônica) e BEI (Elétrica), na branch `feature/oficinas-
 - **Efetivo:** especialidade em lista, oficinas em que o militar atua e janelas que ele só consulta. Os Encarregados começam nas duas.
 - **Panes:** os 42 capítulos ATA do AMM Parte 1 (1651), no lugar dos 8 de antes.
 - **Banco de teste das duas oficinas:** `python -m scripts.oficinas.banco_teste` e `python scripts/run_app.py --teste`.
+- **Panes:** abertura para uma oficina ou em conjunto, "Mudar oficina" com o que já foi testado, filtro das passadas e etiquetas BET e BEI. Exige `alembic upgrade head` (`d4e8b2f7a603`).
+- **Frota:** oficinas com pane aberta e aviso de pendência na outra oficina.
+
+### Changed
+- **Panes:** o código leva a oficina e fica gravado na abertura: `012/BET/26` no lugar de `012/26`, com uma sequência por oficina.
+- **Panes:** a lista de sistemas ATA traz primeiro os cinco mais usados pela oficina, e a de responsáveis, só quem atua na pane.
+- **Telas:** registro que não existe ou é de outra oficina mostra "Pane não encontrada", no lugar da tela vazia.
+
+### Fixed
+- **Panes:** o detalhe volta a dizer quem concluiu a pane.
 
 ---
 

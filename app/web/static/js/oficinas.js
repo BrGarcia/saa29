@@ -34,6 +34,17 @@ const Oficinas = (() => {
         }
     }
 
+    /**
+     * Busca a sessão se ela foi guardada antes de o sistema ter oficinas. As telas do
+     * computador já fazem isso em auth_check.js; as do celular, não.
+     * @returns {Promise<void>}
+     */
+    async function garantir() {
+        if (sessao().oficinas_ativas) return;
+        const dados = await obterSessao(); // app.js
+        if (dados) guardarSessao(dados); // app.js
+    }
+
     /** @returns {Oficina[]} Oficinas ativas no sistema. */
     const ativas = () => sessao().oficinas_ativas || [];
 
@@ -59,6 +70,14 @@ const Oficinas = (() => {
      * @returns {boolean} true se a tela precisa dizer de qual oficina é cada registro.
      */
     const mostrarEtiquetas = (janela) => visiveis(janela).length > 1;
+
+    /**
+     * A mesma pergunta para um registro que pode ser de mais de uma, como a pane em conjunto.
+     * @param {Janela} janela
+     * @param {string[]} siglas
+     * @returns {boolean}
+     */
+    const mostrarNoRegistro = (janela, siglas) => varias() && (mostrarEtiquetas(janela) || siglas.length > 1);
 
     /**
      * @param {string | null | undefined} sigla
@@ -103,5 +122,34 @@ const Oficinas = (() => {
         select.replaceChildren(...(vazio === undefined ? [] : [new Option(vazio, "")]), ...opcoes);
     }
 
-    return { JANELAS, ativas, varias, atua, visiveis, mostrarEtiquetas, nome, etiquetas, faixa, preencherSelect };
+    /**
+     * Uma caixa de marcar por oficina.
+     * @param {HTMLElement} destino
+     * @param {string[]} siglas
+     * @param {string[]} [marcadas]
+     * @returns {void}
+     */
+    function preencherCaixas(destino, siglas, marcadas = []) {
+        destino.replaceChildren(...siglas.map((s) => {
+            const rotulo = document.createElement("label");
+            const caixa = document.createElement("input");
+            caixa.type = "checkbox";
+            caixa.value = s;
+            caixa.checked = marcadas.includes(s);
+            rotulo.append(caixa, ` ${nome(s)} (${s})`);
+            return rotulo;
+        }));
+    }
+
+    /**
+     * @param {HTMLElement} destino
+     * @returns {string[]} Siglas marcadas em `preencherCaixas`.
+     */
+    const caixasMarcadas = (destino) => [...destino.querySelectorAll("input:checked")]
+        .map((c) => /** @type {HTMLInputElement} */ (c).value);
+
+    return {
+        JANELAS, garantir, ativas, varias, atua, visiveis, mostrarEtiquetas, mostrarNoRegistro, nome,
+        etiquetas, faixa, preencherSelect, preencherCaixas, caixasMarcadas,
+    };
 })();

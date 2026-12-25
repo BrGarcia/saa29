@@ -94,6 +94,8 @@
             apiFetch("/panes/sistemas"),
             apiFetch("/aeronaves/?limit=100&incluir_inativas=true"),
         ]).then(([sistemas, aeronaves]) => {
+            // Aqui a ordem é a do número; em Panes, a dos mais usados vem antes.
+            sistemas.sort((a, b) => a.codigo.localeCompare(b.codigo));
             for (const s of sistemas) campo("av-ata").add(new Option(`${s.codigo} · ${s.descricao}`, s.id));
             for (const a of aeronaves) {
                 const rotulo = document.createElement("label");

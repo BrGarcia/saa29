@@ -59,9 +59,9 @@ async def _criar_usuario(db: AsyncSession, username: str = None):
 async def _criar_pane(db: AsyncSession, aeronave_id, criado_por_id,
                       status: str = "ABERTA", dias_atras: int = 0,
                       sistema_ata_id=None, descricao: str = "Falha de teste"):
-    from app.modules.panes.models import Pane
+    from tests.apoio import nova_pane
     data = datetime.now(timezone.utc) - timedelta(days=dias_atras)
-    pane = Pane(
+    pane = nova_pane(
         aeronave_id=aeronave_id,
         status=status,
         descricao=descricao,

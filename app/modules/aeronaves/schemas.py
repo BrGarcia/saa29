@@ -78,3 +78,10 @@ class AeronaveListItem(BaseModel):
     matricula: str
     modelo: str
     status: StatusAeronave
+
+
+class AeronaveFrota(AeronaveListItem):
+    """Aeronave na lista da frota, com as oficinas que têm pane aberta nela."""
+    oficinas_com_pane: list[str] = []
+    # Há pane aberta só com oficina que a pessoa não vê. Sem dizer qual nem quantas.
+    pendencia_em_outra_oficina: bool = False

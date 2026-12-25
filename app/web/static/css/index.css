@@ -73,6 +73,9 @@
 }
 
 /* Resets Globais */
+/* `hidden` vale mais que o `display` de qualquer classe. */
+[hidden] { display: none !important; }
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -612,6 +615,15 @@ tr.oficina-faixa > td:first-child {
   background-size: 4px 100%;
 }
 
+.registro-nao-encontrado { display: grid; gap: 1.5rem; justify-items: center; padding: 4rem 1.5rem; text-align: center; }
+.aviso-consulta { border-left: 4px solid var(--primary-color); margin-bottom: 1.5rem; }
+.btn-compacto { font-size: 0.8rem; padding: 0.25rem 0.75rem; }
+.select-compacto { font-size: 0.8rem; padding: 0.25rem 0.5rem; width: auto; }
+.lista-mudancas { display: grid; gap: 0.75rem; list-style: none; margin: 0; padding: 0; }
+.lista-mudancas li { border-left: 3px solid var(--border-color); padding-left: 0.75rem; }
+.lista-mudancas small { color: var(--text-secondary); }
+.pendencia-outra { color: var(--text-secondary); display: block; font-size: 0.8rem; margin-top: 0.25rem; }
+
 /* Acesso por oficina no cadastro do militar */
 .acesso-oficinas {
   border: 1px solid var(--border-color);
@@ -917,10 +929,6 @@ tr.oficina-faixa > td:first-child {
   justify-content: center;
   background: rgba(15, 23, 42, 0.55);
   padding: 1rem;
-}
-
-.calendar-modal-backdrop[hidden] {
-  display: none;
 }
 
 .calendar-modal {

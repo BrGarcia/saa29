@@ -81,11 +81,14 @@ class Escopo:
         if not self.pode_ver(janela, *oficinas):
             raise EntidadeNaoEncontradaError(mensagem)
 
-    def exigir_atuacao(self, janela: Janela, oficinas: Iterable[str | None], mensagem: str) -> None:
+    def exigir_atuacao(
+        self, janela: Janela, oficinas: Iterable[str | None], mensagem: str, *, tambem_veem: Iterable[str | None] = ()
+    ) -> None:
+        """`tambem_veem`: oficinas que só consultam o registro, como a de origem de uma pane passada adiante."""
         oficinas = tuple(oficinas)
         if self.pode_atuar(*oficinas):
             return
-        self.exigir_visao(janela, oficinas, mensagem)
+        self.exigir_visao(janela, (*oficinas, *tambem_veem), mensagem)
         raise PermissaoNegadaError("Você só consulta os registros desta oficina.")
 
     def oficina_do_registro(self, informada: str | None) -> str:
@@ -102,3 +105,9 @@ class Escopo:
         if not self.atua:
             raise PermissaoNegadaError("Sua conta não atua em nenhuma oficina. Fale com o Administrador.")
         raise ConflitoNegocioError(f"Informe a oficina: {', '.join(self.atua)}.")
+
+    def exigir_ativas(self, oficinas: Iterable[str]) -> None:
+        """Para quem escolhe oficinas em que não atua, como na pane em conjunto."""
+        for oficina in oficinas:
+            if oficina not in self.ativas:
+                raise ConflitoNegocioError(f"Oficina desconhecida ou inativa: {oficina}.")

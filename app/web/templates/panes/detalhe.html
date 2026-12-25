@@ -15,6 +15,7 @@
             <h1 id="det-matricula"
                 style="font-size: 1.85rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.25rem;">---
             </h1>
+            <div id="det-oficinas"></div>
             <!-- <p style="color: var(--text-secondary); font-size: 0.9rem;">Intervenção Técnica em Panes</p> -->
         </div>
     </div>
@@ -29,6 +30,8 @@
         Esta pane pode ser visualizada para consulta histórica, mas permanece em modo somente leitura até ser restaurada.
     </span>
 </div>
+
+<div id="det-consulta-alerta" class="card glass-panel aviso-consulta" role="status" hidden></div>
 
 <!-- Bloco da Descrição (Largura Total) -->
 <div class="card glass-panel" style="margin-bottom: 1.5rem;">
@@ -45,6 +48,9 @@
             <button class="btn btn-outline-primary" id="btn-delegar"
                 style="display:none; padding: 0.25rem 0.75rem; font-size: 0.8rem;">
                 Delegar
+            </button>
+            <button id="btn-mudar-oficina" type="button" class="btn btn-outline-primary btn-compacto" hidden>
+                Mudar oficina
             </button>
             <button id="btn-edit-ocorrencia" class="btn btn-outline-warning"
                 style="display: none; padding: 0.25rem 0.75rem; font-size: 0.8rem;">
@@ -94,6 +100,13 @@
     </div>
 </div>
 
+<!-- Trocas de oficina durante a pesquisa da pane -->
+<div class="card glass-panel" style="margin-bottom: 1.5rem;" id="card-mudancas" hidden>
+    <h3 style="margin-bottom: 1rem; font-size: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        Mudanças de oficina</h3>
+    <ol id="lista-mudancas" class="lista-mudancas"></ol>
+</div>
+
 <!-- Procedimentos do FIM: pela mensagem da aeronave ou pelo ATA da pane (/manuais/api/falhas). -->
 <div class="card glass-panel" style="margin-bottom: 1.5rem;" id="card-fim-pane">
     <h3
@@ -128,6 +141,7 @@
             Solução da Pane
         </div>
         <div style="display: flex; gap: 0.5rem;">
+            <select id="oficina-resolveu" class="form-input select-compacto" aria-label="Oficina que resolveu a pane" hidden></select>
             <button class="btn btn-success" id="btn-concluir"
                 style="display:none; padding: 0.25rem 0.75rem; font-size: 0.8rem;">
                 Concluir e Assinar
@@ -282,6 +296,28 @@
             <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1.5rem;">
                 <button type="button" class="btn btn-outline" id="btn-cancel-modal-delegar">Cancelar</button>
                 <button type="submit" class="btn btn-primary">Atribuir Serviço</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-mudar-oficina"
+    style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center;">
+    <div class="card glass-panel" style="width: 100%; max-width: 450px; margin: 1rem;">
+        <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Mudar
+            oficina</h3>
+        <form id="formMudarOficina">
+            <fieldset class="acesso-oficinas">
+                <legend>A pane fica com</legend>
+                <div id="mudar-caixas"></div>
+            </fieldset>
+            <div class="form-group">
+                <label class="form-label" for="mudar-motivo">O que já foi testado</label>
+                <textarea id="mudar-motivo" class="form-input" rows="3" minlength="5" maxlength="500" required></textarea>
+            </div>
+            <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1.5rem;">
+                <button type="button" class="btn btn-outline" id="btn-cancel-mudar-oficina">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Mudar oficina</button>
             </div>
         </form>
     </div>

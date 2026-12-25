@@ -114,8 +114,8 @@ async def test_export_sinaliza_truncamento_no_teto(
 
     original_listar_panes = service.listar_panes
 
-    async def _listar_panes_fake(db_arg, filtros):
-        pane_real = (await original_listar_panes(db_arg, filtros))[0]
+    async def _listar_panes_fake(db_arg, filtros, escopo):
+        pane_real = (await original_listar_panes(db_arg, filtros, escopo))[0]
         # Simula bater no teto do limite fixo de exportação sem precisar
         # criar 1000 panes de verdade.
         return [pane_real] * filtros.limit

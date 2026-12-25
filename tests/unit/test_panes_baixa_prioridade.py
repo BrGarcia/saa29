@@ -27,6 +27,8 @@ from app.modules.auth.security import hash_senha
 from app.modules.panes import service
 from app.modules.panes.schemas import FiltroPane, PaneCreate
 from app.shared.core.enums import StatusAeronave, StatusPane
+from app.shared.core.tempo import hoje_local
+from tests.apoio import BET
 
 
 # ------------------------------------------------------------------ #
@@ -88,24 +90,16 @@ class ContadorDeQueries:
 class TestRankingConsistente:
     @pytest.mark.asyncio
     async def test_listar_panes_e_buscar_pane_concordam_no_codigo(self, db: AsyncSession):
-        """listar_panes e buscar_pane usam o mesmo helper — o código (sequência/ano) deve bater."""
+        """O código gravado na abertura é o mesmo na lista e no detalhe."""
         prefixo = uuid.uuid4().hex[:6]
         aeronave = await _criar_aeronave(db, f"R{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane ranking {prefixo}"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane ranking {prefixo}"), usuario.id, BET
         )
 
-        resultado_busca = await service.buscar_pane(db, pane.id)
-        assert resultado_busca is not None
-        _, seq_busca, ano_busca = resultado_busca
-
-        resultados_lista = await service.listar_panes(db, FiltroPane(aeronave_id=aeronave.id))
-        item_lista = next(p for p in resultados_lista if p[0].id == pane.id)
-        _, seq_lista, ano_lista = item_lista
-
-        assert seq_busca == seq_lista
-        assert ano_busca == ano_lista
+        [item_lista] = await service.listar_panes(db, FiltroPane(aeronave_id=aeronave.id), BET)
+        assert item_lista.codigo == (await service.buscar_pane(db, pane.id, BET)).codigo == pane.codigo
 
 
 # ================================================================== #
@@ -122,7 +116,7 @@ class TestExistsPreservaComportamento:
 
         for i in range(3):
             await service.criar_pane(
-                db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane {i} {prefixo}"), usuario.id
+                db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane {i} {prefixo}"), usuario.id, BET
             )
         await db.refresh(aeronave)
         assert aeronave.status == StatusAeronave.INDISPONIVEL
@@ -144,10 +138,10 @@ class TestRefreshReduzidoEmConcluirPane:
         aeronave = await _criar_aeronave(db, f"Q{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane refresh {prefixo}"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane refresh {prefixo}"), usuario.id, BET
         )
 
-        resultado = await service.concluir_pane(db, pane.id, usuario.id, "Resolvido")
+        resultado = await service.concluir_pane(db, pane.id, usuario.id, "Resolvido", BET)
 
         assert resultado.status == StatusPane.RESOLVIDA.value
         assert resultado.aeronave is not None
@@ -166,10 +160,10 @@ class TestRefreshReduzidoEmConcluirPane:
         aeronave_a = await _criar_aeronave(db, f"A{prefixo}")
         usuario_a = await _criar_usuario(db, f"a{prefixo}")
         pane_a = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave_a.id, descricao="Pane A"), usuario_a.id
+            db, PaneCreate(aeronave_id=aeronave_a.id, descricao="Pane A"), usuario_a.id, BET
         )
         with ContadorDeQueries() as contador_com_insert:
-            await service.concluir_pane(db, pane_a.id, usuario_a.id, "Resolvido")
+            await service.concluir_pane(db, pane_a.id, usuario_a.id, "Resolvido", BET)
 
         # Cenário B: concluinte já é o criador E foi registrado como responsável
         # na criação (mantenedor_responsavel_id) -> não precisa inserir nem recarregar.
@@ -182,10 +176,10 @@ class TestRefreshReduzidoEmConcluirPane:
                 descricao="Pane B",
                 mantenedor_responsavel_id=usuario_b.id,
             ),
-            usuario_b.id,
+            usuario_b.id, BET,
         )
         with ContadorDeQueries() as contador_sem_insert:
-            await service.concluir_pane(db, pane_b.id, usuario_b.id, "Resolvido")
+            await service.concluir_pane(db, pane_b.id, usuario_b.id, "Resolvido", BET)
 
         assert contador_sem_insert.total < contador_com_insert.total
 
@@ -202,11 +196,9 @@ class TestDeteccaoDialeto:
         aeronave = await _criar_aeronave(db, f"D{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane dialeto {prefixo}"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane dialeto {prefixo}"), usuario.id, BET
         )
 
-        resultado = await service.buscar_pane(db, pane.id)
-        assert resultado is not None
-        _, sequencia, ano = resultado
-        assert ano == date.today().year
-        assert sequencia >= 1
+        sequencia, oficina, ano = pane.codigo.split("/")
+        assert (oficina, ano) == ("BET", f"{hoje_local():%y}")
+        assert int(sequencia) >= 1

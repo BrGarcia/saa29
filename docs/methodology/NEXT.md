@@ -19,7 +19,7 @@
 | Gestão de slots e itens com auditoria | Entregue |
 | Tela para TV e tablet, WhatsApp, scanner de QR Code | Não iniciados |
 
-**Qualidade:** 1.275 testes (1.274 passam, 1 pulado) e mais 77 no Chrome, `ruff` limpo, 52 migrations em cadeia linear.
+**Qualidade:** 1.275 testes (1.274 passam, 1 pulado) e mais 77 no Chrome, `ruff` limpo, 53 migrations em cadeia linear.
 
 ## 2. Próximas tarefas
 

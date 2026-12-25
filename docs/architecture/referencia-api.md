@@ -69,7 +69,7 @@ Base: `/aeronaves`
 
 | Método | Rota | Permissão | Descrição |
 |---|---|---|---|
-| GET | `/aeronaves/` | Todos | Listar aeronaves |
+| GET | `/aeronaves/` | Todos | Listar aeronaves, com as oficinas que têm pane aberta |
 | POST | `/aeronaves/` | Adm | Cadastrar aeronave |
 | GET | `/aeronaves/{aeronave_id}` | Todos | Detalhar aeronave |
 | PUT | `/aeronaves/{aeronave_id}` | Adm | Atualizar aeronave |
@@ -149,13 +149,14 @@ Base: `/panes`
 
 | Método | Rota | Permissão | Descrição |
 |---|---|---|---|
-| GET | `/panes/sistemas` | Todos | Listar Sistemas ATA ativos |
+| GET | `/panes/sistemas` | Todos | Sistemas ATA ativos, primeiro os cinco mais usados pela oficina |
 | POST | `/panes/` | Todos | Registrar nova pane |
 | GET | `/panes/` | Todos | Listar panes |
 | GET | `/panes/export` | Todos | Exportar relatório de panes (CSV/XLSX) |
 | GET | `/panes/{pane_id}` | Todos | Detalhar pane |
 | PUT | `/panes/{pane_id}` | Todos | Editar pane |
 | POST | `/panes/{pane_id}/concluir` | Todos | Concluir pane |
+| POST | `/panes/{pane_id}/oficinas` | Enc, Insp, Adm | Mudar as oficinas que estão com a pane |
 | POST | `/panes/{pane_id}/anexos` | Todos | Upload de anexo com processamento em background |
 | GET | `/panes/{pane_id}/anexos` | Todos | Listar anexos da pane |
 | DELETE | `/panes/{pane_id}/anexos/{anexo_id}` | Enc, Adm | Remover anexo da pane |
@@ -169,6 +170,11 @@ Base: `/panes`
 - O responsável é informado só por `usuario_id` e precisa estar ativo (`409`).
 - `GET /panes/` devolve o total do filtro em `X-Total-Count`. `data_inicio` e `data_fim` são dias da unidade.
 - Exportação limitada a 10/min. O sistema afetado é informado por `sistema_ata_id`, da lista `GET /panes/sistemas`.
+- **Oficinas:** veem a pane a oficina que está com ela, a de origem e quem tem consulta. Só altera quem atua na que está com ela.
+  - Abrir aceita `oficina` e `em_conjunto_com`. Quem atua em uma só não precisa informar; quem atua em duas, sim (`422`).
+  - Mudar pede `oficinas` e `motivo`. O código não muda, e sai o responsável que não atua em nenhuma das novas.
+  - Concluir pede `oficina` a quem atua nas duas que estão com a pane.
+  - `?passadas=true` lista as que a oficina abriu e passou à outra.
 
 ## 8. Inspeções
 

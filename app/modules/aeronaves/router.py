@@ -8,31 +8,40 @@ import uuid
 from fastapi import APIRouter, HTTPException, Query, status
 
 from app.modules.aeronaves import schemas, service
-from app.bootstrap.dependencies import AdminRequired, CurrentUser, DBSession, EncarregadoOuAdmin
+from app.bootstrap.dependencies import AdminRequired, CurrentUser, DBSession, EncarregadoOuAdmin, EscopoAtual
 
 router = APIRouter()
 
 
 @router.get(
     "/",
-    response_model=list[schemas.AeronaveListItem],
+    response_model=list[schemas.AeronaveFrota],
     summary="Listar aeronaves",
     description="Retorna a lista de aeronaves cadastradas. (RF-15)",
 )
 async def listar_aeronaves(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=1000),
     incluir_inativas: bool = Query(default=False),
-) -> list[schemas.AeronaveListItem]:
+) -> list[schemas.AeronaveFrota]:
+    from app.modules.panes.service import oficinas_com_pane_aberta
+
     aeronaves = await service.listar_aeronaves(
         db,
         skip=skip,
         limit=limit,
         incluir_inativas=incluir_inativas,
     )
-    return [schemas.AeronaveListItem.model_validate(a) for a in aeronaves]
+    com_pane = await oficinas_com_pane_aberta(db, escopo)
+    resposta = []
+    for aeronave in aeronaves:
+        item = schemas.AeronaveFrota.model_validate(aeronave)
+        item.oficinas_com_pane, item.pendencia_em_outra_oficina = com_pane.get(aeronave.id, ([], False))
+        resposta.append(item)
+    return resposta
 
 
 @router.post(

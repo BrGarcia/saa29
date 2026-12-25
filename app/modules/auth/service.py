@@ -7,9 +7,10 @@ import asyncio
 import logging
 import os
 import uuid
+from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy import delete, func, insert, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -252,6 +253,19 @@ async def sessao(db: AsyncSession, usuario: Usuario) -> SessaoOut:
         dados["oficinas"] = [o.sigla for o in ativas]
         dados["consultas"] = []
     return SessaoOut(**dados, oficinas_ativas=[OficinaOut.model_validate(o) for o in ativas])
+
+
+async def quem_atua(db: AsyncSession, usuario_ids: Iterable[uuid.UUID], oficinas: Iterable[str]) -> set[uuid.UUID]:
+    """Dos militares informados, os que atuam em ao menos uma das oficinas. O Administrador atua em todas."""
+    ids = list(usuario_ids)
+    if not ids:
+        return set()
+    vinculado = select(UsuarioOficina.usuario_id).where(UsuarioOficina.oficina.in_(list(oficinas)))
+    return set(await db.scalars(
+        select(Usuario.id).where(
+            Usuario.id.in_(ids), or_(Usuario.id.in_(vinculado), Usuario.funcao.in_(roles.ADMIN_FUNCTIONS))
+        )
+    ))
 
 
 async def buscar_por_username(

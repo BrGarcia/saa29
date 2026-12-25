@@ -7,7 +7,7 @@ Este roadmap transforma as decisões de `docs/plano_oficinas_bet_bei.md` em oito
 ## Etapas
 
 - [x] **1 · Estrutura:** Oficinas, Contas, filtro de acesso e capítulos ATA
-- [ ] **2 · Panes, como piloto:** Panes e Frota
+- [x] **2 · Panes, como piloto:** Panes e Frota
 - [ ] **3 · Vencimentos e inventário:** P/N, Vencimentos, Inventário e horas de voo
 - [ ] **4 · Inspeções:** cartões, "Finalizar", Ordem e checklist por oficina
 - [ ] **5 · Módulos que cruzam os outros:** Pedidos, Calendário, Dashboard e Ciência
@@ -88,20 +88,20 @@ Branch `feature/oficinas-01-estrutura`
 Branch `feature/oficinas-02-panes`
 
 ### Panes
-- [ ] **2.1** Banco: código, oficina de origem e oficina que resolveu em `panes`, mais `pane_oficinas` e `pane_mudancas`. A numeração repete a de hoje (`_get_ranking_subquery`, que conta as excluídas), calculada em Python, porque o Alembic não tem a função `ano_local`.
-- [ ] **2.2** Código gravado na abertura, com sequência por oficina e por ano. Duas aberturas ao mesmo tempo não repetem número.
-- [ ] **2.3** Abertura com oficina de origem e opção de conjunto. A origem precisa ser uma em que a pessoa atua. Para quem atua em uma só, ela já vem preenchida, e abrir pane pelo celular continua igual.
-- [ ] **2.4** Filtro em lista, total, exportação, detalhe e anexos, inclusive o download. Veem a pane a oficina que está com ela, a de origem e quem tem consulta. Só altera quem atua na que está com ela. As passadas adiante ficam no filtro da decisão 3.
-- [ ] **2.5** "Mudar oficina": passa para a outra ou para as duas, com uma frase sobre o que foi testado, autor e data. Podem mudar o Encarregado e o Inspetor da oficina que está com a pane, e o Administrador. O código não muda, e sai da pane o responsável que não atua em nenhuma das novas.
-- [ ] **2.6** Responsável: só quem atua em uma das oficinas que estão com a pane.
-- [ ] **2.7** Concluir grava a oficina que resolveu. Na pane em conjunto, o sistema pergunta a quem atua nas duas.
-- [ ] **2.8** ATA: primeiro os cinco que a oficina mais usou, depois os outros, por número.
-- [ ] **2.9** Telas: etiqueta só com contorno, verde para BET e amarela para BEI, e faixa lateral da mesma cor nas listas. É um componente único (`index.css` e `app.js`), que os próximos módulos reaproveitam. Quem vê uma só oficina encontra a etiqueta apenas na pane em conjunto. Endereço sem acesso mostra "Pane não encontrada", em vez da tela vazia de hoje.
-- [ ] **2.10** `limpar_dados_producao.py` passa a conhecer as tabelas novas.
+- [x] **2.1** Banco: código, oficina de origem e oficina que resolveu em `panes`, mais `pane_oficinas` e `pane_mudancas`. A numeração repete a de hoje (`_get_ranking_subquery`, que conta as excluídas), calculada em Python, porque o Alembic não tem a função `ano_local`.
+- [x] **2.2** Código gravado na abertura, com sequência por oficina e por ano. Duas aberturas ao mesmo tempo não repetem número.
+- [x] **2.3** Abertura com oficina de origem e opção de conjunto. A origem precisa ser uma em que a pessoa atua. Para quem atua em uma só, ela já vem preenchida, e abrir pane pelo celular continua igual.
+- [x] **2.4** Filtro em lista, total, exportação, detalhe e anexos, inclusive o download. Veem a pane a oficina que está com ela, a de origem e quem tem consulta. Só altera quem atua na que está com ela. As passadas adiante ficam no filtro da decisão 3.
+- [x] **2.5** "Mudar oficina": passa para a outra ou para as duas, com uma frase sobre o que foi testado, autor e data. Podem mudar o Encarregado e o Inspetor da oficina que está com a pane, e o Administrador. O código não muda, e sai da pane o responsável que não atua em nenhuma das novas.
+- [x] **2.6** Responsável: só quem atua em uma das oficinas que estão com a pane.
+- [x] **2.7** Concluir grava a oficina que resolveu. Na pane em conjunto, o sistema pergunta a quem atua nas duas.
+- [x] **2.8** ATA: primeiro os cinco que a oficina mais usou, depois os outros, por número.
+- [x] **2.9** Telas: etiqueta só com contorno, verde para BET e amarela para BEI, e faixa lateral da mesma cor nas listas. É um componente único (`index.css` e `app.js`), que os próximos módulos reaproveitam. Quem vê uma só oficina encontra a etiqueta apenas na pane em conjunto. Endereço sem acesso mostra "Pane não encontrada", em vez da tela vazia de hoje.
+- [x] **2.10** `limpar_dados_producao.py` passa a conhecer as tabelas novas.
 
 ### Frota (`aeronaves`)
-- [ ] **2.11** A situação da aeronave continua olhando todas as oficinas, com teste próprio: fechar a última pane da BET não libera aeronave com pane da BEI.
-- [ ] **2.12** Etiquetas das oficinas com pane aberta. Quem não tem acesso à outra lê "Há pendência em outra oficina".
+- [x] **2.11** A situação da aeronave continua olhando todas as oficinas, com teste próprio: fechar a última pane da BET não libera aeronave com pane da BEI.
+- [x] **2.12** Etiquetas das oficinas com pane aberta. Quem não tem acesso à outra lê "Há pendência em outra oficina".
 
 **Como validar**
 - No sistema de sempre, abrir uma pane, anexar uma foto e concluir. A numeração segue de onde estava, agora com BET.

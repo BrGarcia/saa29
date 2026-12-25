@@ -14,6 +14,7 @@
     </div>
 
     <div class="mobile-card">
+        <div id="pane-detalhe-oficinas"></div>
         <p id="pane-detalhe-info" class="mobile-task-card-meta" style="margin: 0 0 0.5rem;"></p>
         <p id="pane-detalhe-descricao" style="margin: 0; font-weight: 600;"></p>
     </div>
@@ -51,6 +52,7 @@
                 <label for="pane-concluir-observacao">Solução aplicada</label>
                 <textarea id="pane-concluir-observacao" class="mobile-textarea" rows="2" placeholder="O que foi feito para resolver..."></textarea>
             </div>
+            <select id="pane-concluir-oficina" class="mobile-select" aria-label="Oficina que resolveu a pane" required hidden></select>
             <button type="submit" id="btn-pane-concluir" class="btn-mobile-action btn-mobile-success">Concluir e Assinar</button>
         </form>
     </div>

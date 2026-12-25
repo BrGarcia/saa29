@@ -6,20 +6,42 @@
  */
 
 /**
+ * Primeiro os cinco que a oficina mais usa, depois os outros, por número.
+ *
  * @param {HTMLSelectElement} select
  * @param {{id: string, codigo: string, descricao: string} | null} [atual] - Sistema
  *   já gravado. Entra na lista mesmo se estiver inativo, para não se perder ao salvar.
+ * @param {string} [oficina] - Oficina de origem da pane; sem ela, valem as da pessoa.
  * @returns {Promise<void>}
  */
-async function preencherSistemasAta(select, atual = null) {
+async function preencherSistemasAta(select, atual = null, oficina = "") {
     // @ts-ignore
-    const sistemas = await apiFetch("/panes/sistemas");
+    const sistemas = await apiFetch(`/panes/sistemas${oficina ? `?oficina=${encodeURIComponent(oficina)}` : ""}`);
     if (atual && !sistemas.some((s) => s.id === atual.id)) sistemas.push(atual);
+    const grupo = (rotulo, itens) => {
+        const g = document.createElement("optgroup");
+        g.label = rotulo;
+        g.append(...itens.map((s) => new Option(`${s.codigo} - ${s.descricao}`, s.id)));
+        return g;
+    };
+    const usados = sistemas.filter((s) => s.mais_usado);
+    const outros = sistemas.filter((s) => !s.mais_usado);
     select.replaceChildren(
         new Option("-- Sem sistema definido --", ""),
-        ...sistemas.map((s) => new Option(`${s.codigo} - ${s.descricao}`, s.id)),
+        ...(usados.length ? [grupo("Mais usados", usados)] : []),
+        grupo(usados.length ? "Outros" : "Todos", outros),
     );
     select.value = atual ? atual.id : "";
+}
+
+/**
+ * Oficinas da pane, para a lista e o detalhe. Vazio quando a tela não precisa dizer.
+ *
+ * @param {{oficinas: string[]}} pane
+ * @returns {string} HTML
+ */
+function etiquetasDaPane(pane) {
+    return Oficinas.mostrarNoRegistro("PANES", pane.oficinas) ? Oficinas.etiquetas(pane.oficinas) : "";
 }
 
 /**
@@ -28,9 +50,10 @@ async function preencherSistemasAta(select, atual = null) {
  *
  * @param {HTMLSelectElement} select
  * @param {string} textoVazio
+ * @param {string[]} oficinas - Só entra quem atua em uma delas.
  * @returns {Promise<void>}
  */
-async function preencherResponsaveis(select, textoVazio) {
+async function preencherResponsaveis(select, textoVazio, oficinas) {
     const [usuarios] = await Promise.all([
         // @ts-ignore
         apiFetch("/auth/usuarios"),
@@ -41,6 +64,7 @@ async function preencherResponsaveis(select, textoVazio) {
     select.replaceChildren(new Option(textoVazio, ""));
     usuarios
         .filter((u) => ["MANTENEDOR", "ENCARREGADO"].includes(u.funcao))
+        .filter((u) => u.oficinas.some((o) => oficinas.includes(o)))
         .forEach((u) => {
             const nome = [u.posto, u.nome].filter(Boolean).join(" ") + (u.trigrama ? ` - ${u.trigrama}` : "");
             // @ts-ignore

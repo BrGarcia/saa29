@@ -42,6 +42,7 @@ Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RB
 - RF-17: editar panes abertas.
 - RF-18: concluir panes.
 - RF-19: anexar imagens e PDFs.
+- RF-19a: abrir a pane para uma oficina ou em conjunto, e mudá-la de oficina com o motivo.
 - RF-20: listar, baixar e remover anexos, conforme permissão.
 - RF-21: adicionar responsáveis.
 - RF-22: excluir logicamente e restaurar panes.
@@ -106,7 +107,7 @@ Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RB
 - RN-04: a conclusão preenche a data automaticamente.
 - RN-05: descrição vazia vira `AGUARDANDO EDICAO`.
 - RN-06: as operações administrativas seguem a matriz de permissões.
-- RN-07: qualquer perfil atribui a pane a si ou a outro militar ativo.
+- RN-07: qualquer perfil atribui a pane a si ou a outro militar ativo que atue em uma das oficinas dela.
 - RN-08: campos únicos definidos no banco não aceitam repetição.
 - RN-09: a autenticação aceita o header `Authorization` e o cookie `saa29_token`.
 - RN-10: o logout invalida o token atual.

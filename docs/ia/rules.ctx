@@ -7,7 +7,8 @@ panes:
 - RN-02: Pane nasce ABERTA. Descrição vazia vira AGUARDANDO EDICAO.
 - RN-03: Descrição e sistema ATA só mudam com a pane ABERTA. Comentários podem mudar depois.
 - RN-04: Concluir grava data e autor, e inclui o autor entre os responsáveis. Pane resolvida não é concluída de novo (409).
-- RN-13: Qualquer perfil atribui a pane a qualquer militar ativo, ao criar e depois. O papel gravado é o do cadastro. Militar indisponível só gera aviso.
+- Oficinas (ADR-007): a pane tem oficina de origem e uma ou duas oficinas com ela. Todas as outras regras de status da aeronave olham as panes das duas.
+- RN-13: Qualquer perfil atribui a pane a qualquer militar ativo que atue em uma das oficinas dela, ao criar e depois. O papel gravado é o do cadastro. Militar indisponível só gera aviso.
 
 perfis:
 - RN-05 (matriz completa: docs/architecture/RBAC.md):

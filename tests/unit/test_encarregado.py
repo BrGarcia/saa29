@@ -20,6 +20,7 @@ from app.modules.encarregado.models import EncarregadoCiencia
 from app.modules.equipamentos.models import Instalacao, ItemEquipamento, ModeloEquipamento, SlotInventario
 from app.modules.inspecoes.models import Inspecao, InspecaoTarefa
 from app.modules.panes.models import Pane
+from tests.apoio import nova_pane
 from app.modules.vencimentos.models import (
     ControleVencimento,
     ExecucaoVencimentoHistorico,
@@ -71,7 +72,7 @@ async def _criar_pane_resolvida(
     db: AsyncSession, aeronave_id: uuid.UUID, usuario_id: uuid.UUID,
     data_conclusao: datetime, ativo: bool = True,
 ) -> Pane:
-    pane = Pane(
+    pane = nova_pane(
         id=uuid.uuid4(),
         aeronave_id=aeronave_id,
         status=StatusPane.RESOLVIDA.value,

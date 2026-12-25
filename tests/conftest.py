@@ -219,10 +219,13 @@ async def db() -> AsyncSession:
 @pytest_asyncio.fixture
 async def client(db: AsyncSession) -> AsyncClient:
     """AsyncClient com substituição de get_db pelo banco de testes."""
+    gravar = db.commit  # guardado aqui: um teste que observa `db.commit` vê só o da aplicação
+
     async def override_get_db():
         try:
             yield db
-            await db.flush()
+            # Como em produção: a requisição que deu certo não se perde se a seguinte for recusada.
+            await gravar()
         except Exception:
             await db.rollback()
             raise
@@ -256,9 +259,10 @@ async def bei_ativa(db: AsyncSession) -> None:
 
 @pytest_asyncio.fixture
 async def criar_conta(db: AsyncSession):
-    """Cria uma conta com as oficinas pedidas e devolve {usuario, headers}.
+    """Cria uma conta com as oficinas pedidas e devolve {id, usuario, headers}.
 
-    `consultas` são pares (oficina, janela).
+    `consultas` são pares (oficina, janela). Depois de uma recusa da API, use `id`: o
+    rollback descarrega os objetos do banco.
     """
     async def _criar(funcao: str = "MANTENEDOR", atua: tuple = ("BET",), consultas: tuple = ()) -> dict:
         marca = uuid.uuid4().hex[:8]
@@ -270,7 +274,7 @@ async def criar_conta(db: AsyncSession):
         )
         db.add(usuario)
         await db.commit()
-        return {"usuario": usuario, "headers": {"Authorization": f"Bearer {criar_token_de_acesso(usuario)}"}}
+        return {"id": str(usuario.id), "usuario": usuario, "headers": {"Authorization": f"Bearer {criar_token_de_acesso(usuario)}"}}
 
     return _criar
 

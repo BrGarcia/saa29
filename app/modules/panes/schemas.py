@@ -6,7 +6,7 @@ Schemas Pydantic v2 para panes, anexos e responsáveis.
 import uuid
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.shared.core.enums import StatusPane, TipoPapel, TipoAnexo
 from app.shared.core.tempo import DataHoraLocal
@@ -24,6 +24,12 @@ class SistemaAtaOut(BaseModel):
     ativo: bool
 
 
+class SistemaAtaOpcao(SistemaAtaOut):
+    """Sistema ATA na lista de escolha."""
+    # Um dos cinco que a oficina mais usou: vem primeiro na lista.
+    mais_usado: bool = False
+
+
 # ============================================================
 # Filtros
 # ============================================================
@@ -36,6 +42,7 @@ class FiltroPane(BaseModel):
     data_inicio: date | None = Field(default=None, description="Primeiro dia, no calendário da unidade")
     data_fim: date | None = Field(default=None, description="Último dia, incluído por inteiro")
     excluidas: bool | None = Field(default=False, description="Exibir apenas panes excluídas")
+    passadas: bool = Field(default=False, description="Abertas pela oficina e hoje só com outra")
     skip: int = Field(default=0, ge=0, description="Paginação: saltar N registros")
     limit: int = Field(default=100, ge=1, le=1000, description="Paginação: limite de registros retornados")
 
@@ -56,6 +63,10 @@ class PaneCreate(BaseModel):
         default=None,
         description="Responsável inicial opcional pela pane.",
     )
+    oficina: str | None = Field(
+        default=None, description="Oficina de origem. Opcional para quem atua em uma só"
+    )
+    em_conjunto_com: list[str] = Field(default=[], description="Outras oficinas que também ficam com a pane")
     # status inicial = ABERTA (definido no service, não pelo cliente)
 
 
@@ -74,6 +85,38 @@ class PaneUpdate(BaseModel):
 class PaneConcluir(BaseModel):
     """Payload para conclusão de pane (RF-12)."""
     observacao_conclusao: str | None = None
+    oficina: str | None = Field(
+        default=None, description="Oficina que resolveu. Pedida a quem atua em mais de uma das que estão com a pane"
+    )
+
+
+class PaneMudarOficina(BaseModel):
+    """Troca das oficinas que estão com a pane. O código não muda."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    oficinas: list[str] = Field(min_length=1)
+    motivo: str = Field(min_length=5, max_length=500, description="O que já foi testado")
+
+    @field_validator("oficinas")
+    @classmethod
+    def _sem_repetir(cls, valor: list[str]) -> list[str]:
+        return list(dict.fromkeys(valor))
+
+
+class PaneMudancaOut(BaseModel):
+    """Uma troca de oficina, com quem mudou e o que já tinha sido testado."""
+    model_config = ConfigDict(from_attributes=True)
+
+    de: list[str]
+    para: list[str]
+    motivo: str
+    trigrama: str | None = None
+    created_at: DataHoraLocal
+
+    @field_validator("de", "para", mode="before")
+    @classmethod
+    def _separar(cls, valor: object) -> object:
+        return valor.split(",") if isinstance(valor, str) else valor
 
 
 class AnexoOut(BaseModel):
@@ -103,7 +146,11 @@ class PaneOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    codigo: str | None = None
+    codigo: str
+    oficina_origem: str
+    oficinas: list[str]
+    oficina_resolveu: str | None = None
+    pode_atuar: bool = False
     aeronave_id: uuid.UUID
     aeronave: AeronaveListItem | None = None
     status: StatusPane
@@ -122,6 +169,7 @@ class PaneOut(BaseModel):
     created_at: DataHoraLocal
     anexos: list[AnexoOut] = []
     responsaveis: list[ResponsavelOut] = []
+    mudancas: list[PaneMudancaOut] = []
 
 
 class PaneListItem(BaseModel):
@@ -129,7 +177,11 @@ class PaneListItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    codigo: str | None = None
+    codigo: str
+    oficina_origem: str
+    oficinas: list[str]
+    oficina_resolveu: str | None = None
+    pode_atuar: bool = False
     aeronave_id: uuid.UUID
     aeronave: AeronaveListItem | None = None
     status: StatusPane

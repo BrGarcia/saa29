@@ -26,6 +26,7 @@ from app.modules.auth.models import Usuario
 from app.modules.auth.security import hash_senha
 from app.modules.inspecoes import schemas, service
 from app.modules.panes.models import Pane
+from tests.apoio import nova_pane
 from app.shared.core.enums import StatusAeronave, StatusPane, StatusTarefaInspecao
 
 
@@ -79,7 +80,7 @@ async def criar_tipo_com_tarefas(db: AsyncSession, obrigatorias: int = 1):
 
 
 async def _criar_pane_aberta(db: AsyncSession, aeronave_id: uuid.UUID, criado_por_id: uuid.UUID) -> Pane:
-    pane = Pane(
+    pane = nova_pane(
         id=uuid.uuid4(),
         aeronave_id=aeronave_id,
         descricao="Pane de teste (bloqueia disponibilidade)",

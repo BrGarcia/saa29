@@ -110,7 +110,7 @@ def test_recriar_repetir_a_carga_e_limpar(rodar, tmp_path):
 
     saida = rodar(script, entrada="LIMPAR\n")
     depois = _contagens(tmp_path)
-    apagadas = {"panes", "anexos", "pane_responsaveis", "inspecoes", "inspecao_tarefas", "inspecao_evento_tipos"}
+    apagadas = {"panes", "anexos", "pane_responsaveis", "pane_oficinas", "pane_mudancas", "inspecoes", "inspecao_tarefas", "inspecao_evento_tipos"}
     assert {t for t in antes if antes[t] != depois[t]} <= apagadas
     assert not any(depois[t] for t in apagadas)
     assert not anexo.exists()

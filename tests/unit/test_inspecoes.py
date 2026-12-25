@@ -354,7 +354,7 @@ async def test_rn04_tarefa_com_anomalia_deve_gerar_pane_vinculada(db: AsyncSessi
     """
     RN-04: Se houver anomalia, uma Pane deve ser criada e vinculada via inspecao_tarefas.pane_id.
     """
-    from app.modules.panes.models import Pane
+    from tests.apoio import nova_pane
 
     usuario = await criar_usuario_teste(db)
     aeronave = await criar_aeronave_teste(db)
@@ -362,7 +362,7 @@ async def test_rn04_tarefa_com_anomalia_deve_gerar_pane_vinculada(db: AsyncSessi
     inspecao = await abrir_inspecao_teste(db, usuario, aeronave, tipo.id)
     tarefa = inspecao.tarefas[0]
 
-    pane = Pane(aeronave_id=aeronave.id, criado_por_id=usuario.id, descricao="Vazamento no pneu direito")
+    pane = nova_pane(aeronave_id=aeronave.id, criado_por_id=usuario.id, descricao="Vazamento no pneu direito")
     db.add(pane)
     await db.flush()
 

@@ -1,7 +1,7 @@
 # flows.ctx
 - Auth: login -> access (15 min) + refresh (7 days) in HttpOnly cookies -> apiFetch renews alone -> refresh swapped at each use -> logout (blacklist, revokes refresh)
 - Page: HTML shell after session check (no session -> /login?voltar) -> external js calls the API with apiFetch -> escapeHtml before the DOM
-- Panes: aircraft -> open (aircraft INDISPONIVEL) -> responsible and attachments -> conclude (who concludes becomes responsible) -> last one closed: aircraft DISPONIVEL | delete <-> restore
+- Panes: aircraft -> open (aircraft INDISPONIVEL) -> responsible and attachments -> conclude (who concludes becomes responsible) -> last one closed: aircraft DISPONIVEL | delete <-> restore | both workshops: em_conjunto_com or mudar oficina (motivo) -> pane leaves the list of who passed it, kept read-only in Passadas
 - Attachment: extension and real type check -> save -> images in background: HEIC to JPG/PNG -> resize -> WebP -> local or R2; failure -> original photo is kept; not even that, or 30 min stuck -> ERRO
 - Aeronave: manual choice respected until the next pane; active inspection forces INSPEÇÃO; inactivate -> reactivate recalculates
 - Inventario: install | remove | adjust S/N (moving an installed item asks for confirmation) | sheet preview -> token 15 min -> process | SILOMS check (nothing is saved)

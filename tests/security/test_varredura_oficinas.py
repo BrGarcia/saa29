@@ -23,7 +23,7 @@ EXCECOES = {
 
 # rota -> etapa que vai tratá-la
 PENDENTES = {
-    "panes": 2, "equipamentos": 3, "vencimentos": 3, "inspecoes": 4,
+    "equipamentos": 3, "vencimentos": 3, "inspecoes": 4,
     "pedidos": 5, "encarregado": 5, "dashboard": 5, "calendario": 5,
 }
 

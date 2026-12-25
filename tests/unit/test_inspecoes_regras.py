@@ -18,7 +18,7 @@ from app.modules.auth.models import Usuario
 from app.modules.equipamentos.models import Instalacao, ItemEquipamento, ModeloEquipamento, SlotInventario
 from app.modules.inspecoes import pdf_service, schemas, service
 from app.modules.inspecoes.models import Inspecao
-from app.modules.panes.models import Pane
+from tests.apoio import nova_pane
 from app.shared.core.enums import StatusAeronave, StatusTarefaInspecao
 from tests.unit.test_inspecoes_refatoracao import (
     criar_aeronave_teste,
@@ -216,7 +216,7 @@ async def test_aeronave_estocada_volta_a_estocada(db: AsyncSession, com_pane: bo
     aeronave = await criar_aeronave_teste(db)
     aeronave.status = StatusAeronave.ESTOCADA
     if com_pane:
-        db.add(Pane(aeronave_id=aeronave.id, criado_por_id=usuario.id, descricao="Pane antiga"))
+        db.add(nova_pane(aeronave_id=aeronave.id, criado_por_id=usuario.id, descricao="Pane antiga"))
     tipo1, _ = await criar_tipo_com_tarefas(db, obrigatorias=1)
     tipo2, _ = await criar_tipo_com_tarefas(db, obrigatorias=1)
     primeira = await abrir(db, usuario, aeronave, tipo1.id)

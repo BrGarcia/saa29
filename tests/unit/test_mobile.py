@@ -25,7 +25,7 @@ from app.web.pages.router import router as pages_router
 from app.web.pages.mobile_router import router as mobile_router
 from app.modules.panes.router import router as panes_router
 from app.modules.aeronaves.models import Aeronave
-from app.modules.panes.models import Pane
+from tests.apoio import nova_pane
 from app.modules.auth.models import Usuario
 from app.modules.auth.security import hash_senha
 from app.shared.core.enums import StatusAeronave, StatusPane
@@ -401,7 +401,7 @@ async def test_fluxo_concluir_pane_mobile_1_toque(db: AsyncSession):
     usuario = await criar_usuario_teste(db)
     aeronave = await criar_aeronave_teste(db)
 
-    pane = Pane(
+    pane = nova_pane(
         aeronave_id=aeronave.id,
         descricao="Falha no CMFD 1 durante teste de voo",
         status=StatusPane.ABERTA.value if hasattr(StatusPane.ABERTA, 'value') else StatusPane.ABERTA,
@@ -502,7 +502,7 @@ async def test_mobile_concluir_pane_via_http_real_nao_retorna_403_csrf(
     db.add(aeronave)
     await db.flush()
 
-    pane = Pane(
+    pane = nova_pane(
         aeronave_id=aeronave.id,
         descricao="Falha simulada para regressão de CSRF mobile",
         status=StatusPane.ABERTA.value,

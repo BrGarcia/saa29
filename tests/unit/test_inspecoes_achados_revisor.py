@@ -29,7 +29,7 @@ from app.modules.aeronaves.models import Aeronave
 from app.modules.auth.models import Usuario
 from app.modules.inspecoes import schemas, service
 from app.modules.inspecoes.router import router as inspecoes_router
-from app.modules.panes.models import Pane
+from tests.apoio import nova_pane
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusTarefaInspecao
 
@@ -208,7 +208,7 @@ async def test_pane_id_null_explicito_desvincula_tarefa_de_pane(db: AsyncSession
     tipo, _ = await criar_tipo_com_tarefas(db, obrigatorias=1)
     inspecao = await _abrir_inspecao(db, usuario, aeronave, [tipo.id])
     tarefa = inspecao.tarefas[0]
-    pane = Pane(aeronave_id=aeronave.id, criado_por_id=usuario.id)
+    pane = nova_pane(aeronave_id=aeronave.id, criado_por_id=usuario.id)
     db.add(pane)
     await db.flush()
 

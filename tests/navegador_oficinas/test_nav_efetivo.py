@@ -33,6 +33,7 @@ def test_especialidade_sugere_a_oficina_e_as_consultas_vem_desmarcadas(abrir):
     modal.locator('[data-atua="BET"]').check()
     p.click("#btnSalvarEdicao")
     modal.wait_for(state="hidden")
+    linha.locator(".oficina-pill", has_text="BET").wait_for()
     assert linha.locator(".oficina-pill").all_inner_texts() == ["BET"]
 
 
