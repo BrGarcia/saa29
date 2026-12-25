@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
-> **Sincronizado com o código em 23/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `b8e4d2c6a913` · **34 tabelas de domínio** · 51 migrations em cadeia linear.
+> **Sincronizado com o código em 24/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
+> **Revisão do Alembic (head):** `c1a7e5d3b901` · **37 tabelas de domínio** · 52 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -19,7 +19,8 @@
 
 | Domínio | Módulo | Tabelas |
 |---|---|---|
-| Autenticação | `app/modules/auth` | `usuarios`, `token_blacklist`, `token_refresh` |
+| Oficinas | `app/modules/oficinas` | `oficinas` |
+| Autenticação | `app/modules/auth` | `usuarios`, `usuario_oficinas`, `usuario_consultas`, `token_blacklist`, `token_refresh` |
 | Aeronaves | `app/modules/aeronaves` | `aeronaves` |
 | Panes | `app/modules/panes` | `sistemas_ata`, `panes`, `anexos`, `pane_responsaveis` |
 | Equipamentos | `app/modules/equipamentos` | `modelos_equipamento`, `slots_inventario`, `itens_equipamento`, `instalacoes`, `auditoria_dados_mestres` |
@@ -54,6 +55,28 @@ Militares e credenciais. `funcao` guarda o perfil de acesso.
 | `locked_until` | DateTime tz | — |
 | `created_at` | DateTime tz | NN |
 | `updated_at` | DateTime tz | — |
+
+### 3.1.1 `oficinas`
+
+Oficinas que dividem a frota (ADR-007). A inativa não aparece para ninguém.
+
+| Coluna | Tipo | Restrições |
+|---|---|---|
+| `sigla` | String(10) | PK |
+| `nome` | String(60) | UNIQUE · NN |
+| `ativa` | bool | NN · =False |
+| `ordem` | int | NN · =0 |
+| `created_at` | DateTime tz | NN |
+
+### 3.1.2 `usuario_oficinas` e `usuario_consultas`
+
+Onde o militar atua e quais janelas de outra oficina ele só consulta. Sem linha, não há acesso.
+
+| Coluna | Tipo | Restrições |
+|---|---|---|
+| `usuario_id` | UUID | PK · FK→`usuarios` (CASCADE) |
+| `oficina` | String(10) | PK · FK→`oficinas` (RESTRICT) |
+| `janela` | String(20) | PK, só em `usuario_consultas`: `PANES`, `INSPECOES`, `INVENTARIO`, `VENCIMENTOS`, `PEDIDOS` ou `CIENCIA` |
 
 ### 3.2 `token_blacklist`
 
@@ -642,6 +665,6 @@ Uma linha por realce, nota ou desenho.
 ## 16. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar b8e4d2c6a913
+python -m alembic heads       # deve mostrar c1a7e5d3b901
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```

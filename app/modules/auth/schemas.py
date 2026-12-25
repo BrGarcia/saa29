@@ -9,7 +9,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from app.shared.core.enums import TipoPapel
+from app.modules.oficinas.schemas import OficinaOut
+from app.shared.core.enums import Janela, TipoPapel
 from app.shared.core.texto import Texto
 
 
@@ -17,6 +18,14 @@ from app.shared.core.texto import Texto
 Trigrama = Annotated[
     str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z]{3}$")
 ]
+
+
+class ConsultaOficina(BaseModel):
+    """Janela de uma oficina que a pessoa só consulta."""
+    model_config = ConfigDict(from_attributes=True)
+
+    oficina: str
+    janela: Janela
 
 
 # ============================================================
@@ -33,6 +42,11 @@ class UsuarioCreate(BaseModel):
     trigrama: Trigrama | None = None
     username: Texto = Field(..., min_length=3, max_length=50)
     password: str = Field(..., min_length=6)
+    oficinas: list[str] | None = Field(
+        default=None, min_length=1,
+        description="Oficinas em que atua. Pode faltar só enquanto houver uma única oficina ativa",
+    )
+    consultas: list[ConsultaOficina] = Field(default=[], description="Janelas de outra oficina que só consulta")
 
 
 class UsuarioUpdate(BaseModel):
@@ -43,8 +57,10 @@ class UsuarioUpdate(BaseModel):
     funcao: TipoPapel | None = None
     ramal: str | None = Field(default=None, max_length=20)
     trigrama: Trigrama | None = None
+    oficinas: list[str] | None = Field(default=None, min_length=1, description="Oficinas em que atua")
+    consultas: list[ConsultaOficina] | None = Field(default=None, description="Janelas de outra oficina que só consulta")
 
-    @field_validator("nome", "posto", "funcao")
+    @field_validator("nome", "posto", "funcao", "oficinas", "consultas")
     @classmethod
     def _recusar_nulo(cls, valor: object) -> object:
         """Campo obrigatório: pode faltar no pedido, mas não vir nulo."""
@@ -84,10 +100,21 @@ class UsuarioOut(BaseModel):
     created_at: datetime
 
 
+class UsuarioContaOut(UsuarioOut):
+    """Usuário com o acesso por oficina (ADR-007). Só traz as oficinas ativas."""
+    oficinas: list[str] = []
+    consultas: list[ConsultaOficina] = []
+
+
+class SessaoOut(UsuarioContaOut):
+    """Quem está logado, com as oficinas que a tela precisa conhecer."""
+    oficinas_ativas: list[OficinaOut] = []
+
+
 class Token(BaseModel):
     """Resposta do endpoint de login."""
     access_token: str
     refresh_token: str | None = None  # Novo: refresh token retornado no login
     # noqa S105: "bearer" e o tipo de token definido pelo OAuth2, nao um segredo.
     token_type: str = "bearer"  # noqa: S105
-    usuario: UsuarioOut
+    usuario: SessaoOut

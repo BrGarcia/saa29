@@ -17,7 +17,7 @@ import uuid
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
-from sqlalchemy import event
+from sqlalchemy import event, insert, update
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 
 # Forçar storage local durante os testes
@@ -39,10 +39,13 @@ os.environ["APP_SECRET_KEY"] = "saa29-suite-de-testes-chave-fixa-sem-valor-de-pr
 from app.bootstrap.main import app
 from app.bootstrap.database import Base, dispose_engine
 from app.bootstrap.dependencies import get_db, get_current_user
-from app.modules.auth.models import Usuario
+from app.modules.auth.models import Usuario, UsuarioConsulta, UsuarioOficina
 from app.modules.auth.security import hash_senha, criar_token_de_acesso
+from app.modules.oficinas.models import Oficina
 from app.shared.core.db_utils import registrar_funcoes_sqlite
 from app.shared.middleware.csrf import TESTING_CSRF_BYPASS_SECRET
+from scripts.seed.seed_oficinas import OFICINAS
+from tests.navegador import abrir_sessao, navegador, subir_saa29  # noqa: F401  (fixtures)
 
 # --- Engine de testes (SQLite in-memory) ---
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
@@ -89,6 +92,18 @@ TestSessionLocal = async_sessionmaker(
     autocommit=False,
     autoflush=False,
 )
+
+
+@event.listens_for(TestSessionLocal.class_.sync_session_class, "before_flush")
+def _usuario_de_teste_atua_na_bet(session, *_):
+    """Usuário criado direto no banco, sem dizer a oficina, atua na BET.
+
+    Vale só para a suíte: na aplicação, a conta sem oficina é recusada. Para outra
+    oficina, use a fixture `criar_conta` ou informe `vinculos_oficina`.
+    """
+    for objeto in session.new:
+        if isinstance(objeto, Usuario) and not objeto.vinculos_oficina:
+            objeto.vinculos_oficina = [UsuarioOficina(oficina="BET")]
 
 
 # Segundos de tolerância entre o fim da suíte e o encerramento do processo.
@@ -147,6 +162,8 @@ async def criar_tabelas():
     """Cria todas as tabelas antes da sessão e derruba ao final."""
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # As mesmas oficinas do sistema: BET ativa e BEI inativa (ADR-007).
+        await conn.execute(insert(Oficina), [dict(o) for o in OFICINAS])
     yield
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
@@ -224,6 +241,38 @@ async def client(db: AsyncSession) -> AsyncClient:
         yield ac
 
     app.dependency_overrides.clear()
+
+
+# ------------------------------------------------------------------ #
+#  Duas oficinas (ADR-007)
+# ------------------------------------------------------------------ #
+
+@pytest_asyncio.fixture
+async def bei_ativa(db: AsyncSession) -> None:
+    """Liga a Elétrica só neste teste."""
+    await db.execute(update(Oficina).where(Oficina.sigla == "BEI").values(ativa=True))
+    await db.commit()  # fecha só o savepoint do teste; uma recusa da API não desfaz
+
+
+@pytest_asyncio.fixture
+async def criar_conta(db: AsyncSession):
+    """Cria uma conta com as oficinas pedidas e devolve {usuario, headers}.
+
+    `consultas` são pares (oficina, janela).
+    """
+    async def _criar(funcao: str = "MANTENEDOR", atua: tuple = ("BET",), consultas: tuple = ()) -> dict:
+        marca = uuid.uuid4().hex[:8]
+        usuario = Usuario(
+            nome=f"{funcao.title()} {'/'.join(atua)} {marca}", posto="Sgt", especialidade=atua[0], funcao=funcao,
+            username=f"{funcao.lower()}_{marca}", senha_hash="nao-usada-para-login",  # noqa: S106
+            vinculos_oficina=[UsuarioOficina(oficina=o) for o in atua],
+            vinculos_consulta=[UsuarioConsulta(oficina=o, janela=j) for o, j in consultas],
+        )
+        db.add(usuario)
+        await db.commit()
+        return {"usuario": usuario, "headers": {"Authorization": f"Bearer {criar_token_de_acesso(usuario)}"}}
+
+    return _criar
 
 
 # ------------------------------------------------------------------ #

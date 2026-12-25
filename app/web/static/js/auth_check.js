@@ -9,14 +9,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 window.location.href = "/login";
                 return;
             }
-            const minUser = {
-                id: data.id,
-                nome: data.nome,
-                funcao: data.funcao,
-                username: data.username,
-                posto: data.posto
-            };
-            localStorage.setItem("saa29_user", JSON.stringify(minUser));
+            guardarSessao(data); // app.js
         } catch (e) {
             // Conexão interrompida, por exemplo ao trocar de página: a sessão
             // continua valendo, e a tela segue com os dados já guardados.

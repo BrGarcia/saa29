@@ -40,7 +40,7 @@
 
 <!-- Modal -->
 <div id="modal-membro" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center;">
-    <div class="card glass-panel" style="width: 100%; max-width: 450px; margin: 1rem;">
+    <div class="card glass-panel" style="width: 100%; max-width: 480px; max-height: calc(100vh - 2rem); overflow-y: auto; margin: 1rem;">
         <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">Cadastrar Militar</h3>
         
         <form id="formMembro">
@@ -85,13 +85,16 @@
             <div style="display: flex; gap: 1rem; margin-bottom: 1.25rem;">
                 <div style="flex:1;">
                     <label class="form-label">Especialidade</label>
-                    <input type="text" id="espInput" class="form-input">
+                    <select id="espInput" class="form-input"></select>
                 </div>
                 <div style="flex:1;">
                     <label class="form-label">Ramal</label>
                     <input type="text" id="ramalInput" class="form-input">
                 </div>
             </div>
+
+            <!-- Oficinas: montado por JS, só com mais de uma ativa -->
+            <div id="acessoNovo"></div>
 
             <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
                 <button type="button" class="btn btn-outline" id="btn-cancelar-membro">Cancelar</button>
@@ -103,7 +106,7 @@
 
 <!-- Modal Editar Membro (apenas ADMINISTRADOR) -->
 <div id="modal-editar-membro" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center;">
-    <div class="card glass-panel" style="width: 100%; max-width: 450px; margin: 1rem;">
+    <div class="card glass-panel" style="width: 100%; max-width: 480px; max-height: calc(100vh - 2rem); overflow-y: auto; margin: 1rem;">
         <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">Editar Militar</h3>
         <form id="formEditarMembro">
             <input type="hidden" id="editMembroId">
@@ -124,7 +127,7 @@
                 </div>
                 <div>
                     <label class="form-label">Especialidade</label>
-                    <input type="text" id="editEspInput" class="form-input">
+                    <select id="editEspInput" class="form-input"></select>
                 </div>
             </div>
             <div style="display: flex; gap: 1rem; margin-bottom: 1.25rem;">
@@ -142,6 +145,7 @@
                     <input type="text" id="editRamalInput" class="form-input">
                 </div>
             </div>
+            <div id="acessoEditar"></div>
             <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
                 <button type="button" class="btn btn-outline" id="btn-cancelar-edicao-membro">Cancelar</button>
                 <button type="submit" class="btn btn-primary" id="btnSalvarEdicao">Salvar Alterações</button>

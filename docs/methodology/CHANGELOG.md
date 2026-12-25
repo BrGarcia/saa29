@@ -6,6 +6,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ---
 
+## [Não lançado] — duas oficinas (v1.7)
+
+Duas oficinas, BET (Eletrônica) e BEI (Elétrica), na branch `feature/oficinas-bet-bei` ([ADR-007](../architecture/adr/007-oficinas.md)). A Elétrica fica inativa até a entrada dela.
+
+### Added
+- **Oficinas:** cadastro com BET ativa e BEI inativa. Exige `alembic upgrade head` (`c1a7e5d3b901`).
+- **Efetivo:** especialidade em lista, oficinas em que o militar atua e janelas que ele só consulta. Os Encarregados começam nas duas.
+- **Panes:** os 42 capítulos ATA do AMM Parte 1 (1651), no lugar dos 8 de antes.
+- **Banco de teste das duas oficinas:** `python -m scripts.oficinas.banco_teste` e `python scripts/run_app.py --teste`.
+
+---
+
 ## [Não lançado]
 
 Mudanças desde a 1.5.0, já na `main` em 24/12/2026 e ainda sem número de versão nem servidor.

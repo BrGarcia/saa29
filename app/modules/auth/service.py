@@ -9,15 +9,20 @@ import os
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bootstrap.config import get_settings
 from app.modules.auth import roles
-from app.modules.auth.models import TokenBlacklist, TokenRefresh, Usuario
-from app.modules.auth.schemas import UsuarioCreate, UsuarioUpdate
+from app.modules.auth.models import TokenBlacklist, TokenRefresh, Usuario, UsuarioConsulta, UsuarioOficina
+from app.modules.auth.schemas import (
+    ConsultaOficina, SessaoOut, UsuarioContaOut, UsuarioCreate, UsuarioOut, UsuarioUpdate,
+)
 from app.modules.auth.security import hash_senha, verificar_senha
+from app.modules.oficinas.models import Oficina
+from app.modules.oficinas.schemas import OficinaOut
+from app.modules.oficinas.service import listar_oficinas
 from app.shared.core import exceptions as domain_exc
 
 logger = logging.getLogger(__name__)
@@ -104,6 +109,7 @@ async def criar_usuario(
     existente = await buscar_por_username(db, username_lower)
     if existente:
         raise domain_exc.ConflitoNegocioError(f"Username '{dados.username}' já está em uso.")
+    oficinas = await _oficinas_da_conta_nova(db, dados)
     usuario = Usuario(
         nome=dados.nome,
         posto=dados.posto,
@@ -113,6 +119,11 @@ async def criar_usuario(
         trigrama=dados.trigrama,
         username=username_lower,
         senha_hash=await asyncio.to_thread(hash_senha, dados.password),
+        vinculos_oficina=[UsuarioOficina(oficina=sigla) for sigla in oficinas],
+        vinculos_consulta=[
+            UsuarioConsulta(oficina=c.oficina, janela=c.janela.value)
+            for c in _consultas_uteis(dados.consultas, oficinas)
+        ],
     )
     try:
         # SAVEPOINT: em caso de criação concorrente com o mesmo username,
@@ -125,6 +136,122 @@ async def criar_usuario(
         logger.warning("Conflito de UNIQUE ao criar usuário %s: %s", username_lower, exc.orig)
         raise domain_exc.ConflitoNegocioError(f"Username '{dados.username}' já está em uso.") from exc
     return usuario
+
+
+# ------------------------------------------------------------------ #
+#  Acesso por oficina (ADR-007)
+# ------------------------------------------------------------------ #
+
+async def _conferir_siglas(db: AsyncSession, siglas: set[str]) -> None:
+    conhecidas = {o.sigla for o in await listar_oficinas(db, incluir_inativas=True)}
+    if desconhecidas := sorted(siglas - conhecidas):
+        raise domain_exc.EntidadeNaoEncontradaError(f"Oficina não cadastrada: {', '.join(desconhecidas)}.")
+
+
+def _consultas_uteis(consultas: list[ConsultaOficina], atua: set[str]) -> list[ConsultaOficina]:
+    """Sem repetição, e sem a oficina em que a pessoa já atua: ali ela vê tudo."""
+    unicas = {(c.oficina, c.janela): c for c in consultas if c.oficina not in atua}
+    return list(unicas.values())
+
+
+async def _oficinas_da_conta_nova(db: AsyncSession, dados: UsuarioCreate) -> set[str]:
+    siglas = set(dados.oficinas or ())
+    if not siglas:
+        # Com uma só oficina ativa, a tela nem pergunta: não há o que escolher.
+        ativas = await listar_oficinas(db)
+        if len(ativas) != 1:
+            raise domain_exc.ConflitoNegocioError("Informe em qual oficina o militar atua.")
+        siglas = {ativas[0].sigla}
+    await _conferir_siglas(db, siglas | {c.oficina for c in dados.consultas})
+    return siglas
+
+
+async def _gravar_acesso(db: AsyncSession, usuario_id: uuid.UUID, dados: UsuarioUpdate) -> None:
+    """
+    Grava as oficinas e as consultas enviadas. O vínculo com oficina inativa, que a
+    tela não mostra, é mantido: ele volta a valer quando a oficina for ativada.
+    """
+    if dados.oficinas is None and dados.consultas is None:
+        return
+    ativas = select(Oficina.sigla).where(Oficina.ativa.is_(True))
+    await _conferir_siglas(db, set(dados.oficinas or ()) | {c.oficina for c in dados.consultas or ()})
+
+    if dados.oficinas is not None:
+        novas = set(dados.oficinas)
+        await db.execute(
+            delete(UsuarioOficina)
+            .where(UsuarioOficina.usuario_id == usuario_id, UsuarioOficina.oficina.in_(ativas))
+            .execution_options(synchronize_session=False)
+        )
+        mantidas = set(await db.scalars(select(UsuarioOficina.oficina).where(UsuarioOficina.usuario_id == usuario_id)))
+        if novas - mantidas:
+            await db.execute(
+                insert(UsuarioOficina), [{"usuario_id": usuario_id, "oficina": s} for s in sorted(novas - mantidas)]
+            )
+
+    atua = set(await db.scalars(select(UsuarioOficina.oficina).where(UsuarioOficina.usuario_id == usuario_id)))
+    if dados.consultas is not None:
+        await db.execute(
+            delete(UsuarioConsulta)
+            .where(UsuarioConsulta.usuario_id == usuario_id, UsuarioConsulta.oficina.in_(ativas))
+            .execution_options(synchronize_session=False)
+        )
+        existentes = {
+            (o, j) for o, j in await db.execute(
+                select(UsuarioConsulta.oficina, UsuarioConsulta.janela).where(UsuarioConsulta.usuario_id == usuario_id)
+            )
+        }
+        linhas = [
+            {"usuario_id": usuario_id, "oficina": c.oficina, "janela": c.janela.value}
+            for c in _consultas_uteis(dados.consultas, atua) if (c.oficina, c.janela.value) not in existentes
+        ]
+        if linhas:
+            await db.execute(insert(UsuarioConsulta), linhas)
+    else:
+        # Passou a atuar na oficina: a consulta dela deixa de fazer sentido.
+        await db.execute(
+            delete(UsuarioConsulta)
+            .where(UsuarioConsulta.usuario_id == usuario_id, UsuarioConsulta.oficina.in_(atua))
+            .execution_options(synchronize_session=False)
+        )
+
+
+async def contas(db: AsyncSession, usuarios: list[Usuario]) -> list[UsuarioContaOut]:
+    """Usuários com as oficinas em que atuam e as que só consultam, sem as inativas."""
+    ids = [u.id for u in usuarios]
+    ordem = {o.sigla: o.ordem for o in await listar_oficinas(db)}
+    atua: dict[uuid.UUID, list[str]] = {}
+    for usuario_id, sigla in await db.execute(
+        select(UsuarioOficina.usuario_id, UsuarioOficina.oficina).where(UsuarioOficina.usuario_id.in_(ids))
+    ):
+        if sigla in ordem:
+            atua.setdefault(usuario_id, []).append(sigla)
+    consultas: dict[uuid.UUID, list[ConsultaOficina]] = {}
+    for vinculo in await db.scalars(select(UsuarioConsulta).where(UsuarioConsulta.usuario_id.in_(ids))):
+        if vinculo.oficina in ordem:
+            consultas.setdefault(vinculo.usuario_id, []).append(ConsultaOficina.model_validate(vinculo))
+    return [
+        UsuarioContaOut(
+            **UsuarioOut.model_validate(u).model_dump(),
+            oficinas=sorted(atua.get(u.id, []), key=lambda s: (ordem[s], s)),
+            consultas=consultas.get(u.id, []),
+        )
+        for u in usuarios
+    ]
+
+
+async def conta(db: AsyncSession, usuario: Usuario) -> UsuarioContaOut:
+    return (await contas(db, [usuario]))[0]
+
+
+async def sessao(db: AsyncSession, usuario: Usuario) -> SessaoOut:
+    """Quem está logado. O Administrador atua em todas as oficinas ativas."""
+    ativas = await listar_oficinas(db)
+    dados = (await conta(db, usuario)).model_dump()
+    if usuario.funcao in roles.ADMIN_FUNCTIONS:
+        dados["oficinas"] = [o.sigla for o in ativas]
+        dados["consultas"] = []
+    return SessaoOut(**dados, oficinas_ativas=[OficinaOut.model_validate(o) for o in ativas])
 
 
 async def buscar_por_username(
@@ -180,6 +307,9 @@ async def atualizar_usuario(
     usuario = await buscar_por_id(db, usuario_id)
     if not usuario:
         raise domain_exc.EntidadeNaoEncontradaError("Usuário não encontrado.")
+
+    # As oficinas ficam em tabelas próprias. Uma recusa mais abaixo desfaz tudo.
+    await _gravar_acesso(db, usuario_id, dados)
 
     CAMPOS_EDITAVEIS = {"nome", "posto", "especialidade", "funcao", "ramal", "trigrama"}
     updates = {
@@ -326,6 +456,7 @@ async def garantir_usuarios_essenciais(db: AsyncSession) -> None:
     (não faz parte do lifespan da aplicação).
     """
     settings = get_settings()
+    ativas = [o.sigla for o in await listar_oficinas(db)]
 
     # 1. Garantir Admin Oficial (via Settings/.env)
     # BUG-04: normalizado para minúsculas — criar_usuario/buscar_por_username
@@ -349,6 +480,7 @@ async def garantir_usuarios_essenciais(db: AsyncSession) -> None:
                 ramal="1234",
                 username=admin_user,
                 senha_hash=await asyncio.to_thread(hash_senha, admin_pass),
+                vinculos_oficina=[UsuarioOficina(oficina=sigla) for sigla in ativas],
             )
             db.add(admin)
         else:
@@ -397,6 +529,7 @@ async def garantir_usuarios_essenciais(db: AsyncSession) -> None:
                     ramal="0000",
                     username=user,
                     senha_hash=await asyncio.to_thread(hash_senha, dev_pass),
+                    vinculos_oficina=[UsuarioOficina(oficina=sigla) for sigla in ativas],
                 )
                 db.add(u)
                 await db.flush()

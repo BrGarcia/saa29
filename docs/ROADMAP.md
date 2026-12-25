@@ -9,6 +9,7 @@
 ```
 v1.x: Estabilização e UX   ██ Concluído (v1.5.0)
 v1.6: Correções            ▓░ Etapas 0 a 11 concluídas; 12 e 13 adiadas
+v1.7: Duas oficinas        ▓░ Em execução (BET e BEI)
 v2.0: Pedidos e Hangar     ▓░ Parcial (pedidos e mobile entregues)
 v3.0: Inteligência e Dados ░░ Planejado (Analytics)
 v4.0: Conformidade Legal   ░░ Planejado (Oficialização)
@@ -28,6 +29,16 @@ Correção dos achados LC-01 a LC-118, **por módulo e uma etapa por vez**. As e
 - **Descrição dos defeitos:** [`backlog/achados_leitura_completa_2026-12.md`](backlog/achados_leitura_completa_2026-12.md)
 
 **Decisão de 22/12/2026:** o sistema continua em **Python**. A [migração para Node.js](MIGRACAO_NODEJS_ESPECIFICACAO.md) não será feita. A VPS segue inativa, e os achados de hospedagem são a etapa 12 do plano.
+
+---
+
+## 🔧 v1.7 — Duas oficinas (BET e BEI)
+
+O sistema passa a atender a Eletrônica (BET) e a Elétrica (BEI) com a mesma frota e o mesmo login. Vai ao servidor só com a Eletrônica e recebe a Elétrica depois do período de testes.
+
+- **Etapas, por módulo:** [`backlog/oficinas/ROADMAP_OFICINAS.md`](backlog/oficinas/ROADMAP_OFICINAS.md)
+- **Pendências e problemas:** [`backlog/oficinas/PENDENCIAS.md`](backlog/oficinas/PENDENCIAS.md)
+- **Decisões do responsável:** [`plano_oficinas_bet_bei.md`](plano_oficinas_bet_bei.md) e [ADR-007](architecture/adr/007-oficinas.md)
 
 ---
 

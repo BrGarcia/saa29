@@ -209,6 +209,18 @@ async function obterSessao() {
 }
 
 /**
+ * Guarda o mínimo que as telas usam para decidir o que mostrar. Não guarda token.
+ * @param {any} dados Resposta de `/auth/me` ou do login.
+ * @returns {void}
+ */
+function guardarSessao(dados) {
+    const { id, nome, funcao, username, posto, oficinas, consultas, oficinas_ativas } = dados;
+    localStorage.setItem("saa29_user", JSON.stringify({
+        id, nome, funcao, username, posto, oficinas, consultas, oficinas_ativas,
+    }));
+}
+
+/**
  * Limpa a sessão local do usuário e redireciona para a tela de login.
  * @returns {Promise<void>}
  */

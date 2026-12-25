@@ -5,14 +5,17 @@ Dependências reutilizáveis do FastAPI (injeção de dependência).
 
 from typing import AsyncGenerator, Annotated
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Query, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from jwt import PyJWTError
+from sqlalchemy import literal, null, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bootstrap.database import get_session_factory
 from app.modules.auth import roles
-from app.modules.auth.models import Usuario
+from app.modules.auth.models import Usuario, UsuarioConsulta, UsuarioOficina
+from app.modules.oficinas.models import Oficina
+from app.shared.core.escopo import Escopo
 
 # Esquema OAuth2 – endpoint de token em /auth/login
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
@@ -113,6 +116,43 @@ async def get_current_user(
 # Anotações de tipo para uso nos endpoints (DX ergonômica)
 DBSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser = Annotated[Usuario, Depends(get_current_user)]
+
+
+async def carregar_escopo(db: AsyncSession, usuario: Usuario, selecionada: str | None = None) -> Escopo:
+    """Lê o acesso no cadastro do momento: a mudança feita pelo Administrador vale na hora."""
+    ativas = select(
+        literal(0).label("tipo"), Oficina.ordem.label("ordem"), Oficina.sigla.label("sigla"), null().label("janela"),
+    ).where(Oficina.ativa.is_(True))
+    atua = select(literal(1), literal(0), UsuarioOficina.oficina, null()).where(UsuarioOficina.usuario_id == usuario.id)
+    consulta = select(literal(2), literal(0), UsuarioConsulta.oficina, UsuarioConsulta.janela).where(
+        UsuarioConsulta.usuario_id == usuario.id
+    )
+    linhas = (await db.execute(union_all(ativas, atua, consulta).order_by("tipo", "ordem", "sigla"))).all()
+    return Escopo.montar(
+        [sigla for tipo, _, sigla, _ in linhas if tipo == 0],
+        administrador=usuario.funcao in roles.ADMIN_FUNCTIONS,
+        atua=[sigla for tipo, _, sigla, _ in linhas if tipo == 1],
+        consultas=[(sigla, janela) for tipo, _, sigla, janela in linhas if tipo == 2],
+        selecionada=selecionada,
+    )
+
+
+async def get_escopo(
+    usuario: CurrentUser,
+    db: DBSession,
+    oficina: Annotated[
+        str | None, Query(max_length=10, description="Seletor da tela: estreita a lista a uma oficina"),
+    ] = None,
+) -> Escopo:
+    """
+    O que a pessoa vê e em qual oficina atua (ADR-007). Toda rota com registro de
+    oficina depende desta função; `tests/security/test_varredura_oficinas.py`
+    reprova a rota que não a usa nem está na lista de exceções.
+    """
+    return await carregar_escopo(db, usuario, oficina)
+
+
+EscopoAtual = Annotated[Escopo, Depends(get_escopo)]
 
 
 def ensure_role(usuario: Usuario, *roles: str) -> Usuario:

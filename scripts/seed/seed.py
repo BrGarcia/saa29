@@ -17,6 +17,7 @@ from app.bootstrap.database import get_session_factory
 
 # Importar os seeds individuais
 from scripts.seed import (
+    seed_oficinas,
     seed_auth,
     seed_aeronaves,
     seed_modelos,
@@ -45,6 +46,9 @@ async def main():
             # --- GRUPO 1: ESTRUTURA ESSENCIAL (Sempre carrega em qualquer ambiente) ---
             print("🚀 [Infra] Garantindo estrutura essencial (Admin, Frota, Slots, ATA)...")
             
+            # 0. Oficinas (as contas dependem delas)
+            await seed_oficinas.run(session)
+
             # 1. Auth (Admin sempre)
             await seed_auth.run(session)
 

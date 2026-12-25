@@ -14,6 +14,19 @@ Os nomes canônicos ficam em `app/modules/auth/roles.py`. O enum `TipoPapel` (`a
 | **INSPETOR** | Fiscaliza: gerencia inspeções, prorrogações, pedidos e publicações |
 | **ADMINISTRADOR** | Administra o sistema e possui todas as permissões. Não deve ser usado na operação diária |
 
+### 1.1 Oficinas
+
+O perfil diz o que a pessoa pode fazer; a oficina diz em quais registros ([ADR-007](adr/007-oficinas.md)). A matriz abaixo vale dentro da oficina em que o militar atua.
+
+| Cadastro | O que permite |
+|---|---|
+| **Atua em** | Ver e trabalhar nos registros da oficina, conforme o perfil |
+| **Só consulta** | Ver a janela liberada de outra oficina (Panes, Inspeções, Inventário, Vencimentos, Pedidos ou Ciência), sem alterar |
+| Nada marcado | O registro responde `404`, como se não existisse |
+
+- Toda conta nova começa só com a própria oficina. Só o Administrador altera, e ele atua em todas as ativas.
+- São de todos: Frota, Efetivo, férias, serviços e previsões do Calendário, manuais e publicações avulsas.
+
 ## 2. Matriz de permissões
 
 ### Geral e efetivo
@@ -125,6 +138,7 @@ O backend é a fonte de verdade. As dependências ficam em `app/bootstrap/depend
 | `EncarregadoInspetorOuAdmin` | Encarregado, Inspetor e Administrador |
 | `AdminRequired` | Administrador |
 | `ensure_role(...)` | Os perfis informados, em regra que depende do registro |
+| `EscopoAtual` | Não barra ninguém: entrega as oficinas da pessoa. Obrigatória em rota com registro de oficina |
 
 ```python
 @router.post("/")

@@ -1,7 +1,8 @@
 # db.ctx
-# source: docs/architecture/Database.md | 34 tables | 51 migrations | head b8e4d2c6a913 | sqlite only
-# PK is UUID id, except token_blacklist (jti) and publicacao_avulsa_aeronaves (composite). Datetimes in UTC
-- Auth: usuarios (UNIQUE username, trigrama 3, funcao, ativo, failed_login_attempts, locked_until), token_blacklist (jti), token_refresh (jti, revogado_em)
+# source: docs/architecture/Database.md | 37 tables | 52 migrations | head c1a7e5d3b901 | sqlite only
+# PK is UUID id, except token_blacklist (jti), oficinas (sigla), usuario_oficinas, usuario_consultas and publicacao_avulsa_aeronaves (composite). Datetimes in UTC
+- Oficinas (ADR-007): oficinas (PK sigla: BET active, BEI inactive; nome, ativa, ordem)
+- Auth: usuario_oficinas (usuario+oficina: acts), usuario_consultas (usuario+oficina+janela: read-only), usuarios (UNIQUE username, trigrama 3, funcao, ativo, failed_login_attempts, locked_until), token_blacklist (jti), token_refresh (jti, revogado_em)
 - Aeronaves: aeronaves (UNIQUE matricula, UNIQUE serial_number, status, status_anterior_inativacao, status_anterior_inspecao, data_inicio_operacao optional)
 - Panes: sistemas_ata (codigo, descricao, ativo), panes (aeronave_id, sistema_ata_id optional, status, criado_por_id, concluido_por_id, ativo = trash when false), anexos (caminho_arquivo, tipo), pane_responsaveis (UNIQUE pane+usuario, papel)
 - Equipamentos: modelos_equipamento (UNIQUE part_number), slots_inventario (UNIQUE nome_posicao+sistema, modelo_id, posicao_xlsx, ordem_exibicao, ativo; same slots for the whole fleet), itens_equipamento (UNIQUE modelo_id+numero_serie, status), instalacoes (active = data_remocao NULL; partial UNIQUE slot+aeronave; usuario_id = installer; removido_por_id, removido_em), auditoria_dados_mestres (before/after, justificativa, ip_origem)
@@ -23,4 +24,5 @@ enums (app/shared/core/enums.py):
 - TipoPublicacao: BO, BS, NPO, BT, OUTRO | StatusPublicacaoAvulsa: VIGENTE, CANCELADO, SUBSTITUIDO
 - StatusPedido: PENDENTE, ATENDIDO, CANCELADO | TipoPedido: NORMAL, EMERGENCIA
 - CategoriaCiencia: PANES, INSPECAO, INVENTARIO, VENCIMENTOS | EventoCiencia: CONCLUSAO, EXECUCAO, INSTALACAO, REMOCAO, PRORROGACAO
+- Janela (what can be read-only): PANES, INSPECOES, INVENTARIO, VENCIMENTOS, PEDIDOS, CIENCIA
 - EntidadeAuditada: MODELO_EQUIPAMENTO, SLOT, ITEM | AcaoAuditoria: CREATE, UPDATE, DELETE

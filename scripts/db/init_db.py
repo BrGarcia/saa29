@@ -16,10 +16,11 @@ if str(ROOT_DIR) not in sys.path:
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from scripts.seed import seed_aeronaves, seed_calendario, seed_inspecoes, seed_modelos, seed_sistemas_ata, seed_slots, seed_vencimentos
+from scripts.seed import seed_aeronaves, seed_calendario, seed_inspecoes, seed_modelos, seed_oficinas, seed_sistemas_ata, seed_slots, seed_vencimentos
 from app.bootstrap.database import get_session_factory, get_engine, Base
 
 # Importar TODOS os modelos para o SQLAlchemy Registry (SEC-02/COR-01)
+import app.modules.oficinas.models     # noqa: F401
 import app.modules.auth.models         # noqa: F401
 import app.modules.aeronaves.models    # noqa: F401
 import app.modules.equipamentos.models # noqa: F401
@@ -41,6 +42,9 @@ async def init_db():
 
     AsyncSessionLocal = get_session_factory()
     async with AsyncSessionLocal() as session:
+        # 0. Garantir Oficinas (as contas dependem delas)
+        await seed_oficinas.run(session)
+
         # 1. Garantir Usuários (Admin sempre)
         from app.modules.auth.service import garantir_usuarios_essenciais
         print("Garantindo usuários essenciais...")

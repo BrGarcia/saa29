@@ -13,6 +13,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 
 # --- Registro do SQLAlchemy (Ordem importa) ---
+import app.modules.oficinas.models
 import app.modules.inspecoes.models
 import app.modules.auth.models
 import app.modules.equipamentos.models
@@ -33,6 +34,7 @@ from app.shared.core.limiter import limiter
 
 # --- Routers ---
 from app.modules.auth.router import router as auth_router
+from app.modules.oficinas.router import router as oficinas_router
 from app.modules.aeronaves.router import router as aeronaves_router
 from app.modules.equipamentos.router import router as equipamentos_router
 from app.modules.vencimentos.router import router as vencimentos_router
@@ -76,6 +78,7 @@ API_PREFIXES = [
     # /encarregado (curto), a API JSON em /api/v1/encarregado (longo) — ver
     # feature_encarregado_ciencia.md §11.
     "/api/v1/encarregado/",
+    "/oficinas/",
 ]
 
 
@@ -166,6 +169,7 @@ def _register_middlewares(app: FastAPI) -> None:
 def _register_routers(app: FastAPI) -> None:
     """Registra todos os routers de domínio na aplicação."""
     app.include_router(auth_router,         prefix="/auth",         tags=["Autenticação"])
+    app.include_router(oficinas_router,     prefix="/oficinas",     tags=["Oficinas"])
     app.include_router(aeronaves_router,    prefix="/aeronaves",    tags=["Aeronaves"])
     app.include_router(equipamentos_router, prefix="/equipamentos", tags=["Equipamentos"])
     app.include_router(vencimentos_router,  prefix="/vencimentos",  tags=["Vencimentos"])

@@ -33,7 +33,7 @@ Base: `/auth`
 | POST | `/auth/login` | Público | Login de usuário |
 | POST | `/auth/refresh` | Público | Refresh access token |
 | POST | `/auth/logout` | Público | Sair, mesmo com a sessão vencida (`204`) |
-| GET | `/auth/me` | Todos | Dados do usuário autenticado |
+| GET | `/auth/me` | Todos | Dados do usuário autenticado, com as oficinas dele |
 | POST | `/auth/usuarios` | Adm | Criar novo usuário no efetivo |
 | GET | `/auth/usuarios` | Todos | Listar efetivo |
 | PUT | `/auth/usuarios/senha` | Todos | Alterar senha do usuário autenticado |
@@ -47,6 +47,17 @@ Base: `/auth`
 - Cinco senhas erradas seguidas bloqueiam a conta por 15 minutos. A resposta é o mesmo 401 da senha errada, para não revelar que a conta existe. Em `APP_ENV=development` o bloqueio fica desligado.
 - O refresh token é rotacionado a cada uso. O reuso de um token já trocado revoga todas as sessões do usuário; nos primeiros 30 segundos responde só 409, porque pode ser outra aba.
 - Trocar ou redefinir a senha invalida na hora os access tokens emitidos com a anterior.
+
+### Oficinas
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/oficinas/` | Todos | Oficinas ativas. `?todas=true` inclui as inativas (Adm) |
+| PUT | `/oficinas/{sigla}` | Adm | Ativar ou desativar. Uma precisa ficar ativa (`409`) |
+
+- Criar e editar usuário aceitam `oficinas` (onde atua) e `consultas` (`[{oficina, janela}]`). Com mais de uma oficina ativa, `oficinas` é obrigatório ao criar.
+
+**Acesso por oficina.** O registro de outra oficina responde `404`; quem só consulta recebe `403` ao alterar. As listas aceitam `?oficina=BET`, que só estreita o resultado ([ADR-007](adr/007-oficinas.md)).
 
 ## 3. Efetivo (indisponibilidades)
 

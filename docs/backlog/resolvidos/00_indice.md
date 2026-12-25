@@ -211,3 +211,6 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [relatorio_claude.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/auditorias_relatorios/relatorio_claude.md)
 - [relatorio_explicacao.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/auditorias_relatorios/relatorio_explicacao.md)
 - [relatorio_final_resumo.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/auditorias_relatorios/relatorio_final_resumo.md)
+
+### 9. `modulo_oficinas/` (Duas oficinas: BET e BEI)
+- [etapa_1_estrutura.md](modulo_oficinas/etapa_1_estrutura.md) — Cadastro de oficinas, acesso por oficina na conta, escopo, varredura de rotas, banco de teste e 42 capítulos ATA.
