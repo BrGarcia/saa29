@@ -29,8 +29,8 @@ class Escopo:
     ativas: tuple[str, ...]
     atua: tuple[str, ...] = ()
     consultas: frozenset[tuple[str, Janela]] = field(default_factory=frozenset)
-    # Seletor da barra superior: só estreita as listas.
-    selecionada: str | None = None
+    # Marcadas na barra superior: só estreitam as listas. Vazio vale para todas.
+    selecionadas: frozenset[str] = frozenset()
 
     @classmethod
     def montar(
@@ -40,7 +40,7 @@ class Escopo:
         administrador: bool = False,
         atua: Iterable[str] = (),
         consultas: Iterable[tuple[str, Janela]] = (),
-        selecionada: str | None = None,
+        selecionadas: Iterable[str] = (),
     ) -> "Escopo":
         """Oficina inativa não aparece para ninguém; o Administrador atua em todas as ativas."""
         ativas = tuple(ativas)
@@ -49,7 +49,7 @@ class Escopo:
             ativas=ativas,
             atua=tuple(s for s in ativas if s in atua),
             consultas=frozenset((s, Janela(j)) for s, j in consultas if s in ativas),
-            selecionada=selecionada or None,
+            selecionadas=frozenset(filter(None, selecionadas)),
         )
 
     def permitidas(self, janela: Janela) -> tuple[str, ...]:
@@ -58,13 +58,15 @@ class Escopo:
 
     def visiveis(self, janela: Janela) -> tuple[str, ...]:
         """O mesmo, estreitado pelo seletor. Vale para listas, totais e exportações."""
-        permitidas = self.permitidas(janela)
-        return permitidas if self.selecionada is None else tuple(s for s in permitidas if s == self.selecionada)
+        return self._estreitar(self.permitidas(janela))
 
     @property
     def atuacao_visivel(self) -> tuple[str, ...]:
         """Oficinas em que a pessoa atua, estreitadas pelo seletor."""
-        return self.atua if self.selecionada is None else tuple(s for s in self.atua if s == self.selecionada)
+        return self._estreitar(self.atua)
+
+    def _estreitar(self, oficinas: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(s for s in oficinas if not self.selecionadas or s in self.selecionadas)
 
     def ve_todas(self, janela: Janela) -> bool:
         return self.permitidas(janela) == self.ativas

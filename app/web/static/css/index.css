@@ -609,32 +609,32 @@ table tbody tr:hover {
   padding: 0.75rem 0;
 }
 
-/* Seletor "Ambas, BET, BEI" da barra superior */
+/* Pills de oficina da barra superior: contorno quando desmarcada, cheia quando marcada */
 .seletor-oficina {
   display: inline-flex;
-  border: 1px solid var(--border-color);
-  border-radius: 9999px;
+  gap: 0.4rem;
   margin-right: 0.5rem;
-  overflow: hidden;
 }
 .seletor-oficina[hidden] { display: none; }
 .seletor-oficina button {
+  --cor: var(--text-secondary);
   background: transparent;
-  border: 0;
-  color: var(--text-secondary);
+  border: 1px solid var(--cor);
+  border-radius: 9999px;
+  color: var(--cor);
   cursor: pointer;
   font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
-  padding: 0.45rem 0.6rem;
+  padding: 0.4rem 0.8rem;
 }
+.seletor-oficina button[data-oficina="BET"] { --cor: var(--oficina-bet-texto); }
+.seletor-oficina button[data-oficina="BEI"] { --cor: var(--oficina-bei-texto); }
 @media (max-width: 1240px) {
   .top-header:has(.seletor-oficina:not([hidden])) { flex-wrap: wrap; gap: 1rem; }
 }
 .seletor-oficina button:hover { background: var(--bg-tertiary); }
-.seletor-oficina button[aria-pressed="true"] { background: var(--primary-color); color: var(--bg-primary); }
-.seletor-oficina button[aria-pressed="true"][data-oficina="BET"] { background: var(--oficina-bet-texto); }
-.seletor-oficina button[aria-pressed="true"][data-oficina="BEI"] { background: var(--oficina-bei-texto); }
+.seletor-oficina button[aria-pressed="true"] { background: var(--cor); color: var(--bg-primary); }
 
 .oficina-faixa { --faixa-a: var(--text-secondary); --faixa-b: var(--text-secondary); }
 .oficina-faixa[data-oficina="BET"] { --faixa-a: var(--oficina-bet); }

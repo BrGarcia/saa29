@@ -3,11 +3,13 @@ app/dependencies.py
 Dependências reutilizáveis do FastAPI (injeção de dependência).
 """
 
+from collections.abc import Iterable
 from typing import AsyncGenerator, Annotated
 
 from fastapi import Depends, HTTPException, Query, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from jwt import PyJWTError
+from pydantic import StringConstraints
 from sqlalchemy import literal, null, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -120,7 +122,7 @@ DBSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser = Annotated[Usuario, Depends(get_current_user)]
 
 
-async def carregar_escopo(db: AsyncSession, usuario: Usuario, selecionada: str | None = None) -> Escopo:
+async def carregar_escopo(db: AsyncSession, usuario: Usuario, selecionadas: Iterable[str] = ()) -> Escopo:
     """Lê o acesso no cadastro do momento: a mudança feita pelo Administrador vale na hora."""
     ativas = select(
         literal(0).label("tipo"), Oficina.ordem.label("ordem"), Oficina.sigla.label("sigla"), null().label("janela"),
@@ -135,7 +137,7 @@ async def carregar_escopo(db: AsyncSession, usuario: Usuario, selecionada: str |
         administrador=usuario.funcao in roles.ADMIN_FUNCTIONS,
         atua=[sigla for tipo, _, sigla, _ in linhas if tipo == 1],
         consultas=[(sigla, janela) for tipo, _, sigla, janela in linhas if tipo == 2],
-        selecionada=selecionada,
+        selecionadas=selecionadas,
     )
 
 
@@ -143,7 +145,8 @@ async def get_escopo(
     usuario: CurrentUser,
     db: DBSession,
     oficina: Annotated[
-        str | None, Query(max_length=10, description="Seletor da tela: estreita a lista a uma oficina"),
+        list[Annotated[str, StringConstraints(max_length=10)]] | None,
+        Query(max_length=20, description="Seletor da tela: estreita a lista às oficinas informadas; pode repetir"),
     ] = None,
 ) -> Escopo:
     """
@@ -151,7 +154,7 @@ async def get_escopo(
     oficina depende desta função; `tests/security/test_varredura_oficinas.py`
     reprova a rota que não a usa nem está na lista de exceções.
     """
-    return await carregar_escopo(db, usuario, oficina)
+    return await carregar_escopo(db, usuario, oficina or ())
 
 
 EscopoAtual = Annotated[Escopo, Depends(get_escopo)]

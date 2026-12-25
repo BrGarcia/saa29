@@ -57,7 +57,7 @@ Base: `/auth`
 
 - Criar e editar usuário aceitam `oficinas` (onde atua) e `consultas` (`[{oficina, janela}]`). Com mais de uma oficina ativa, `oficinas` é obrigatório ao criar.
 
-**Acesso por oficina.** O registro de outra oficina responde `404`; quem só consulta recebe `403` ao alterar. As listas aceitam `?oficina=BET`, que só estreita o resultado ([ADR-007](adr/007-oficinas.md)).
+**Acesso por oficina.** O registro de outra oficina responde `404`; quem só consulta recebe `403` ao alterar. As listas aceitam `?oficina=BET`, que pode repetir (`?oficina=BET&oficina=BEI`) e só estreita o resultado ([ADR-007](adr/007-oficinas.md)).
 
 ## 3. Efetivo (indisponibilidades)
 

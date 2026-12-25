@@ -1,4 +1,4 @@
-"""Seletor "Ambas, BET, BEI", nome no alto da tela e ativação de oficina, com as sete contas."""
+"""Pills de oficina da barra superior, nome no alto da tela e ativação de oficina, com as sete contas."""
 
 import pytest
 
@@ -10,7 +10,11 @@ TELAS = ("/dashboard", "/panes", "/inspecoes", "/inventario", "/vencimentos", "/
          "/calendario", "/frota")
 
 
-def _escolher(pagina, texto: str) -> None:
+def _marcadas(pagina) -> list[str]:
+    return pagina.locator(f'{SELETOR}[aria-pressed="true"]').all_inner_texts()
+
+
+def _alternar(pagina, texto: str) -> None:
     with pagina.expect_navigation():
         pagina.locator(SELETOR, has_text=texto).click()
     pagina.wait_for_load_state("networkidle")
@@ -40,7 +44,13 @@ def test_cada_conta_em_todas_as_telas(abrir, conta, nome, seletor, proibidos):
 def test_seletor_estreita_as_telas_e_volta_no_login(abrir, servidor, _sessoes):
     pagina = abrir("t.enc", "/panes")
     pagina.locator("#panes-table-body tr, tbody tr").first.wait_for()
-    _escolher(pagina, "BEI")
+    # Sem nenhuma marcada, aparece tudo.
+    assert pagina.locator(SELETOR).all_inner_texts() == ["BET", "BEI"] and _marcadas(pagina) == []
+    texto = pagina.locator("main").inner_text()
+    assert "TESTE-BET" in texto and "TESTE-BEI" in texto
+    _foto(pagina, "seletor_nenhuma")
+    _alternar(pagina, "BEI")
+    assert _marcadas(pagina) == ["BEI"]
     assert pagina.locator("#nome-sistema").inner_text() == "Elétrica A-29"
     texto = pagina.locator("main").inner_text()
     assert "TESTE-BEI" in texto and "TESTE-CONJUNTO" in texto and "TESTE-BET" not in texto
@@ -52,12 +62,15 @@ def test_seletor_estreita_as_telas_e_volta_no_login(abrir, servidor, _sessoes):
         pagina.wait_for_load_state("networkidle")
         texto = pagina.locator("main").inner_text()
         assert "TESTE-BEI" in texto and "TESTE-BET" not in texto, tela
-    # No dashboard, etiqueta de oficina só em "Ambas".
+    # No dashboard, etiqueta de oficina só com mais de uma à vista.
     assert pagina.locator("#inspecoes-list .chip").count() > 0
     assert pagina.locator("main .oficina-pill").count() == 0
-    _escolher(pagina, "Ambas")
+    _alternar(pagina, "BET")
+    assert _marcadas(pagina) == ["BET", "BEI"]
+    assert pagina.locator("#nome-sistema").inner_text() == "Manutenção A-29"
     assert pagina.locator("#inspecoes-list .oficina-pill").count() > 0
-    _escolher(pagina, "BEI")
+    _foto(pagina, "seletor_todas")
+    _alternar(pagina, "BET")
 
     # Onde nada é filtrado, o seletor não aparece.
     pagina.goto(servidor + "/efetivo")
@@ -65,9 +78,9 @@ def test_seletor_estreita_as_telas_e_volta_no_login(abrir, servidor, _sessoes):
     assert pagina.locator("#nome-sistema").inner_text() == "Manutenção A-29"
 
     pagina.goto(servidor + "/panes")
-    _escolher(pagina, "Ambas")
-    assert "TESTE-BET" in pagina.locator("main").inner_text()
-    _escolher(pagina, "BET")
+    _alternar(pagina, "BEI")
+    assert _marcadas(pagina) == [] and "TESTE-BET" in pagina.locator("main").inner_text()
+    _alternar(pagina, "BET")
     _sessoes.pop("t.enc")  # sair encerra a sessão que os outros testes reaproveitariam
     pagina.click("#logout-btn")
     pagina.wait_for_url("**/login*")
@@ -77,7 +90,27 @@ def test_seletor_estreita_as_telas_e_volta_no_login(abrir, servidor, _sessoes):
     pagina.fill("#password", SENHA)
     pagina.click("#loginBtn")
     pagina.wait_for_url("**/dashboard")
-    assert pagina.locator(f'{SELETOR}[aria-pressed="true"]').inner_text() == "Ambas"
+    pagina.locator(SELETOR).first.wait_for()
+    assert _marcadas(pagina) == []
+
+
+def test_efetivo_hoje_segue_as_pills(abrir):
+    pagina = abrir("t.enc")
+
+    def nomes() -> str:
+        pagina.locator("#efetivo-lista .efetivo-situacao").first.wait_for()
+        return pagina.locator("#efetivo-lista").inner_text()
+
+    bet, bei, das_duas = "TESTE Mantenedor BET", "TESTE Mantenedor BEI", "TESTE Inspetor das duas"
+    assert all(n in nomes() for n in (bet, bei, das_duas))
+    _alternar(pagina, "BET")
+    assert bet in nomes() and das_duas in nomes() and bei not in nomes()
+    total = pagina.locator("#efetivo-lista li").count()
+    assert pagina.locator("#efetivo-total").inner_text().endswith(f"de {total} disponíveis")
+    _alternar(pagina, "BEI")
+    assert all(n in nomes() for n in (bet, bei, das_duas))
+    _alternar(pagina, "BET")
+    assert bei in nomes() and das_duas in nomes() and bet not in nomes()
 
 
 def test_consulta_de_uma_janela_so_mostra_o_seletor_nela(abrir, servidor):

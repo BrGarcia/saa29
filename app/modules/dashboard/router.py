@@ -30,8 +30,7 @@ async def get_dashboard_resumo(
     escopo: EscopoAtual,
 ) -> DashboardResumo:
     """Endpoint do Dashboard — acessível a qualquer usuário autenticado."""
-    pode_finalizar = usuario.funcao in roles.FINALIZA_INSPECAO
-    return await service.get_dashboard_resumo(db, escopo, pode_finalizar)
+    return await service.get_dashboard_resumo(db, escopo, supervisao=usuario.funcao in roles.FINALIZA_INSPECAO)
 
 
 @router.get(

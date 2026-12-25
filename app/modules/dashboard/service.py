@@ -15,7 +15,7 @@ import uuid
 from collections import Counter
 from datetime import datetime
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -138,43 +138,48 @@ async def get_vencimentos_summary(db: AsyncSession, escopo: Escopo) -> Venciment
 # 3. Inspeções Ativas
 # ---------------------------------------------------------------------------
 
-LIMITE_INSPECOES = 7  # no card do dashboard; as demais ficam na página de Inspeções
+LIMITE_INSPECOES = 7  # para o Mantenedor; as demais ficam na página de Inspeções
 
 
-async def get_inspecoes_ativas(db: AsyncSession, escopo: Escopo, pode_finalizar: bool = False) -> list[InspecaoAtiva]:
-    """O que ainda há para fazer nas inspeções ativas, a DPE mais próxima primeiro.
+async def get_inspecoes_ativas(db: AsyncSession, escopo: Escopo, supervisao: bool = False) -> list[InspecaoAtiva]:
+    """Inspeções ativas das oficinas que a pessoa vê, a DPE mais próxima primeiro.
 
-    A parte de uma oficina entra enquanto tem cartão pendente. Com todos cumpridos, só
-    aparece para quem pode finalizá-la. Finalizada ou sem cartões, não entra.
+    O Mantenedor recebe só o que tem para fazer: a parte de uma oficina com cartão
+    pendente e ainda não finalizada. A supervisão (`roles.FINALIZA_INSPECAO`) recebe todas.
     """
     da_parte = select(InspecaoTarefa.id).where(
         InspecaoTarefa.inspecao_id == InspecaoOficina.inspecao_id,
         InspecaoTarefa.oficina == InspecaoOficina.oficina,
     ).correlate(InspecaoOficina)
     pendente = da_parte.where(InspecaoTarefa.status == StatusTarefaInspecao.PENDENTE.value).exists()
-    a_finalizar = escopo.atuacao_visivel if pode_finalizar else ()
-    partes = (
-        select(InspecaoOficina.inspecao_id, InspecaoOficina.oficina, (~pendente).label("cumprida"))
-        .where(
-            InspecaoOficina.finalizada_em.is_(None),
-            InspecaoOficina.oficina.in_(escopo.visiveis(Janela.INSPECOES)),
-            or_(pendente, and_(InspecaoOficina.oficina.in_(a_finalizar), da_parte.exists())),
-        )
+    situacao = case(
+        (InspecaoOficina.finalizada_em.is_not(None), "FINALIZADA"),
+        (pendente, "PENDENTE"),
+        (da_parte.exists(), "A_FINALIZAR"),
+        else_="SEM_CARTOES",
     )
-    a_fazer = partes.subquery()
+    partes = select(InspecaoOficina.inspecao_id, InspecaoOficina.oficina, situacao).where(
+        InspecaoOficina.oficina.in_(escopo.visiveis(Janela.INSPECOES))
+    )
+    if not supervisao:
+        partes = partes.where(situacao == "PENDENTE")
+
     inspecoes = (await db.scalars(
         select(Inspecao)
-        .where(Inspecao.status.in_(["ABERTA", "EM_ANDAMENTO"]), Inspecao.id.in_(select(a_fazer.c.inspecao_id)))
+        .where(
+            Inspecao.status.in_(["ABERTA", "EM_ANDAMENTO"]),
+            Inspecao.id.in_(select(partes.subquery().c.inspecao_id)),
+        )
         .order_by(Inspecao.data_fim_prevista.is_(None), Inspecao.data_fim_prevista, Inspecao.data_abertura)
-        .limit(LIMITE_INSPECOES)
+        .limit(None if supervisao else LIMITE_INSPECOES)
         .options(selectinload(Inspecao.aeronave), selectinload(Inspecao.tipos_aplicados))
     )).all()
 
-    cumpridas: dict[uuid.UUID, dict[str, bool]] = {}
-    for inspecao_id, oficina, cumprida in await db.execute(
+    situacoes: dict[uuid.UUID, dict[str, str]] = {}
+    for inspecao_id, oficina, da_oficina in await db.execute(
         partes.where(InspecaoOficina.inspecao_id.in_([i.id for i in inspecoes]))
     ):
-        cumpridas.setdefault(inspecao_id, {})[oficina] = bool(cumprida)
+        situacoes.setdefault(inspecao_id, {})[oficina] = da_oficina
 
     return [
         InspecaoAtiva(
@@ -183,10 +188,9 @@ async def get_inspecoes_ativas(db: AsyncSession, escopo: Escopo, pode_finalizar:
             tipos=[t.codigo for t in insp.tipos_aplicados],
             status=insp.status,
             data_fim_prevista=insp.data_fim_prevista.isoformat() if insp.data_fim_prevista else None,
-            falta_finalizar=all(cumpridas[insp.id].values()),
             oficinas=[
-                InspecaoDaOficina(oficina=o, cumprida=cumpridas[insp.id][o])
-                for o in escopo.ativas if o in cumpridas[insp.id]
+                InspecaoDaOficina(oficina=o, situacao=situacoes[insp.id][o])
+                for o in escopo.ativas if o in situacoes[insp.id]
             ],
         )
         for insp in inspecoes
@@ -438,14 +442,14 @@ async def get_frota_agregada(db: AsyncSession, escopo: Escopo) -> list[FrotaAgre
 # 7. Orquestrador
 # ---------------------------------------------------------------------------
 
-async def get_dashboard_resumo(db: AsyncSession, escopo: Escopo, pode_finalizar: bool = False) -> DashboardResumo:
+async def get_dashboard_resumo(db: AsyncSession, escopo: Escopo, supervisao: bool = False) -> DashboardResumo:
     """
     Função orquestradora: executa todas as queries e consolida
     o resumo completo do Dashboard em um único objeto.
     """
     panes = await get_panes_summary(db, escopo)
     vencimentos = await get_vencimentos_summary(db, escopo)
-    inspecoes = await get_inspecoes_ativas(db, escopo, pode_finalizar)
+    inspecoes = await get_inspecoes_ativas(db, escopo, supervisao)
     movimentacoes = await get_movimentacoes_recentes(db, escopo)
     frota = await get_frota_summary(db)
 

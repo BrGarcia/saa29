@@ -19,14 +19,14 @@ Cada pane, tarefa de inspeção, equipamento, vencimento e pedido tem a sua ofic
 
 A situação da aeronave é uma só: a pane aberta de qualquer oficina a deixa indisponível, e cada uma vê apenas que há pendência na outra.
 
-Quem acompanha as duas tem, no alto da tela, o seletor **Ambas, BET, BEI**. Ele muda as listas e os totais e volta para **Ambas** a cada entrada no sistema. As etiquetas dizem de quem é cada registro.
+Quem acompanha as duas tem, no alto da tela, as pills **BET** e **BEI**. Clicar marca ou desmarca, e as listas e os totais mostram só as marcadas. Com nenhuma ou com todas marcadas, aparece tudo. Cada entrada no sistema começa sem nenhuma marcada. As etiquetas dizem de quem é cada registro.
 
 Enquanto só uma oficina estiver ativa, nada disso aparece.
 
 ### 📊 Dashboard
-Resumo da situação: status de cada aeronave, panes críticas, vencimentos, inspeções ativas, calendário da semana e quem está indisponível hoje. Quem acompanha as duas oficinas vê, junto de cada total, a parte de cada uma, com o seletor em **Ambas**.
+Resumo da situação: status de cada aeronave, panes críticas, vencimentos, inspeções ativas, calendário da semana e quem está indisponível hoje. Quem acompanha as duas oficinas vê, junto de cada total, a parte de cada uma, quando as duas estão à vista. Com uma pill marcada, **Efetivo hoje** mostra só quem atua naquela oficina, incluindo quem atua nas duas.
 
-Em **Inspeções Ativas** ficam só as inspeções com cartão pendente da sua oficina, até sete, com a DPE mais próxima primeiro. Com todos os cartões cumpridos, a inspeção sai da tela do mantenedor e fica em verde para o Encarregado e o Inspetor, até a oficina finalizar. Todas continuam na página de Inspeções.
+Em **Inspeções Ativas**, a DPE mais próxima vem primeiro. O mantenedor vê até sete, só as que têm cartão pendente da sua oficina. O Encarregado, o Inspetor e o Administrador veem todas as abertas, e as que já têm todos os cartões cumpridos ficam em verde claro. A página de Inspeções continua com a lista completa.
 
 ### ✈️ Frota (Aeronaves)
 Consulta das aeronaves. O status muda sozinho:

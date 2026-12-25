@@ -218,20 +218,20 @@ async def test_dashboard_soma_as_oficinas_e_mostra_a_parte_de_cada(db, pedir, re
     assert venc["por_oficina"]["BET"]["ok"] == 1 and venc["por_oficina"]["BEI"]["vencendo"] == 1
     assert {m["oficina"] for m in resumo["movimentacoes_recentes"]} == {"BET", "BEI"}
     assert resumo["inspecoes_ativas"][0]["oficinas"] == [
-        {"oficina": "BET", "cumprida": False}, {"oficina": "BEI", "cumprida": False}]
+        {"oficina": "BET", "situacao": "PENDENTE"}, {"oficina": "BEI", "situacao": "PENDENTE"}]
 
 
-async def test_dashboard_mostra_a_inspecao_cumprida_so_a_quem_finaliza(db, pedir, registros):
+async def test_dashboard_mostra_a_inspecao_cumprida_so_a_supervisao(db, pedir, registros):
     from sqlalchemy import update
 
     from app.modules.inspecoes.models import InspecaoTarefa
     await db.execute(update(InspecaoTarefa).where(InspecaoTarefa.oficina == "BET").values(status="CONCLUIDA"))
     await db.commit()
-    vistas = {c: [(i["falta_finalizar"], [p["oficina"] for p in i["oficinas"]])
+    vistas = {c: [{p["oficina"]: p["situacao"] for p in i["oficinas"]}
                   for i in (await pedir("GET", "/dashboard/resumo", c))["inspecoes_ativas"]]
               for c in ("bet", "bei", "enc_bet", "enc_bei", "enc", "adm")}
-    assert vistas == {"bet": [], "bei": [(False, ["BEI"])], "enc_bet": [(True, ["BET"])], "enc_bei": [(False, ["BEI"])],
-                      "enc": [(False, ["BET", "BEI"])], "adm": [(False, ["BET", "BEI"])]}
+    bet, bei = {"BET": "A_FINALIZAR"}, {"BEI": "PENDENTE"}
+    assert vistas == {"bet": [], "bei": [bei], "enc_bet": [bet], "enc_bei": [bei], "enc": [bet | bei], "adm": [bet | bei]}
 
 
 async def test_dashboard_so_conta_o_que_a_pessoa_ve(pedir, registros, criar_conta, contas):

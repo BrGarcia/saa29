@@ -42,7 +42,7 @@
                         "/inspecoes": "INSPECOES", "/inventario": "INVENTARIO", "/vencimentos": "VENCIMENTOS",
                         "/calendario": "VENCIMENTOS", "/frota": "PANES"}.get(request.url.path) %}
                     {% if janela is not none %}
-                    <div id="seletor-oficina" class="seletor-oficina" data-janela="{{ janela }}" role="group" aria-label="Oficina" hidden></div>
+                    <div id="seletor-oficina" class="seletor-oficina" data-janela="{{ janela }}" role="group" aria-label="Filtrar por oficina" title="Sem nenhuma marcada, aparecem todas" hidden></div>
                     {% endif %}
                     <!-- Navegação Administrativa (visível via JS) -->
                     <nav id="admin-nav"

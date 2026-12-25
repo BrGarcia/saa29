@@ -41,8 +41,7 @@
  * @property {string} status
  * @property {string} matricula
  * @property {string[]} [tipos]
- * @property {boolean} falta_finalizar
- * @property {{oficina: string, cumprida: boolean}[]} oficinas Partes a fazer ou a finalizar
+ * @property {{oficina: string, situacao: keyof typeof SITUACAO_DA_PARTE}[]} oficinas
  */
 
 /**
@@ -221,6 +220,14 @@ function renderVencimentos(data) {
         .forEach(([id, campo]) => mostrarPartes(id, data.por_oficina || {}, campo));
 }
 
+/** O que falta na parte de uma oficina, para a dica do item. */
+const SITUACAO_DA_PARTE = {
+    PENDENTE: 'cartões pendentes',
+    SEM_CARTOES: 'sem cartões, falta finalizar',
+    A_FINALIZAR: 'cartões cumpridos, falta finalizar',
+    FINALIZADA: 'finalizada',
+};
+
 /**
  * @param {DashboardInspecao[]} inspecoes
  * @returns {void}
@@ -230,19 +237,20 @@ function renderInspecoes(inspecoes) {
     if (!list) return;
 
     if (!inspecoes || inspecoes.length === 0) {
-        list.innerHTML = '<div class="loading-placeholder">Nenhuma inspeção com cartões pendentes.</div>';
+        list.innerHTML = '<div class="loading-placeholder">Nenhuma inspeção para mostrar.</div>';
         return;
     }
 
     list.innerHTML = inspecoes.map(insp => {
         const tipos = (insp.tipos && insp.tipos.length > 0) ? insp.tipos.join(' + ') : 'Inspeção';
         const color = insp.status === 'EM_ANDAMENTO' ? 'var(--status-ok)' : 'var(--status-warning)';
+        const cumprida = (/** @type {{situacao: string}} */ o) => ['A_FINALIZAR', 'FINALIZADA'].includes(o.situacao);
+        const dica = insp.oficinas.map((o) => `${o.oficina}: ${SITUACAO_DA_PARTE[o.situacao]}`).join(' · ');
         return `
-            <a href="/inspecoes/${insp.inspecao_id}/detalhes" class="chip${insp.falta_finalizar ? ' chip-cumprida' : ''}"
-                ${insp.falta_finalizar ? 'title="Cartões cumpridos, falta finalizar"' : ''}>
+            <a href="/inspecoes/${insp.inspecao_id}/detalhes" class="chip${insp.oficinas.every(cumprida) ? ' chip-cumprida' : ''}" title="${escapeHtml(dica)}">
                 <span class="chip-status" style="background: ${color}"></span>
                 ${escapeHtml(insp.matricula)} — ${escapeHtml(tipos)}
-                ${Oficinas.mostrarEtiquetas('INSPECOES') ? insp.oficinas.map((o) => `<span class="${o.cumprida ? 'parte-cumprida' : ''}">${Oficinas.etiquetas([o.oficina])}</span>`).join(' ') : ''}
+                ${Oficinas.mostrarEtiquetas('INSPECOES') ? insp.oficinas.map((o) => `<span class="${cumprida(o) ? 'parte-cumprida' : ''}">${Oficinas.etiquetas([o.oficina])}</span>`).join(' ') : ''}
             </a>
         `;
     }).join('');
@@ -312,7 +320,8 @@ function renderFrota(data) {
 }
 
 /**
- * Cartão "Efetivo hoje": todos os militares ativos, com os indisponíveis primeiro.
+ * Cartão "Efetivo hoje": os militares ativos das oficinas marcadas na barra superior, ou
+ * todos sem nenhuma marcada, com os indisponíveis primeiro.
  * @returns {Promise<void>}
  */
 async function carregarEfetivo() {
@@ -324,7 +333,11 @@ async function carregarEfetivo() {
         // @ts-ignore
         const [usuarios] = await Promise.all([apiFetch('/auth/usuarios'), carregarIndisponiveis()]);
         // @ts-ignore
-        const militares = usuarios.map((u) => ({ ...u, ...situacaoHoje(u) }));
+        const marcadas = Oficinas.selecionadas();
+        // @ts-ignore
+        const militares = usuarios.filter((u) => !marcadas.length || u.oficinas.some((o) => marcadas.includes(o)))
+            // @ts-ignore
+            .map((u) => ({ ...u, ...situacaoHoje(u) }));
         // A API já devolve em ordem alfabética, que a ordenação preserva.
         // @ts-ignore
         militares.sort((a, b) => Number(b.indisponivel) - Number(a.indisponivel));

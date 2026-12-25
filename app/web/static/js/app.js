@@ -289,16 +289,16 @@ function hojeLocalIso() {
 }
 
 /**
- * Acrescenta a oficina do seletor (oficinas.js) a uma leitura. O leitor de manuais não o tem.
+ * Acrescenta as oficinas marcadas no seletor (oficinas.js) a uma leitura. O leitor de manuais não o tem.
  *
  * @param {string} endpoint
  * @param {string} metodo
  * @returns {string}
  */
 function comOficinaDoSeletor(endpoint, metodo) {
-    const oficina = typeof Oficinas === "undefined" || metodo !== "GET" ? null : Oficinas.selecionada();
-    if (!oficina || /[?&]oficina=/.test(endpoint)) return endpoint;
-    return `${endpoint}${endpoint.includes("?") ? "&" : "?"}oficina=${encodeURIComponent(oficina)}`;
+    const oficinas = typeof Oficinas === "undefined" || metodo !== "GET" ? [] : Oficinas.selecionadas();
+    if (!oficinas.length || /[?&]oficina=/.test(endpoint)) return endpoint;
+    return `${endpoint}${endpoint.includes("?") ? "&" : "?"}${oficinas.map((o) => `oficina=${encodeURIComponent(o)}`).join("&")}`;
 }
 
 /**

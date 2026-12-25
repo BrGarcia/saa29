@@ -45,13 +45,18 @@ def test_registro_das_duas_basta_uma_oficina():
 
 
 def test_seletor_so_estreita():
-    e = Escopo.montar(AS_DUAS, atua=["BET"], selecionada="BEI")
+    e = Escopo.montar(AS_DUAS, atua=["BET"], selecionadas=["BEI"])
     assert e.visiveis(Janela.PANES) == ()
-    e = Escopo.montar(AS_DUAS, atua=AS_DUAS, selecionada="BEI")
+    e = Escopo.montar(AS_DUAS, atua=AS_DUAS, selecionadas=["BEI"])
     assert e.visiveis(Janela.PANES) == ("BEI",) and e.atuacao_visivel == ("BEI",)
     # Um registro da outra oficina continua abrindo pelo endereço.
     e.exigir_visao(Janela.PANES, ["BET"], "Pane não encontrada.")
-    assert Escopo.montar(AS_DUAS, atua=AS_DUAS, selecionada="").visiveis(Janela.PANES) == AS_DUAS
+    for tudo in ([], [""], ["BEI", "BET"]):
+        assert Escopo.montar(AS_DUAS, atua=AS_DUAS, selecionadas=tudo).visiveis(Janela.PANES) == AS_DUAS
+    tres = Escopo.montar(["BET", "BEI", "BMT"], atua=["BET", "BEI", "BMT"], selecionadas=["BMT", "BET"])
+    assert tres.visiveis(Janela.PANES) == tres.atuacao_visivel == ("BET", "BMT")
+    # Marcar uma oficina que a pessoa não vê não a mostra.
+    assert Escopo.montar(AS_DUAS, atua=["BET"], selecionadas=AS_DUAS).visiveis(Janela.PANES) == ("BET",)
 
 
 def test_oficina_inativa_nao_aparece_nem_para_o_administrador():
@@ -73,8 +78,8 @@ def test_oficina_do_registro_nunca_e_assumida():
 
 async def test_escopo_lido_do_cadastro_do_momento(db, criar_conta, bei_ativa):
     conta = (await criar_conta("INSPETOR", ("BET",), (("BEI", "PEDIDOS"),)))["usuario"]
-    escopo = await carregar_escopo(db, conta, "BEI")
-    assert escopo == Escopo(AS_DUAS, ("BET",), frozenset({("BEI", Janela.PEDIDOS)}), "BEI")
+    escopo = await carregar_escopo(db, conta, ["BEI"])
+    assert escopo == Escopo(AS_DUAS, ("BET",), frozenset({("BEI", Janela.PEDIDOS)}), frozenset({"BEI"}))
     admin = (await criar_conta("ADMINISTRADOR"))["usuario"]
     assert (await carregar_escopo(db, admin)).atua == AS_DUAS
 

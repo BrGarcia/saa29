@@ -22,8 +22,8 @@ Duas oficinas, BET (Eletrônica) e BEI (Elétrica), na branch `feature/oficinas-
 - **Frota:** janela "Horas de voo", com lançamento por data, autor e histórico.
 - **Inspeções:** cada tarefa tem oficina, a inspeção é aberta para uma ou para as duas, e a outra pode ser incluída depois. Ordem de Inspeção e checklist saem por oficina. Exige `alembic upgrade head` (`f3a9d6b1c874`).
 - **Pedidos:** oficina definida pelo P/N, escolhida por quem cadastra ou em branco ("Sem oficina"), quando o pedido é das duas. Exige `alembic upgrade head` (`a7c2e5b8d914`).
-- **Dashboard:** a parte de cada oficina ao lado do total, só com o seletor em "Ambas". Inspeções Ativas mostra até 7, da DPE mais próxima para a mais distante, e só as que têm cartão pendente da oficina; com tudo cumprido, aparece em verde para quem pode finalizar. **Ciência:** um bloco por oficina.
-- **Seletor "Ambas, BET, BEI"** na barra superior, para quem vê as duas oficinas. Volta para "Ambas" a cada login.
+- **Dashboard:** a parte de cada oficina ao lado do total, só com mais de uma à vista. Inspeções Ativas vai da DPE mais próxima para a mais distante: o Mantenedor vê até 7, só com cartão pendente da oficina; Encarregado, Inspetor e Administrador veem todas, em verde as que já têm tudo cumprido. **Ciência:** um bloco por oficina.
+- **Pills BET e BEI** na barra superior, para quem vê mais de uma oficina. Pode marcar mais de uma; nenhuma ou todas marcadas mostra tudo, e cada login começa sem nenhuma. No Dashboard, "Efetivo hoje" também segue a escolha.
 - **Configurações:** janela "Oficinas", para ativar ou desativar.
 - **Carga inicial de uma oficina:** `python -m scripts.oficinas.carga`, com as planilhas de `docs/modelos_carga`. Confere, mostra a prévia e grava tudo ou nada.
 

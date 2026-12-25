@@ -8,8 +8,9 @@
  *
  * Com uma só oficina ativa, nada de oficina aparece nas telas.
  *
- * O seletor da barra superior estreita as listas e os totais da tela em que aparece. A
- * escolha vai em toda leitura de `apiFetch` (app.js) e volta para "Ambas" a cada login.
+ * As pills da barra superior estreitam as listas e os totais da tela em que aparecem. Pode
+ * marcar mais de uma; com nenhuma ou todas marcadas, aparece tudo. A escolha vai em toda
+ * leitura de `apiFetch` (app.js), e cada login começa sem nenhuma marcada.
  */
 
 /**
@@ -83,10 +84,22 @@ const Oficinas = (() => {
         return opcoes.length > 1 ? opcoes : [];
     }
 
-    /** @returns {string | null} Oficina escolhida no seletor, ou null em "Ambas" e nas telas sem ele. */
-    function selecionada() {
-        const escolha = localStorage.getItem(SELETOR);
-        return opcoesDoSeletor().some((o) => o.sigla === escolha) ? escolha : null;
+    /** @returns {string[]} Siglas marcadas no seletor; vazio sem nenhuma e nas telas sem ele. */
+    function selecionadas() {
+        const marcadas = (localStorage.getItem(SELETOR) || "").split(",");
+        return opcoesDoSeletor().map((o) => o.sigla).filter((s) => marcadas.includes(s));
+    }
+
+    /**
+     * Marca ou desmarca uma oficina e recarrega a tela.
+     * @param {string} sigla
+     * @returns {void}
+     */
+    function alternar(sigla) {
+        const antes = selecionadas();
+        const depois = antes.includes(sigla) ? antes.filter((s) => s !== sigla) : [...antes, sigla];
+        localStorage.setItem(SELETOR, depois.join(","));
+        window.location.reload();
     }
 
     /**
@@ -94,7 +107,10 @@ const Oficinas = (() => {
      * @param {Janela} janela
      * @returns {Oficina[]}
      */
-    const visiveis = (janela) => permitidas(janela).filter((o) => [null, o.sigla].includes(selecionada()));
+    function visiveis(janela) {
+        const marcadas = selecionadas();
+        return permitidas(janela).filter((o) => !marcadas.length || marcadas.includes(o.sigla));
+    }
 
     /**
      * Nome no alto da tela e seletor. Quem atua em uma oficina só lê o nome dela.
@@ -102,24 +118,22 @@ const Oficinas = (() => {
      */
     function montarBarra() {
         const titulo = document.getElementById("nome-sistema");
-        const sigla = selecionada() || (atua().length === 1 ? atua()[0] : null);
-        if (titulo) titulo.textContent = `${sigla ? nome(sigla) : "Manutenção"} A-29`;
+        const marcadas = selecionadas();
+        const uma = [marcadas, atua()].find((siglas) => siglas.length === 1);
+        if (titulo) titulo.textContent = `${uma ? nome(uma[0]) : "Manutenção"} A-29`;
 
         const seletor = document.getElementById("seletor-oficina");
         if (!seletor) return;
         const opcoes = opcoesDoSeletor();
         seletor.hidden = !opcoes.length;
-        seletor.replaceChildren(...[{ sigla: "", nome: "Ambas as oficinas" }, ...opcoes].map((o) => {
+        seletor.replaceChildren(...opcoes.map((o) => {
             const botao = document.createElement("button");
             botao.type = "button";
-            botao.textContent = o.sigla || "Ambas";
+            botao.textContent = o.sigla;
             botao.title = o.nome;
             botao.dataset.oficina = o.sigla;
-            botao.setAttribute("aria-pressed", String(o.sigla === (selecionada() || "")));
-            botao.addEventListener("click", () => {
-                localStorage.setItem(SELETOR, o.sigla);
-                window.location.reload();
-            });
+            botao.setAttribute("aria-pressed", String(marcadas.includes(o.sigla)));
+            botao.addEventListener("click", () => alternar(o.sigla));
             return botao;
         }));
     }
@@ -208,7 +222,7 @@ const Oficinas = (() => {
         .map((c) => /** @type {HTMLInputElement} */ (c).value);
 
     return {
-        JANELAS, garantir, ativas, varias, atua, podeAlterar, visiveis, selecionada, montarBarra, mostrarEtiquetas, mostrarNoRegistro, nome,
+        JANELAS, garantir, ativas, varias, atua, podeAlterar, visiveis, selecionadas, montarBarra, mostrarEtiquetas, mostrarNoRegistro, nome,
         etiquetas, faixa, preencherSelect, preencherCaixas, caixasMarcadas,
     };
 })();

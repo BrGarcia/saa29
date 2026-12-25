@@ -7,6 +7,8 @@ Estes schemas são a fonte de verdade para a API e os testes.
 conjunto conta uma vez no total e aparece na parte das duas.
 """
 
+from typing import Literal
+
 from pydantic import BaseModel
 
 
@@ -46,7 +48,7 @@ class VencimentosSummary(VencimentosContagem):
 
 class InspecaoDaOficina(BaseModel):
     oficina: str
-    cumprida: bool              # sem cartão pendente, falta finalizar
+    situacao: Literal["PENDENTE", "SEM_CARTOES", "A_FINALIZAR", "FINALIZADA"]
 
 
 class InspecaoAtiva(BaseModel):
@@ -56,7 +58,6 @@ class InspecaoAtiva(BaseModel):
     tipos: list[str] = []       # ex: ["50h", "PS"]
     status: str
     data_fim_prevista: str | None = None  # ISO date string
-    falta_finalizar: bool = False   # todas as partes listadas estão cumpridas
     oficinas: list[InspecaoDaOficina] = []
 
 

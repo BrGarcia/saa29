@@ -424,32 +424,34 @@ P, C, NA = "PENDENTE", "CONCLUIDA", "N/A"
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("cartoes", "finalizadas", "mantenedor", "encarregado"), [
-    ([("BET", P), ("BET", C)], (), {"BET": False}, {"BET": False}),
-    ([("BET", P), ("BEI", P)], (), {"BET": False, "BEI": False}, {"BET": False, "BEI": False}),
-    ([("BET", C), ("BET", NA)], (), None, {"BET": True}),
-    ([("BET", C), ("BEI", P)], (), {"BEI": False}, {"BET": True, "BEI": False}),
-    ([("BET", C), ("BEI", P)], ("BET",), {"BEI": False}, {"BEI": False}),
-    ([("BET", P), ("BET", C)], ("BET",), None, None),  # o primeiro é opcional
-    ([], (), None, None),
+@pytest.mark.parametrize(("cartoes", "finalizadas", "bet", "bei"), [
+    ([("BET", P), ("BET", C)], (), "PENDENTE", "SEM_CARTOES"),
+    ([("BET", P), ("BEI", P)], (), "PENDENTE", "PENDENTE"),
+    ([("BET", C), ("BET", NA)], (), "A_FINALIZAR", "SEM_CARTOES"),
+    ([("BET", C), ("BEI", P)], ("BET",), "FINALIZADA", "PENDENTE"),
+    ([("BET", P), ("BET", C)], ("BET",), "FINALIZADA", "SEM_CARTOES"),  # o primeiro é opcional
 ])
-async def test_inspecoes_ativas_so_com_o_que_falta_fazer(db, cartoes, finalizadas, mantenedor, encarregado):
+async def test_inspecoes_ativas_mantenedor_so_o_pendente_e_supervisao_todas(db, cartoes, finalizadas, bet, bei):
     aeronave = await _criar_aeronave(db, f"TEST{uuid.uuid4().hex[:3]}")
     usuario = await _criar_usuario(db)
     await _criar_inspecao(db, aeronave.id, usuario.id, cartoes=cartoes, finalizadas=finalizadas)
 
-    for pode_finalizar, esperado in ((False, mantenedor), (True, encarregado)):
+    for supervisao in (False, True):
         for selecionada in (None, "BET", "BEI"):
-            escopo = Escopo.montar(["BET", "BEI"], atua=["BET", "BEI"], selecionada=selecionada)
-            partes = {o: c for o, c in (esperado or {}).items() if selecionada in (None, o)}
-            resultado = await service.get_inspecoes_ativas(db, escopo, pode_finalizar)
-            assert [{p.oficina: p.cumprida for p in r.oficinas} for r in resultado] == ([partes] if partes else [])
-            assert [r.falta_finalizar for r in resultado] == ([all(partes.values())] if partes else [])
+            escopo = Escopo.montar(["BET", "BEI"], atua=["BET", "BEI"], selecionadas=[selecionada] if selecionada else [])
+            esperado = {o: s for o, s in (("BET", bet), ("BEI", bei))
+                        if selecionada in (None, o) and (supervisao or s == "PENDENTE")}
+            resultado = await service.get_inspecoes_ativas(db, escopo, supervisao)
+            assert [{p.oficina: p.situacao for p in r.oficinas} for r in resultado] == ([esperado] if esperado else [])
 
-    # Quem só consulta a oficina não a finaliza: não vê a parte cumprida dela.
-    consulta = Escopo.montar(["BET", "BEI"], atua=["BEI"], consultas=[("BET", "INSPECOES")])
-    resultado = await service.get_inspecoes_ativas(db, consulta, pode_finalizar=True)
-    assert not [p for r in resultado for p in r.oficinas if p.oficina == "BET" and p.cumprida]
+
+@pytest.mark.asyncio
+async def test_inspecoes_ativas_sem_limite_para_a_supervisao(db: AsyncSession):
+    aeronave = await _criar_aeronave(db, f"TEST{uuid.uuid4().hex[:3]}")
+    usuario = await _criar_usuario(db)
+    for _ in range(9):
+        await _criar_inspecao(db, aeronave.id, usuario.id)
+    assert len(await service.get_inspecoes_ativas(db, BET, supervisao=True)) == 9
 
 
 # ===========================================================================

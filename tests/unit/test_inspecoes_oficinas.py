@@ -99,6 +99,8 @@ async def test_catalogo_e_de_cada_oficina(pedir, tipo):
     assert {t["oficina"] for t in await pedir("GET", CATALOGO, "consulta")} == {"BET", "BEI"}
     assert {t["oficina"] for t in await pedir("GET", f"{CATALOGO}?oficina=BEI", "enc")} == {"BEI"}
     assert await pedir("GET", f"{CATALOGO}?oficina=BEI", "bet") == []
+    assert {t["oficina"] for t in await pedir("GET", f"{CATALOGO}?oficina=BEI&oficina=BET", "enc")} == {"BET", "BEI"}
+    assert {t["oficina"] for t in await pedir("GET", f"{CATALOGO}?oficina=BEI&oficina=BET", "bet")} == {"BET"}
     assert [t["ordem"] for t in await pedir("GET", f"/inspecoes/tipos/{tipo}/tarefas", "bei")] == [2, 4]
 
     totais = {c: next(t for t in await pedir("GET", "/inspecoes/tipos", c) if t["id"] == tipo) for c in ("bet", "enc")}
