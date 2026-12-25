@@ -103,6 +103,7 @@ async def _criar_tarefa_concluida(
         status=StatusTarefaInspecao.CONCLUIDA.value,
         executado_por_id=usuario_id,
         data_execucao=data_execucao,
+        oficina="BET",
     )
     db.add(tarefa)
     await db.flush()

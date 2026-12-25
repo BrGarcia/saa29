@@ -7,7 +7,7 @@
 - app/modules/panes: lifecycle, attachments (background image processing), responsaveis, sistemas_ata, export
 - app/modules/equipamentos: oficina (modelos_de: the only workshop filter, also used by vencimentos), service (PN, slot, item, install, adjust), xlsx_service (import with preview token), conferencia_service (SILOMS check, read-only), auditoria_service, part_number (equivalence), export
 - app/modules/vencimentos: control types, rules per PN, matrix, execution with history, extensions, listar_situacoes (source of the status for every screen)
-- app/modules/inspecoes: types, task catalog, templates, inspections, extra tasks, export, pdf_service (OS and checklist)
+- app/modules/inspecoes: types, task catalog, templates, inspections, extra tasks, parts per workshop, export, pdf_service (OS and checklist, one per workshop)
 - app/modules/calendario: events, event types, privacy, unavailable today; adds DPE and vencimentos as read-only
 - app/modules/dashboard: read-only summary, no tables (see dashboard.ctx)
 - app/modules/encarregado: acknowledgement of changes; read-only over other modules

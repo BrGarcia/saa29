@@ -5,9 +5,7 @@ Testes de regressão para os achados de docs/backlog/Fable5/Etapa3.md
 
     #5  Sincronização de status da aeronave delegada a
         panes.service.sincronizar_status_aeronave (elimina duplicação
-        entre concluir_inspecao/cancelar_inspecao)
-    #13 calcular_progresso usa o enum StatusTarefaInspecao em vez de
-        strings mágicas ("CONCLUIDA"/"N/A")
+        entre finalizar_inspecao/cancelar_inspecao)
 
 Os itens de média prioridade (#6-#11) que também tocam este módulo (N+1 em
 abrir_inspecao, contrato HTTP, paginação) têm cobertura própria adicionada
@@ -17,7 +15,6 @@ na fase seguinte deste mesmo arquivo.
 import uuid
 import pytest
 from datetime import date, datetime, timezone
-from types import SimpleNamespace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,7 +23,7 @@ from app.modules.auth.models import Usuario
 from app.modules.auth.security import hash_senha
 from app.modules.inspecoes import schemas, service
 from app.modules.panes.models import Pane
-from tests.apoio import nova_pane
+from tests.apoio import BET, cartoes, nova_pane
 from app.shared.core.enums import StatusAeronave, StatusPane, StatusTarefaInspecao
 
 
@@ -69,11 +66,12 @@ async def criar_tipo_com_tarefas(db: AsyncSession, obrigatorias: int = 1):
     tarefas = []
     for idx in range(obrigatorias):
         catalogo = await service.criar_tarefa_catalogo(
-            db, schemas.TarefaCatalogoCreate(titulo=f"Tarefa {idx + 1}", sistema="AVI", ativa=True)
+            db, schemas.TarefaCatalogoCreate(titulo=f"Tarefa {idx + 1}", sistema="AVI", ativa=True), escopo=BET
         )
         tarefa = await service.criar_tarefa_template(
             db, tipo.id,
             schemas.TarefaTemplateCreate(tarefa_catalogo_id=catalogo.id, ordem=idx + 1, obrigatoria=True),
+            escopo=BET,
         )
         tarefas.append(tarefa)
     return tipo, tarefas
@@ -109,16 +107,18 @@ async def test_concluir_inspecao_com_pane_aberta_mantem_aeronave_indisponivel(db
         db,
         schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id]),
         usuario.id,
+        escopo=BET,
     )
     await _criar_pane_aberta(db, aeronave.id, usuario.id)
 
-    tarefa = inspecao.tarefas[0]
+    tarefa = (await cartoes(db, inspecao))[0]
     await service.atualizar_tarefa_inspecao(
         db, tarefa.id,
         schemas.InspecaoTarefaUpdate(status=StatusTarefaInspecao.CONCLUIDA),
         usuario_padrao_id=usuario.id,
+        escopo=BET,
     )
-    await service.concluir_inspecao(db, inspecao.id, usuario.id)
+    await service.finalizar_inspecao(db, inspecao.id, usuario.id, escopo=BET)
 
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.INDISPONIVEL
@@ -134,11 +134,12 @@ async def test_cancelar_inspecao_sem_pendencias_retorna_aeronave_disponivel(db: 
         db,
         schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id]),
         usuario.id,
+        escopo=BET,
     )
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.INSPECAO
 
-    await service.cancelar_inspecao(db, inspecao.id, usuario.id)
+    await service.cancelar_inspecao(db, inspecao.id, usuario.id, escopo=BET)
 
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.DISPONIVEL
@@ -157,10 +158,11 @@ async def test_cancelar_inspecao_com_pane_aberta_mantem_indisponivel(db: AsyncSe
         db,
         schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id]),
         usuario.id,
+        escopo=BET,
     )
     await _criar_pane_aberta(db, aeronave.id, usuario.id)
 
-    await service.cancelar_inspecao(db, inspecao.id, usuario.id)
+    await service.cancelar_inspecao(db, inspecao.id, usuario.id, escopo=BET)
 
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.INDISPONIVEL
@@ -177,42 +179,20 @@ async def test_concluir_inspecao_mantem_status_inspecao_se_outra_ativa(db: Async
     tipo2, _ = await criar_tipo_com_tarefas(db, obrigatorias=1)
 
     insp1 = await service.abrir_inspecao(
-        db, schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo1.id]), usuario.id
+        db, schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo1.id]), usuario.id, escopo=BET
     )
     await service.abrir_inspecao(
-        db, schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo2.id]), usuario.id
+        db, schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo2.id]), usuario.id, escopo=BET
     )
 
-    tarefa = insp1.tarefas[0]
+    tarefa = (await cartoes(db, insp1))[0]
     await service.atualizar_tarefa_inspecao(
         db, tarefa.id,
         schemas.InspecaoTarefaUpdate(status=StatusTarefaInspecao.CONCLUIDA),
         usuario_padrao_id=usuario.id,
+        escopo=BET,
     )
-    await service.concluir_inspecao(db, insp1.id, usuario.id)
+    await service.finalizar_inspecao(db, insp1.id, usuario.id, escopo=BET)
 
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.INSPECAO
-
-
-# ------------------------------------------------------------------ #
-#  #13 — calcular_progresso usa o enum, não strings mágicas
-# ------------------------------------------------------------------ #
-
-def test_calcular_progresso_considera_concluida_e_na_como_progresso():
-    inspecao_fake = SimpleNamespace(tarefas=[
-        SimpleNamespace(status=StatusTarefaInspecao.CONCLUIDA.value),
-        SimpleNamespace(status=StatusTarefaInspecao.NA.value),
-        SimpleNamespace(status=StatusTarefaInspecao.PENDENTE.value),
-    ])
-
-    total, concluidas, percentual = service.calcular_progresso(inspecao_fake)
-
-    assert total == 3
-    assert concluidas == 2
-    assert percentual == 67
-
-
-def test_calcular_progresso_sem_tarefas_nao_divide_por_zero():
-    inspecao_fake = SimpleNamespace(tarefas=[])
-    assert service.calcular_progresso(inspecao_fake) == (0, 0, 0)

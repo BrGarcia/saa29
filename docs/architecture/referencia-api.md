@@ -211,7 +211,8 @@ Base: `/inspecoes`
 | GET | `/inspecoes/{inspecao_id}` | Todos | Detalhar inspeção |
 | POST | `/inspecoes/` | Enc, Insp, Adm | Abrir inspeção |
 | PUT | `/inspecoes/{inspecao_id}` | Enc, Insp, Adm | Atualizar observações da inspeção |
-| POST | `/inspecoes/{inspecao_id}/concluir` | Enc, Insp, Adm | Concluir inspeção |
+| POST | `/inspecoes/{inspecao_id}/oficinas` | Enc, Insp, Adm | Incluir outra oficina na inspeção |
+| POST | `/inspecoes/{inspecao_id}/finalizar` | Enc, Insp, Adm | Finalizar a parte de uma oficina |
 | POST | `/inspecoes/{inspecao_id}/cancelar` | Enc, Insp, Adm | Cancelar inspeção |
 | GET | `/inspecoes/{inspecao_id}/tarefas` | Todos | Listar tarefas de uma inspeção |
 | POST | `/inspecoes/{inspecao_id}/tarefas` | Todos | Adicionar tarefa avulsa a inspeção |
@@ -220,7 +221,10 @@ Base: `/inspecoes`
 - `GET /inspecoes/tipos` informa em `total_tarefas` quantas tarefas ativas cada tipo tem.
 - `GET /inspecoes/` devolve até 200 por página e o total do filtro em `X-Total-Count`. `/inspecoes/export` traz todas.
 - `PUT /inspecoes/tarefas/{tarefa_id}` atualiza a execução; a primeira tarefa resolvida leva a inspeção a `EM_ANDAMENTO`.
-- `executado_por_id` é opcional e vale o usuário da sessão. Quem registrou aparece em `lancado_por`.
+- `executado_por_id` é opcional e vale o usuário da sessão. Quem registrou aparece em `lancado_por`. O executor precisa atuar na oficina da tarefa.
+- **Oficinas:** toda inspeção aparece para todas as oficinas, mas `tarefas` traz só as que a pessoa vê. `partes` lista as oficinas da inspeção: `finalizada_em`, `finalizada_por` e, para quem vê, `total_tarefas` e `tarefas_concluidas`.
+- `POST /inspecoes/` recebe `oficinas`; com uma só ativa, pode faltar. `POST .../finalizar` recebe `{"oficina": "BET"}`, dispensável para quem atua em uma só. A última a finalizar encerra a inspeção.
+- `pdf` e `checklist` são de uma oficina por vez. Quem vê mais de uma informa `?oficina=`; sem isso, `409`.
 
 ## 9. Calendário
 

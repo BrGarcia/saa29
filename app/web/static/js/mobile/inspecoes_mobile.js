@@ -71,7 +71,7 @@ function montarCardInspecao(insp) {
             ${dpe.tag ? `<span class="badge-status status-${dpe.tone}">${escapeHtml(dpe.tag)}</span>` : ''}
         </div>
         <p class="mobile-task-card-title">${escapeHtml(nomeTipos)}</p>
-        <p class="mobile-task-card-meta">${insp.tarefas_concluidas}/${insp.total_tarefas} tarefas${insp.aberto_por_trigrama ? ` · aberta por ${escapeHtml(insp.aberto_por_trigrama)}` : ''}</p>
+        <p class="mobile-task-card-meta">${Oficinas.varias() && !insp.total_tarefas ? 'Sem cartões abertos' : `${insp.tarefas_concluidas}/${insp.total_tarefas} tarefas`}${insp.aberto_por_trigrama ? ` · aberta por ${escapeHtml(insp.aberto_por_trigrama)}` : ''}</p>
     `;
     return card;
 }
@@ -123,13 +123,34 @@ async function inicializarChecklist() {
     await carregarInspecao();
 }
 
+/** Partes da inspeção aberta em que a pessoa atua. */
+function minhasPartes() {
+    const aberta = ['ABERTA', 'EM_ANDAMENTO'].includes(inspecaoAtual.status);
+    return aberta ? inspecaoAtual.partes.filter((p) => Oficinas.podeAlterar(p.oficina)) : [];
+}
+
+/** Só acrescenta tarefa quem atua em uma das oficinas; quem atua em mais de uma escolhe qual. */
+function prepararTarefaExtra() {
+    const siglas = minhasPartes().map((p) => p.oficina);
+    document.getElementById('btn-checklist-tarefa-extra').hidden = !siglas.length;
+    const select = document.getElementById('extra-oficina');
+    Oficinas.preencherSelect(select, siglas, siglas.length > 1 ? 'Escolha a oficina' : undefined);
+    select.closest('.mobile-field').hidden = siglas.length < 2;
+}
+
 async function carregarInspecao() {
     try {
+        await Oficinas.garantir();
         inspecaoAtual = await apiFetch(`/inspecoes/${inspecaoIdAtual}`);
         renderizarCabecalhoInspecao();
         renderizarTarefas();
+        prepararTarefaExtra();
     } catch (err) {
         console.error('Erro ao carregar inspeção:', err);
+        if (err.status === 404) {
+            mostrarRegistroNaoEncontrado('Inspeção não encontrada.', '/m/', 'Voltar');
+            return;
+        }
         showToast('Erro ao carregar a inspeção.', 'error');
     }
 }
@@ -218,7 +239,8 @@ function renderizarTarefas() {
     container.innerHTML = '';
 
     if (tarefas.length === 0) {
-        container.innerHTML = `<div class="mobile-loading">${filtroTarefaAtivo === 'pendentes' ? 'Nenhuma tarefa pendente.' : 'Nenhuma tarefa cadastrada.'}</div>`;
+        const semCartoes = Oficinas.varias() ? 'Sem cartões abertos.' : 'Nenhuma tarefa cadastrada.';
+        container.innerHTML = `<div class="mobile-loading">${filtroTarefaAtivo === 'pendentes' && todas.length ? 'Nenhuma tarefa pendente.' : semCartoes}</div>`;
         return;
     }
 
@@ -245,7 +267,7 @@ function montarLinhaTarefa(tarefa) {
     row.innerHTML = `
         <span class="mobile-task-row__icon ${icone.classe}">${icone.char}</span>
         <div class="mobile-task-row__body">
-            <p class="mobile-task-row__title${tarefa.status === 'CONCLUIDA' ? ' is-done' : ''}">${escapeHtml(tarefa.titulo)}</p>
+            <p class="mobile-task-row__title${tarefa.status === 'CONCLUIDA' ? ' is-done' : ''}">${Oficinas.mostrarEtiquetas('INSPECOES') ? `${Oficinas.etiquetas([tarefa.oficina])} ` : ''}${escapeHtml(tarefa.titulo)}</p>
             <p class="mobile-task-row__meta">${escapeHtml(metaPartes.join(' · '))}</p>
         </div>
     `;
@@ -263,7 +285,11 @@ function abrirSheet(tarefa) {
     if (meta) meta.textContent = [tarefa.sistema, tarefa.manual, tarefa.codigo_tarefa].filter(Boolean).join(' · ') || 'Sem referência cadastrada';
     if (observacao) observacao.value = tarefa.observacao_execucao || '';
 
+    // Oficina que já finalizou ou que a pessoa só consulta: a folha abre só para leitura.
+    const podeMudar = minhasPartes().some((p) => p.oficina === tarefa.oficina && !p.finalizada_em);
+    if (observacao) observacao.readOnly = !podeMudar;
     document.querySelectorAll('#checklist-sheet .mobile-sheet-btn').forEach((btn) => {
+        btn.disabled = !podeMudar;
         const status = btn.getAttribute('data-status');
         const classeAtiva = status === 'N/A' ? 'is-off' : status === 'PENDENTE' ? 'is-pendente' : 'is-concluida';
         btn.classList.toggle(classeAtiva, status === tarefa.status);
@@ -308,6 +334,7 @@ async function handleAdicionarTarefaExtra(ev) {
         const titulo = document.getElementById('extra-titulo').value.trim();
         const payload = {
             titulo,
+            oficina: valorOpcional('extra-oficina'),
             sistema: valorOpcional('extra-sistema'),
             manual: valorOpcional('extra-manual'),
             codigo_tarefa: valorOpcional('extra-codigo'),

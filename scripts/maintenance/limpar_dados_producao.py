@@ -6,7 +6,7 @@ Apaga as panes e as inspeções, para começar a usar o sistema sem os registros
 Feche o sistema antes. O script mostra o que vai sair, guarda uma cópia do banco e só
 continua se for digitada a palavra LIMPAR.
 
-Sai: panes, com anexos, responsáveis e mudanças de oficina; inspeções, com as tarefas; e a ciência dada a elas.
+Sai: panes, com anexos, responsáveis e mudanças de oficina; inspeções, com as tarefas e as oficinas; e a ciência dada a elas.
 Fica: todo o resto, inclusive os tipos de inspeção, o catálogo de tarefas, os modelos,
 o inventário, os vencimentos e os pedidos.
 """
@@ -30,7 +30,7 @@ from app.bootstrap.config import get_settings  # noqa: E402
 from app.bootstrap.database import dispose_engine, get_session_factory  # noqa: E402
 from app.modules.aeronaves.models import Aeronave  # noqa: E402
 from app.modules.encarregado.models import EncarregadoCiencia  # noqa: E402
-from app.modules.inspecoes.models import Inspecao, InspecaoEventoTipo, InspecaoTarefa  # noqa: E402
+from app.modules.inspecoes.models import Inspecao, InspecaoEventoTipo, InspecaoOficina, InspecaoTarefa  # noqa: E402
 from app.modules.panes.models import Anexo, Pane, PaneMudanca, PaneOficina, PaneResponsavel  # noqa: E402
 from app.modules.panes.service import sincronizar_status_aeronave  # noqa: E402
 from app.shared.core.enums import CategoriaCiencia, StatusAeronave, StatusPane  # noqa: E402
@@ -61,7 +61,10 @@ async def limpar(db: AsyncSession) -> list[str]:
             EncarregadoCiencia.categoria.in_([CategoriaCiencia.PANES.value, CategoriaCiencia.INSPECAO.value])
         )
     )
-    for tabela in (InspecaoTarefa, InspecaoEventoTipo, Inspecao, Anexo, PaneResponsavel, PaneMudanca, PaneOficina, Pane):
+    for tabela in (
+        InspecaoTarefa, InspecaoEventoTipo, InspecaoOficina, Inspecao,
+        Anexo, PaneResponsavel, PaneMudanca, PaneOficina, Pane,
+    ):
         await db.execute(delete(tabela))
     for aeronave_id in aeronaves:
         await sincronizar_status_aeronave(db, aeronave_id)

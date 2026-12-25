@@ -13,6 +13,9 @@ from app.modules.aeronaves.models import Aeronave
 from app.modules.auth.models import Usuario, UsuarioConsulta, UsuarioOficina
 from app.modules.auth.security import hash_senha
 from app.modules.equipamentos.models import Instalacao, ItemEquipamento, ModeloEquipamento, SlotInventario
+from app.modules.inspecoes import service as inspecoes
+from app.modules.inspecoes.models import TarefaCatalogo, TarefaTemplate, TipoInspecao
+from app.modules.inspecoes.schemas import InspecaoCreate
 from app.modules.oficinas.models import Oficina
 from app.modules.panes import service as panes
 from app.modules.panes.models import SistemaAta
@@ -95,11 +98,29 @@ async def criar_equipamentos(db: AsyncSession, aeronave: Aeronave) -> None:
     await db.flush()
 
 
+async def criar_inspecao(db: AsyncSession, contas: dict[str, Usuario], aeronave: Aeronave) -> None:
+    """Uma inspeção das duas, com dois cartões da BET (um opcional) e um da BEI."""
+    tipo = TipoInspecao(codigo="TESTE", nome="Inspeção fictícia", duracao_dias=10, tarefas_template=[
+        TarefaTemplate(ordem=n, obrigatoria=obrigatoria, tarefa_catalogo=TarefaCatalogo(titulo=titulo, oficina=oficina))
+        for n, (oficina, titulo, obrigatoria) in enumerate((
+            ("BET", "TESTE-BET: teste do rádio", True), ("BEI", "TESTE-BEI: carga da bateria", True),
+            ("BET", "TESTE-BET: limpeza da antena", False)), start=1)
+    ])
+    db.add(tipo)
+    await db.flush()
+    await inspecoes.abrir_inspecao(
+        db, InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id], oficinas=["BET", "BEI"]),
+        contas["t.enc"].id, Escopo.montar(["BET", "BEI"], atua=["BET", "BEI"]),
+    )
+
+
 async def preparar(db: AsyncSession, senha: str) -> None:
     """Ativa a Elétrica e cria as contas e os registros fictícios."""
     await db.execute(update(Oficina).where(Oficina.sigla == "BEI").values(ativa=True))
     contas = await criar_contas(db, senha)
-    aeronave = await db.scalar(select(Aeronave).order_by(Aeronave.matricula).limit(1))
-    if aeronave is not None:
-        await criar_panes(db, contas, aeronave)
-        await criar_equipamentos(db, aeronave)
+    aeronaves = (await db.scalars(select(Aeronave).order_by(Aeronave.matricula).limit(2))).all()
+    if aeronaves:
+        await criar_panes(db, contas, aeronaves[0])
+        await criar_equipamentos(db, aeronaves[0])
+        # A inspeção muda a situação da aeronave: fica em outra, se houver.
+        await criar_inspecao(db, contas, aeronaves[-1])

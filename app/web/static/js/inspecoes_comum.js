@@ -20,6 +20,27 @@ function getStatusColor(status) {
 }
 
 /**
+ * Parte de cada oficina na inspeção. `total_tarefas` vem nulo quando a pessoa não vê
+ * os cartões da oficina.
+ * @typedef {{oficina: string, finalizada_em: string | null, finalizada_por: any,
+ *   total_tarefas: number | null, tarefas_concluidas: number | null, tem_checklist: boolean}} ParteDaInspecao
+ */
+
+/**
+ * Oficinas que participam, com o que cada uma já fez. Com uma só ativa, não mostra nada.
+ *
+ * @param {ParteDaInspecao[]} partes
+ * @returns {string} HTML
+ */
+function etiquetasDasPartes(partes) {
+    if (!Oficinas.varias()) return '';
+    return partes.map((p) => {
+        const progresso = p.total_tarefas === null ? '' : ` ${p.tarefas_concluidas}/${p.total_tarefas}`;
+        return `<span class="parte-oficina">${Oficinas.etiquetas([p.oficina])}${progresso}${p.finalizada_em ? ' · finalizada' : ''}</span>`;
+    }).join('');
+}
+
+/**
  * Dias de calendário até a DPE: 0 é hoje, negativo é vencida.
  *
  * @param {string} dpe

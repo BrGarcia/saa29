@@ -86,10 +86,15 @@ A prorrogação exige o número do documento. A execução com data anterior à 
 | Consultar, emitir PDFs e exportar | ✅ | ✅ | ✅ | ✅ |
 | Executar tarefa do checklist, inclusive em nome de outro militar | ✅ | ✅ | ✅ | ✅ |
 | Adicionar tarefa avulsa | ✅ | ✅ | ✅ | ✅ |
-| Abrir, editar, concluir e cancelar inspeção | ❌ | ✅ | ✅ | ✅ |
+| Abrir, editar e finalizar a inspeção; incluir outra oficina | ❌ | ✅ | ✅ | ✅ |
+| Cancelar a inspeção ² | ❌ | ✅ | ✅ | ✅ |
 | Gerenciar tipos, modelos e catálogo de tarefas ¹ | ❌ | ✅ | ❌ | ✅ |
 
 A tarefa avulsa é liberada a todos por ser requisito de segurança de voo.
+
+Cada tarefa tem oficina: só altera quem atua nela, e cada oficina finaliza a sua parte.
+
+² Inspeção de duas oficinas só é cancelada por quem atua nas duas, ou pelo Administrador.
 
 ### Calendário
 
@@ -169,6 +174,7 @@ As rotas de `app/web/pages/` exigem sessão antes de renderizar. Só `/configura
 | Execução de vencimento | `execucoes_vencimento_historico` |
 | Prorrogação | `prorrogacoes_vencimento.registrado_por_id` |
 | Abertura, conclusão e cancelamento de inspeção | `inspecoes.aberto_por_id`, `concluido_por_id` e `cancelado_por_id`, com as datas |
+| Finalização por oficina | `inspecao_oficinas.finalizada_por_id` e `finalizada_em` |
 | Execução de tarefa de inspeção | `inspecao_tarefas.executado_por_id` (quem executou) e `lancado_por_id` (quem registrou) |
 | Exclusão e restauração de pedido | `pedidos.excluido_por_id` e `restaurado_por_id`, com as datas |
 | Ciência de alteração | `encarregado_ciencias.usuario_id` |

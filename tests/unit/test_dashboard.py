@@ -626,7 +626,7 @@ async def test_frota_agregada_conta_panes_inspecoes_e_vencimentos(db: AsyncSessi
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA")
 
     inspecao = await _criar_inspecao(db, aeronave.id, usuario.id, status="EM_ANDAMENTO")
-    db.add(InspecaoTarefa(inspecao_id=inspecao.id, ordem=1, titulo="Tarefa X", status="PENDENTE"))
+    db.add(InspecaoTarefa(inspecao_id=inspecao.id, ordem=1, titulo="Tarefa X", status="PENDENTE", oficina="BET"))
     await db.flush()
 
     await _criar_slot_com_instalacao(db, aeronave.id, data_vencimento=date.today() - timedelta(days=5))

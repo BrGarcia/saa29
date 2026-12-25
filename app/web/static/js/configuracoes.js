@@ -1188,14 +1188,15 @@ async function carregarListaTarefasTemplate() {
         tarefasTemplateCache = await apiFetch(`/inspecoes/tipos/${tipoInspecaoAtualId}/tarefas`);
         tbody.innerHTML = '';
         
+        // A posição é única entre todas as oficinas. Com mais de uma, a tela pode não ver
+        // todas as ocupadas: em branco, o servidor põe a tarefa no fim.
+        const maxOrdem = Math.max(0, ...tarefasTemplateCache.map(t => t.ordem));
+        if (inputOrdem) inputOrdem.value = Oficinas.varias() ? "" : String(maxOrdem + 1);
+
         if(tarefasTemplateCache.length === 0) {
             tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 1rem; color: var(--text-secondary);">Nenhuma tarefa cadastrada para este tipo.</td></tr>';
-            if (inputOrdem) inputOrdem.value = "1";
             return;
         }
-
-        const maxOrdem = Math.max(...tarefasTemplateCache.map(t => t.ordem));
-        if (inputOrdem) inputOrdem.value = String(maxOrdem + 1);
 
         tarefasTemplateCache.forEach(t => {
             const tr = document.createElement('tr');
@@ -1204,16 +1205,17 @@ async function carregarListaTarefasTemplate() {
                 <td style="padding: 0.75rem; text-align: center; font-weight: 600;">${t.ordem}</td>
                 <td style="padding: 0.75rem;">${escapeHtml(t.tarefa_catalogo?.codigo_tarefa || '---')}</td>
                 <td style="padding: 0.75rem;">
-                    <div style="font-weight: 500;">${escapeHtml(t.tarefa_catalogo?.titulo || '')}</div>
+                    <div style="font-weight: 500;">${escapeHtml(t.tarefa_catalogo?.titulo || '')}${etiquetaOficina(t.tarefa_catalogo?.oficina)}</div>
                     <div style="font-size: 0.8rem; color: var(--text-secondary);">${escapeHtml(t.tarefa_catalogo?.descricao || '')}</div>
                 </td>
                 <td style="padding: 0.75rem; text-align: center;">
                     ${t.obrigatoria ? '<span style="color:var(--status-danger); font-weight:bold;">Sim</span>' : '<span style="color:var(--text-secondary);">Não</span>'}
                 </td>
                 <td style="padding: 0.75rem; text-align: right;">
+                    ${Oficinas.podeAlterar(t.tarefa_catalogo?.oficina) ? `
                     <button type="button" class="btn-icon btn-remover-tarefa" data-id="${t.id}" title="Remover" style="color: var(--status-danger);">
                         <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                    </button>
+                    </button>` : 'Só consulta'}
                 </td>
             `;
             
@@ -1341,13 +1343,14 @@ async function carregarListaCatalogoTarefas() {
             tr.innerHTML = `
                 <td style="padding: 0.75rem;">${escapeHtml(t.codigo_tarefa || '---')}</td>
                 <td style="padding: 0.75rem;">
-                    <div style="font-weight: 500;">${escapeHtml(t.titulo)}</div>
+                    <div style="font-weight: 500;">${escapeHtml(t.titulo)}${etiquetaOficina(t.oficina)}</div>
                     <div style="font-size: 0.8rem; color: var(--text-secondary);">${escapeHtml(t.descricao || '')}</div>
                 </td>
                 <td style="padding: 0.75rem; text-align: center;">
                     <span style="display: inline-block; padding: 0.2rem 0.5rem; border-radius: 12px; font-size: 0.8rem; font-weight: 600; background: ${t.ativa ? 'rgba(46, 204, 113, 0.1)' : 'rgba(231, 76, 60, 0.1)'}; color: ${t.ativa ? 'var(--status-ok)' : 'var(--status-danger)'};">${t.ativa ? 'Ativa' : 'Inativa'}</span>
                 </td>
                 <td style="padding: 0.75rem; text-align: right; display: flex; gap: 0.5rem; justify-content: flex-end;">
+                    ${Oficinas.podeAlterar(t.oficina) ? '' : 'Só consulta'}
                     <button type="button" class="btn-icon btn-editar-tarefa-catalogo" data-id="${t.id}" title="Editar Tarefa" style="color: var(--text-color);">
                         <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                     </button>
@@ -1361,6 +1364,7 @@ async function carregarListaCatalogoTarefas() {
             
             const btnEdit = tr.querySelector('.btn-editar-tarefa-catalogo');
             if (btnEdit) btnEdit.addEventListener('click', () => openModalFormTarefaCatalogo(t.id));
+            if (!Oficinas.podeAlterar(t.oficina)) tr.querySelectorAll('button').forEach(b => b.remove());
             
             const btnDesativar = tr.querySelector('.btn-desativar-tarefa-catalogo');
             if (btnDesativar) {
@@ -1407,8 +1411,10 @@ function openModalFormTarefaCatalogo(id = null) {
             if (inputDesc) inputDesc.value = t.descricao || '';
             if (containerStatus) containerStatus.style.display = 'block';
             if (selectAtivo) selectAtivo.value = t.ativa ? 'true' : 'false';
+            prepararOficina('oficinaTarefaCatalogoInput', t.oficina);
         }
     } else {
+        prepararOficina('oficinaTarefaCatalogoInput');
         if (title) title.innerText = 'Nova Tarefa no Catálogo';
         if (inputId) inputId.value = '';
         if (containerStatus) containerStatus.style.display = 'none';
@@ -1448,6 +1454,7 @@ async function salvarTarefaCatalogo(e) {
 
     const body = {
         titulo: inputTitulo ? inputTitulo.value.trim() : "",
+        oficina: oficinaEscolhida('oficinaTarefaCatalogoInput'),
         manual: inputManual ? (inputManual.value.trim() || null) : null,
         codigo_tarefa: inputCodigoTarefa ? (inputCodigoTarefa.value.trim() || null) : null,
         descricao: inputDesc ? (inputDesc.value.trim() || null) : null,
@@ -1734,10 +1741,10 @@ async function carregarOpcoesCatalogoTarefas() {
     try {
         const tarefas = await apiFetch('/inspecoes/tarefas-catalogo');
         select.innerHTML = '<option value="" disabled selected>Selecione uma tarefa ativa</option>';
-        tarefas.forEach(t => {
+        tarefas.filter(t => Oficinas.podeAlterar(t.oficina)).forEach(t => {
             const opt = document.createElement('option');
             opt.value = t.id;
-            opt.text = `[${t.codigo_tarefa || 'Geral'}] ${t.titulo}`;
+            opt.text = `${Oficinas.varias() ? `${t.oficina} · ` : ''}[${t.codigo_tarefa || 'Geral'}] ${t.titulo}`;
             select.appendChild(opt);
         });
     } catch(e) {

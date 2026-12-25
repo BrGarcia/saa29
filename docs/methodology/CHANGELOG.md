@@ -20,11 +20,13 @@ Duas oficinas, BET (Eletrônica) e BEI (Elétrica), na branch `feature/oficinas-
 - **Equipamentos:** cada P/N tem a oficina que o controla, e posições, itens e vencimentos seguem a dele. Exige `alembic upgrade head` (`e7f1c4a9b206`).
 - **Vencimentos:** antecedência do aviso por tipo de controle, em Configurações. Os que existem ficam com 30 dias.
 - **Frota:** janela "Horas de voo", com lançamento por data, autor e histórico.
+- **Inspeções:** cada tarefa tem oficina, a inspeção é aberta para uma ou para as duas, e a outra pode ser incluída depois. Ordem de Inspeção e checklist saem por oficina. Exige `alembic upgrade head` (`f3a9d6b1c874`).
 
 ### Changed
 - **Panes:** o código leva a oficina e fica gravado na abertura: `012/BET/26` no lugar de `012/26`, com uma sequência por oficina.
 - **Panes:** a lista de sistemas ATA traz primeiro os cinco mais usados pela oficina, e a de responsáveis, só quem atua na pane.
 - **Inventário:** a exportação ganhou a coluna "Oficina", no fim.
+- **Inspeções:** "Finalizar", por oficina, no lugar de "Concluir Inspeção". A última encerra a inspeção e libera a aeronave. A rota `/inspecoes/{id}/concluir` deu lugar a `/inspecoes/{id}/finalizar`.
 - **Aeronaves:** o cadastro não aceita mais horas de voo; elas entram pela janela da Frota.
 - **Telas:** registro que não existe ou é de outra oficina mostra "Pane não encontrada", no lugar da tela vazia.
 

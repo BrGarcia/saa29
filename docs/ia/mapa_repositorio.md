@@ -5,7 +5,7 @@ root:
 - app/: source_code
 - config/manuais/: categorias.toml, impressao.toml (manuals catalog and print notice)
 - docs/: documentation
-- migrations/: alembic (51 revisions)
+- migrations/: alembic
 - scripts/: run, seed, maintenance, manuals
 - tests/: automated_tests
 - var/: runtime (out of Git): manuais/{acervo,indice,preparo,substituidos,atualizacoes}, uploads, logs, tmp

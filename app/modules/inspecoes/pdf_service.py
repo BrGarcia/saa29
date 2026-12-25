@@ -21,12 +21,16 @@ from reportlab.platypus import (
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER
 
-from app.modules.inspecoes.models import Inspecao, InspecaoTarefa
+from app.modules.inspecoes.models import Inspecao
+from app.modules.inspecoes.service import NAO_ENCONTRADA, buscar_inspecao, listar_cartoes
 from app.modules.equipamentos.models import Instalacao, ItemEquipamento, SlotInventario
+from app.modules.equipamentos.oficina import modelos_de
+from app.modules.oficinas.service import nome_da_oficina
 from app.modules.vencimentos.models import ControleVencimento
 from app.modules.vencimentos.service import calcular_status_vencimento, prazo_prorrogado
 from app.shared.core import exceptions as domain_exc
-from app.shared.core.enums import StatusInspecao, StatusTarefaInspecao
+from app.shared.core.enums import Janela, StatusInspecao, StatusTarefaInspecao
+from app.shared.core.escopo import Escopo
 from app.shared.core.tempo import agora_utc, para_local
 
 
@@ -57,8 +61,8 @@ def _sigla(usuario: Any) -> str:
     return _texto((usuario.trigrama or usuario.nome) if usuario else None)
 
 
-def _situacao(inspecao: Inspecao) -> str:
-    """Status, com o autor e a data do encerramento quando houver."""
+def _situacao(inspecao: Inspecao, oficina: str) -> str:
+    """Status, com o autor e a data do encerramento quando houver, ou a finalização da oficina."""
     texto = f"<b>{inspecao.status.replace('_', ' ')}</b>"
     encerramento = {
         StatusInspecao.CONCLUIDA.value: (inspecao.concluido_por, inspecao.data_conclusao),
@@ -66,6 +70,9 @@ def _situacao(inspecao: Inspecao) -> str:
     }.get(inspecao.status)
     if encerramento and encerramento[0]:
         texto += f"<br/>por {_sigla(encerramento[0])} em {_data_hora(encerramento[1])}"
+    parte = next(v for v in inspecao.vinculos_oficina if v.oficina == oficina)
+    if parte.finalizada_em and not encerramento:
+        texto += f"<br/>{oficina} finalizada por {_sigla(parte.finalizada_por)} em {_data_hora(parte.finalizada_em)}"
     return texto
 
 
@@ -75,32 +82,28 @@ def _ordem_no_inventario(inst: Instalacao) -> tuple:
     return (slot.ordem_exibicao is None, slot.ordem_exibicao or 0, slot.sistema, slot.nome_posicao)
 
 
-async def _carregar_inspecao_para_pdf(db: AsyncSession, inspecao_id: uuid.UUID) -> Inspecao:
-    """Carrega a inspeção com as relações usadas pelos dois relatórios PDF
-    (Ordem de Inspeção e Checklist). Query idêntica nas duas funções antes
-    desta extração."""
-    result = await db.execute(
-        select(Inspecao)
-        .where(Inspecao.id == inspecao_id)
-        .options(
-            selectinload(Inspecao.aeronave),
-            selectinload(Inspecao.tipos_aplicados),
-            selectinload(Inspecao.aberto_por),
-            selectinload(Inspecao.concluido_por),
-            selectinload(Inspecao.cancelado_por),
-            selectinload(Inspecao.tarefas).selectinload(InspecaoTarefa.executado_por),
-        )
-    )
-    inspecao = result.scalar_one_or_none()
-    if not inspecao:
-        raise domain_exc.EntidadeNaoEncontradaError("Inspeção não encontrada.")
-    return inspecao
+async def _carregar_inspecao_para_pdf(
+    db: AsyncSession, inspecao_id: uuid.UUID, escopo: Escopo
+) -> tuple[Inspecao, str]:
+    """Inspeção e a oficina do documento: a escolhida ou a única que a pessoa vê nela."""
+    inspecao = await buscar_inspecao(db, inspecao_id)
+    oficinas = [o for o in escopo.visiveis(Janela.INSPECOES) if inspecao and o in inspecao.oficinas]
+    if not oficinas:
+        raise domain_exc.EntidadeNaoEncontradaError(NAO_ENCONTRADA)
+    if len(oficinas) > 1:
+        raise domain_exc.ConflitoNegocioError(f"Informe a oficina: {', '.join(oficinas)}.")
+    return inspecao, oficinas[0]
+
+
+def _nome_do_arquivo(prefixo: str, inspecao: Inspecao, oficina: str) -> str:
+    sufixo = f"_{oficina}" if len(inspecao.oficinas) > 1 else ""
+    return f"{prefixo}_{str(inspecao.id)[:8]}{sufixo}.pdf"
 
 
 async def _carregar_instalacoes_aeronave(
-    db: AsyncSession, aeronave_id: uuid.UUID
+    db: AsyncSession, aeronave_id: uuid.UUID, oficina: str
 ) -> tuple[list[Instalacao], list[Instalacao]]:
-    """Carrega as instalações ativas da aeronave (inventário completo) e o
+    """Carrega as instalações ativas da oficina na aeronave e o
     subconjunto com controles de vencimento cadastrados. Query idêntica nas
     duas funções de geração de PDF antes desta extração.
 
@@ -113,6 +116,7 @@ async def _carregar_instalacoes_aeronave(
             Instalacao.aeronave_id == aeronave_id,
             Instalacao.data_remocao.is_(None),
             Instalacao.slot.has(SlotInventario.ativo.is_(True)),
+            Instalacao.item.has(ItemEquipamento.modelo_id.in_(modelos_de([oficina]))),
         )
         .options(
             selectinload(Instalacao.slot),
@@ -134,18 +138,31 @@ async def _carregar_instalacoes_aeronave(
     return todas_instalacoes, itens_controlados
 
 
-async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> bytes:
+async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID, escopo: Escopo) -> tuple[str, bytes]:
     """
-    Gera o PDF formatado (A4 Retrato) da Ordem de Inspeção com:
+    Gera o PDF formatado (A4 Retrato) da Ordem de Inspeção de uma oficina com:
     - 1. Identificação da Inspeção
     - 2. Checklist de Tarefas da Inspeção (formatado para conferência e preenchimento manual)
     - 3. Vencimentos e Calibrações Controladas da Aeronave (fluxo contínuo)
     - 4. Inventário Completo da Aeronave (em página dedicada)
 
+    Os blocos 3 e 4 só saem para quem vê Vencimentos e Inventário dessa oficina.
+
     Operação 100% passiva e somente-leitura.
+
+    Returns:
+        (nome do arquivo, conteúdo)
     """
-    inspecao = await _carregar_inspecao_para_pdf(db, inspecao_id)
-    todas_instalacoes, itens_controlados = await _carregar_instalacoes_aeronave(db, inspecao.aeronave_id)
+    inspecao, oficina = await _carregar_inspecao_para_pdf(db, inspecao_id, escopo)
+    tarefas = [t for t in await listar_cartoes(db, inspecao_id, escopo) if t.oficina == oficina]
+    todas_instalacoes, itens_controlados = await _carregar_instalacoes_aeronave(db, inspecao.aeronave_id, oficina)
+    sem_vencimentos = "Nenhum item com vencimento controlado instalado na aeronave."
+    sem_inventario = "Nenhum equipamento instalado nesta aeronave."
+    if not escopo.pode_ver(Janela.VENCIMENTOS, oficina):
+        itens_controlados, sem_vencimentos = [], f"Sua conta não consulta os vencimentos de {oficina}."
+    if not escopo.pode_ver(Janela.INVENTARIO, oficina):
+        todas_instalacoes, sem_inventario = [], f"Sua conta não consulta o inventário de {oficina}."
+    titulo = f"SISTEMA DE GESTÃO DE PANES E MANUTENÇÃO — {(await nome_da_oficina(db, oficina)).upper()} A-29 (SAA29)"
 
     # 3. Montar documento PDF com ReportLab
     buffer = io.BytesIO()
@@ -250,7 +267,7 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
     # --- CABEÇALHO DO DOCUMENTO ---
     header_data = [
         [
-            Paragraph("<b>FORÇA AÉREA BRASILEIRA</b><br/>SISTEMA DE GESTÃO DE PANES E MANUTENÇÃO — ELETRÔNICA A-29 (SAA29)", title_style),
+            Paragraph(f"<b>FORÇA AÉREA BRASILEIRA</b><br/>{_texto(titulo)}", title_style),
         ],
         [
             Paragraph("<b>ORDEM DE INSPEÇÃO E MANUTENÇÃO PROGRAMADA</b>", subtitle_style)
@@ -279,7 +296,7 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
     info_data = [
         [
             Paragraph("<b>Aeronave:</b>", label_style), Paragraph(matricula, val_style),
-            Paragraph("<b>Status Inspeção:</b>", label_style), Paragraph(_situacao(inspecao), val_style),
+            Paragraph("<b>Status Inspeção:</b>", label_style), Paragraph(_situacao(inspecao, oficina), val_style),
         ],
         [
             Paragraph("<b>Tipo(s) Inspeção:</b>", label_style), Paragraph(tipos_str, val_style),
@@ -324,9 +341,7 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
         ]
     ]
 
-    tarefas_ordenadas = sorted(inspecao.tarefas, key=lambda t: t.ordem) if inspecao.tarefas else []
-    
-    if not tarefas_ordenadas:
+    if not tarefas:
         tarefas_data.append([
             Paragraph("---", cell_style_center),
             Paragraph("Nenhuma tarefa cadastrada nesta inspeção.", cell_style),
@@ -337,7 +352,7 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
             Paragraph("---", cell_style_center),
         ])
     else:
-        for idx, t in enumerate(tarefas_ordenadas, start=1):
+        for idx, t in enumerate(tarefas, start=1):
             titulo_para = Paragraph(
                 f"<b>{_texto(t.titulo)}</b><br/><font color='#555555'>{_texto(t.descricao, '')}</font>", cell_style
             )
@@ -401,7 +416,7 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
     if not itens_controlados:
         venc_rows.append([
             Paragraph("---", cell_style_center),
-            Paragraph("Nenhum item com vencimento controlado instalado na aeronave.", cell_style),
+            Paragraph(sem_vencimentos, cell_style),
             Paragraph("---", cell_style_center),
             Paragraph("---", cell_style_center),
             Paragraph("---", cell_style_center),
@@ -477,7 +492,7 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
     if not todas_instalacoes:
         inv_full_rows.append([
             Paragraph("---", cell_style_center),
-            Paragraph("Nenhum equipamento instalado nesta aeronave.", cell_style),
+            Paragraph(sem_inventario, cell_style),
             Paragraph("---", cell_style_center),
             Paragraph("---", cell_style_center),
             Paragraph("---", cell_style_center),
@@ -517,10 +532,23 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
     doc.build(elements)
     pdf_bytes = buffer.getvalue()
     buffer.close()
-    return pdf_bytes
+    return _nome_do_arquivo("OS_Inspecao", inspecao, oficina), pdf_bytes
 
 
-async def gerar_pdf_checklist_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> bytes:
+async def gerar_pdf_checklist_inspecao(
+    db: AsyncSession, inspecao_id: uuid.UUID, escopo: Escopo
+) -> tuple[str, bytes]:
+    """Checklist da oficina do documento, se ela já tem o seu no sistema: (nome do arquivo, conteúdo)."""
+    inspecao, oficina = await _carregar_inspecao_para_pdf(db, inspecao_id, escopo)
+    if oficina not in CHECKLISTS:
+        raise domain_exc.EntidadeNaoEncontradaError(f"O checklist de {oficina} ainda não existe no sistema.")
+    _, itens_controlados = await _carregar_instalacoes_aeronave(db, inspecao.aeronave_id, oficina)
+    if not escopo.pode_ver(Janela.VENCIMENTOS, oficina):
+        itens_controlados = []
+    return _nome_do_arquivo("Checklist_Inspecao", inspecao, oficina), CHECKLISTS[oficina](inspecao, itens_controlados)
+
+
+def _checklist_bet(inspecao: Inspecao, itens_controlados: list[Instalacao]) -> bytes:
     """
     Gera o PDF formatado (A4 Retrato) do Checklist de Delineamento da Inspeção contendo:
     - 1. Identificação da Aeronave e Inspeção
@@ -531,9 +559,6 @@ async def gerar_pdf_checklist_inspecao(db: AsyncSession, inspecao_id: uuid.UUID)
     - 6. Discrepâncias / Observações Encontradas
     - Bloco de Assinatura do Inspetor de Eletrônica
     """
-    inspecao = await _carregar_inspecao_para_pdf(db, inspecao_id)
-    todas_instalacoes, itens_controlados = await _carregar_instalacoes_aeronave(db, inspecao.aeronave_id)
-
     # 3. Montar documento PDF
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
@@ -683,7 +708,7 @@ async def gerar_pdf_checklist_inspecao(db: AsyncSession, inspecao_id: uuid.UUID)
             Paragraph("<b>Inspetor Responsável:</b>", label_style), Paragraph(aberto_por_str, val_style),
         ],
         [
-            Paragraph("<b>Status:</b>", label_style), Paragraph(_situacao(inspecao), val_style),
+            Paragraph("<b>Status:</b>", label_style), Paragraph(_situacao(inspecao, "BET"), val_style),
             Paragraph("<b>DPE (Previsão):</b>", label_style), Paragraph(dt_dpe, val_style),
         ]
     ]
@@ -938,3 +963,7 @@ async def gerar_pdf_checklist_inspecao(db: AsyncSession, inspecao_id: uuid.UUID)
     buffer.close()
     return pdf_bytes
 
+
+# Oficina sem checklist aqui não tem o botão na tela. O da Elétrica entra quando existir
+# (docs/backlog/oficinas/PENDENCIAS.md).
+CHECKLISTS = {"BET": _checklist_bet}

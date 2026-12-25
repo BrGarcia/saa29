@@ -44,11 +44,14 @@ vencimentos:
 - RN-V03: Aeronave INATIVA e posição inativa ficam fora da matriz.
 
 inspecoes:
-- RN-07: Abrir copia as tarefas ativas dos tipos, sem repetir. Tipo sem tarefas só avisa. Não há duas inspeções ativas do mesmo tipo na mesma aeronave.
+- RN-07: Abrir copia as tarefas ativas dos tipos, das oficinas escolhidas, sem repetir título na mesma oficina. Tipo sem tarefas só avisa. Não há duas inspeções ativas do mesmo tipo na mesma aeronave: a outra oficina entra na que já existe.
 - RN-I01: DPE = início + maior duração dos tipos, com ajuste manual na abertura.
-- RN-I02: Primeira tarefa resolvida -> EM_ANDAMENTO. Concluir exige as obrigatórias em CONCLUIDA ou N/A.
+- RN-I02: Primeira tarefa resolvida -> EM_ANDAMENTO. Cada oficina finaliza a sua parte, com as obrigatórias dela em CONCLUIDA ou N/A. A última encerra a inspeção (CONCLUIDA).
 - RN-I03: Tarefa concluída guarda quem executou e quem lançou, que podem ser pessoas diferentes.
 - RN-I04: Inspeção concluída ou cancelada não é editada. Autor, trigrama e data ficam gravados.
+- RN-I05: Toda oficina vê a inspeção, mas só os próprios cartões. Cartões vêm sempre de listar_cartoes; Inspecao.tarefas nunca recebe lista filtrada (delete-orphan).
+- RN-I06: Finalizada a oficina, os cartões dela travam. Tarefa extra desfaz a finalização.
+- RN-I07: Cancelar vale para todas: só quem atua em todas as oficinas da inspeção.
 
 calendario:
 - RN-C01: Evento particular de terceiro aparece como "Particular", sem notas, dono nem tipo, para quem não é Encarregado nem Administrador.

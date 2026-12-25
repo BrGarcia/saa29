@@ -7,7 +7,7 @@
 - Inventario: install | remove | adjust S/N (moving an installed item asks for confirmation) | sheet preview -> token 15 min -> process | SILOMS check (nothing is saved)
 - Cadastro PN/slot/item: change -> auditoria_dados_mestres
 - Vencimentos: rule per PN (months) -> inherited by the items -> status calculated by date -> execute (new due date, ends extension, history) | extend (document, days added to the deadline in force) | cancel extension (previous one returns)
-- Inspecoes: types -> copy active tasks without repetition -> DPE = start + longest duration (or adjusted) -> first task solved: EM_ANDAMENTO -> all mandatory solved -> conclude | cancel -> aircraft status recalculated -> PDFs
+- Inspecoes: types and workshops -> copy active tasks of each workshop without repetition -> DPE = start + longest duration (or adjusted) -> first task solved: EM_ANDAMENTO -> all mandatory of a workshop solved -> it finalizes -> last one closes | cancel -> aircraft status recalculated -> PDFs, one per workshop
 - Calendario: period query -> events + DPE + vencimentos (one per aircraft and day) -> third-party private events masked
 - Efetivo: unavailable today comes from Calendario -> Efetivo, Dashboard and the choice of who is responsible for a pane (warning only)
 - Manuais, reading: catalog | search | failure code -> document -> links -> side by side; pane -> message or ATA -> FIM procedure; inspection task -> search

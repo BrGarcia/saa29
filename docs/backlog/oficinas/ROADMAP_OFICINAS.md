@@ -9,7 +9,7 @@ Este roadmap transforma as decisões de `docs/plano_oficinas_bet_bei.md` em oito
 - [x] **1 · Estrutura:** Oficinas, Contas, filtro de acesso e capítulos ATA
 - [x] **2 · Panes, como piloto:** Panes e Frota
 - [x] **3 · Vencimentos e inventário:** P/N, Vencimentos, Inventário e horas de voo
-- [ ] **4 · Inspeções:** cartões, "Finalizar", Ordem e checklist por oficina
+- [x] **4 · Inspeções:** cartões, "Finalizar", Ordem e checklist por oficina
 - [ ] **5 · Módulos que cruzam os outros:** Pedidos, Calendário, Dashboard e Ciência
 - [ ] **6 · Telas das duas oficinas e fechamento**
 - [ ] **7 · Servidor, só com a Eletrônica**
@@ -145,24 +145,24 @@ O que a entrevista com a Elétrica trouxer de novo entra aqui como item, antes d
 Branch `feature/oficinas-04-inspecoes`
 
 ### Banco e catálogo
-- [ ] **4.1** Oficina obrigatória em `tarefas_catalogo` e `inspecao_tarefas`, e a tabela `inspecao_oficinas`. As 10 inspeções atuais ficam com a BET, e as concluídas já entram finalizadas.
-- [ ] **4.2** Configurações: cada cartão tem oficina. Reordenar os cartões de uma não mexe nos da outra. Como a ordem é única por tipo no banco, a troca usa só as posições que os cartões dela já ocupam.
+- [x] **4.1** Oficina obrigatória em `tarefas_catalogo` e `inspecao_tarefas`, e a tabela `inspecao_oficinas`. As 10 inspeções atuais ficam com a BET, e as concluídas já entram finalizadas.
+- [x] **4.2** Configurações: cada cartão tem oficina. Reordenar os cartões de uma não mexe nos da outra. Como a ordem é única por tipo no banco, a troca usa só as posições que os cartões dela já ocupam.
 
 ### Inspeção
-- [ ] **4.3** Abrir para BET, BEI ou as duas. Entram os cartões das escolhidas, sem repetir título dentro da mesma oficina.
-- [ ] **4.4** Incluir a outra oficina depois. Quem tentar abrir uma segunda inspeção do mesmo tipo recebe essa sugestão.
-- [ ] **4.5** Todas as oficinas veem a inspeção. Cada uma vê só os próprios cartões e o próprio progresso, ou "Sem cartões abertos".
-- [ ] **4.6** Os cartões vêm de uma consulta própria, já filtrada. A relação `Inspecao.tarefas` nunca recebe uma lista filtrada: ela apaga do banco o que sai dela, e levaria os cartões da outra oficina.
-- [ ] **4.7** Executar e acrescentar cartão exigem atuar na oficina dele. O vínculo com pane só aceita pane que a pessoa vê.
-- [ ] **4.8** "Finalizar" por oficina, no lugar de "Concluir Inspeção", com os cartões obrigatórios dela prontos. Quem aperta é o Encarregado ou o Inspetor dela, ou o Administrador. O popup avisa se há cartão opcional em aberto, qual oficina falta ou se ela é a última. A última encerra a inspeção: a aeronave fica Disponível, ou Indisponível se houver pane aberta.
-- [ ] **4.9** Duas oficinas finalizando ao mesmo tempo: cada uma grava a sua antes de conferir a outra, para a inspeção não ficar aberta por engano.
-- [ ] **4.10** Finalizada a oficina, os cartões dela travam. Um cartão extra desfaz a finalização e destrava (decisão 4).
-- [ ] **4.11** Cancelar, conforme a decisão 1.
-- [ ] **4.12** `limpar_dados_producao.py` passa a conhecer a tabela nova.
+- [x] **4.3** Abrir para BET, BEI ou as duas. Entram os cartões das escolhidas, sem repetir título dentro da mesma oficina.
+- [x] **4.4** Incluir a outra oficina depois. Quem tentar abrir uma segunda inspeção do mesmo tipo recebe essa sugestão.
+- [x] **4.5** Todas as oficinas veem a inspeção. Cada uma vê só os próprios cartões e o próprio progresso, ou "Sem cartões abertos".
+- [x] **4.6** Os cartões vêm de uma consulta própria, já filtrada. A relação `Inspecao.tarefas` nunca recebe uma lista filtrada: ela apaga do banco o que sai dela, e levaria os cartões da outra oficina.
+- [x] **4.7** Executar e acrescentar cartão exigem atuar na oficina dele. O vínculo com pane só aceita pane que a pessoa vê.
+- [x] **4.8** "Finalizar" por oficina, no lugar de "Concluir Inspeção", com os cartões obrigatórios dela prontos. Quem aperta é o Encarregado ou o Inspetor dela, ou o Administrador. O popup avisa se há cartão opcional em aberto, qual oficina falta ou se ela é a última. A última encerra a inspeção: a aeronave fica Disponível, ou Indisponível se houver pane aberta.
+- [x] **4.9** Duas oficinas finalizando ao mesmo tempo: cada uma grava a sua antes de conferir a outra, para a inspeção não ficar aberta por engano.
+- [x] **4.10** Finalizada a oficina, os cartões dela travam. Um cartão extra desfaz a finalização e destrava (decisão 4).
+- [x] **4.11** Cancelar, conforme a decisão 1.
+- [x] **4.12** `limpar_dados_producao.py` passa a conhecer a tabela nova.
 
 ### PDFs (`pdf_service.py`)
-- [ ] **4.13** Uma Ordem por oficina, com os cartões, o inventário, os vencimentos e o nome dela.
-- [ ] **4.14** Checklist por oficina. O da Eletrônica não muda. O botão da Elétrica só aparece quando o dela existir.
+- [x] **4.13** Uma Ordem por oficina, com os cartões, o inventário, os vencimentos e o nome dela.
+- [x] **4.14** Checklist por oficina. O da Eletrônica não muda. O botão da Elétrica só aparece quando o dela existir.
 
 **Como validar**
 - No sistema de sempre, abrir uma inspeção, cumprir os cartões e finalizar. A Ordem e o checklist saem como hoje.

@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 24/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `e7f1c4a9b206` · **40 tabelas de domínio** · 54 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `f3a9d6b1c874` · **41 tabelas de domínio** · 55 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -25,7 +25,7 @@
 | Panes | `app/modules/panes` | `sistemas_ata`, `panes`, `pane_oficinas`, `pane_mudancas`, `anexos`, `pane_responsaveis` |
 | Equipamentos | `app/modules/equipamentos` | `modelos_equipamento`, `slots_inventario`, `itens_equipamento`, `instalacoes`, `auditoria_dados_mestres` |
 | Vencimentos | `app/modules/vencimentos` | `tipos_controle`, `equipamento_controles`, `controle_vencimentos`, `execucoes_vencimento_historico`, `prorrogacoes_vencimento` |
-| Inspeções | `app/modules/inspecoes` | `tipos_inspecao`, `tarefas_catalogo`, `tarefas_template`, `inspecoes`, `inspecao_evento_tipos`, `inspecao_tarefas` |
+| Inspeções | `app/modules/inspecoes` | `tipos_inspecao`, `tarefas_catalogo`, `tarefas_template`, `inspecoes`, `inspecao_evento_tipos`, `inspecao_oficinas`, `inspecao_tarefas` |
 | Calendário | `app/modules/calendario` | `event_types`, `calendar_events` |
 | Pedidos | `app/modules/pedidos` | `pedidos` |
 | Encarregado | `app/modules/encarregado` | `encarregado_ciencias` |
@@ -414,6 +414,7 @@ Catálogo global de tarefas.
 |---|---|---|
 | `id` | UUID | PK |
 | `titulo` | String(200) | NN |
+| `oficina` | String(3) | FK→oficinas.sigla(RESTRICT) · IX · NN |
 | `descricao` | Text | — |
 | `sistema` | String(100) | — |
 | `manual` | String(100) | — |
@@ -436,6 +437,8 @@ Tarefas que compõem cada tipo de inspeção.
 | `created_at` | DateTime tz | NN |
 
 Restrições: UNIQUE(tipo_inspecao_id, ordem); UNIQUE(tipo_inspecao_id, tarefa_catalogo_id).
+
+A ordem é única entre as tarefas de todas as oficinas. Reordenar as de uma usa só as posições que elas já ocupam.
 
 ### 9.4 `inspecoes`
 
@@ -471,14 +474,26 @@ Tipos aplicados a cada inspeção.
 | `inspecao_id` | UUID | FK→inspecoes.id(CASCADE) · NN |
 | `tipo_inspecao_id` | UUID | FK→tipos_inspecao.id(CASCADE) · NN |
 
-### 9.6 `inspecao_tarefas`
+### 9.6 `inspecao_oficinas`
 
-Cópia das tarefas no momento da abertura, com a execução.
+Oficinas que participam da inspeção e quando cada uma finalizou. A inspeção só passa a `CONCLUIDA` quando a última finaliza.
+
+| Coluna | Tipo | Restrições |
+|---|---|---|
+| `inspecao_id` | UUID | PK · FK→inspecoes.id(CASCADE) |
+| `oficina` | String(3) | PK · FK→oficinas.sigla(RESTRICT) |
+| `finalizada_em` | DateTime tz | — |
+| `finalizada_por_id` | UUID | FK→usuarios.id(RESTRICT) |
+
+### 9.7 `inspecao_tarefas`
+
+Cópia das tarefas no momento da abertura, com a execução. A ordem recomeça em 1 em cada oficina.
 
 | Coluna | Tipo | Restrições |
 |---|---|---|
 | `id` | UUID | PK |
 | `inspecao_id` | UUID | FK→inspecoes.id(CASCADE) · NN |
+| `oficina` | String(3) | FK→oficinas.sigla(RESTRICT) · IX · NN |
 | `tarefa_catalogo_id` | UUID | FK→tarefas_catalogo.id(SET NULL) |
 | `ordem` | int | NN |
 | `titulo` | String(200) | NN |
@@ -691,13 +706,13 @@ Uma linha por realce, nota ou desenho.
 - **Status da aeronave (RN-15):** `INATIVA` só muda pela reativação. Fora dela, inspeção ativa prevalece. Abrir pane grava `INDISPONIVEL`, mas a aeronave pode ser liberada à mão com a pane aberta. `ESTOCADA` é preservada quando uma pane é aberta e volta ao fim da inspeção. Regras completas em [`SPECS.md`](../core/SPECS.md).
 - **Status de vencimento:** a coluna `controle_vencimentos.status` só é atualizada quando há execução. Todas as telas e PDFs usam o valor calculado na leitura, pela data e pela prorrogação ativa. Não use a coluna.
 - **Herança de controles:** criar uma regra para um PN cria o controle nos itens existentes; um item novo herda as regras do seu PN.
-- **Inspeção:** a abertura une as tarefas dos tipos escolhidos, sem repetir, e copia o conteúdo para `inspecao_tarefas`. Tarefa desativada no catálogo não entra. Mudanças posteriores no catálogo não alteram inspeções abertas.
+- **Inspeção:** a abertura une as tarefas dos tipos escolhidos, das oficinas que participam, sem repetir título dentro da mesma oficina, e copia o conteúdo para `inspecao_tarefas`. Tarefa desativada no catálogo não entra. Mudanças posteriores no catálogo não alteram inspeções abertas.
 - **DPE:** data de início mais a maior duração entre os tipos aplicados, com ajuste manual permitido.
 - **Autoria da remoção:** `usuario_id` é quem instalou e `removido_por_id`, quem removeu. Nas remoções anteriores a 22/12/2026 só existe `usuario_id`, que pode ser qualquer um dos dois.
 
 ## 16. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar e7f1c4a9b206
+python -m alembic heads       # deve mostrar f3a9d6b1c874
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```

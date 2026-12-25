@@ -20,3 +20,19 @@ O que apareceu durante a execução do [roadmap](ROADMAP_OFICINAS.md) e depende 
 **Impacto.** Se a planilha da Elétrica tiver outro formato, a conferência acusa e nada é gravado.
 
 **Recomendação.** Conferir uma planilha real no banco de teste (`python -m scripts.oficinas.banco_teste`) antes de a Elétrica entrar.
+
+## 3. Tarefas de inspeção e checklist da Elétrica
+
+**Problema.** O catálogo só tem tarefas da Eletrônica, e o checklist em PDF é um modelo desenhado para ela. As tarefas e o checklist da Elétrica não existem.
+
+**Impacto.** Uma inspeção aberta para as duas entra sem tarefas da BEI, e o Encarregado dela finaliza assim mesmo, com o aviso de que não havia nenhuma. A Ordem de Inspeção da BEI já sai. O botão do checklist dela só aparece quando o modelo existir.
+
+**Recomendação.** Pedir à Elétrica a lista de tarefas por tipo de inspeção (Y, 2Y, A, C e outras) e o checklist que ela usa hoje em papel. As tarefas entram em Configurações. O checklist é uma função nova em `app/modules/inspecoes/pdf_service.py`, registrada em `CHECKLISTS`.
+
+## 4. Quatro tarefas de exemplo marcadas como "Elétrica"
+
+**Problema.** O catálogo do banco em uso tem quatro tarefas de exemplo com o sistema "Elétrica". O plano (item 16) diz que elas são da BEI. A migração deixou tudo com a BET, para nenhuma inspeção em andamento mudar de repente.
+
+**Impacto.** Nenhum enquanto só a BET estiver ativa.
+
+**Recomendação.** Ao ativar a Elétrica, trocar a oficina das quatro em Configurações, no catálogo de tarefas, ou desativá-las se forem só exemplo.

@@ -15,7 +15,7 @@
   - inventario/{aeronave_id}, historico, export, conferencia-siloms (read-only) (ALL)
   - inventario/upload-xlsx/preview, process (EA)
 - /vencimentos: tipos-controle, regras, itens/{id}, {id}/historico, matriz GET (ALL); tipos-controle and regras write (ADM); {id}/executar PATCH (MEA); {id}/prorrogar POST, DELETE (EIA)
-- /inspecoes: list, detail, tarefas, export, {id}/pdf, {id}/checklist, PUT tarefas/{id}, POST {id}/tarefas (ALL); create, PUT, concluir, cancelar (EIA); tipos, tarefas-catalogo, tarefas-template, reordenar write (EA)
+- /inspecoes: list, detail, tarefas, export, {id}/pdf, {id}/checklist, PUT tarefas/{id}, POST {id}/tarefas (ALL); create, PUT, {id}/oficinas, {id}/finalizar (per workshop, last one closes), cancelar (EIA); pdf and checklist take ?oficina=; tipos, tarefas-catalogo, tarefas-template, reordenar write (EA)
 - /dashboard: resumo, frota (ALL)
 - /api/v1/calendario: eventos (ALL; PUT, DELETE = owner or EA), indisponiveis (ALL); tipos GET (ALL), write (ADM)
 - /api/v1/encarregado: pendentes (ALL); ciencia, ciencia/lote, ciencia/lote/desfazer, DELETE ciencia/{id} (EA)

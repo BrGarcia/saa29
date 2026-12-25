@@ -31,6 +31,8 @@ from app.modules.auth.models import Usuario
 from app.modules.inspecoes.models import Inspecao, TipoInspecao
 from app.modules.inspecoes.schemas import InspecaoCreate
 from app.modules.inspecoes.service import abrir_inspecao
+from app.modules.oficinas.models import Oficina
+from app.shared.core.escopo import Escopo
 from scripts.seed import seed_tarefas
 
 # ----------------------------------------------------------------------
@@ -191,6 +193,8 @@ async def run(session: AsyncSession):
     )
     aeronaves_alvo = res_acft.scalars().all()
 
+    ativas = (await session.scalars(select(Oficina.sigla).where(Oficina.ativa.is_(True)).order_by(Oficina.ordem))).all()
+    escopo = Escopo.montar(ativas, administrador=True)
     inspecoes_criadas = 0
     for acft in aeronaves_alvo:
         if acft.status != "DISPONIVEL":
@@ -213,11 +217,12 @@ async def run(session: AsyncSession):
         dados = InspecaoCreate(
             aeronave_id=acft.id,
             tipos_inspecao_ids=tipos_ids,
+            oficinas=ativas,
             data_inicio=datetime.now(timezone.utc) - timedelta(days=1),
             observacoes="Inspeção automática de seed baseada em horas de voo e data de início de operação.",
         )
         try:
-            await abrir_inspecao(session, dados, admin_user.id)
+            await abrir_inspecao(session, dados, admin_user.id, escopo)
             inspecoes_criadas += 1
             print(f"   + {acft.matricula}: inspeção aberta com {len(tipos_ids)} tipo(s).")
         except Exception as e:

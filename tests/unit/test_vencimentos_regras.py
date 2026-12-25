@@ -20,7 +20,7 @@ from app.modules.dashboard import service as dashboard
 from app.modules.encarregado import service as encarregado
 from app.modules.equipamentos.models import Instalacao, ItemEquipamento, ModeloEquipamento, SlotInventario
 from app.modules.inspecoes import pdf_service
-from app.modules.inspecoes.models import Inspecao
+from app.modules.inspecoes.models import Inspecao, InspecaoOficina
 from app.modules.vencimentos import service
 from app.modules.vencimentos.models import (
     ControleVencimento, EquipamentoControle, ExecucaoVencimentoHistorico, ProrrogacaoVencimento, TipoControle,
@@ -163,10 +163,11 @@ async def test_pdfs_mostram_situacao_e_prazo_que_valem_hoje(db: AsyncSession, fr
     autor = await frota.salvar(Usuario(
         id=uuid.uuid4(), nome="Autor", posto="3S", funcao="INSPETOR",
         username=frota.sufixo.lower(), senha_hash="x", trigrama="AUT"))
-    inspecao = await frota.salvar(Inspecao(aeronave_id=frota.anv.id, status="ABERTA", aberto_por_id=autor.id))
+    inspecao = await frota.salvar(Inspecao(
+        aeronave_id=frota.anv.id, status="ABERTA", aberto_por_id=autor.id, vinculos_oficina=[InspecaoOficina(oficina="BET")]))
     await db.commit()
 
-    pdf = pdfium.PdfDocument(await gerar(db, inspecao.id))
+    pdf = pdfium.PdfDocument((await gerar(db, inspecao.id, BET))[1])
     texto = "".join(p.get_textpage().get_text_range() for p in pdf)
     pdf.close()
     contagem = {s: texto.count(f"({s})") for s in ("OK", "VENCENDO", "VENCIDO", "PRORROGADO")}

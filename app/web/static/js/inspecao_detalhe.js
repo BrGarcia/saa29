@@ -45,6 +45,10 @@ async function carregarDetalhesInspecao() {
         renderizarCabecalho();
         renderizarTarefas();
     } catch(e) {
+        if (e.status === 404) {
+            mostrarRegistroNaoEncontrado("Inspeção não encontrada.", "/inspecoes", "Voltar às inspeções");
+            return;
+        }
         showToast("Erro ao carregar detalhes da inspeção.", "error");
         document.getElementById('inspecao-header').innerHTML = '<p style="color: var(--status-danger);">Erro ao carregar. Volte e tente novamente.</p>';
     }
@@ -93,6 +97,36 @@ function renderizarLinhasDatas(inspecao) {
     return `<p style="margin: 0.25rem 0 0 0; font-size: 0.9rem; display: flex; gap: 1.5rem; flex-wrap: wrap;">${partes.join('')}</p>`;
 }
 
+const inspecaoAberta = () => ['ABERTA', 'EM_ANDAMENTO'].includes(inspecaoAtual.status);
+
+/** Partes em que a pessoa atua. */
+const minhasPartes = () => inspecaoAtual.partes.filter(p => Oficinas.podeAlterar(p.oficina));
+
+/** O cartão muda com a inspeção aberta, a oficina dele sem finalizar e por quem atua nela. */
+function podeExecutar(tarefa) {
+    return inspecaoAberta() && minhasPartes().some(p => p.oficina === tarefa.oficina && !p.finalizada_em);
+}
+
+/** Oficinas ativas que ainda não participam, para quem pode trazê-las. */
+function oficinasParaIncluir() {
+    const participam = inspecaoAtual.partes.map(p => p.oficina);
+    return Oficinas.ativas().map(o => o.sigla)
+        .filter(s => !participam.includes(s) && (minhasPartes().length > 0 || Oficinas.podeAlterar(s)));
+}
+
+/** Uma linha por oficina: o que falta ou quem finalizou e quando. */
+function renderizarPartes() {
+    if (!Oficinas.varias()) return '';
+    const linhas = inspecaoAtual.partes.map(p => {
+        const progresso = p.total_tarefas === null ? '' : ` ${p.tarefas_concluidas}/${p.total_tarefas} tarefas`;
+        const situacao = p.finalizada_em
+            ? ` finalizada em ${new Date(p.finalizada_em).toLocaleString('pt-BR')} por ${siglaMilitar(p.finalizada_por)}`
+            : (inspecaoAberta() ? ' ainda não finalizou' : '');
+        return `<span class="parte-oficina">${Oficinas.etiquetas([p.oficina])}${progresso}${progresso && situacao ? ' ·' : ''}${situacao}</span>`;
+    });
+    return `<div class="partes-oficinas">${linhas.join('')}</div>`;
+}
+
 function renderizarCabecalho() {
     const header = document.getElementById('inspecao-header');
     if (!inspecaoAtual) return;
@@ -104,41 +138,50 @@ function renderizarCabecalho() {
     const total = inspecaoAtual.tarefas.length;
     const concluidas = inspecaoAtual.tarefas.filter(t => t.status !== 'PENDENTE').length;
     const pct = total === 0 ? 0 : Math.round((concluidas / total) * 100);
-    const todasObrigatoriasFeitas = inspecaoAtual.tarefas.filter(t => t.obrigatoria && t.status === 'PENDENTE').length === 0;
-    const canAddTask = window.hasPermission('MANTENEDOR'); // Todos podem adicionar
     const canControlInspecao = window.hasPermission('ENCARREGADO') || window.hasPermission('INSPETOR');
 
     const containerBtnAdd = document.getElementById('container-btn-add-tarefa');
     if (containerBtnAdd) {
-        if (canAddTask && (inspecaoAtual.status === 'ABERTA' || inspecaoAtual.status === 'EM_ANDAMENTO')) {
-            containerBtnAdd.style.display = 'block';
-        } else {
-            containerBtnAdd.style.display = 'none';
-        }
+        // Quem atua em uma das oficinas da inspeção pode adicionar
+        containerBtnAdd.style.display = inspecaoAberta() && minhasPartes().length ? 'block' : 'none';
     }
+
+    // Um documento por oficina que a pessoa vê. O nome dela só entra se houver mais de uma.
+    const comDocumento = inspecaoAtual.partes.filter(p => p.total_tarefas !== null);
+    const sufixo = (p) => comDocumento.length > 1 ? ` ${escapeHtml(p.oficina)}` : '';
 
     let botoesAcao = `
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <button id="btn-imprimir-checklist" class="btn btn-outline" style="white-space: nowrap; display: flex; align-items: center; gap: 0.4rem;">
+            ${comDocumento.filter(p => p.tem_checklist).map(p => `
+            <button data-documento="checklist" data-oficina="${escapeHtml(p.oficina)}" class="btn btn-outline" style="white-space: nowrap; display: flex; align-items: center; gap: 0.4rem;">
                 <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                Imprimir (Checklist)
-            </button>
-            <button id="btn-imprimir-pdf" class="btn btn-outline" style="white-space: nowrap; display: flex; align-items: center; gap: 0.4rem;">
+                Imprimir (Checklist)${sufixo(p)}
+            </button>`).join('')}
+            ${comDocumento.map(p => `
+            <button data-documento="pdf" data-oficina="${escapeHtml(p.oficina)}" class="btn btn-outline" style="white-space: nowrap; display: flex; align-items: center; gap: 0.4rem;">
                 <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-                Imprimir (PDF)
-            </button>
+                Imprimir (PDF)${sufixo(p)}
+            </button>`).join('')}
     `;
 
-    if (canControlInspecao && (inspecaoAtual.status === 'ABERTA' || inspecaoAtual.status === 'EM_ANDAMENTO')) {
-        botoesAcao += `
+    if (canControlInspecao && inspecaoAberta()) {
+        // Cancelar vale para todas: só quem atua em cada uma delas.
+        if (minhasPartes().length === inspecaoAtual.partes.length) {
+            botoesAcao += `
             <button id="btn-cancelar-inspecao" class="btn btn-outline" style="color: var(--status-danger); border-color: var(--status-danger);">
                 Cancelar Inspeção
-            </button>
-            <button id="btn-concluir-inspecao" class="btn btn-inspecao" ${todasObrigatoriasFeitas ? '' : 'disabled style="opacity:0.5;" title="Conclua todas as tarefas obrigatórias"'} >
+            </button>`;
+        }
+        botoesAcao += oficinasParaIncluir().map(s => `
+            <button data-incluir="${escapeHtml(s)}" class="btn btn-outline">Incluir oficina ${escapeHtml(s)}</button>`).join('');
+        botoesAcao += minhasPartes().filter(p => !p.finalizada_em).map(p => {
+            const pendente = inspecaoAtual.tarefas.some(t => t.oficina === p.oficina && t.obrigatoria && t.status === 'PENDENTE');
+            return `
+            <button data-finalizar="${escapeHtml(p.oficina)}" class="btn btn-inspecao" ${pendente ? 'disabled style="opacity:0.5;" title="Conclua todas as tarefas obrigatórias"' : ''} >
                 <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="vertical-align: middle; margin-right: 5px;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-                Concluir Inspeção
-            </button>
-        `;
+                Finalizar ${Oficinas.varias() ? escapeHtml(p.oficina) : 'Inspeção'}
+            </button>`;
+        }).join('');
     }
     botoesAcao += `</div>`;
 
@@ -158,6 +201,7 @@ function renderizarCabecalho() {
                     Aberto em ${new Date(inspecaoAtual.data_abertura).toLocaleString('pt-BR')} por ${escapeHtml(`${inspecaoAtual.aberto_por?.posto || ''} ${inspecaoAtual.aberto_por?.nome || 'Sistema'}`)}${inspecaoAtual.aberto_por_trigrama ? ` <span style="font-family: monospace; font-size: 0.8rem; font-weight: 700; background: var(--bg-tertiary, rgba(0,0,0,0.08)); padding: 0.1rem 0.4rem; border-radius: 4px; letter-spacing: 0.05rem;">${escapeHtml(inspecaoAtual.aberto_por_trigrama)}</span>` : ''}
                 </p>
                 ${renderizarLinhasDatas(inspecaoAtual)}
+                ${renderizarPartes()}
                 ${inspecaoAtual.observacoes ? `<p style="margin: 0.5rem 0 0 0; font-size: 0.9rem; background: rgba(0,0,0,0.05); padding: 0.5rem; border-radius: var(--radius-sm); border-left: 3px solid var(--primary-color);">Obs: ${escapeHtml(inspecaoAtual.observacoes)}</p>` : ''}
             </div>
             
@@ -166,7 +210,7 @@ function renderizarCabecalho() {
             </div>
         </div>
 
-        <div style="margin-top: 1rem;">
+        <div style="margin-top: 1rem;" ${Oficinas.varias() && total === 0 ? 'hidden' : ''}>
             <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.25rem; font-weight: 500;">
                 <span>Progresso (${concluidas}/${total} tarefas concluídas)</span>
                 <span>${pct}%</span>
@@ -177,25 +221,16 @@ function renderizarCabecalho() {
         </div>
     `;
 
-    document.getElementById('btn-imprimir-checklist')?.addEventListener('click', baixarChecklistInspecao);
-    document.getElementById('btn-imprimir-pdf')?.addEventListener('click', baixarPDFInspecao);
-
-    if (inspecaoAtual.status === 'ABERTA' || inspecaoAtual.status === 'EM_ANDAMENTO') {
-        document.getElementById('btn-cancelar-inspecao')?.addEventListener('click', cancelarInspecao);
-        document.getElementById('btn-concluir-inspecao')?.addEventListener('click', concluirInspecao);
-    }
+    header.querySelectorAll('[data-documento]').forEach(b => b.addEventListener('click', () => baixarDocumento(b.dataset)));
+    header.querySelectorAll('[data-incluir]').forEach(b => b.addEventListener('click', () => incluirOficina(b.dataset.incluir)));
+    header.querySelectorAll('[data-finalizar]').forEach(b => b.addEventListener('click', () => finalizarInspecao(b.dataset.finalizar)));
+    document.getElementById('btn-cancelar-inspecao')?.addEventListener('click', cancelarInspecao);
 }
 
-function baixarChecklistInspecao() {
-    if (!window.INSPECAO_ID) return;
-    showToast("Gerando PDF do Checklist da Inspeção...", "info");
-    window.location.href = `/inspecoes/${window.INSPECAO_ID}/checklist`;
-}
-
-function baixarPDFInspecao() {
-    if (!window.INSPECAO_ID) return;
-    showToast("Gerando PDF da Ordem de Inspeção...", "info");
-    window.location.href = `/inspecoes/${window.INSPECAO_ID}/pdf`;
+/** A oficina vai no endereço: aberto direto, o documento não passa por `apiFetch`. */
+function baixarDocumento({ documento, oficina }) {
+    showToast(`Gerando PDF ${documento === 'pdf' ? 'da Ordem' : 'do Checklist'} de Inspeção...`, "info");
+    window.location.href = `/inspecoes/${window.INSPECAO_ID}/${documento}?oficina=${encodeURIComponent(oficina)}`;
 }
 
 /** O código do manual citado na tarefa (`32-41-00`); sem código, o título. */
@@ -207,17 +242,18 @@ function buscaNosManuais(tarefa) {
 function renderizarTarefas() {
     const tbody = document.getElementById('tabela-tarefas-body');
     if (!inspecaoAtual || !inspecaoAtual.tarefas || inspecaoAtual.tarefas.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 2rem; color: var(--text-secondary);">Nenhuma tarefa nesta inspeção. Use "Adicionar Tarefa" para incluir.</td></tr>';
+        const vazio = Oficinas.varias() ? 'Sem cartões abertos.' : 'Nenhuma tarefa nesta inspeção.';
+        const dica = minhasPartes().length ? ' Use "Adicionar Tarefa" para incluir.' : '';
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 2rem; color: var(--text-secondary);">${vazio}${dica}</td></tr>`;
         return;
     }
 
     tbody.innerHTML = '';
-    
-    // Ordena as tarefas por ordem
-    const tarefas = [...inspecaoAtual.tarefas].sort((a,b) => a.ordem - b.ordem);
+    const mostrarOficina = Oficinas.mostrarEtiquetas('INSPECOES');
 
-    tarefas.forEach(t => {
-        const isClosed = (inspecaoAtual.status === 'CONCLUIDA' || inspecaoAtual.status === 'CANCELADA');
+    // Já vêm na ordem das oficinas e, dentro de cada uma, na ordem dos cartões
+    inspecaoAtual.tarefas.forEach(t => {
+        const isClosed = !podeExecutar(t);
         const stColor = getTarefaStatusColor(t.status);
         
         let rastreabilidade = '<div style="color: var(--text-secondary); text-align: center;">—</div>';
@@ -239,6 +275,8 @@ function renderizarTarefas() {
         const tr = document.createElement('tr');
         tr.style.borderBottom = '1px solid var(--border-color)';
         
+        if (mostrarOficina) Oficinas.faixa(tr, [t.oficina]);
+
         // Background leve se já estiver concluída
         if (t.status !== 'PENDENTE') {
             tr.style.background = 'rgba(46, 204, 113, 0.03)';
@@ -250,6 +288,7 @@ function renderizarTarefas() {
             <td style="padding: 0.75rem;">
                 <div style="font-weight: 500;">
                     ${!t.tarefa_catalogo_id ? `<span style="font-size: 0.65rem; background: var(--primary-color); color: white; padding: 2px 6px; border-radius: 4px; margin-right: 5px; font-weight: bold; vertical-align: middle;" title="Tarefa Adicionada Manualmente">EXTRA</span>` : ''}
+                    ${mostrarOficina ? Oficinas.etiquetas([t.oficina]) : ''}
                     ${escapeHtml(t.titulo)}
                     <a href="/manuais/busca?q=${encodeURIComponent(buscaNosManuais(t))}" target="_blank" rel="noopener"
                        title="Buscar este item nos manuais" aria-label="Buscar no manual"
@@ -308,8 +347,8 @@ function openModalTarefa(tarefaId) {
     preencherExecutor(t);
     mostrarExecutor();
 
-    // Se inspeção já fechada, desabilita inputs
-    const isClosed = (inspecaoAtual.status === 'CONCLUIDA' || inspecaoAtual.status === 'CANCELADA');
+    // Inspeção encerrada, oficina que já finalizou ou só consulta: os campos ficam travados
+    const isClosed = !podeExecutar(t);
     statusSelect.disabled = isClosed;
     document.getElementById('tarefaExecutorInput').disabled = isClosed;
     document.getElementById('tarefaObsInput').disabled = isClosed;
@@ -321,12 +360,12 @@ function openModalTarefa(tarefaId) {
 /**
  * Já vem com quem executou ou, na tarefa pendente, com o usuário da sessão (LC-64).
  * Os dois entram na lista mesmo fora do filtro: executor que saiu do efetivo,
- * Administrador.
+ * Administrador. Fora eles, só quem atua na oficina do cartão.
  */
 function preencherExecutor(tarefa) {
     const eu = JSON.parse(localStorage.getItem('saa29_user') || '{}');
     const escolhido = tarefa.executado_por || eu;
-    const lista = [...militares];
+    const lista = militares.filter(m => m.oficinas.includes(tarefa.oficina));
     [escolhido, eu].forEach(u => {
         if (u.id && !lista.some(m => m.id === u.id)) lista.unshift(u);
     });
@@ -378,21 +417,53 @@ async function salvarTarefa(e) {
 const AVISO_SITUACAO = "A aeronave ficará Disponível, ou Indisponível se houver pane aberta. "
     + "Se houver outra inspeção aberta, continua em Inspeção. Se estava Estocada, volta a Estocada.";
 
-async function concluirInspecao() {
-    const semTarefas = inspecaoAtual.tarefas.length === 0 ? "Esta inspeção não tem nenhuma tarefa.\n\n" : "";
-    if(!confirm(`${semTarefas}Concluir esta inspeção? As tarefas não poderão mais ser alteradas.\n\n${AVISO_SITUACAO}`)) return;
+const outrasPendentes = (oficina, partes = inspecaoAtual.partes) =>
+    partes.filter(p => p.oficina !== oficina && !p.finalizada_em).map(p => Oficinas.nome(p.oficina)).join(' e ');
+
+/** O que a pessoa precisa saber antes de finalizar a parte da oficina. */
+function perguntaDeFinalizar(oficina) {
+    const cartoes = inspecaoAtual.tarefas.filter(t => t.oficina === oficina);
+    const abertos = cartoes.filter(t => t.status === 'PENDENTE').length;
+    const faltam = outrasPendentes(oficina);
+    const varias = Oficinas.varias();
+    return [
+        cartoes.length ? '' : (varias ? `A ${Oficinas.nome(oficina)} não tem nenhuma tarefa nesta inspeção.` : 'Esta inspeção não tem nenhuma tarefa.'),
+        abertos ? `Ainda em aberto, sem ser obrigatória: ${abertos} tarefa(s).` : '',
+        `Finalizar ${varias ? `a parte da ${Oficinas.nome(oficina)}` : 'esta inspeção'}? As tarefas não poderão mais ser alteradas.`,
+        faltam ? `Falta finalizar: ${faltam}. Até lá, a aeronave continua em Inspeção.`
+            : (varias && inspecaoAtual.partes.length > 1 ? 'É a última oficina: a inspeção será encerrada. ' : '') + AVISO_SITUACAO,
+    ].filter(Boolean).join('\n\n');
+}
+
+async function finalizarInspecao(oficina) {
+    if (!confirm(perguntaDeFinalizar(oficina))) return;
 
     try {
-        const resp = await apiFetch(`/inspecoes/${inspecaoAtual.id}/concluir`, { method: 'POST' });
-        showToast(`Inspeção concluída. Aeronave: ${resp.aeronave.status}.`, "success");
+        const resp = await apiFetch(`/inspecoes/${inspecaoAtual.id}/finalizar`, { method: 'POST', body: { oficina } });
+        showToast(resp.status === 'CONCLUIDA'
+            ? `Inspeção concluída. Aeronave: ${resp.aeronave.status}.`
+            : `${Oficinas.nome(oficina)} finalizada. Falta: ${outrasPendentes(oficina, resp.partes)}.`, "success");
         carregarDetalhesInspecao();
     } catch(err) {
-        showToast(err.message || "Erro ao concluir inspeção.", "error");
+        showToast(err.message || "Erro ao finalizar inspeção.", "error");
+    }
+}
+
+async function incluirOficina(oficina) {
+    if (!confirm(`Incluir a ${Oficinas.nome(oficina)} nesta inspeção? Entram as tarefas dela para os mesmos tipos, e a inspeção só se encerra quando ela também finalizar.`)) return;
+
+    try {
+        await apiFetch(`/inspecoes/${inspecaoAtual.id}/oficinas`, { method: 'POST', body: { oficina } });
+        showToast(`${Oficinas.nome(oficina)} incluída na inspeção.`, "success");
+        carregarDetalhesInspecao();
+    } catch(err) {
+        showToast(err.message || "Erro ao incluir a oficina.", "error");
     }
 }
 
 async function cancelarInspecao() {
-    if(!confirm(`Cancelar esta inspeção? O cancelamento não pode ser desfeito.\n\n${AVISO_SITUACAO}`)) return;
+    const todas = inspecaoAtual.partes.length > 1 ? " para todas as oficinas" : "";
+    if(!confirm(`Cancelar esta inspeção${todas}? O cancelamento não pode ser desfeito.\n\n${AVISO_SITUACAO}`)) return;
 
     try {
         const resp = await apiFetch(`/inspecoes/${inspecaoAtual.id}/cancelar`, { method: 'POST' });
@@ -404,6 +475,10 @@ async function cancelarInspecao() {
 }
 
 function openModalAddTarefa() {
+    const siglas = minhasPartes().map(p => p.oficina);
+    const select = document.getElementById('addTarefaOficinaInput');
+    Oficinas.preencherSelect(select, siglas, siglas.length > 1 ? 'Escolha a oficina' : undefined);
+    select.closest('.form-group').hidden = siglas.length < 2;
     document.getElementById('modal-add-tarefa').style.display = 'flex';
     document.getElementById('addTarefaTituloInput').focus();
 }
@@ -424,20 +499,23 @@ async function salvarAddTarefa(e) {
     const descricao = document.getElementById('addTarefaDescInput').value.trim() || null;
     const obrigatoria = document.getElementById('addTarefaObrigatoriaInput').checked;
 
-    const tarefas = inspecaoAtual.tarefas || [];
-    const ordens = tarefas.map(t => t.ordem).filter(o => !isNaN(o));
-    const proximaOrdem = ordens.length > 0 ? Math.max(...ordens) + 1 : 1;
+    const oficina = document.getElementById('addTarefaOficinaInput').value;
+    const parte = inspecaoAtual.partes.find(p => p.oficina === oficina);
+    if (parte?.finalizada_em && !confirm(`A ${Oficinas.nome(oficina)} já finalizou. A tarefa extra desfaz a finalização dela. Continuar?`)) {
+        btn.disabled = false;
+        return;
+    }
 
     try {
         await apiFetch(`/inspecoes/${inspecaoAtual.id}/tarefas`, {
             method: 'POST',
             body: {
                 titulo,
+                oficina,
                 descricao,
                 manual,
                 codigo_tarefa,
-                obrigatoria,
-                ordem: proximaOrdem
+                obrigatoria
             }
         });
         showToast("Tarefa extra adicionada!", "success");

@@ -65,10 +65,13 @@ class TipoInspecaoListItem(TipoInspecaoOut):
     """Tipo com a quantidade de tarefas que uma inspeção nova receberia (LC-62)."""
 
     total_tarefas: int = 0
+    # Só as oficinas que a pessoa vê.
+    tarefas_por_oficina: dict[str, int] = {}
 
 
 class TarefaCatalogoCreate(BaseModel):
     titulo: Texto = Field(max_length=200)
+    oficina: str | None = Field(default=None, max_length=10, description="Obrigatória para quem atua em mais de uma")
     descricao: str | None = None
     sistema: str | None = Field(default=None, max_length=100)
     manual: str | None = Field(default=None, max_length=100)
@@ -78,6 +81,7 @@ class TarefaCatalogoCreate(BaseModel):
 
 class TarefaCatalogoUpdate(BaseModel):
     titulo: Texto | None = Field(default=None, max_length=200)
+    oficina: str | None = Field(default=None, max_length=10)
     descricao: str | None = None
     sistema: str | None = Field(default=None, max_length=100)
     manual: str | None = Field(default=None, max_length=100)
@@ -90,6 +94,7 @@ class TarefaCatalogoOut(BaseModel):
 
     id: uuid.UUID
     titulo: str
+    oficina: str
     descricao: str | None
     sistema: str | None
     manual: str | None
@@ -101,7 +106,7 @@ class TarefaCatalogoOut(BaseModel):
 
 class TarefaTemplateCreate(BaseModel):
     tarefa_catalogo_id: uuid.UUID
-    ordem: int = Field(ge=1)
+    ordem: int | None = Field(default=None, ge=1, description="Sem ela, a tarefa entra no fim")
     obrigatoria: bool = True
 
 
@@ -134,6 +139,7 @@ class ReordenarTarefas(BaseModel):
 class InspecaoCreate(BaseModel):
     aeronave_id: uuid.UUID
     tipos_inspecao_ids: list[uuid.UUID] = Field(min_length=1)
+    oficinas: list[str] = Field(default=[], max_length=10, description="Vazia: a única em que a pessoa atua")
     data_inicio: datetime | None = None
     data_fim_prevista: datetime | None = None
     observacoes: str | None = None
@@ -141,6 +147,14 @@ class InspecaoCreate(BaseModel):
 
 class InspecaoUpdate(BaseModel):
     observacoes: str | None = None
+
+
+class InspecaoFinalizar(BaseModel):
+    oficina: str | None = Field(default=None, max_length=10, description="Obrigatória para quem atua em mais de uma")
+
+
+class InspecaoIncluirOficina(BaseModel):
+    oficina: str = Field(max_length=10)
 
 
 class FiltroInspecao(BaseModel):
@@ -152,6 +166,7 @@ class FiltroInspecao(BaseModel):
 
 
 class InspecaoTarefaCreate(BaseModel):
+    oficina: str | None = Field(default=None, max_length=10, description="Obrigatória para quem atua em mais de uma")
     ordem: int | None = Field(default=None, ge=1)
     titulo: Texto = Field(max_length=200)
     descricao: str | None = None
@@ -173,6 +188,7 @@ class InspecaoTarefaOut(BaseModel):
 
     id: uuid.UUID
     inspecao_id: uuid.UUID
+    oficina: str
     tarefa_catalogo_id: uuid.UUID | None
     ordem: int
     titulo: str
@@ -193,7 +209,22 @@ class InspecaoTarefaOut(BaseModel):
     updated_at: DataHoraLocal | None
 
 
-class InspecaoOut(BaseModel):
+class InspecaoOficinaOut(BaseModel):
+    """Parte de uma oficina na inspeção. Os totais só vêm para quem vê os cartões dela."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    oficina: str
+    finalizada_em: DataHoraLocal | None
+    finalizada_por: UsuarioResumo | None = None
+    total_tarefas: int | None = None
+    tarefas_concluidas: int | None = None
+    tem_checklist: bool = False
+
+
+class InspecaoDados(BaseModel):
+    """Inspeção sem os cartões, que são de cada oficina e vêm de uma consulta própria."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
@@ -218,6 +249,10 @@ class InspecaoOut(BaseModel):
     cancelado_por: UsuarioResumo | None = None
     created_at: DataHoraLocal
     updated_at: DataHoraLocal | None
+
+
+class InspecaoOut(InspecaoDados):
+    partes: list[InspecaoOficinaOut] = []
     tarefas: list[InspecaoTarefaOut] = []
 
 
@@ -236,6 +271,7 @@ class InspecaoListItem(BaseModel):
     observacoes: str | None
     aberto_por_trigrama: str | None = None
     concluido_por_trigrama: str | None = None
+    partes: list[InspecaoOficinaOut] = []
     total_tarefas: int = 0
     tarefas_concluidas: int = 0
     progresso_percentual: int = 0

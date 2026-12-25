@@ -113,6 +113,29 @@ def test_etapa_3_pn_da_bet_e_aviso_de_30_dias(banco):
     assert banco.sql("SELECT nome FROM tipos_controle") == [("TBV",)]
 
 
+def test_etapa_4_inspecoes_da_bet_e_concluidas_ja_finalizadas(banco):
+    banco.sql(
+        "INSERT INTO aeronaves (id, serial_number, matricula, modelo, status, horas_voo_total, created_at) "
+        "VALUES (?, '1', '5900', 'A-29', 'INSPEÇÃO', 0, ?)", "d" * 32, AGORA)
+    banco.sql("INSERT INTO tarefas_catalogo (id, titulo, ativa, created_at) VALUES (?, 'Rádio', 1, ?)", "e" * 32, AGORA)
+    for n, (status, fim, autor) in enumerate((
+        ("ABERTA", None, None), ("CONCLUIDA", "2026-12-20 10:00:00", "b" * 32), ("CANCELADA", None, None))):
+        banco.sql(
+            "INSERT INTO inspecoes (id, aeronave_id, status, data_abertura, data_inicio, data_conclusao, aberto_por_id, "
+            "concluido_por_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            f"{n:032}", "d" * 32, status, AGORA, AGORA, fim, "a" * 32, autor, AGORA)
+        banco.sql(
+            "INSERT INTO inspecao_tarefas (id, inspecao_id, ordem, titulo, obrigatoria, status, created_at) "
+            "VALUES (?, ?, 1, 'Rádio', 1, 'PENDENTE', ?)", f"{n:032}", f"{n:032}", AGORA)
+    banco.alembic("upgrade", "f3a9d6b1c874")
+    assert banco.sql("SELECT oficina, finalizada_em, substr(finalizada_por_id, 1, 1) FROM inspecao_oficinas ORDER BY inspecao_id") == [
+        ("BET", None, None), ("BET", "2026-12-20 10:00:00", "b"), ("BET", None, None)]
+    for tabela, total in (("tarefas_catalogo", 1), ("inspecao_tarefas", 3)):
+        assert banco.sql(f"SELECT oficina, COUNT(*) FROM {tabela} GROUP BY 1") == [("BET", total)]  # noqa: S608  nomes fixos
+    banco.alembic("downgrade", ANTES)
+    assert banco.sql("SELECT COUNT(*) FROM inspecao_tarefas") == [(3,)]
+
+
 def test_banco_de_teste_e_uma_copia(banco, tmp_path):
     """O script só lê o banco em uso. A cópia tem a Elétrica ativa e as contas fictícias."""
     antes = (tmp_path / "antigo.db").read_bytes()

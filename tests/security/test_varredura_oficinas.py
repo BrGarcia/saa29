@@ -32,11 +32,16 @@ EXCECOES = {
         "POST /vencimentos/regras", "DELETE /vencimentos/regras/{modelo_id}/{tipo_controle_id}",
     ),
     "Só o Administrador, que atua em todas as oficinas.",
+) | dict.fromkeys(
+    (
+        "POST /inspecoes/tipos", "PUT /inspecoes/tipos/{tipo_id}", "PATCH /inspecoes/tipos/{tipo_id}",
+        "DELETE /inspecoes/tipos/{tipo_id}",
+    ),
+    "Os tipos de inspeção são os mesmos para todas as oficinas.",
 )
 
 # rota -> etapa que vai tratá-la
 PENDENTES = {
-    "inspecoes": 4,
     "pedidos": 5, "encarregado": 5, "dashboard": 5, "calendario": 5,
 }
 

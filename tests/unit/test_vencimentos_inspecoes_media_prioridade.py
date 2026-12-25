@@ -109,7 +109,7 @@ async def test_abrir_inspecao_multiplos_tipos_usa_queries_batched(db: AsyncSessi
 
     with _ContadorDeQueries() as contador:
         await insp_service.abrir_inspecao(
-            db, insp_schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=tipos_ids), usuario.id
+            db, insp_schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=tipos_ids), usuario.id, escopo=BET
         )
 
     selects_tipos = contador.selects_para("tipos_inspecao")
@@ -330,7 +330,7 @@ async def test_abrir_inspecao_duplicada_retorna_409_via_router(db: AsyncSession)
     aeronave = await criar_aeronave_teste(db)
     tipo, _ = await criar_tipo_com_tarefas(db, obrigatorias=1)
     await insp_service.abrir_inspecao(
-        db, insp_schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id]), usuario.id
+        db, insp_schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id]), usuario.id, escopo=BET
     )
 
     app = FastAPI()
@@ -372,7 +372,7 @@ async def test_listar_inspecoes_respeita_teto_de_seguranca(db: AsyncSession, mon
     for _ in range(5):
         aeronave = await criar_aeronave_teste(db)
         await insp_service.abrir_inspecao(
-            db, insp_schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id]), usuario.id
+            db, insp_schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id]), usuario.id, escopo=BET
         )
 
     resultado = await insp_service.listar_inspecoes(

@@ -74,9 +74,9 @@ Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RB
 - RF-38a: conferir o inventário de uma aeronave com a planilha do SILOMS, sem gravar nada, com impressão.
 - RF-39: registrar alterações de PNs, slots e itens em trilha de auditoria.
 - RF-40: prorrogar vencimento com documento e motivo, e manter histórico de execuções.
-- RF-41: abrir inspeção com um ou mais tipos, gerando as tarefas do catálogo.
-- RF-42: executar, acrescentar e reordenar tarefas; concluir ou cancelar a inspeção.
-- RF-43: emitir em PDF a Ordem de Inspeção e o checklist.
+- RF-41: abrir inspeção com um ou mais tipos, para uma ou mais oficinas, gerando as tarefas do catálogo de cada uma.
+- RF-42: executar, acrescentar e reordenar tarefas; finalizar a parte de cada oficina ou cancelar a inspeção.
+- RF-43: emitir em PDF a Ordem de Inspeção e o checklist de cada oficina.
 - RF-44: manter calendário do efetivo, com proteção de eventos particulares, datas previstas de entrega e vencimentos.
 - RF-45: resumir a situação da frota em um dashboard.
 - RF-46: consultar o acervo técnico por navegação e busca no conteúdo, e abrir os PDFs.

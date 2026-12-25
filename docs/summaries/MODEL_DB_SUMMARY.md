@@ -1,5 +1,5 @@
 # MODEL_DB_SUMMARY
-Atualizado em 24/12/2026. Detalhe em `docs/architecture/Database.md` (40 tabelas, SQLite).
+Atualizado em 24/12/2026. Detalhe em `docs/architecture/Database.md` (41 tabelas, SQLite).
 - Auth: `usuarios`, `token_blacklist`, `token_refresh`.
 - Aeronaves: `aeronaves`.
 - Panes: `sistemas_ata`, `panes`, `anexos`, `pane_responsaveis`.

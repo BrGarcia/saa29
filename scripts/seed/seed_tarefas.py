@@ -78,7 +78,8 @@ async def run(session: AsyncSession):
     res_cat = await session.execute(select(TarefaCatalogo).limit(1))
     if res_cat.scalar_one_or_none() is None:
         for titulo, descricao, sistema in CATALOGO_RAW:
-            tc = TarefaCatalogo(titulo=titulo, descricao=descricao, sistema=sistema)
+            oficina = "BEI" if sistema == "Elétrica" else "BET"
+            tc = TarefaCatalogo(titulo=titulo, descricao=descricao, sistema=sistema, oficina=oficina)
             session.add(tc)
         await session.flush()
         print(f"   + {len(CATALOGO_RAW)} tarefas no catálogo.")
