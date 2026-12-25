@@ -14,7 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bootstrap.database import get_session_factory
 from app.modules.auth import roles
 from app.modules.auth.models import Usuario, UsuarioConsulta, UsuarioOficina
+from app.modules.equipamentos.oficina import oficina_do_pn
 from app.modules.oficinas.models import Oficina
+from app.shared.contracts import OficinaDoPnLookup
 from app.shared.core.escopo import Escopo
 
 # Esquema OAuth2 – endpoint de token em /auth/login
@@ -153,6 +155,14 @@ async def get_escopo(
 
 
 EscopoAtual = Annotated[Escopo, Depends(get_escopo)]
+
+
+def get_oficina_do_pn() -> OficinaDoPnLookup:
+    """Liga o contrato a quem responde por ele, para Pedidos não importar Equipamentos."""
+    return oficina_do_pn
+
+
+OficinaDoPn = Annotated[OficinaDoPnLookup, Depends(get_oficina_do_pn)]
 
 
 def ensure_role(usuario: Usuario, *roles: str) -> Usuario:

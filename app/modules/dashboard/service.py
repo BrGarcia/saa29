@@ -7,29 +7,32 @@ Princípios:
     - Importa modelos diretamente. Exceção: a situação dos vencimentos vem de
       vencimentos.service, para ser a mesma em todas as telas (LC-02)
     - Retorna schemas Pydantic (não objetos ORM)
+    - Cada card mostra só as oficinas que a pessoa vê na janela dele (ADR-007)
     - Todas as funções são async/await com AsyncSession
 """
 
 from collections import Counter
 from datetime import datetime
 
-from sqlalchemy import select, func
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.modules.panes.models import Pane
-from app.modules.vencimentos.service import listar_situacoes
+from app.modules.panes.models import Pane, PaneOficina
+from app.modules.vencimentos.service import SituacaoVencimento, listar_situacoes
 from app.modules.inspecoes.models import Inspecao, InspecaoTarefa
 from app.modules.equipamentos.models import Instalacao, ItemEquipamento, SlotInventario
+from app.modules.equipamentos.oficina import modelos_de
 from app.modules.aeronaves.models import Aeronave
-from app.shared.core.enums import StatusAeronave, StatusTarefaInspecao, StatusVencimento
+from app.shared.core.enums import Janela, StatusAeronave, StatusPane, StatusTarefaInspecao, StatusVencimento
+from app.shared.core.escopo import Escopo
 from app.shared.core.tempo import inicio_do_dia_utc, inicio_do_mes_utc, para_local
 
 from app.modules.dashboard.schemas import (
     DashboardResumo,
-    PanesSummary, PaneCritica,
-    VencimentosSummary,
-    InspecaoAtiva,
+    PanesDaOficina, PanesSummary, PaneCritica,
+    VencimentosContagem, VencimentosSummary,
+    InspecaoAtiva, InspecaoDaOficina,
     MovimentacaoRecente,
     FrotaSummary,
     FrotaAgregadaItem,
@@ -40,33 +43,35 @@ from app.modules.dashboard.schemas import (
 # 1. Panes
 # ---------------------------------------------------------------------------
 
-async def get_panes_summary(db: AsyncSession) -> PanesSummary:
+async def get_panes_summary(db: AsyncSession, escopo: Escopo) -> PanesSummary:
     """
     Retorna:
         - total de panes abertas e ativas
         - total de panes resolvidas no mês corrente
         - as 5 panes abertas mais antigas (críticas)
     """
-    # Contagem de panes abertas
-    q_abertas = select(func.count()).where(
-        Pane.status == "ABERTA",
-        Pane.ativo == True,  # noqa: E712
-    )
-    total_abertas = (await db.execute(q_abertas)).scalar_one() or 0
-
-    # Contagem de panes resolvidas no mês corrente
-    inicio_mes = inicio_do_mes_utc()
-    q_resolvidas = select(func.count()).where(
-        Pane.status == "RESOLVIDA",
-        Pane.ativo == True,  # noqa: E712
-        Pane.data_conclusao >= inicio_mes,
-    )
-    total_resolvidas_mes = (await db.execute(q_resolvidas)).scalar_one() or 0
+    # Uma linha por oficina da pane: a pane em conjunto vem em duas, e conta uma vez no total.
+    oficinas = escopo.visiveis(Janela.PANES)
+    linhas = (await db.execute(
+        select(Pane.id, Pane.status, PaneOficina.oficina)
+        .join(PaneOficina, PaneOficina.pane_id == Pane.id)
+        .where(
+            PaneOficina.oficina.in_(oficinas),
+            Pane.ativo.is_(True),
+            or_(
+                Pane.status == StatusPane.ABERTA.value,
+                and_(Pane.status == StatusPane.RESOLVIDA.value, Pane.data_conclusao >= inicio_do_mes_utc()),
+            ),
+        )
+    )).all()
+    abertas = [(id_, oficina) for id_, status, oficina in linhas if status == StatusPane.ABERTA.value]
+    resolvidas = [(id_, oficina) for id_, status, oficina in linhas if status != StatusPane.ABERTA.value]
+    abertas_por, resolvidas_por = Counter(o for _, o in abertas), Counter(o for _, o in resolvidas)
 
     # 5 panes abertas mais antigas — eager-load aeronave e sistema_ata
     q_criticas = (
         select(Pane)
-        .where(Pane.status == "ABERTA", Pane.ativo == True)  # noqa: E712
+        .where(Pane.id.in_({id_ for id_, _ in abertas}))
         .order_by(Pane.data_abertura.asc())
         .limit(5)
         .options(
@@ -87,14 +92,18 @@ async def get_panes_summary(db: AsyncSession) -> PanesSummary:
                 else p.descricao[:40] + ("..." if len(p.descricao) > 40 else "")
             ),
             data_abertura=para_local(p.data_abertura).isoformat(),
+            oficinas=p.oficinas,
         )
         for p in rows
     ]
 
     return PanesSummary(
-        total_abertas=total_abertas,
-        total_resolvidas_mes=total_resolvidas_mes,
+        total_abertas=len({id_ for id_, _ in abertas}),
+        total_resolvidas_mes=len({id_ for id_, _ in resolvidas}),
         panes_criticas=panes_criticas,
+        por_oficina={
+            o: PanesDaOficina(abertas=abertas_por[o], resolvidas_mes=resolvidas_por[o]) for o in oficinas
+        },
     )
 
 
@@ -102,14 +111,25 @@ async def get_panes_summary(db: AsyncSession) -> PanesSummary:
 # 2. Vencimentos
 # ---------------------------------------------------------------------------
 
-async def get_vencimentos_summary(db: AsyncSession) -> VencimentosSummary:
+def _contar_situacoes(situacoes: list[SituacaoVencimento]) -> dict[str, int]:
+    contagens = Counter(s.status for s in situacoes)
+    return {
+        "ok": contagens[StatusVencimento.OK.value],
+        "vencendo": contagens[StatusVencimento.VENCENDO.value],
+        "vencido": contagens[StatusVencimento.VENCIDO.value],
+        "prorrogado": contagens[StatusVencimento.PRORROGADO.value],
+    }
+
+
+async def get_vencimentos_summary(db: AsyncSession, escopo: Escopo) -> VencimentosSummary:
     """Conta os controles instalados na frota por situação, como a tela Vencimentos."""
-    contagens = Counter(s.status for s in await listar_situacoes(db, None))
+    oficinas = escopo.visiveis(Janela.VENCIMENTOS)
+    situacoes = await listar_situacoes(db, oficinas)
     return VencimentosSummary(
-        ok=contagens[StatusVencimento.OK.value],
-        vencendo=contagens[StatusVencimento.VENCENDO.value],
-        vencido=contagens[StatusVencimento.VENCIDO.value],
-        prorrogado=contagens[StatusVencimento.PRORROGADO.value],
+        **_contar_situacoes(situacoes),
+        por_oficina={
+            o: VencimentosContagem(**_contar_situacoes([s for s in situacoes if s.oficina == o])) for o in oficinas
+        },
     )
 
 
@@ -117,8 +137,11 @@ async def get_vencimentos_summary(db: AsyncSession) -> VencimentosSummary:
 # 3. Inspeções Ativas
 # ---------------------------------------------------------------------------
 
-async def get_inspecoes_ativas(db: AsyncSession) -> list[InspecaoAtiva]:
-    """Retorna as 5 inspeções ativas (ABERTA ou EM_ANDAMENTO) mais antigas, com eager-load."""
+async def get_inspecoes_ativas(db: AsyncSession, escopo: Escopo) -> list[InspecaoAtiva]:
+    """Retorna as 5 inspeções ativas (ABERTA ou EM_ANDAMENTO) mais antigas, com eager-load.
+
+    A inspeção é da aeronave: aparece para todas as oficinas, com quais já finalizaram.
+    """
     q = (
         select(Inspecao)
         .where(Inspecao.status.in_(["ABERTA", "EM_ANDAMENTO"]))
@@ -127,6 +150,7 @@ async def get_inspecoes_ativas(db: AsyncSession) -> list[InspecaoAtiva]:
         .options(
             selectinload(Inspecao.aeronave),
             selectinload(Inspecao.tipos_aplicados),
+            selectinload(Inspecao.vinculos_oficina),
         )
     )
     rows = (await db.execute(q)).scalars().all()
@@ -134,6 +158,7 @@ async def get_inspecoes_ativas(db: AsyncSession) -> list[InspecaoAtiva]:
     resultado = []
     for insp in rows:
         tipos = [t.codigo for t in (insp.tipos_aplicados or [])]
+        partes = {v.oficina: v for v in insp.vinculos_oficina}
         dpe = insp.data_fim_prevista.isoformat() if insp.data_fim_prevista else None
         resultado.append(
             InspecaoAtiva(
@@ -142,6 +167,10 @@ async def get_inspecoes_ativas(db: AsyncSession) -> list[InspecaoAtiva]:
                 tipos=tipos,
                 status=insp.status,
                 data_fim_prevista=dpe,
+                oficinas=[
+                    InspecaoDaOficina(oficina=o, finalizada=partes[o].finalizada_em is not None)
+                    for o in escopo.ativas if o in partes
+                ],
             )
         )
 
@@ -169,10 +198,11 @@ def _montar_evento_movimentacao(inst: Instalacao, tipo: str, quando: datetime) -
         descricao=f"{nome_equip} {verbo} (slot {slot_nome})",
         aeronave_matricula=inst.aeronave.matricula if inst.aeronave else None,
         data=para_local(quando).isoformat(),
+        oficina=inst.item.modelo.oficina,
     )
 
 
-async def get_movimentacoes_recentes(db: AsyncSession) -> list[MovimentacaoRecente]:
+async def get_movimentacoes_recentes(db: AsyncSession, escopo: Escopo) -> list[MovimentacaoRecente]:
     """
     Retorna os 5 eventos mais recentes de movimentação de equipamentos.
 
@@ -185,16 +215,18 @@ async def get_movimentacoes_recentes(db: AsyncSession) -> list[MovimentacaoRecen
     original é antiga.
     """
     opcoes = _instalacao_opcoes_eager_load()
+    das_oficinas = Instalacao.item.has(ItemEquipamento.modelo_id.in_(modelos_de(escopo.visiveis(Janela.INVENTARIO))))
 
     q_instaladas = (
         select(Instalacao)
+        .where(das_oficinas)
         .order_by(Instalacao.created_at.desc())
         .limit(5)
         .options(*opcoes)
     )
     q_removidas = (
         select(Instalacao)
-        .where(Instalacao.removido_em.is_not(None))
+        .where(das_oficinas, Instalacao.removido_em.is_not(None))
         .order_by(Instalacao.removido_em.desc())
         .limit(5)
         .options(*opcoes)
@@ -277,7 +309,7 @@ async def get_frota_summary(db: AsyncSession) -> FrotaSummary:
 # 6. Frota agregada (mobile — GET /dashboard/frota)
 # ---------------------------------------------------------------------------
 
-async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
+async def get_frota_agregada(db: AsyncSession, escopo: Escopo) -> list[FrotaAgregadaItem]:
     """
     Agregação por aeronave para a Frota mobile: uma única resposta com os
     contadores de pendência de cada módulo (panes, inspeções, vencimentos,
@@ -285,7 +317,8 @@ async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
     tela inicial do mobile fazia antes — achado #6,
     docs/backlog/modulo_mobile/01_especificacao_mobile.md.
 
-    Número fixo de queries, independente da quantidade de aeronaves.
+    Número fixo de queries, independente da quantidade de aeronaves. As inspeções são
+    de todos; os outros contadores, só das oficinas que a pessoa vê em cada janela.
     """
     q_aeronaves = (
         select(Aeronave)
@@ -299,7 +332,11 @@ async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
     # 1. Panes abertas por aeronave
     q_panes = (
         select(Pane.aeronave_id, func.count())
-        .where(Pane.status == "ABERTA", Pane.ativo == True)  # noqa: E712
+        .where(
+            Pane.status == StatusPane.ABERTA.value,
+            Pane.ativo.is_(True),
+            Pane.vinculos_oficina.any(PaneOficina.oficina.in_(escopo.visiveis(Janela.PANES))),
+        )
         .group_by(Pane.aeronave_id)
     )
     panes_map = {str(aeronave_id): total for aeronave_id, total in (await db.execute(q_panes)).all()}
@@ -323,6 +360,7 @@ async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
             .where(
                 InspecaoTarefa.inspecao_id.in_(inspecao_para_aeronave.keys()),
                 InspecaoTarefa.status == StatusTarefaInspecao.PENDENTE.value,
+                InspecaoTarefa.oficina.in_(escopo.visiveis(Janela.INSPECOES)),
             )
             .group_by(InspecaoTarefa.inspecao_id)
         )
@@ -332,20 +370,24 @@ async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
                 tarefas_map[chave] = tarefas_map.get(chave, 0) + total
 
     # 3. Vencimentos vencidos e a vencer, com a mesma regra da tela Vencimentos
-    vencimentos_map = Counter((str(s.aeronave_id), s.status) for s in await listar_situacoes(db, None))
+    situacoes = await listar_situacoes(db, escopo.visiveis(Janela.VENCIMENTOS))
+    vencimentos_map = Counter((str(s.aeronave_id), s.status) for s in situacoes)
 
     # 4. Slots vazios: posições ativas (frota de tipo único — slots não são
     # filtrados por aeronave, mesma base de
     # equipamentos.service.listar_inventario_aeronave) menos as ocupadas em
     # cada aeronave. Posição inativa não conta em nenhum dos dois lados.
+    posicoes = and_(
+        SlotInventario.ativo.is_(True), SlotInventario.modelo_id.in_(modelos_de(escopo.visiveis(Janela.INVENTARIO)))
+    )
     total_slots = (await db.execute(
-        select(func.count()).select_from(SlotInventario).where(SlotInventario.ativo.is_(True))
+        select(func.count()).select_from(SlotInventario).where(posicoes)
     )).scalar_one() or 0
 
     q_instaladas = (
         select(Instalacao.aeronave_id, func.count())
         .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
-        .where(Instalacao.data_remocao.is_(None), SlotInventario.ativo.is_(True))
+        .where(Instalacao.data_remocao.is_(None), posicoes)
         .group_by(Instalacao.aeronave_id)
     )
     instaladas_map = {str(aeronave_id): total for aeronave_id, total in (await db.execute(q_instaladas)).all()}
@@ -380,15 +422,15 @@ async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
 # 7. Orquestrador
 # ---------------------------------------------------------------------------
 
-async def get_dashboard_resumo(db: AsyncSession) -> DashboardResumo:
+async def get_dashboard_resumo(db: AsyncSession, escopo: Escopo) -> DashboardResumo:
     """
     Função orquestradora: executa todas as queries e consolida
     o resumo completo do Dashboard em um único objeto.
     """
-    panes = await get_panes_summary(db)
-    vencimentos = await get_vencimentos_summary(db)
-    inspecoes = await get_inspecoes_ativas(db)
-    movimentacoes = await get_movimentacoes_recentes(db)
+    panes = await get_panes_summary(db, escopo)
+    vencimentos = await get_vencimentos_summary(db, escopo)
+    inspecoes = await get_inspecoes_ativas(db, escopo)
+    movimentacoes = await get_movimentacoes_recentes(db, escopo)
     frota = await get_frota_summary(db)
 
     return DashboardResumo(

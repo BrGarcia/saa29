@@ -2,6 +2,9 @@
 app/modules/dashboard/schemas.py
 Contratos Pydantic para o módulo de Dashboard Central.
 Estes schemas são a fonte de verdade para a API e os testes.
+
+`por_oficina` traz a parte de cada oficina que a pessoa vê naquela janela. A pane em
+conjunto conta uma vez no total e aparece na parte das duas.
 """
 
 from pydantic import BaseModel
@@ -13,6 +16,12 @@ class PaneCritica(BaseModel):
     matricula: str
     sistema: str | None = None
     data_abertura: str  # ISO 8601 string
+    oficinas: list[str] = []
+
+
+class PanesDaOficina(BaseModel):
+    abertas: int = 0
+    resolvidas_mes: int = 0
 
 
 class PanesSummary(BaseModel):
@@ -20,14 +29,24 @@ class PanesSummary(BaseModel):
     total_abertas: int = 0
     total_resolvidas_mes: int = 0
     panes_criticas: list[PaneCritica] = []
+    por_oficina: dict[str, PanesDaOficina] = {}
 
 
-class VencimentosSummary(BaseModel):
+class VencimentosContagem(BaseModel):
     """Contagem de vencimentos agrupados por status."""
     ok: int = 0
     vencendo: int = 0
     vencido: int = 0
     prorrogado: int = 0
+
+
+class VencimentosSummary(VencimentosContagem):
+    por_oficina: dict[str, VencimentosContagem] = {}
+
+
+class InspecaoDaOficina(BaseModel):
+    oficina: str
+    finalizada: bool
 
 
 class InspecaoAtiva(BaseModel):
@@ -37,6 +56,7 @@ class InspecaoAtiva(BaseModel):
     tipos: list[str] = []       # ex: ["50h", "PS"]
     status: str
     data_fim_prevista: str | None = None  # ISO date string
+    oficinas: list[InspecaoDaOficina] = []
 
 
 class MovimentacaoRecente(BaseModel):
@@ -47,6 +67,7 @@ class MovimentacaoRecente(BaseModel):
     descricao: str              # ex: "VUHF-1 instalado (slot VUHF1)"
     aeronave_matricula: str | None = None
     data: str                   # ISO date string
+    oficina: str
 
 
 class AeronaveStatus(BaseModel):

@@ -10,7 +10,7 @@ Este roadmap transforma as decisões de `docs/plano_oficinas_bet_bei.md` em oito
 - [x] **2 · Panes, como piloto:** Panes e Frota
 - [x] **3 · Vencimentos e inventário:** P/N, Vencimentos, Inventário e horas de voo
 - [x] **4 · Inspeções:** cartões, "Finalizar", Ordem e checklist por oficina
-- [ ] **5 · Módulos que cruzam os outros:** Pedidos, Calendário, Dashboard e Ciência
+- [x] **5 · Módulos que cruzam os outros:** Pedidos, Calendário, Dashboard e Ciência
 - [ ] **6 · Telas das duas oficinas e fechamento**
 - [ ] **7 · Servidor, só com a Eletrônica**
 - [ ] **8 · Entrada da Elétrica**
@@ -174,23 +174,23 @@ Branch `feature/oficinas-04-inspecoes`
 Branch `feature/oficinas-05-pedidos-dashboard-ciencia`
 
 ### Pedidos
-- [ ] **5.1** `pedidos` ganha a oficina, opcional. O pedido atual fica com a BET.
-- [ ] **5.2** P/N conhecido preenche a oficina. Se não for conhecido, a pessoa escolhe ou deixa em branco. P/N de oficina em que ela não atua é recusado, com aviso.
-- [ ] **5.3** A busca do P/N passa por um contrato em `app/shared/contracts.py`, para Pedidos continuar separado de Equipamentos.
-- [ ] **5.4** Filtro em `_query_base`, que já serve a lista, o total, o resumo e a exportação. O número do pedido continua único para todos.
-- [ ] **5.5** Tela com as etiquetas. O pedido em branco aparece para as duas, como "Sem oficina".
+- [x] **5.1** `pedidos` ganha a oficina, opcional. O pedido atual fica com a BET.
+- [x] **5.2** P/N conhecido preenche a oficina. Se não for conhecido, a pessoa escolhe ou deixa em branco. P/N de oficina em que ela não atua é recusado, com aviso.
+- [x] **5.3** A busca do P/N passa por um contrato em `app/shared/contracts.py`, para Pedidos continuar separado de Equipamentos.
+- [x] **5.4** Filtro em `_query_base`, que já serve a lista, o total, o resumo e a exportação. O número do pedido continua único para todos.
+- [x] **5.5** Tela com as etiquetas. O pedido em branco aparece para as duas, como "Sem oficina".
 
 ### Calendário
-- [ ] **5.6** Vencimentos filtrados por oficina. Previsões de inspeção, férias e serviço continuam para todos, e "Consulta" continua sigilosa.
+- [x] **5.6** Vencimentos filtrados por oficina. Previsões de inspeção, férias e serviço continuam para todos, e "Consulta" continua sigilosa.
 
 ### Dashboard
-- [ ] **5.7** Cada card mostra o total com a parte de cada oficina, conforme o acesso à janela correspondente. A pane em conjunto conta uma vez no total e aparece na parte das duas.
-- [ ] **5.8** `get_frota_agregada`, usada pelo celular, com o mesmo filtro.
+- [x] **5.7** Cada card mostra o total com a parte de cada oficina, conforme o acesso à janela correspondente. A pane em conjunto conta uma vez no total e aparece na parte das duas.
+- [x] **5.8** `get_frota_agregada`, usada pelo celular, com o mesmo filtro.
 
 ### Ciência (`encarregado`)
-- [ ] **5.9** Os seis tipos de alteração seguem a oficina do registro: a pane, pela que resolveu; o cartão, pela dele; inventário e vencimentos, pelo P/N. Vale para lista, contagem, ciência e desfazer.
-- [ ] **5.10** O botão que dá ciência em tudo vale para uma oficina por vez, nunca para as duas juntas.
-- [ ] **5.11** Tela separada por oficina.
+- [x] **5.9** Os seis tipos de alteração seguem a oficina do registro: a pane, pela que resolveu; o cartão, pela dele; inventário e vencimentos, pelo P/N. Vale para lista, contagem, ciência e desfazer.
+- [x] **5.10** O botão que dá ciência em tudo vale para uma oficina por vez, nunca para as duas juntas.
+- [x] **5.11** Tela separada por oficina.
 
 **Como validar**
 - No sistema de sempre, os totais do Dashboard, a Ciência e o Calendário ficam iguais aos de antes.

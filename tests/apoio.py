@@ -21,6 +21,8 @@ async def cartoes(db, inspecao: Inspecao) -> list[InspecaoTarefa]:
 def nova_pane(*oficinas: str, **campos) -> Pane:
     """Pane pronta para o banco, com a BET se nenhuma oficina for dita. A primeira é a de origem."""
     oficinas = oficinas or ("BET",)
+    if campos.get("status") == "RESOLVIDA":
+        campos.setdefault("oficina_resolveu", oficinas[0])
     return Pane(
         codigo=f"{next(_numero)}/T/{oficinas[0]}", oficina_origem=oficinas[0],
         vinculos_oficina=[PaneOficina(oficina=o) for o in oficinas], **campos,

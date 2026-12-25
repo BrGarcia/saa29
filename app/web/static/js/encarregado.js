@@ -3,6 +3,9 @@
  * Ciência de Alterações — lista pendências (RN-ENC-01/02), registra e desfaz
  * ciência (RN-ENC-03/04), de um item ou de uma categoria inteira. Módulo é read-only sobre os dados de origem: a
  * única escrita é POST/DELETE em /api/v1/encarregado/ciencia.
+ *
+ * Quem vê mais de uma oficina tem um bloco para cada: a consulta, o corte de 100 itens e o
+ * "Dar ciência em todos" são sempre de uma por vez.
  */
 (function () {
     "use strict";
@@ -18,14 +21,27 @@
 
     /** @type {string[]} Ciências que o botão Desfazer retira. */
     let ultimasCiencias = [];
-    /** Momento da consulta que está na tela. O lote não vai além dele. */
-    let consultadoEm = null;
     let undoTimeout = null;
 
-    function podeDarCiencia() {
+    function podeDarCiencia(oficina) {
         // ADMINISTRADOR também passa: window.hasPermission trata ADMINISTRADOR
         // como acesso total independente do papel exigido (auth_check.js).
-        return typeof window.hasPermission === "function" && window.hasPermission("ENCARREGADO");
+        return typeof window.hasPermission === "function" && window.hasPermission("ENCARREGADO")
+            && Oficinas.podeAlterar(oficina);
+    }
+
+    /** O bloco da oficina, criado na primeira vez. O título só aparece se houver mais de uma. */
+    function blocoDa(oficina, varias) {
+        const area = document.getElementById("enc-oficinas");
+        let bloco = area.querySelector(`.enc-oficina[data-oficina="${CSS.escape(oficina)}"]`);
+        if (bloco) return bloco;
+        bloco = document.getElementById("enc-modelo").content.firstElementChild.cloneNode(true);
+        bloco.dataset.oficina = oficina;
+        const titulo = bloco.querySelector(".enc-oficina-titulo");
+        titulo.hidden = !varias;
+        titulo.innerHTML = `${escapeHtml(Oficinas.nome(oficina))} ${Oficinas.etiquetas([oficina])}`;
+        area.appendChild(bloco);
+        return bloco;
     }
 
     function formatarData(iso) {
@@ -56,7 +72,7 @@
         const detalheHtml = item.detalhe
             ? `<div class="enc-card-detalhe">${escapeHtml(item.detalhe)}</div>`
             : "";
-        const botaoHtml = podeDarCiencia()
+        const botaoHtml = podeDarCiencia(item.oficina)
             ? `<button type="button" class="enc-btn-visto" data-action="visto" aria-label="Dar ciência" title="Dar ciência">${iconeCheck()}</button>`
             : "";
 
@@ -74,16 +90,13 @@
         return div;
     }
 
-    function renderCategoria(categoria, itens, total) {
-        const container = document.getElementById(`cards-${categoria}`);
-        const contador = document.getElementById(`contador-${categoria}`);
-        const botaoTodos = document.querySelector(`[data-action="visto-todos"][data-categoria="${categoria}"]`);
-        if (!container || !contador) return;
+    function renderCategoria(secao, itens, total, oficina) {
+        const container = secao.querySelector(".enc-cards");
+        const contador = secao.querySelector(".enc-categoria-contador");
+        const botaoTodos = secao.querySelector('[data-action="visto-todos"]');
 
-        if (botaoTodos) {
-            botaoTodos.hidden = total === 0 || !podeDarCiencia();
-            botaoTodos.dataset.total = String(total);
-        }
+        botaoTodos.hidden = total === 0 || !podeDarCiencia(oficina);
+        botaoTodos.dataset.total = String(total);
 
         container.innerHTML = "";
         contador.textContent = String(total);
@@ -103,24 +116,37 @@
         itens.forEach((item) => container.appendChild(renderCard(item)));
     }
 
-    async function carregar() {
+    /** @returns {Promise<number>} Total pendente na oficina. */
+    async function carregarOficina(oficina, varias) {
+        const bloco = blocoDa(oficina, varias);
+        const secoes = CATEGORIAS.map((c) => bloco.querySelector(`.enc-categoria[data-categoria="${c}"]`));
         try {
-            const resposta = await apiFetch("/api/v1/encarregado/pendentes");
-            consultadoEm = resposta.consultado_em;
-            totalEl.textContent = String(resposta.total);
-            CATEGORIAS.forEach((categoria) => {
+            const resposta = await apiFetch(`/api/v1/encarregado/pendentes?oficina=${encodeURIComponent(oficina)}`);
+            // Momento da consulta que está na tela. O lote não vai além dele.
+            bloco.dataset.consultadoEm = resposta.consultado_em;
+            secoes.forEach((secao) => {
+                const categoria = secao.dataset.categoria;
                 renderCategoria(
-                    categoria,
+                    secao,
                     resposta.itens_por_categoria[categoria] || [],
                     resposta.totais_por_categoria[categoria] || 0,
+                    oficina,
                 );
             });
+            return resposta.total;
         } catch (e) {
-            CATEGORIAS.forEach((categoria) => {
-                const container = document.getElementById(`cards-${categoria}`);
-                if (container) container.innerHTML = '<div class="estado-vazio">Falha ao carregar.</div>';
+            secoes.forEach((secao) => {
+                secao.querySelector(".enc-cards").innerHTML = '<div class="estado-vazio">Falha ao carregar.</div>';
             });
+            return 0;
         }
+    }
+
+    async function carregar() {
+        await Oficinas.garantir();
+        const oficinas = Oficinas.visiveis("CIENCIA").map((o) => o.sigla);
+        const totais = await Promise.all(oficinas.map((o) => carregarOficina(o, oficinas.length > 1)));
+        totalEl.textContent = String(totais.reduce((soma, n) => soma + n, 0));
     }
 
     function esconderUndo() {
@@ -158,18 +184,21 @@
     }
 
     async function darCienciaEmTodos(botao) {
-        const { categoria, total, nome } = botao.dataset;
+        const { total, nome } = botao.dataset;
+        const { categoria } = botao.closest("[data-categoria]").dataset;
+        const { oficina, consultadoEm } = botao.closest("[data-oficina]").dataset;
+        const deQuem = Oficinas.mostrarEtiquetas("CIENCIA") ? `${nome} da ${Oficinas.nome(oficina)}` : nome;
         const quantos = total === "1" ? "1 item" : `${total} itens`;
-        if (!confirm(`Dar ciência em tudo de ${nome}?\n\n${quantos}, inclusive os que não aparecem na tela.`)) return;
+        if (!confirm(`Dar ciência em tudo de ${deQuem}?\n\n${quantos}, inclusive os que não aparecem na tela.`)) return;
 
         botao.disabled = true;
         try {
             const { ids } = await apiFetch("/api/v1/encarregado/ciencia/lote", {
                 method: "POST",
-                body: { categoria, ate: consultadoEm },
+                body: { categoria, oficina, ate: consultadoEm },
             });
             const feito = ids.length === 1 ? "1 item" : `${ids.length} itens`;
-            if (ids.length) mostrarUndo(ids, `Ciência registrada em ${feito} de ${nome}.`, 20000);
+            if (ids.length) mostrarUndo(ids, `Ciência registrada em ${feito} de ${deQuem}.`, 20000);
             await carregar();
         } catch (e) {
             // apiFetch já notificou o erro.
@@ -193,17 +222,10 @@
         }
     }
 
-    document.querySelectorAll(".enc-cards").forEach((container) => {
-        container.addEventListener("click", (e) => {
-            const botao = e.target.closest('[data-action="visto"]');
-            if (!botao) return;
-            const card = botao.closest(".enc-card");
-            if (card) darCiencia(card);
-        });
-    });
-
-    document.querySelectorAll('[data-action="visto-todos"]').forEach((botao) => {
-        botao.addEventListener("click", () => darCienciaEmTodos(botao));
+    document.getElementById("enc-oficinas").addEventListener("click", (e) => {
+        const botao = e.target.closest("[data-action]");
+        if (botao?.dataset.action === "visto") darCiencia(botao.closest(".enc-card"));
+        if (botao?.dataset.action === "visto-todos") darCienciaEmTodos(botao);
     });
 
     if (undoBtn) undoBtn.addEventListener("click", desfazerUltima);

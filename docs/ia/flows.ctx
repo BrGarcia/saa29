@@ -13,5 +13,5 @@
 - Manuais, reading: catalog | search | failure code -> document -> links -> side by side; pane -> message or ATA -> FIM procedure; inspection task -> search
 - Manuais, update: choose folder or DVD -> compare -> send parts (16 MB) -> check size, type and MD5 -> swap the whole manual -> complete missing documents from the previous revision -> read again | go back to a kept revision | consult old edition
 - Publicacoes avulsas: register -> attachment -> aircraft it applies to -> CANCELADO | SUBSTITUIDO (successor)
-- Pedidos: aircraft + free text PN + FAB number -> PENDENTE -> ATENDIDO | CANCELADO (reason) ; delete <-> restore
-- Encarregado: change in panes, inspecoes, inventario or vencimentos -> pending until acknowledged -> one | whole category -> undo
+- Pedidos: aircraft + free text PN + FAB number -> workshop from the PN, chosen or blank -> PENDENTE -> ATENDIDO | CANCELADO (reason) ; delete <-> restore
+- Encarregado: change in panes, inspecoes, inventario or vencimentos -> pending until acknowledged, per workshop -> one | whole category of one workshop -> undo

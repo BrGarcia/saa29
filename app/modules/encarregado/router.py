@@ -11,7 +11,7 @@ import uuid
 
 from fastapi import APIRouter, status
 
-from app.bootstrap.dependencies import CurrentUser, DBSession, EncarregadoOuAdmin
+from app.bootstrap.dependencies import CurrentUser, DBSession, EncarregadoOuAdmin, EscopoAtual
 from app.modules.encarregado import schemas, service
 
 router = APIRouter()
@@ -25,8 +25,9 @@ router = APIRouter()
 async def listar_pendentes(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
 ) -> schemas.ListaPendentesResponse:
-    return await service.listar_pendentes(db)
+    return await service.listar_pendentes(db, escopo)
 
 
 @router.post(
@@ -39,8 +40,9 @@ async def dar_ciencia(
     dados: schemas.DarCienciaRequest,
     db: DBSession,
     usuario_atual: EncarregadoOuAdmin,
+    escopo: EscopoAtual,
 ) -> schemas.CienciaOut:
-    return await service.dar_ciencia(db, dados, usuario_atual.id)
+    return await service.dar_ciencia(db, dados, usuario_atual.id, escopo)
 
 
 @router.post(
@@ -52,8 +54,9 @@ async def dar_ciencia_em_lote(
     dados: schemas.DarCienciaEmLoteRequest,
     db: DBSession,
     usuario_atual: EncarregadoOuAdmin,
+    escopo: EscopoAtual,
 ) -> schemas.CienciaEmLoteOut:
-    return await service.dar_ciencia_em_lote(db, dados, usuario_atual.id)
+    return await service.dar_ciencia_em_lote(db, dados, usuario_atual.id, escopo)
 
 
 @router.post(
@@ -65,8 +68,9 @@ async def desfazer_ciencias(
     dados: schemas.DesfazerCienciasRequest,
     db: DBSession,
     _: EncarregadoOuAdmin,
+    escopo: EscopoAtual,
 ) -> None:
-    await service.desfazer_ciencias(db, dados.ids)
+    await service.desfazer_ciencias(db, dados.ids, escopo)
 
 
 @router.delete(
@@ -78,5 +82,6 @@ async def desfazer_ciencia(
     ciencia_id: uuid.UUID,
     db: DBSession,
     _: EncarregadoOuAdmin,
+    escopo: EscopoAtual,
 ) -> None:
-    await service.desfazer_ciencia(db, ciencia_id)
+    await service.desfazer_ciencia(db, ciencia_id, escopo)

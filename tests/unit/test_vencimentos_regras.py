@@ -133,11 +133,11 @@ async def test_matriz_dashboard_e_frota_contam_igual(db: AsyncSession, frota: Fr
         "OKK": "OK", "PERTO": "VENCENDO", "PASSOU": "VENCIDO", "NUNCA": "VENCIDO",
         "PRORR": "PRORROGADO", "FIM": "VENCENDO",
     }
-    assert {s.posicao: s.status for s in await service.listar_situacoes(db, None)} == pela_matriz
+    assert {s.posicao: s.status for s in await service.listar_situacoes(db, ["BET"])} == pela_matriz
 
-    resumo = await dashboard.get_vencimentos_summary(db)
+    resumo = await dashboard.get_vencimentos_summary(db, escopo=BET)
     assert (resumo.ok, resumo.vencendo, resumo.vencido, resumo.prorrogado) == (1, 2, 2, 1)
-    agregada = next(a for a in await dashboard.get_frota_agregada(db) if a.matricula == frota.sufixo)
+    agregada = next(a for a in await dashboard.get_frota_agregada(db, escopo=BET) if a.matricula == frota.sufixo)
     assert (agregada.vencimentos_vencidos, agregada.vencimentos_vencendo) == (2, 2)
 
 
@@ -146,7 +146,7 @@ async def test_aeronave_inativa_fica_fora(db: AsyncSession):
     frota = Frota(db)
     await frota.aeronave(status="INATIVA")
     await frota.controle("PASSOU", dias(-5))
-    assert await service.listar_situacoes(db, None) == []
+    assert await service.listar_situacoes(db, ["BET"]) == []
 
 
 @pytest.mark.asyncio
@@ -246,7 +246,7 @@ async def test_mantenedor_lanca_data_retroativa_com_motivo(
         ExecucaoVencimentoHistorico.controle_id == controle.id))
     assert (registro.observacao, registro.executado_por_id) == (
         "Bateria de ago/2024", usuario_mantenedor_e_token["usuario"].id)
-    pendentes = await encarregado.listar_pendentes(db)
+    pendentes = await encarregado.listar_pendentes(db, escopo=BET)
     assert "Executado em 31/08/2024: Bateria de ago/2024" in pendentes.model_dump_json()
 
 
@@ -265,7 +265,7 @@ async def test_calendario_agrupa_vencimentos_por_aeronave_e_dia(
 
     inicio = datetime.combine(HOJE, time.min, tzinfo=fuso_local())
     eventos = [e for e in await calendario.get_events(
-        db, inicio, inicio + timedelta(days=7), usuario_mantenedor_e_token["usuario"]) if e.source == "vencimento"]
+        db, inicio, inicio + timedelta(days=7), usuario_mantenedor_e_token["usuario"], escopo=BET) if e.source == "vencimento"]
 
     assert [(e.start.date(), e.title) for e in eventos] == [
         (dias(3), f"Venc. {frota.sufixo} (2 itens)"),

@@ -1,9 +1,8 @@
 """
 Varredura das rotas dos nove módulos com registro de oficina (ADR-007).
 
-Cada rota depende de `get_escopo`, ou é exceção com o motivo escrito, ou está pendente
-para uma etapa de docs/backlog/oficinas/ROADMAP_OFICINAS.md. Rota nova sem classificação
-reprova.
+Cada rota depende de `get_escopo` ou é exceção com o motivo escrito. Rota nova sem
+classificação reprova.
 """
 
 import re
@@ -38,12 +37,15 @@ EXCECOES = {
         "DELETE /inspecoes/tipos/{tipo_id}",
     ),
     "Os tipos de inspeção são os mesmos para todas as oficinas.",
+) | dict.fromkeys(
+    (
+        "GET /api/v1/calendario/tipos", "POST /api/v1/calendario/tipos", "PUT /api/v1/calendario/tipos/{type_id}",
+        "DELETE /api/v1/calendario/tipos/{type_id}", "GET /api/v1/calendario/indisponiveis",
+        "POST /api/v1/calendario/eventos", "PUT /api/v1/calendario/eventos/{event_id}",
+        "DELETE /api/v1/calendario/eventos/{event_id}",
+    ),
+    "Férias, serviços e dispensas são de todos.",
 )
-
-# rota -> etapa que vai tratá-la
-PENDENTES = {
-    "pedidos": 5, "encarregado": 5, "dashboard": 5, "calendario": 5,
-}
 
 
 def _usa_escopo(dependencia) -> bool:
@@ -67,13 +69,13 @@ def test_toda_rota_esta_classificada():
     sem_filtro = [
         nome for modulo, nome, rota in rotas
         if not _usa_escopo(rota.dependant)
-        and not {modulo, nome} & (EXCECOES.keys() | PENDENTES.keys())
+        and not {modulo, nome} & EXCECOES.keys()
     ]
     assert not sem_filtro, f"Rotas sem filtro de oficina nem exceção escrita: {sem_filtro}"
 
 
 def test_lista_de_excecoes_nao_tem_sobra():
     nomes = {n for modulo, nome, _ in _rotas() for n in (modulo, nome)}
-    assert not (EXCECOES.keys() | PENDENTES.keys()) - nomes
+    assert not EXCECOES.keys() - nomes
     ja_filtradas = {nome for _, nome, rota in _rotas() if _usa_escopo(rota.dependant)}
-    assert not ja_filtradas & (EXCECOES.keys() | PENDENTES.keys()), "Rota filtrada não precisa de exceção."
+    assert not ja_filtradas & EXCECOES.keys(), "Rota filtrada não precisa de exceção."

@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 24/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `f3a9d6b1c874` · **41 tabelas de domínio** · 55 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `a7c2e5b8d914` · **41 tabelas de domínio** · 56 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -414,7 +414,7 @@ Catálogo global de tarefas.
 |---|---|---|
 | `id` | UUID | PK |
 | `titulo` | String(200) | NN |
-| `oficina` | String(3) | FK→oficinas.sigla(RESTRICT) · IX · NN |
+| `oficina` | String(10) | FK→oficinas.sigla(RESTRICT) · IX · NN |
 | `descricao` | Text | — |
 | `sistema` | String(100) | — |
 | `manual` | String(100) | — |
@@ -481,7 +481,7 @@ Oficinas que participam da inspeção e quando cada uma finalizou. A inspeção 
 | Coluna | Tipo | Restrições |
 |---|---|---|
 | `inspecao_id` | UUID | PK · FK→inspecoes.id(CASCADE) |
-| `oficina` | String(3) | PK · FK→oficinas.sigla(RESTRICT) |
+| `oficina` | String(10) | PK · FK→oficinas.sigla(RESTRICT) |
 | `finalizada_em` | DateTime tz | — |
 | `finalizada_por_id` | UUID | FK→usuarios.id(RESTRICT) |
 
@@ -493,7 +493,7 @@ Cópia das tarefas no momento da abertura, com a execução. A ordem recomeça e
 |---|---|---|
 | `id` | UUID | PK |
 | `inspecao_id` | UUID | FK→inspecoes.id(CASCADE) · NN |
-| `oficina` | String(3) | FK→oficinas.sigla(RESTRICT) · IX · NN |
+| `oficina` | String(10) | FK→oficinas.sigla(RESTRICT) · IX · NN |
 | `tarefa_catalogo_id` | UUID | FK→tarefas_catalogo.id(SET NULL) |
 | `ordem` | int | NN |
 | `titulo` | String(200) | NN |
@@ -550,7 +550,7 @@ Eventos do efetivo. Exclusão lógica por `deleted_at`.
 
 ### 11.1 `pedidos`
 
-Pedidos de material. Sem vínculo com o catálogo de equipamentos, por decisão de projeto.
+Pedidos de material. Sem vínculo com o catálogo de equipamentos, por decisão de projeto. A oficina vem do P/N ou da escolha de quem cadastra; em branco, o pedido é das duas.
 
 | Coluna | Tipo | Restrições |
 |---|---|---|
@@ -559,6 +559,7 @@ Pedidos de material. Sem vínculo com o catálogo de equipamentos, por decisão 
 | `aeronave_id` | UUID | FK→aeronaves.id(RESTRICT) · NN |
 | `part_number` | String(50) | NN |
 | `nomenclatura` | String(100) | NN |
+| `oficina` | String(10) | FK→oficinas.sigla(RESTRICT) · IX |
 | `tipo_pedido` | String(20) | NN · =NORMAL |
 | `numero_emergencia` | String(50) | — |
 | `quantidade` | int | NN · =1 |
@@ -713,6 +714,6 @@ Uma linha por realce, nota ou desenho.
 ## 16. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar f3a9d6b1c874
+python -m alembic heads       # deve mostrar a7c2e5b8d914
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```

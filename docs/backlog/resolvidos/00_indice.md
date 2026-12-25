@@ -217,3 +217,4 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [etapa_2_panes.md](modulo_oficinas/etapa_2_panes.md) — Código por oficina, pane em conjunto, mudança de oficina, etiquetas e pendência da outra oficina na Frota.
 - [etapa_3_vencimentos_inventario.md](modulo_oficinas/etapa_3_vencimentos_inventario.md) — Oficina no P/N, aviso por tipo de controle, planilhas do SILOMS por oficina e horas de voo com histórico.
 - [etapa_4_inspecoes.md](modulo_oficinas/etapa_4_inspecoes.md) — Tarefas por oficina, abertura para uma ou duas, "Finalizar" por oficina, Ordem e checklist de cada uma.
+- [etapa_5_pedidos_dashboard_ciencia.md](modulo_oficinas/etapa_5_pedidos_dashboard_ciencia.md) — Oficina do pedido pelo P/N, vencimentos do Calendário, partes no Dashboard e Ciência por oficina.

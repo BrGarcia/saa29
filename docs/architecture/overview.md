@@ -46,7 +46,7 @@ app/
     ├── templates/      # Jinja2
     └── static/         # CSS, JS, PDF.js e Service Worker
 config/manuais/         # Categorias e aviso de impressão dos manuais
-migrations/             # Alembic: 55 revisões, head f3a9d6b1c874
+migrations/             # Alembic: 56 revisões, head a7c2e5b8d914
 scripts/                # Banco, carga inicial, manutenção, manuais e PDFs
 tests/                  # Unidade, integração, segurança, arquitetura e manuais
 var/                    # Uploads, acervo e índice dos manuais (fora do Git)
@@ -77,7 +77,7 @@ As tabelas de cada domínio estão em [`Database.md`](Database.md) e as rotas em
 - `panes` e `inspecoes` atualizam o status da aeronave por `sincronizar_status_aeronave`.
 - `equipamentos` chama `vencimentos` para que um item novo herde os controles do seu PN.
 - `aeronaves`, `inspecoes` e `panes` formam um ciclo, contido por imports dentro de funções. Mover um deles para o topo do arquivo quebra a inicialização.
-- `pedidos` é independente do catálogo de equipamentos, por decisão de projeto.
+- `pedidos` é independente do catálogo de equipamentos, por decisão de projeto. A oficina do P/N chega pelo contrato `OficinaDoPnLookup` (`app/shared/contracts.py`), ligado em `bootstrap/dependencies.py`.
 
 ## 4. Inicialização e tarefas de fundo
 

@@ -78,13 +78,13 @@ Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RB
 - RF-42: executar, acrescentar e reordenar tarefas; finalizar a parte de cada oficina ou cancelar a inspeção.
 - RF-43: emitir em PDF a Ordem de Inspeção e o checklist de cada oficina.
 - RF-44: manter calendário do efetivo, com proteção de eventos particulares, datas previstas de entrega e vencimentos.
-- RF-45: resumir a situação da frota em um dashboard.
+- RF-45: resumir a situação da frota em um dashboard, com a parte de cada oficina.
 - RF-46: consultar o acervo técnico por navegação e busca no conteúdo, e abrir os PDFs.
 - RF-47: localizar o procedimento do FIM a partir da mensagem de falha.
 - RF-48: cadastrar publicações avulsas com anexos e aplicabilidade.
 - RF-49: atualizar os manuais pela tela, com comparação antes, volta à revisão anterior e consulta às edições antigas.
-- RF-50: controlar pedidos de material, normais e de emergência.
-- RF-51: permitir ao encarregado dar ciência das alterações recentes.
+- RF-50: controlar pedidos de material, normais e de emergência, com a oficina definida pelo P/N.
+- RF-51: permitir ao encarregado dar ciência das alterações recentes, por oficina.
 - RF-52: oferecer interface móvel para a linha de voo.
 - RF-53: exportar panes, inventário, inspeções e pedidos em CSV ou XLSX.
 - RF-54: guardar favoritos, histórico e anotações dos manuais, por militar.

@@ -17,3 +17,13 @@ class AeronaveLookupProtocol(Protocol):
 
     async def existe(self, db: AsyncSession, aeronave_id: uuid.UUID) -> bool:
         ...
+
+
+class OficinaDoPnLookup(Protocol):
+    """
+    Qual oficina controla um P/N, ou None se ele não está no cadastro. Quem responde é
+    Equipamentos; Pedidos usa sem importar aquele módulo (ADR-007).
+    """
+
+    async def __call__(self, db: AsyncSession, part_number: str) -> str | None:
+        ...

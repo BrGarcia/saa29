@@ -26,6 +26,7 @@
     const inputAeronave = document.getElementById("input-aeronave");
     const avisoAeronaveInativa = document.getElementById("aviso-aeronave-inativa");
     const inputNumeroPedido = document.getElementById("input-numero-pedido");
+    const inputOficina = document.getElementById("input-oficina");
     const inputPartNumber = document.getElementById("input-part-number");
     const inputNomenclatura = document.getElementById("input-nomenclatura");
     const inputQuantidade = document.getElementById("input-quantidade");
@@ -48,6 +49,9 @@
         return typeof window.hasPermission === "function" &&
             (window.hasPermission("ENCARREGADO") || window.hasPermission("INSPETOR"));
     }
+
+    /** Pedido sem oficina é das duas: altera quem atua em qualquer uma. */
+    const atuaNoPedido = (pedido) => (pedido.oficina ? Oficinas.podeAlterar(pedido.oficina) : Oficinas.atua().length > 0);
 
     function montarParams(incluirPaginacao) {
         const params = new URLSearchParams();
@@ -101,6 +105,9 @@
         if (!canManagePedidos()) {
             return '<span class="cell-muted">—</span>';
         }
+        if (!atuaNoPedido(pedido)) {
+            return '<span class="cell-muted">Só consulta</span>';
+        }
         if (modoExcluidos) {
             return `<button class="btn btn-outline-primary btn-sm" data-action="restaurar" data-id="${pedido.id}">Restaurar</button>`;
         }
@@ -132,8 +139,11 @@
             ? autoria("Excluído", pedido.excluido_por_trigrama, pedido.data_exclusao)
             : autoria("Restaurado", pedido.restaurado_por_trigrama, pedido.data_restauracao));
 
+        const mostrarOficina = Oficinas.varias() && (Oficinas.mostrarEtiquetas("PEDIDOS") || !pedido.oficina);
+
         const div = document.createElement("div");
         div.className = "pedido-expanded";
+        if (mostrarOficina) Oficinas.faixa(div, [pedido.oficina]);
         div.innerHTML = `
             <div class="pedido-row ${linhaClasse}">
                 <div>${badgeStatus(pedido.status)}</div>
@@ -142,7 +152,7 @@
                 <div>${badgeTipo(pedido.tipo_pedido)}</div>
                 <div class="cell-numero">${escapeHtml(pedido.numero_pedido)}</div>
                 <div class="${pedido.numero_emergencia ? "cell-emergencia" : "cell-muted"}">${pedido.numero_emergencia ? escapeHtml(pedido.numero_emergencia) : "—"}</div>
-                <div>${escapeHtml(pedido.nomenclatura)}</div>
+                <div>${mostrarOficina ? `${Oficinas.etiquetas([pedido.oficina])} ` : ""}${escapeHtml(pedido.nomenclatura)}</div>
                 <div class="cell-muted">${escapeHtml(pedido.part_number)}</div>
                 <div style="text-align: center; font-weight: 600;">${pedido.quantidade}</div>
                 <div style="text-align: right;">${acoesHtml(pedido, modoExcluidos)}</div>
@@ -237,8 +247,17 @@
         avisoAeronaveInativa.hidden = !opcao?.dataset.inativa;
     }
 
+    /** Quem atua em mais de uma pode escolher; quem atua em uma só, marcar como dela ou deixar em branco. */
+    function prepararOficina(atual) {
+        const siglas = Oficinas.atua();
+        Oficinas.preencherSelect(inputOficina, siglas, "Definir pelo P/N");
+        inputOficina.value = atual || "";
+        inputOficina.closest(".form-group").hidden = !Oficinas.varias();
+    }
+
     function abrirModalNovo() {
         formPedido.reset();
+        prepararOficina();
         inputPedidoId.value = "";
         modalPedidoTitulo.textContent = "Novo Pedido";
         inputAeronave.disabled = false;
@@ -249,6 +268,7 @@
 
     function abrirModalEditar(pedido) {
         formPedido.reset();
+        prepararOficina(pedido.oficina);
         inputPedidoId.value = pedido.id;
         modalPedidoTitulo.textContent = `Alterar Pedido ${pedido.numero_pedido}`;
         inputAeronave.value = pedido.aeronave_id;
@@ -282,17 +302,19 @@
             numero_emergencia: tipoPedido === "EMERGENCIA" ? inputEmergencia.value.trim() : null,
             observacao: inputObservacao.value.trim() || null,
         };
+        if (Oficinas.varias()) payload.oficina = inputOficina.value || null;
+        const deQuem = (pedido) => (Oficinas.varias() ? ` Oficina: ${Oficinas.nome(pedido.oficina)}.` : "");
 
         try {
             if (inputPedidoId.value) {
-                await apiFetch(`/pedidos/${inputPedidoId.value}`, { method: "PUT", body: payload });
-                showToast("Pedido atualizado.", "success");
+                const pedido = await apiFetch(`/pedidos/${inputPedidoId.value}`, { method: "PUT", body: payload });
+                showToast(`Pedido atualizado.${deQuem(pedido)}`, "success");
             } else {
-                await apiFetch("/pedidos/", {
+                const pedido = await apiFetch("/pedidos/", {
                     method: "POST",
                     body: { ...payload, aeronave_id: inputAeronave.value },
                 });
-                showToast("Pedido criado.", "success");
+                showToast(`Pedido criado.${deQuem(pedido)}`, "success");
             }
             fecharModalPedido();
             atualizarTudo();

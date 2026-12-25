@@ -237,7 +237,7 @@ Base: `/api/v1/calendario`
 | PUT | `/api/v1/calendario/tipos/{type_id}` | Adm | Atualizar tipo de evento |
 | DELETE | `/api/v1/calendario/tipos/{type_id}` | Adm | Excluir tipo de evento |
 | GET | `/api/v1/calendario/indisponiveis` | Todos | Militares indisponíveis hoje (oculta eventos particulares de terceiros para Man e Insp) |
-| GET | `/api/v1/calendario/eventos` | Todos | Listar eventos do período (censura eventos privados; agrega DPE e vencimentos) |
+| GET | `/api/v1/calendario/eventos` | Todos | Listar eventos do período (censura eventos privados; agrega DPE e os vencimentos das oficinas que a pessoa vê) |
 | POST | `/api/v1/calendario/eventos` | Todos | Criar evento |
 | PUT | `/api/v1/calendario/eventos/{event_id}` | Todos | Atualizar evento (dono, Enc ou Adm) |
 | DELETE | `/api/v1/calendario/eventos/{event_id}` | Todos | Excluir evento, com exclusão lógica (dono, Enc ou Adm) |
@@ -254,6 +254,7 @@ Base: `/dashboard`
 | GET | `/dashboard/resumo` | Todos | Resumo do Dashboard Central |
 | GET | `/dashboard/frota` | Todos | Frota agregada para o mobile |
 
+- Cada card conta só as oficinas que a pessoa vê na janela dele. `panes` e `vencimentos` trazem `por_oficina`; a pane em conjunto conta uma vez no total e aparece nas duas partes.
 - `/dashboard/frota` alimenta a tela inicial do mobile em uma única chamada.
 
 ## 11. Publicações
@@ -333,6 +334,7 @@ Base: `/pedidos`
 | POST | `/pedidos/{pedido_id}/restaurar` | Enc, Insp, Adm | Restaurar pedido excluído |
 
 - `numero_pedido` é digitado pelo usuário e único; repetição devolve 409.
+- **Oficina:** P/N do cadastro define a do pedido, e `oficina` só vale para os demais. P/N de oficina em que a pessoa não atua dá `403`. Pedido sem oficina aparece para todas, com o seletor em qualquer posição.
 - `EMERGENCIA` exige `numero_emergencia`. Cancelar exige motivo. Só pedidos `PENDENTE` podem ser editados, atendidos ou cancelados.
 - Aeronave inativa é aceita; a tela avisa.
 - A lista devolve o total no cabeçalho `X-Total-Count`. Exportação limitada a 10/min.
@@ -350,6 +352,8 @@ Base: `/api/v1/encarregado`
 | DELETE | `/api/v1/encarregado/ciencia/{ciencia_id}` | Enc, Adm | Desfazer uma ciência já registrada |
 
 - `/pendentes` traz até 100 itens por categoria e o total real de cada uma. Não há prazo.
+- **Oficina:** da pane, a que resolveu; da tarefa, a dela; do inventário e dos vencimentos, a do P/N. A tela consulta uma por vez, com `?oficina=`.
+- O lote vale para uma oficina: `oficina` é obrigatória para quem atua em mais de uma. Desfazer ignora as ciências de oficina em que a pessoa não atua.
 - O lote recebe em `ate` o `consultado_em` de `/pendentes`: o que foi registrado depois continua pendente.
 - A ciência vale para todos os usuários e pode ser desfeita.
 

@@ -289,7 +289,7 @@ async def test_aviso_do_tipo_de_controle_muda_a_situacao(client, db, criar_conta
 
 
 async def test_situacoes_por_oficina(db, frota):
-    todas = await vencimentos.listar_situacoes(db, None)
+    todas = await vencimentos.listar_situacoes(db, ("BET", "BEI"))
     assert {x.oficina for x in todas} == {"BET", "BEI"}
     assert {x.oficina for x in await vencimentos.listar_situacoes(db, ("BEI",))} == {"BEI"}
     assert await vencimentos.listar_situacoes(db, ()) == []

@@ -406,7 +406,7 @@ async def test_slots_vazios_do_dashboard_ignora_posicao_inativa(db: AsyncSession
     await c.slot(modelo, "P2")
 
     async def vazios() -> int:
-        return next(a.slots_vazios for a in await get_frota_agregada(db) if a.aeronave_id == str(anv.id))
+        return next(a.slots_vazios for a in await get_frota_agregada(db, BET) if a.aeronave_id == str(anv.id))
 
     antes = await vazios()
     await c.instalar(anv, s1, "1")

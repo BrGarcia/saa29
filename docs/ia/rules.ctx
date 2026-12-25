@@ -55,7 +55,7 @@ inspecoes:
 
 calendario:
 - RN-C01: Evento particular de terceiro aparece como "Particular", sem notas, dono nem tipo, para quem não é Encarregado nem Administrador.
-- RN-C02: O calendário também mostra, só para leitura, a DPE das inspeções ativas (source=inspecao) e os vencimentos (source=vencimento, um por aeronave e dia).
+- RN-C02: O calendário também mostra, só para leitura, a DPE das inspeções ativas (source=inspecao) e os vencimentos (source=vencimento, um por aeronave, dia e oficina, só das que a pessoa vê).
 - RN-C03: Data de entrada sem fuso = hora da unidade, convertida para UTC.
 - RN-C04: O dono, o Encarregado e o Administrador editam e excluem. As indisponibilidades do efetivo vêm só daqui.
 
@@ -70,6 +70,7 @@ manuais_e_avulsas:
 
 pedidos:
 - RN-PED01: Independente do catálogo e do inventário: P/N e nomenclatura são texto livre.
+- RN-PED07: P/N do cadastro (ou outra versão dele) define a oficina; de oficina em que a pessoa não atua, 403. Fora do cadastro, a pessoa escolhe ou deixa em branco, e o pedido é das duas.
 - RN-PED02: numero_pedido é o emitido pelo sistema da FAB, digitado e único (409).
 - RN-PED03: EMERGENCIA exige numero_emergencia; NORMAL grava nulo.
 - RN-PED04: Só PENDENTE é editado, atendido ou cancelado. ATENDIDO e CANCELADO são finais.
@@ -78,6 +79,7 @@ pedidos:
 
 encarregado:
 - RN-ENC01: Encarregado e Administrador dão ciência, por item ou categoria, e podem desfazer; todos consultam. Vale para todos, sem prazo. Até 100 itens por categoria na tela, com o total real. Instalação sem autor (carga inicial) não entra.
+- RN-ENC02: A oficina é a da pane que resolveu, a da tarefa ou a do P/N. Lote sempre de uma oficina. Origem nova entra em _ORIGENS com a coluna da oficina.
 
 sessao:
 - RN-11: Refresh token trocado a cada uso. Reuso depois de 30 s encerra todas as sessões do usuário.

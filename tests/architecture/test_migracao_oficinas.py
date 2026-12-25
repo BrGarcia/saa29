@@ -136,6 +136,20 @@ def test_etapa_4_inspecoes_da_bet_e_concluidas_ja_finalizadas(banco):
     assert banco.sql("SELECT COUNT(*) FROM inspecao_tarefas") == [(3,)]
 
 
+def test_etapa_5_pedidos_da_bet(banco):
+    banco.sql(
+        "INSERT INTO aeronaves (id, serial_number, matricula, modelo, status, horas_voo_total, created_at) "
+        "VALUES (?, '1', '5900', 'A-29', 'DISPONIVEL', 0, ?)", "d" * 32, AGORA)
+    banco.sql(
+        "INSERT INTO pedidos (id, numero_pedido, aeronave_id, part_number, nomenclatura, tipo_pedido, quantidade, status, "
+        "data_pedido, solicitante_id, ativo, created_at) VALUES (?, '7', ?, 'PN', 'X', 'NORMAL', 1, 'PENDENTE', "
+        "'2026-12-01', ?, 1, ?)", "f" * 32, "d" * 32, "a" * 32, AGORA)
+    banco.alembic("upgrade", "a7c2e5b8d914")
+    assert banco.sql("SELECT oficina FROM pedidos") == [("BET",)]
+    banco.alembic("downgrade", ANTES)
+    assert banco.sql("SELECT numero_pedido FROM pedidos") == [("7",)]
+
+
 def test_banco_de_teste_e_uma_copia(banco, tmp_path):
     """O script só lê o banco em uso. A cópia tem a Elétrica ativa e as contas fictícias."""
     antes = (tmp_path / "antigo.db").read_bytes()

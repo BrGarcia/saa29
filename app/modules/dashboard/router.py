@@ -4,7 +4,7 @@ Endpoints REST do módulo Dashboard Central.
 """
 
 from fastapi import APIRouter, status
-from app.bootstrap.dependencies import DBSession, CurrentUser
+from app.bootstrap.dependencies import CurrentUser, DBSession, EscopoAtual
 from app.modules.dashboard import service
 from app.modules.dashboard.schemas import DashboardResumo, FrotaAgregadaItem
 
@@ -26,9 +26,10 @@ router = APIRouter()
 async def get_dashboard_resumo(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
 ) -> DashboardResumo:
     """Endpoint do Dashboard — acessível a qualquer usuário autenticado."""
-    return await service.get_dashboard_resumo(db)
+    return await service.get_dashboard_resumo(db, escopo)
 
 
 @router.get(
@@ -46,7 +47,8 @@ async def get_dashboard_resumo(
 async def get_frota_agregada_endpoint(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
 ) -> list[FrotaAgregadaItem]:
     """Endpoint consumido por GET /m/ (frota_mobile.js) — sem paginação, a
     frota é pequena (um esquadrão local, RN-14)."""
-    return await service.get_frota_agregada(db)
+    return await service.get_frota_agregada(db, escopo)

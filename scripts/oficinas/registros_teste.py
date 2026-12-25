@@ -20,6 +20,7 @@ from app.modules.oficinas.models import Oficina
 from app.modules.panes import service as panes
 from app.modules.panes.models import SistemaAta
 from app.modules.panes.schemas import PaneCreate
+from app.modules.pedidos.models import Pedido
 from app.modules.vencimentos.models import ControleVencimento, EquipamentoControle, TipoControle
 from app.shared.core.enums import Janela
 from app.shared.core.escopo import Escopo
@@ -75,8 +76,11 @@ async def criar_panes(db: AsyncSession, contas: dict[str, Usuario], aeronave: Ae
         )
 
 
-async def criar_equipamentos(db: AsyncSession, aeronave: Aeronave) -> None:
-    """Um P/N de cada oficina com posição, item instalado e controle: o da BEI vence em 10 dias."""
+async def criar_equipamentos(db: AsyncSession, aeronave: Aeronave, autor: Usuario | None = None) -> None:
+    """
+    Um P/N de cada oficina com posição, item instalado e controle: o da BEI vence em 10 dias.
+    Com `autor`, a instalação aparece na Ciência; sem ele, é tratada como carga inicial.
+    """
     tipo = TipoControle(id=uuid.uuid4(), nome="TESTE", descricao="Controle fictício")
     db.add(tipo)
     for oficina, nome, dias in (("BET", "RADIO", 200), ("BEI", "FAROL", 10)):
@@ -90,7 +94,9 @@ async def criar_equipamentos(db: AsyncSession, aeronave: Aeronave) -> None:
         db.add_all([item, slot, EquipamentoControle(modelo_id=modelo.id, tipo_controle_id=tipo.id, periodicidade_meses=12)])
         await db.flush()
         db.add_all([
-            Instalacao(item_id=item.id, slot_id=slot.id, aeronave_id=aeronave.id, data_instalacao=date(2026, 1, 1)),
+            Instalacao(
+                item_id=item.id, slot_id=slot.id, aeronave_id=aeronave.id, data_instalacao=date(2026, 1, 1),
+                usuario_id=autor.id if autor else None),
             ControleVencimento(
                 item_id=item.id, tipo_controle_id=tipo.id, status="OK", data_ultima_exec=date(2026, 1, 1),
                 data_vencimento=hoje_local() + timedelta(days=dias)),
@@ -114,6 +120,17 @@ async def criar_inspecao(db: AsyncSession, contas: dict[str, Usuario], aeronave:
     )
 
 
+def criar_pedidos(db: AsyncSession, contas: dict[str, Usuario], aeronave: Aeronave) -> None:
+    """Um de cada oficina e um sem oficina, que é das duas."""
+    db.add_all(
+        Pedido(
+            numero_pedido=f"TESTE-{oficina or 'LIVRE'}", aeronave_id=aeronave.id, part_number=pn, nomenclatura=nome,
+            oficina=oficina, solicitante_id=contas["t.enc"].id)
+        for oficina, pn, nome in (
+            ("BET", "TESTE-BET-01", "RADIO"), ("BEI", "TESTE-BEI-01", "FAROL"), (None, "ABRAC-10", "ABRACADEIRA"))
+    )
+
+
 async def preparar(db: AsyncSession, senha: str) -> None:
     """Ativa a Elétrica e cria as contas e os registros fictícios."""
     await db.execute(update(Oficina).where(Oficina.sigla == "BEI").values(ativa=True))
@@ -121,6 +138,7 @@ async def preparar(db: AsyncSession, senha: str) -> None:
     aeronaves = (await db.scalars(select(Aeronave).order_by(Aeronave.matricula).limit(2))).all()
     if aeronaves:
         await criar_panes(db, contas, aeronaves[0])
-        await criar_equipamentos(db, aeronaves[0])
+        await criar_equipamentos(db, aeronaves[0], contas["t.enc"])
+        criar_pedidos(db, contas, aeronaves[0])
         # A inspeção muda a situação da aeronave: fica em outra, se houver.
         await criar_inspecao(db, contas, aeronaves[-1])

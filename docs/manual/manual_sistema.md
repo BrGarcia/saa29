@@ -15,7 +15,7 @@ O **SAA29 (Sistema de Gestão de Panes – Eletrônica A-29)** foi desenvolvido 
 ## 2. Visão Geral dos Módulos
 
 ### 📊 Dashboard
-Resumo da situação: status de cada aeronave, panes críticas, vencimentos, inspeções ativas, calendário da semana e quem está indisponível hoje.
+Resumo da situação: status de cada aeronave, panes críticas, vencimentos, inspeções ativas, calendário da semana e quem está indisponível hoje. Quem acompanha as duas oficinas vê, embaixo de cada total, a parte de cada uma.
 
 ### ✈️ Frota (Aeronaves)
 Consulta das aeronaves. O status muda sozinho:
@@ -51,10 +51,10 @@ Manuais técnicos da aeronave, no ícone **Manuais** do menu: navegação por ma
 Nos detalhes da pane, o cartão **Procedimentos do FIM** leva direto ao procedimento: digite a mensagem mostrada na aeronave, como `ADC 001`, ou escolha na lista do ATA.
 
 ### 🧾 Central de Pedidos
-Acompanhamento dos pedidos de material. O número é o emitido pelo sistema da FAB; aqui ele é apenas transcrito. Marcar como atendido não altera o inventário. Pedido excluído pode ser restaurado em **Ver excluídos**.
+Acompanhamento dos pedidos de material. O número é o emitido pelo sistema da FAB; aqui ele é apenas transcrito. Marcar como atendido não altera o inventário. A oficina vem do P/N; se ele não estiver no cadastro, escolha ou deixe em branco, e o pedido aparece para as duas. Pedido excluído pode ser restaurado em **Ver excluídos**.
 
 ### 👁️ Ciência de Alterações
-Lista o que mudou em panes, inspeções, inventário e vencimentos. O item fica ali até o Encarregado dar ciência, um a um ou com **Dar ciência em todos**, por categoria. Os demais podem consultar.
+Lista o que mudou em panes, inspeções, inventário e vencimentos. O item fica ali até o Encarregado dar ciência, um a um ou com **Dar ciência em todos**, por categoria e por oficina. Os demais podem consultar.
 
 ### 📱 Celular (`/m/`)
 Versão para a linha de voo. Cada aeronave tem quatro abas: Panes, Inspeções, Vencimentos e Inventário. Pode ser instalada na tela inicial, mas **precisa de conexão** para gravar.

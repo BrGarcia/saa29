@@ -7,6 +7,7 @@
  * @property {string} start
  * @property {string} end
  * @property {string} [source]
+ * @property {string | null} [oficina] Só nos vencimentos.
  * @property {string} [owner_trigram]
  * @property {string} [owner_user_id]
  * @property {string} [event_type_id]
@@ -366,12 +367,20 @@ function eventsBetween(events, start, end) {
 }
 
 /**
+ * @param {CalendarEvent} event
+ * @returns {string} "BET · Venc. 5902 ELT CRI", para quem vê mais de uma oficina.
+ */
+function tituloDoVencimento(event) {
+    return Oficinas.mostrarEtiquetas("VENCIMENTOS") ? `${event.oficina} · ${event.title}` : event.title;
+}
+
+/**
  * Texto do evento. O vencimento é da aeronave: não tem militar.
  * @param {CalendarEvent} event
  * @returns {string}
  */
 function eventLabel(event) {
-    if (event.source === "vencimento") return event.title;
+    if (event.source === "vencimento") return tituloDoVencimento(event);
     return `[ ${event.owner_trigram || "---"} ] ${event.title}`;
 }
 
@@ -404,7 +413,7 @@ function renderEventChip(event) {
     chip.className = `calendar-event-chip source-${event.source || "calendario"}`;
     chip.style.borderLeftColor = event.backgroundColor || "var(--primary-color)";
     chip.textContent = eventLabel(event);
-    if (event.source === "vencimento") chip.title = [event.title, event.notes].filter(Boolean).join(": ");
+    if (event.source === "vencimento") chip.title = [tituloDoVencimento(event), event.notes].filter(Boolean).join(": ");
     chip.addEventListener("click", (e) => {
         e.stopPropagation();
         openEditModal(event);

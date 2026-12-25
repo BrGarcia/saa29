@@ -87,14 +87,14 @@ A prorrogação exige o número do documento. A execução com data anterior à 
 | Executar tarefa do checklist, inclusive em nome de outro militar | ✅ | ✅ | ✅ | ✅ |
 | Adicionar tarefa avulsa | ✅ | ✅ | ✅ | ✅ |
 | Abrir, editar e finalizar a inspeção; incluir outra oficina | ❌ | ✅ | ✅ | ✅ |
-| Cancelar a inspeção ² | ❌ | ✅ | ✅ | ✅ |
+| Cancelar a inspeção ³ | ❌ | ✅ | ✅ | ✅ |
 | Gerenciar tipos, modelos e catálogo de tarefas ¹ | ❌ | ✅ | ❌ | ✅ |
 
 A tarefa avulsa é liberada a todos por ser requisito de segurança de voo.
 
 Cada tarefa tem oficina: só altera quem atua nela, e cada oficina finaliza a sua parte.
 
-² Inspeção de duas oficinas só é cancelada por quem atua nas duas, ou pelo Administrador.
+³ Inspeção de duas oficinas só é cancelada por quem atua nas duas, ou pelo Administrador.
 
 ### Calendário
 
@@ -124,6 +124,8 @@ Em `/manuais`, favoritos, histórico e anotações são de cada militar: ningué
 | Criar, editar, atender e cancelar pedidos | ❌ | ✅ | ✅ | ✅ |
 | Ver alterações pendentes de ciência | ✅ | ✅ | ✅ | ✅ |
 | Registrar ou desfazer ciência | ❌ | ✅ | ❌ | ✅ |
+
+Pedido e ciência seguem a oficina do registro. O "Dar ciência em todos" vale para uma oficina por vez.
 
 ² Entrar, renovar a sessão e sair não exigem sessão válida.
 

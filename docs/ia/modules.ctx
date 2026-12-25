@@ -11,7 +11,7 @@
 - app/modules/calendario: events, event types, privacy, unavailable today; adds DPE and vencimentos as read-only
 - app/modules/dashboard: read-only summary, no tables (see dashboard.ctx)
 - app/modules/encarregado: acknowledgement of changes; read-only over other modules
-- app/modules/pedidos: standalone orders; no link to equipamentos or vencimentos by design
+- app/modules/pedidos: standalone orders; no link to equipamentos or vencimentos by design (workshop of a PN via app/shared/contracts.py OficinaDoPnLookup)
 - app/modules/publicacoes: only avulsas (avulsas.py, router.py). The old manuals module was removed; git tag modulo-publicacoes-antigo
 - app/modules/manuais (ADR-006):
   - read: leitura_pdf (only file that knows the PDF libraries), extracao, varredura, catalogo, links, falhas (FIM), relatorio

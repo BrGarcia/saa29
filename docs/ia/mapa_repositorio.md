@@ -27,7 +27,7 @@ app/modules (models, schemas, service, router, except as noted):
 - publicacoes: avulsas.py instead of service.py
 - manuais: see modules.ctx
 
-app/shared: core/, middleware/, services/image/, exporter.py, contracts.py (unused)
+app/shared: core/, middleware/, services/image/, exporter.py, contracts.py (OficinaDoPnLookup: pedidos -> equipamentos)
 
 app/web:
 - pages/: router.py (desktop), mobile_router.py (/m)

@@ -54,6 +54,10 @@ class Pedido(Base):
 
     part_number: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     nomenclatura: Mapped[str] = mapped_column(String(100), nullable=False)
+    # Vazia quando o P/N não está no cadastro e ninguém escolheu: o pedido é das duas.
+    oficina: Mapped[str | None] = mapped_column(
+        ForeignKey("oficinas.sigla", ondelete="RESTRICT"), nullable=True, index=True
+    )
 
     tipo_pedido: Mapped[str] = mapped_column(String(20), nullable=False, default=TipoPedido.NORMAL.value)
     numero_emergencia: Mapped[str | None] = mapped_column(String(50), nullable=True)

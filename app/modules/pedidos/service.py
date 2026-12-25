@@ -6,7 +6,7 @@ vida administrativo/logístico (feature_controle_pedidos.md v2.0, §4).
 
 import uuid
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import case, false, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -22,10 +22,14 @@ from app.modules.pedidos.schemas import (
     PedidoResumo,
     PedidoUpdate,
 )
+from app.shared.contracts import OficinaDoPnLookup
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.db_utils import contem_texto
-from app.shared.core.enums import StatusPedido, TipoPedido
+from app.shared.core.enums import Janela, StatusPedido, TipoPedido
+from app.shared.core.escopo import Escopo
 from app.shared.core.tempo import agora_utc, hoje_local
+
+NAO_ENCONTRADO = "Pedido não encontrado."
 
 _RELACOES_EAGER = (
     selectinload(Pedido.aeronave),
@@ -50,6 +54,7 @@ def _to_out(pedido: Pedido) -> PedidoOut:
         aeronave_matricula=pedido.aeronave.matricula if pedido.aeronave else "",
         part_number=pedido.part_number,
         nomenclatura=pedido.nomenclatura,
+        oficina=pedido.oficina,
         tipo_pedido=pedido.tipo_pedido,
         numero_emergencia=pedido.numero_emergencia,
         status=pedido.status,
@@ -87,9 +92,37 @@ async def _numero_pedido_em_uso(
     return (await db.execute(query.limit(1))).scalar_one_or_none() is not None
 
 
-def _query_base(filtros: FiltroPedido | None):
-    """Monta o SELECT + WHERE compartilhado por listagem, contagem e resumo."""
+async def _definir_oficina(
+    db: AsyncSession, part_number: str, informada: str | None, escopo: Escopo, oficina_do_pn: OficinaDoPnLookup
+) -> str | None:
+    """Quem define é o P/N. Fora do cadastro, vale a escolha da pessoa ou nenhuma."""
+    do_pn = await oficina_do_pn(db, part_number)
+    if do_pn:
+        escopo.exigir_ativas([do_pn])
+        if do_pn not in escopo.atua:
+            raise domain_exc.PermissaoNegadaError(
+                f"O P/N {part_number} é da oficina {do_pn}, e você não atua nela. O pedido precisa ser feito por quem atua."
+            )
+        if informada and informada != do_pn:
+            raise domain_exc.ConflitoNegocioError(f"O P/N {part_number} é da oficina {do_pn}.")
+        return do_pn
+    if informada:
+        return escopo.oficina_do_registro(informada)
+    # Com uma só ativa, não há o que escolher.
+    return escopo.ativas[0] if len(escopo.ativas) == 1 else None
+
+
+def _query_base(filtros: FiltroPedido | None, escopo: Escopo):
+    """Monta o SELECT + WHERE compartilhado por listagem, contagem e resumo.
+
+    Pedido sem oficina é das duas: aparece para quem vê alguma, com o seletor em
+    qualquer posição.
+    """
     query = select(Pedido)
+    if escopo.permitidas(Janela.PEDIDOS):
+        query = query.where(or_(Pedido.oficina.in_(escopo.visiveis(Janela.PEDIDOS)), Pedido.oficina.is_(None)))
+    else:
+        query = query.where(false())
 
     mostrar_excluidos = filtros.excluidos if filtros else False
     if mostrar_excluidos:
@@ -117,7 +150,13 @@ def _query_base(filtros: FiltroPedido | None):
     return query
 
 
-async def criar_pedido(db: AsyncSession, dados: PedidoCreate, solicitante_id: uuid.UUID) -> Pedido:
+async def criar_pedido(
+    db: AsyncSession,
+    dados: PedidoCreate,
+    solicitante_id: uuid.UUID,
+    escopo: Escopo,
+    oficina_do_pn: OficinaDoPnLookup,
+) -> Pedido:
     """Cria um novo pedido. Status inicial sempre PENDENTE (RN-05).
 
     RN-02: `numero_pedido` é informado manualmente pelo usuário — é o número
@@ -141,6 +180,7 @@ async def criar_pedido(db: AsyncSession, dados: PedidoCreate, solicitante_id: uu
     if dados.tipo_pedido == TipoPedido.NORMAL:
         numero_emergencia = None
 
+    oficina = await _definir_oficina(db, dados.part_number, dados.oficina, escopo, oficina_do_pn)
     if await _numero_pedido_em_uso(db, dados.numero_pedido):
         raise domain_exc.ConflitoNegocioError(
             f"Já existe um pedido com o número '{dados.numero_pedido}'."
@@ -151,6 +191,7 @@ async def criar_pedido(db: AsyncSession, dados: PedidoCreate, solicitante_id: uu
         aeronave_id=dados.aeronave_id,
         part_number=dados.part_number,
         nomenclatura=dados.nomenclatura,
+        oficina=oficina,
         tipo_pedido=dados.tipo_pedido.value,
         numero_emergencia=numero_emergencia,
         quantidade=dados.quantidade,
@@ -174,9 +215,9 @@ async def criar_pedido(db: AsyncSession, dados: PedidoCreate, solicitante_id: uu
     return pedido
 
 
-async def listar_pedidos(db: AsyncSession, filtros: FiltroPedido) -> tuple[list[Pedido], int]:
+async def listar_pedidos(db: AsyncSession, filtros: FiltroPedido, escopo: Escopo) -> tuple[list[Pedido], int]:
     """Lista pedidos com filtros e paginação. Retorna (itens, total)."""
-    query = _query_base(filtros)
+    query = _query_base(filtros, escopo)
 
     # `maintain_column_froms=True`: sem isso, with_only_columns recalcula o
     # FROM a partir apenas das novas colunas — como func.count(Pedido.id)
@@ -197,10 +238,10 @@ async def listar_pedidos(db: AsyncSession, filtros: FiltroPedido) -> tuple[list[
     return itens, int(total)
 
 
-async def obter_resumo(db: AsyncSession, filtros: FiltroPedido) -> PedidoResumo:
+async def obter_resumo(db: AsyncSession, filtros: FiltroPedido, escopo: Escopo) -> PedidoResumo:
     """Contadores agregados para os cards de resumo — respeita os mesmos
     filtros da listagem (exceto paginação), numa única query."""
-    base = _query_base(filtros)
+    base = _query_base(filtros, escopo)
     agregada = base.with_only_columns(
         func.count().label("total"),
         func.sum(case((Pedido.status == StatusPedido.PENDENTE.value, 1), else_=0)).label("pendentes"),
@@ -220,25 +261,38 @@ async def obter_resumo(db: AsyncSession, filtros: FiltroPedido) -> PedidoResumo:
     )
 
 
-async def _buscar_pedido_por_id(
-    db: AsyncSession, pedido_id: uuid.UUID, incluir_inativos: bool = False
-) -> Pedido | None:
+def _oficinas_do(pedido: Pedido, escopo: Escopo) -> tuple[str, ...]:
+    """Pedido sem oficina é das duas."""
+    return (pedido.oficina,) if pedido.oficina else escopo.ativas
+
+
+async def buscar_pedido(
+    db: AsyncSession, pedido_id: uuid.UUID, escopo: Escopo, incluir_inativos: bool = False
+) -> Pedido:
+    """Raises: EntidadeNaoEncontradaError, também para o pedido de oficina que a pessoa não vê."""
     query = select(Pedido).where(Pedido.id == pedido_id).options(*_RELACOES_EAGER)
     if not incluir_inativos:
         query = query.where(Pedido.ativo == True)  # noqa: E712
-    result = await db.execute(query)
-    return result.scalar_one_or_none()
+    pedido = (await db.execute(query)).scalar_one_or_none()
+    if pedido is None:
+        raise domain_exc.EntidadeNaoEncontradaError(NAO_ENCONTRADO)
+    escopo.exigir_visao(Janela.PEDIDOS, _oficinas_do(pedido, escopo), NAO_ENCONTRADO)
+    return pedido
 
 
-async def buscar_pedido(db: AsyncSession, pedido_id: uuid.UUID, incluir_inativos: bool = False) -> Pedido | None:
-    return await _buscar_pedido_por_id(db, pedido_id, incluir_inativos=incluir_inativos)
+async def _abrir_para_alterar(
+    db: AsyncSession, pedido_id: uuid.UUID, escopo: Escopo, incluir_inativos: bool = False
+) -> Pedido:
+    pedido = await buscar_pedido(db, pedido_id, escopo, incluir_inativos)
+    escopo.exigir_atuacao(Janela.PEDIDOS, _oficinas_do(pedido, escopo), NAO_ENCONTRADO)
+    return pedido
 
 
-async def editar_pedido(db: AsyncSession, pedido_id: uuid.UUID, dados: PedidoUpdate) -> Pedido:
+async def editar_pedido(
+    db: AsyncSession, pedido_id: uuid.UUID, dados: PedidoUpdate, escopo: Escopo, oficina_do_pn: OficinaDoPnLookup
+) -> Pedido:
     """RN-09: apenas pedidos PENDENTE podem ser editados."""
-    pedido = await _buscar_pedido_por_id(db, pedido_id)
-    if not pedido:
-        raise domain_exc.EntidadeNaoEncontradaError("Pedido não encontrado.")
+    pedido = await _abrir_para_alterar(db, pedido_id, escopo)
 
     if StatusPedido(pedido.status) != StatusPedido.PENDENTE:
         raise domain_exc.ConflitoNegocioError(
@@ -251,6 +305,14 @@ async def editar_pedido(db: AsyncSession, pedido_id: uuid.UUID, dados: PedidoUpd
                 f"Já existe um pedido com o número '{dados.numero_pedido}'."
             )
         pedido.numero_pedido = dados.numero_pedido
+    # A oficina só é revista se o P/N ou ela mesma mudar.
+    escolheu = "oficina" in dados.model_fields_set
+    outro_pn = dados.part_number is not None and dados.part_number != pedido.part_number
+    if outro_pn or (escolheu and dados.oficina != pedido.oficina):
+        definida = await _definir_oficina(
+            db, dados.part_number or pedido.part_number, dados.oficina, escopo, oficina_do_pn
+        )
+        pedido.oficina = definida if escolheu else definida or pedido.oficina
     if dados.part_number is not None:
         pedido.part_number = dados.part_number
     if dados.nomenclatura is not None:
@@ -285,12 +347,10 @@ async def editar_pedido(db: AsyncSession, pedido_id: uuid.UUID, dados: PedidoUpd
     return pedido
 
 
-async def atender_pedido(db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uuid.UUID) -> Pedido:
+async def atender_pedido(db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uuid.UUID, escopo: Escopo) -> Pedido:
     """RN-10/RN-11: marcação puramente administrativa — não escreve em
     nenhuma outra tabela (inventário/instalações permanecem intocados)."""
-    pedido = await _buscar_pedido_por_id(db, pedido_id)
-    if not pedido:
-        raise domain_exc.EntidadeNaoEncontradaError("Pedido não encontrado.")
+    pedido = await _abrir_para_alterar(db, pedido_id, escopo)
 
     if StatusPedido(pedido.status) != StatusPedido.PENDENTE:
         raise domain_exc.ConflitoNegocioError(
@@ -307,12 +367,10 @@ async def atender_pedido(db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uui
 
 
 async def cancelar_pedido(
-    db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uuid.UUID, dados: PedidoCancelar
+    db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uuid.UUID, dados: PedidoCancelar, escopo: Escopo
 ) -> Pedido:
     """RN-10/RN-12: cancelamento exige motivo e só é permitido a partir de PENDENTE."""
-    pedido = await _buscar_pedido_por_id(db, pedido_id)
-    if not pedido:
-        raise domain_exc.EntidadeNaoEncontradaError("Pedido não encontrado.")
+    pedido = await _abrir_para_alterar(db, pedido_id, escopo)
 
     if StatusPedido(pedido.status) != StatusPedido.PENDENTE:
         raise domain_exc.ConflitoNegocioError(
@@ -329,11 +387,9 @@ async def cancelar_pedido(
     return pedido
 
 
-async def excluir_pedido(db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uuid.UUID) -> Pedido:
+async def excluir_pedido(db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uuid.UUID, escopo: Escopo) -> Pedido:
     """RN-13: soft delete. Idempotência — já inativo é conflito."""
-    pedido = await _buscar_pedido_por_id(db, pedido_id, incluir_inativos=True)
-    if not pedido:
-        raise domain_exc.EntidadeNaoEncontradaError("Pedido não encontrado.")
+    pedido = await _abrir_para_alterar(db, pedido_id, escopo, incluir_inativos=True)
 
     if not pedido.ativo:
         raise domain_exc.ConflitoNegocioError("Pedido já está excluído.")
@@ -346,11 +402,11 @@ async def excluir_pedido(db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uui
     return pedido
 
 
-async def restaurar_pedido(db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uuid.UUID) -> Pedido:
+async def restaurar_pedido(
+    db: AsyncSession, pedido_id: uuid.UUID, usuario_id: uuid.UUID, escopo: Escopo
+) -> Pedido:
     """RN-13: restaura um pedido soft-deleted. Idempotência — já ativo é conflito."""
-    pedido = await _buscar_pedido_por_id(db, pedido_id, incluir_inativos=True)
-    if not pedido:
-        raise domain_exc.EntidadeNaoEncontradaError("Pedido não encontrado.")
+    pedido = await _abrir_para_alterar(db, pedido_id, escopo, incluir_inativos=True)
 
     if pedido.ativo:
         raise domain_exc.ConflitoNegocioError("Pedido já está ativo.")

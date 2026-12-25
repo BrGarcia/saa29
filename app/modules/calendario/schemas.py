@@ -121,6 +121,7 @@ class CalendarEventPayload(BaseModel):
     owner_trigram: str | None
     notes: str | None = None
     source: str = "calendario"
+    oficina: str | None = Field(None, description="Só nos vencimentos.")
     event_type_id: uuid.UUID | None = None
     owner_user_id: uuid.UUID | None = None
     can_edit: bool = False

@@ -35,6 +35,7 @@ class PedidoCreate(BaseModel):
     aeronave_id: uuid.UUID
     part_number: Texto = Field(..., max_length=50)
     nomenclatura: Texto = Field(..., max_length=100)
+    oficina: TextoOpcional = Field(None, description="Só para P/N fora do cadastro. Em branco, o pedido é das duas.")
     tipo_pedido: TipoPedido = TipoPedido.NORMAL
     numero_emergencia: TextoOpcional = Field(None, max_length=50)
     quantidade: int = Field(default=1, ge=1, le=999)
@@ -56,14 +57,15 @@ class PedidoUpdate(BaseModel):
     `extra="forbid"`: mesma proteção usada em PaneUpdate contra campos
     desconhecidos silenciosamente ignorados.
 
-    Campo ausente não muda. `observacao` e `numero_emergencia` enviados vazios
-    ou nulos são apagados; nos demais, nulo equivale a ausente.
+    Campo ausente não muda. `observacao`, `numero_emergencia` e `oficina` enviados
+    vazios ou nulos são apagados; nos demais, nulo equivale a ausente.
     """
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     numero_pedido: Texto | None = Field(None, max_length=50)
     part_number: Texto | None = Field(None, max_length=50)
     nomenclatura: Texto | None = Field(None, max_length=100)
+    oficina: TextoOpcional = None
     tipo_pedido: TipoPedido | None = None
     numero_emergencia: TextoOpcional = Field(None, max_length=50)
     quantidade: int | None = Field(None, ge=1, le=999)
@@ -93,6 +95,7 @@ class PedidoOut(BaseModel):
     aeronave_matricula: str
     part_number: str
     nomenclatura: str
+    oficina: str | None
     tipo_pedido: str
     numero_emergencia: str | None
     status: str

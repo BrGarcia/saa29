@@ -93,7 +93,7 @@ class SituacaoVencimento:
     oficina: str
 
 
-async def listar_situacoes(db: AsyncSession, oficinas: Iterable[str] | None) -> list[SituacaoVencimento]:
+async def listar_situacoes(db: AsyncSession, oficinas: Iterable[str]) -> list[SituacaoVencimento]:
     """Situação dos controles instalados das oficinas, com o mesmo recorte da matriz:
     aeronaves não inativas, posições ativas e os controles que o P/N da posição
     exige. Controle exigido que o item não tem conta como vencido.
@@ -122,11 +122,10 @@ async def listar_situacoes(db: AsyncSession, oficinas: Iterable[str] | None) -> 
             Instalacao.data_remocao.is_(None),
             SlotInventario.ativo.is_(True),
             Aeronave.status != StatusAeronave.INATIVA,
+            ModeloEquipamento.oficina.in_(tuple(oficinas)),
         )
         .order_by(Aeronave.matricula, SlotInventario.nome_posicao, TipoControle.nome)
     )
-    if oficinas is not None:
-        consulta = consulta.where(ModeloEquipamento.oficina.in_(tuple(oficinas)))
     hoje = hoje_local()
     return [
         SituacaoVencimento(

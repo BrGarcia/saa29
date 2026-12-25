@@ -7,7 +7,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Query, status
 
-from app.bootstrap.dependencies import AdminRequired, CurrentUser, DBSession
+from app.bootstrap.dependencies import AdminRequired, CurrentUser, DBSession, EscopoAtual
 from app.modules.calendario import schemas, service
 from app.shared.core.tempo import entrada_em_utc
 
@@ -77,6 +77,7 @@ async def listar_indisponiveis(db: DBSession, usuario_atual: CurrentUser) -> lis
 async def listar_eventos(
     db: DBSession,
     current_user: CurrentUser,
+    escopo: EscopoAtual,
     start_date: datetime = Query(...),
     end_date: datetime = Query(...),
 ):
@@ -86,7 +87,7 @@ async def listar_eventos(
     # 10.4 — limite máximo de range para evitar DoS
     if (end_date - start_date).days > 366:
         raise HTTPException(status_code=422, detail="O período máximo é de 366 dias.")
-    return await service.get_events(db, start_date, end_date, current_user)
+    return await service.get_events(db, start_date, end_date, current_user, escopo)
 
 
 @router.post("/eventos", response_model=schemas.CalendarEventOut, status_code=status.HTTP_201_CREATED)

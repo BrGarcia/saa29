@@ -7,11 +7,15 @@
  */
 
 /**
+ * `por_oficina` traz a parte de cada oficina que a pessoa vê. A pane em conjunto conta uma
+ * vez no total e aparece na parte das duas.
+ *
  * @typedef {Object} DashboardPane
  * @property {string} id
  * @property {string} matricula
  * @property {string} sistema
  * @property {string} data_abertura
+ * @property {string[]} oficinas
  */
 
 /**
@@ -19,6 +23,7 @@
  * @property {number} total_abertas
  * @property {number} total_resolvidas_mes
  * @property {DashboardPane[]} panes_criticas
+ * @property {Record<string, {abertas: number, resolvidas_mes: number}>} por_oficina
  */
 
 /**
@@ -27,6 +32,7 @@
  * @property {number} vencendo
  * @property {number} vencido
  * @property {number} prorrogado
+ * @property {Record<string, Record<string, number>>} [por_oficina]
  */
 
 /**
@@ -35,6 +41,7 @@
  * @property {string} status
  * @property {string} matricula
  * @property {string[]} [tipos]
+ * @property {{oficina: string, finalizada: boolean}[]} oficinas
  */
 
 /**
@@ -43,6 +50,7 @@
  * @property {string} aeronave_matricula
  * @property {string} descricao
  * @property {string} data
+ * @property {string} oficina
  */
 
 /**
@@ -128,6 +136,25 @@ function configurarEventos() {
  */
 
 /**
+ * A parte de cada oficina, embaixo do total. Some se a pessoa vê uma só.
+ * @param {string} idDoTotal
+ * @param {Record<string, any>} porOficina
+ * @param {string} campo
+ * @returns {void}
+ */
+function mostrarPartes(idDoTotal, porOficina, campo) {
+    const total = document.getElementById(idDoTotal);
+    if (!total) return;
+    total.parentElement?.querySelector('.partes-oficinas')?.remove();
+    const siglas = Object.keys(porOficina || {});
+    if (siglas.length < 2) return;
+    const partes = document.createElement('span');
+    partes.className = 'partes-oficinas';
+    partes.innerHTML = siglas.map((s) => `<span class="parte-oficina">${Oficinas.etiquetas([s])} ${porOficina[s][campo]}</span>`).join('');
+    total.after(partes);
+}
+
+/**
  * @param {DashboardResumoPanes} data
  * @returns {void}
  */
@@ -146,6 +173,9 @@ function renderPanes(data) {
         valResolvidas.textContent = String(data.total_resolvidas_mes);
     }
 
+    mostrarPartes('val-panes-abertas', data.por_oficina, 'abertas');
+    mostrarPartes('val-panes-resolvidas', data.por_oficina, 'resolvidas_mes');
+
     if (!listContainer) return;
 
     if (!data.panes_criticas || data.panes_criticas.length === 0) {
@@ -157,6 +187,7 @@ function renderPanes(data) {
         <a href="/panes/${pane.id}/detalhes" class="list-item">
             <div class="item-main">
                 <span class="item-tag">${escapeHtml(pane.matricula)}</span>
+                ${Oficinas.mostrarNoRegistro('PANES', pane.oficinas) ? Oficinas.etiquetas(pane.oficinas) : ''}
                 <span class="item-desc">${escapeHtml(pane.sistema || 'Geral')}</span>
             </div>
             <span class="item-meta">${formatarDataRelativa(pane.data_abertura)}</span>
@@ -184,6 +215,9 @@ function renderVencimentos(data) {
     if (elWarning) elWarning.textContent = String(data.vencendo || 0);
     if (elDanger) elDanger.textContent = String(data.vencido || 0);
     if (elProrrogado) elProrrogado.textContent = String(data.prorrogado || 0);
+
+    [['val-venc-ok', 'ok'], ['val-venc-avencer', 'vencendo'], ['val-venc-vencido', 'vencido'], ['val-venc-prorrogado', 'prorrogado']]
+        .forEach(([id, campo]) => mostrarPartes(id, data.por_oficina || {}, campo));
 }
 
 /**
@@ -206,6 +240,7 @@ function renderInspecoes(inspecoes) {
             <a href="/inspecoes/${insp.inspecao_id}/detalhes" class="chip">
                 <span class="chip-status" style="background: ${color}"></span>
                 ${escapeHtml(insp.matricula)} — ${escapeHtml(tipos)}
+                ${Oficinas.varias() ? insp.oficinas.map((o) => `${Oficinas.etiquetas([o.oficina])}${o.finalizada ? ' finalizada' : ''}`).join(' ') : ''}
             </a>
         `;
     }).join('');
@@ -230,6 +265,7 @@ function renderInventario(movimentacoes) {
             <div class="feed-content">
                 <span class="feed-title">
                     <strong>${escapeHtml(mov.aeronave_matricula || 'Item')}</strong>: ${escapeHtml(mov.descricao)}
+                    ${Oficinas.mostrarEtiquetas('INVENTARIO') ? Oficinas.etiquetas([mov.oficina]) : ''}
                 </span>
                 <span class="feed-date">${formatarDataSimples(mov.data)}</span>
             </div>
@@ -463,7 +499,8 @@ async function renderCalendarView() {
                 if (e.source === 'vencimento') {
                     // "Venc. 5902 (2 itens)" vira "Venc. 5902: ELT CRI, VADR CRI".
                     const [prefixo, matricula] = e.title.split(' ');
-                    const texto = e.notes ? `${prefixo} ${matricula}: ${e.notes}` : e.title;
+                    const oficina = Oficinas.mostrarEtiquetas('VENCIMENTOS') ? `${e.oficina} · ` : '';
+                    const texto = oficina + (e.notes ? `${prefixo} ${matricula}: ${e.notes}` : e.title);
                     indicatorsHtml += `
                         <a class="calendar-event-chip chip-vencimento" style="border-left-color: ${bgColor};"
                            href="/vencimentos?aeronave=${encodeURIComponent(matricula)}"
