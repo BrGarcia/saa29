@@ -134,6 +134,14 @@ def test_administrador_desativa_e_ativa_a_eletrica(abrir, servidor):
     linha = admin.locator(".linha-oficina", has_text="Elétrica")
     linha.wait_for()
     _foto(admin, "oficinas_config")
+    # Com inspeção por finalizar, é recusada, e o aviso diz qual.
+    linha.locator("button").click()
+    admin.locator(".toast", has_text="tem inspeção por finalizar: 5905").wait_for()
+    assert linha.locator("button").inner_text() == "Desativar"
+    admin.evaluate("""async () => {
+        for (const i of await apiFetch("/inspecoes/"))
+            if (["ABERTA", "EM_ANDAMENTO"].includes(i.status)) await apiFetch(`/inspecoes/${i.id}/cancelar`, { method: "POST" });
+    }""")
     linha.locator("button").click()
     admin.locator(".toast", has_text="desativada").wait_for()
     try:

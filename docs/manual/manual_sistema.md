@@ -71,7 +71,7 @@ Lista o que mudou em panes, inspeções, inventário e vencimentos. O item fica 
 Versão para a linha de voo. Cada aeronave tem quatro abas: Panes, Inspeções, Vencimentos e Inventário. Pode ser instalada na tela inicial, mas **precisa de conexão** para gravar.
 
 ### ⚙️ Configurações
-Cadastros do sistema. Só o Administrador acessa. Em **Oficinas**, ele ativa ou desativa uma oficina: desativar esconde tudo o que é dela e não apaga nada.
+Cadastros do sistema. Só o Administrador acessa. Em **Oficinas**, ele ativa ou desativa uma oficina: desativar esconde tudo o que é dela e não apaga nada. A oficina com inspeção por finalizar não pode ser desativada. Ao mudar a oficina de um P/N, os equivalentes, que só diferem depois do último hífen, mudam junto.
 
 ---
 

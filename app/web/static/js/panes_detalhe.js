@@ -220,7 +220,18 @@ async function carregarDetalhe() {
             bClass = "badge-resolvida";
             if(formUp) formUp.style.display = "none";
             if(resInput) resInput.disabled = true;
+        } else if (pane.status === "ABERTA") {
+            if(btnConc) btnConc.style.display = "block";
+            if(btnDelegar) btnDelegar.style.display = "block";
+            if(ehGestorGlobal && btnEditOcorrencia) btnEditOcorrencia.style.display = "block";
+            // @ts-ignore
+            const podeMudar = ehGestorGlobal || window.hasPermission("INSPETOR");
+            if(btnMudarOficina) btnMudarOficina.hidden = !(podeMudar && Oficinas.varias());
+            if(resInput) resInput.value = pane.observacao_conclusao || "";
+        }
 
+        // Quem só consulta também vê quem concluiu.
+        if (pane.ativo && pane.status === "RESOLVIDA") {
             if (pane.observacao_conclusao && resInput && resStatus) {
                 resInput.value = pane.observacao_conclusao;
                 resStatus.style.display = "block";
@@ -235,14 +246,6 @@ async function carregarDetalhe() {
                 divAssinatura.innerHTML = `<strong>Finalizado por:</strong> ${escapeHtml(postoNome)} (${escapeHtml(u.trigrama || u.username || '')})`
                     + (pane.oficina_resolveu && etiquetasDaPane(pane) ? ` ${Oficinas.etiquetas([pane.oficina_resolveu])}` : '');
             }
-        } else if (pane.status === "ABERTA") {
-            if(btnConc) btnConc.style.display = "block";
-            if(btnDelegar) btnDelegar.style.display = "block";
-            if(ehGestorGlobal && btnEditOcorrencia) btnEditOcorrencia.style.display = "block";
-            // @ts-ignore
-            const podeMudar = ehGestorGlobal || window.hasPermission("INSPETOR");
-            if(btnMudarOficina) btnMudarOficina.hidden = !(podeMudar && Oficinas.varias());
-            if(resInput) resInput.value = pane.observacao_conclusao || "";
         }
 
         if(spanSts) spanSts.innerHTML = `<span class="badge ${bClass}">${statusLabel}</span>`;

@@ -163,8 +163,12 @@ async def atualizar_modelo(
     escopo: Escopo,
     usuario_id: uuid.UUID | None = None,
     ip_origem: str | None = None,
-) -> ModeloEquipamento:
+) -> tuple[ModeloEquipamento, list[str]]:
     """Atualiza os dados cadastrais de um PN. Trocar a oficina leva junto tudo o que é dele.
+
+    Os equivalentes, que só diferem depois do último hífen, mudam juntos: um pode estar
+    instalado na posição do outro, e a posição e o vencimento ficariam em oficinas diferentes.
+    Devolve o PN e os equivalentes que mudaram.
 
     Raises:
         EntidadeNaoEncontradaError: PN inexistente.
@@ -175,7 +179,7 @@ async def atualizar_modelo(
     if not modelo:
         raise domain_exc.EntidadeNaoEncontradaError("Equipamento não encontrado.")
 
-    antes = auditoria_service.snapshot(modelo)
+    antes = {modelo: auditoria_service.snapshot(modelo)}
 
     if dados.part_number is not None:
         part_number = dados.part_number
@@ -193,23 +197,32 @@ async def atualizar_modelo(
         modelo.descricao = dados.descricao
     if dados.oficina is not None:
         escopo.exigir_ativas([dados.oficina])
+        if dados.oficina != modelo.oficina:
+            outros = await db.scalars(select(ModeloEquipamento).where(
+                ModeloEquipamento.id != modelo.id, ModeloEquipamento.oficina != dados.oficina
+            ).order_by(ModeloEquipamento.part_number))
+            for outro in outros:
+                if pn_equivalente(outro.part_number, modelo.part_number):
+                    antes[outro] = auditoria_service.snapshot(outro)
+                    outro.oficina = dados.oficina
         modelo.oficina = dados.oficina
 
     await db.flush()
 
-    anteriores, novos = auditoria_service.diff_campos(antes, auditoria_service.snapshot(modelo))
-    if novos:
-        await auditoria_service.registrar(
-            db,
-            entidade=EntidadeAuditada.MODELO_EQUIPAMENTO,
-            entidade_id=modelo.id,
-            acao=AcaoAuditoria.UPDATE,
-            usuario_id=usuario_id,
-            ip_origem=ip_origem,
-            anteriores=anteriores,
-            novos=novos,
-        )
-    return modelo
+    for alterado, anterior in antes.items():
+        anteriores, novos = auditoria_service.diff_campos(anterior, auditoria_service.snapshot(alterado))
+        if novos:
+            await auditoria_service.registrar(
+                db,
+                entidade=EntidadeAuditada.MODELO_EQUIPAMENTO,
+                entidade_id=alterado.id,
+                acao=AcaoAuditoria.UPDATE,
+                usuario_id=usuario_id,
+                ip_origem=ip_origem,
+                anteriores=anteriores,
+                novos=novos,
+            )
+    return modelo, [m.part_number for m in antes if m is not modelo]
 
 async def remover_modelo(
     db: AsyncSession,
@@ -939,11 +952,15 @@ async def instalar_item(
         raise domain_exc.ConflitoNegocioError(
             f"A posição {slot.nome_posicao} está inativa e não aceita instalação."
         )
-    mesma_oficina = item.modelo.oficina == slot.modelo.oficina
-    if not mesma_oficina or not pn_equivalente(item.modelo.part_number, slot.modelo.part_number):
+    if not pn_equivalente(item.modelo.part_number, slot.modelo.part_number):
         raise domain_exc.ConflitoNegocioError(
             f"P/N incompatível: a posição {slot.nome_posicao} aceita {slot.modelo.part_number}, "
             f"e o item é {item.modelo.part_number}."
+        )
+    if item.modelo.oficina != slot.modelo.oficina:
+        raise domain_exc.ConflitoNegocioError(
+            f"Oficinas diferentes: a posição {slot.nome_posicao} é da {slot.modelo.oficina}, e o P/N "
+            f"{item.modelo.part_number} é da {item.modelo.oficina}. O Administrador muda a oficina do P/N em Configurações."
         )
 
     stmt_old = select(Instalacao).where(Instalacao.item_id == item_id, Instalacao.data_remocao.is_(None))

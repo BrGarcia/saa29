@@ -40,15 +40,19 @@ const Oficinas = (() => {
         }
     }
 
+    /** @type {Promise<void> | null} */
+    let conferencia = null;
+
     /**
-     * Busca a sessão se ela foi guardada antes de o sistema ter oficinas. As telas do
-     * computador já fazem isso em auth_check.js; as do celular, não.
+     * Confere a sessão uma vez por página: o acesso pode ter mudado depois do login. As telas
+     * do computador já fazem isso em auth_check.js; as do celular, não. Sem rede, vale a guardada.
      * @returns {Promise<void>}
      */
-    async function garantir() {
-        if (sessao().oficinas_ativas) return;
-        const dados = await obterSessao(); // app.js
-        if (dados) guardarSessao(dados); // app.js
+    function garantir() {
+        conferencia ??= obterSessao() // app.js
+            .then((dados) => { if (dados) guardarSessao(dados); }) // app.js
+            .catch((e) => console.warn("Sessão não conferida:", e));
+        return conferencia;
     }
 
     /** @returns {Oficina[]} Oficinas ativas no sistema. */

@@ -1,13 +1,16 @@
 """Cadastro de oficinas, acesso na conta e escopo de cada pessoa (ADR-007)."""
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.bootstrap.dependencies import carregar_escopo
+from app.modules.aeronaves.models import Aeronave
 from app.modules.auth.models import UsuarioConsulta, UsuarioOficina
-from app.shared.core.enums import Janela
+from app.modules.inspecoes.models import Inspecao, InspecaoOficina
+from app.shared.core.enums import Janela, StatusAeronave
 from app.shared.core.escopo import Escopo
 from app.shared.core.exceptions import ConflitoNegocioError, EntidadeNaoEncontradaError, PermissaoNegadaError
+from app.shared.core.tempo import agora_utc
 from scripts.seed.seed_sistemas_ata import SISTEMAS_ATA
 
 AS_DUAS = ("BET", "BEI")
@@ -61,7 +64,7 @@ def test_seletor_so_estreita():
 
 def test_oficina_inativa_nao_aparece_nem_para_o_administrador():
     e = Escopo.montar(("BET",), administrador=True, consultas=[("BEI", "PANES")])
-    assert e.atua == ("BET",) and e.permitidas(Janela.PANES) == ("BET",) and e.ve_todas(Janela.PANES)
+    assert e.atua == ("BET",) and e.permitidas(Janela.PANES) == ("BET",)
     assert Escopo.montar(("BET",), atua=["BEI"]).permitidas(Janela.PANES) == ()
 
 
@@ -102,6 +105,22 @@ async def test_so_o_administrador_ativa(client, criar_conta):
     assert r.status_code == 200 and r.json() == {"sigla": "BEI", "nome": "Elétrica", "ativa": True}
     assert [o["sigla"] for o in (await client.get("/oficinas/", headers=mant["headers"])).json()] == ["BET", "BEI"]
     assert (await client.put("/oficinas/BET", json={"ativa": False}, headers=admin["headers"])).status_code == 200
+
+
+async def test_nao_desativa_oficina_com_inspecao_por_finalizar(client, db, criar_conta, bei_ativa):
+    """Desativada, ela sairia da conta: a outra encerraria a inspeção sozinha e liberaria a aeronave."""
+    admin = await criar_conta("ADMINISTRADOR")
+    anv = Aeronave(serial_number="SN-DES", matricula="5999", modelo="A-29", status=StatusAeronave.INSPECAO)
+    db.add(anv)
+    await db.flush()
+    db.add(Inspecao(aeronave_id=anv.id, aberto_por_id=admin["usuario"].id, vinculos_oficina=[
+        InspecaoOficina(oficina="BET", finalizada_em=agora_utc()), InspecaoOficina(oficina="BEI")]))
+    await db.commit()
+    r = await client.put("/oficinas/BEI", json={"ativa": False}, headers=admin["headers"])
+    assert r.status_code == 409 and "5999" in r.json()["detail"]
+    await db.execute(update(InspecaoOficina).values(finalizada_em=agora_utc()))
+    await db.commit()
+    assert (await client.put("/oficinas/BEI", json={"ativa": False}, headers=admin["headers"])).status_code == 200
 
 
 # ------------------------------------------------------------------ #

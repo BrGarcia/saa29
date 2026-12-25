@@ -252,12 +252,14 @@ async def test_item_sem_data_de_controle_e_avisado(db, planilhas, autor):
 
 async def test_pn_da_outra_oficina_so_muda_com_ordem(db, planilhas, autor):
     modelo = ModeloEquipamento(part_number="GER-7", nome_generico="GERADOR", oficina="BET")
-    db.add(modelo)
+    equivalente = ModeloEquipamento(part_number="GER-8", nome_generico="GERADOR", oficina="BET")
+    db.add_all([modelo, equivalente])
     await db.flush()
     r = await carregar(db, planilhas(INVENTARIO), autor)
     assert len(r.erros) == 1 and "o P/N GER-7 é da BET" in r.erros[0] and "--transferir GER-7" in r.erros[0]
     r = await carregar(db, planilhas(INVENTARIO), autor, frozenset({"GER-7"}))
-    assert not r.erros and r.novos["P/N que mudam de oficina"] == 1 and modelo.oficina == "BEI"
+    assert not r.erros and r.novos["P/N que mudam de oficina"] == 2 and modelo.oficina == equivalente.oficina == "BEI"
+    assert [a for a in r.avisos if "GER-8" in a]
 
 
 @pytest.mark.parametrize("aba, linha, mudancas, mensagem", [

@@ -91,6 +91,12 @@ class ModeloEquipamentoOut(BaseModel):
     oficina: str
     created_at: datetime
 
+
+class ModeloEquipamentoAtualizado(ModeloEquipamentoOut):
+    equivalentes_movidos: list[str] = Field(
+        default_factory=list, description="P/N equivalentes que mudaram de oficina junto."
+    )
+
 # ============================================================
 # SlotInventario (Posição na ANV)
 # ============================================================

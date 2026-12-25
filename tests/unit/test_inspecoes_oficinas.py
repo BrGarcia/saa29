@@ -14,9 +14,11 @@ from app.modules.inspecoes import service
 from app.modules.inspecoes.models import (
     Inspecao, InspecaoOficina, InspecaoTarefa, TarefaCatalogo, TarefaTemplate, TipoInspecao,
 )
+from app.modules.inspecoes.schemas import InspecaoTarefaCreate
 from app.modules.oficinas.models import Oficina
 from app.shared.core.enums import StatusAeronave
 from app.shared.core.escopo import Escopo
+from app.shared.core.exceptions import ConflitoNegocioError
 from scripts.oficinas.registros_teste import criar_equipamentos
 from tests.apoio import nova_pane
 
@@ -358,6 +360,49 @@ async def test_duas_oficinas_finalizando_juntas_encerram_a_inspecao(tmp_path):
         assert (await s.get(Aeronave, a.id)).status == StatusAeronave.DISPONIVEL
     await engine.dispose()
     assert status == ["CONCLUIDA"] * 6
+
+
+async def test_finalizar_e_acrescentar_juntos_nao_deixam_trabalho_em_inspecao_encerrada(tmp_path):
+    engine = create_async_engine(f"sqlite+aiosqlite:///{(tmp_path / 'corrida2.db').as_posix()}")
+    _register_sqlite_pragmas(engine)
+    sessoes = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False, autoflush=False)
+    async with engine.begin() as con:
+        await con.run_sync(Base.metadata.create_all)
+    async with sessoes() as s:
+        a = Aeronave(serial_number="X", matricula="X", modelo="A-29", status=StatusAeronave.INSPECAO)
+        u = Usuario(nome="X", posto="Sgt", funcao="INSPETOR", username="x", senha_hash="x")
+        s.add_all([Oficina(sigla=o, nome=o, ativa=True, ordem=n) for n, o in enumerate(("BET", "BEI"))] + [a, u])
+        await s.flush()
+        inspecoes = [Inspecao(aeronave_id=a.id, aberto_por_id=u.id, vinculos_oficina=[InspecaoOficina(oficina="BET")])
+                     for _ in range(4)]
+        s.add_all(inspecoes)
+        await s.commit()
+    escopo = Escopo.montar(["BET", "BEI"], atua=["BET", "BEI"])
+    gravou = asyncio.Event()
+
+    async def finalizar():
+        async with sessoes() as s:
+            for i in inspecoes:
+                await service.finalizar_inspecao(s, i.id, u.id, escopo)
+            gravou.set()
+            await asyncio.sleep(0.3)  # os outros chegam com tudo gravado e ainda sem commit
+            await s.commit()
+
+    async def dar_trabalho(n, inspecao):
+        await gravou.wait()
+        async with sessoes() as s:
+            with pytest.raises(ConflitoNegocioError):
+                if n % 2:
+                    await service.incluir_oficina(s, inspecao.id, "BEI", escopo)
+                else:
+                    await service.adicionar_tarefa_avulsa(s, inspecao.id, InspecaoTarefaCreate(titulo="Extra"), escopo)
+                await s.commit()
+
+    await asyncio.gather(finalizar(), *(dar_trabalho(n, i) for n, i in enumerate(inspecoes)))
+    async with sessoes() as s:
+        assert await s.scalar(select(func.count()).select_from(InspecaoTarefa)) == 0
+        assert await s.scalar(select(func.count()).select_from(InspecaoOficina)) == 4
+    await engine.dispose()
 
 
 # ------------------------------------------------------------------ documentos

@@ -3,9 +3,10 @@
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from app.modules.aeronaves.models import Aeronave
+from app.modules.auth.models import UsuarioOficina
 from app.modules.encarregado.models import EncarregadoCiencia
 from app.modules.equipamentos.models import ItemEquipamento, ModeloEquipamento
 from app.modules.equipamentos.oficina import oficina_do_pn
@@ -105,6 +106,13 @@ async def test_pedido_para_oficina_em_que_nao_atua_e_recusado(novo_pedido, catal
     await novo_pedido("1", "FITA", "enc_bet", 403, oficina="BEI")
     await novo_pedido("1", "FITA", "bet", 403)
     assert (await novo_pedido("1", "FITA", "enc_bet"))["oficina"] is None
+
+
+async def test_quem_so_consulta_nao_cria_pedido(db, novo_pedido, contas, criar_conta, catalogo):
+    contas["so_consulta"] = conta = await criar_conta("ENCARREGADO", consultas=_consulta(*Janela))
+    await db.execute(delete(UsuarioOficina).where(UsuarioOficina.usuario_id == conta["usuario"].id))
+    await db.commit()
+    assert "não atua em nenhuma" in (await novo_pedido("1", "FITA", "so_consulta", 403))["detail"]
 
 
 async def test_com_uma_so_ativa_o_pedido_e_dela(client, criar_conta, db, aeronave):

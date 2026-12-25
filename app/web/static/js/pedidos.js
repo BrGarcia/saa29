@@ -252,6 +252,7 @@
         const siglas = Oficinas.atua();
         Oficinas.preencherSelect(inputOficina, siglas, "Definir pelo P/N");
         inputOficina.value = atual || "";
+        inputOficina.dataset.inicial = inputOficina.value;
         inputOficina.closest(".form-group").hidden = !Oficinas.varias();
     }
 
@@ -302,7 +303,9 @@
             numero_emergencia: tipoPedido === "EMERGENCIA" ? inputEmergencia.value.trim() : null,
             observacao: inputObservacao.value.trim() || null,
         };
-        if (Oficinas.varias()) payload.oficina = inputOficina.value || null;
+        // Na edição, só vai se a pessoa mexer: com outro P/N, quem define é ele.
+        const mudouOficina = !inputPedidoId.value || inputOficina.value !== inputOficina.dataset.inicial;
+        if (Oficinas.varias() && mudouOficina) payload.oficina = inputOficina.value || null;
         const deQuem = (pedido) => (Oficinas.varias() ? ` Oficina: ${Oficinas.nome(pedido.oficina)}.` : "");
 
         try {

@@ -75,6 +75,18 @@ def test_etapa_1_contas_e_capitulos_ata(banco):
     assert dict(banco.sql("SELECT codigo, descricao FROM sistemas_ata")) == antigos
 
 
+def test_voltar_a_versao_mantem_o_capitulo_ja_usado(banco):
+    banco.alembic("upgrade", "c1a7e5d3b901")
+    (usado,), = banco.sql("SELECT id FROM sistemas_ata WHERE codigo = '24'")
+    banco.sql(
+        "INSERT INTO publicacoes_avulsas (id, tipo, numero, ano, data_emissao, data_recebimento, emissor, titulo, ementa, "
+        "sistema_ata_id, status, ativo, cadastrada_por_id, created_at) VALUES (?, 'BS', '1', 2026, '2026-01-01', "
+        "'2026-01-01', 'X', 'X', 'X', ?, 'VIGENTE', 1, ?, ?)", "9" * 32, usado, "c" * 32, AGORA)
+    banco.alembic("downgrade", ANTES)
+    assert ("24",) in banco.sql("SELECT codigo FROM sistemas_ata")
+    assert ("28",) not in banco.sql("SELECT codigo FROM sistemas_ata")
+
+
 def _pane(banco, n, abertura, ativo=1, status="ABERTA"):
     banco.sql(
         "INSERT INTO panes (id, aeronave_id, status, descricao, data_abertura, criado_por_id, ativo, created_at) "

@@ -144,10 +144,15 @@ class _Carga:
                         f"use --transferir {ln.pn}. Senão, tire-o da planilha.",
                     )
                     continue
-                await equipamentos.atualizar_modelo(
+                _, juntos = await equipamentos.atualizar_modelo(
                     self.db, modelo.id, ModeloEquipamentoUpdate(oficina=self.sigla), self.escopo, self.autor.id
                 )
-                self.r.novos["P/N que mudam de oficina"] += 1
+                self.r.novos["P/N que mudam de oficina"] += 1 + len(juntos)
+                if juntos:
+                    self.r.avisos.append(
+                        f"{onde('EQUIPAMENTOS', ln)}: os equivalentes do P/N {ln.pn} mudam de oficina com ele: "
+                        f"{', '.join(juntos)}."
+                    )
             else:
                 self.r.existentes["P/N"] += 1
                 if modelo.nome_generico.casefold() != ln.nome.casefold():

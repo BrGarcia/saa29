@@ -20,6 +20,12 @@ def test_pedidos_com_etiqueta_e_sem_oficina(abrir):
         enc.click("#btn-salvar-pedido")
         enc.locator(".toast", has_text=f"Oficina: {oficina}.").wait_for()
     _foto(enc, "pedido_novo")
+    # Trocar só o P/N troca a oficina, sem mexer no campo dela.
+    for pn, oficina in (("TESTE-BET-01", "Eletrônica"), ("TESTE-BEI-01", "Elétrica")):
+        enc.locator("#pedidos-body .pedido-expanded", has_text="T-1").locator('[data-action="alterar"]').click()
+        enc.fill("#input-part-number", pn)
+        enc.click("#btn-salvar-pedido")
+        enc.locator(".toast", has_text=f"Pedido atualizado. Oficina: {oficina}.").wait_for()
 
     bet = abrir("t.mant.bet", "/pedidos")
     bet.locator("#pedidos-body .pedido-expanded").first.wait_for()

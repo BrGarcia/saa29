@@ -68,9 +68,6 @@ class Escopo:
     def _estreitar(self, oficinas: tuple[str, ...]) -> tuple[str, ...]:
         return tuple(s for s in oficinas if not self.selecionadas or s in self.selecionadas)
 
-    def ve_todas(self, janela: Janela) -> bool:
-        return self.permitidas(janela) == self.ativas
-
     def pode_ver(self, janela: Janela, *oficinas: str | None) -> bool:
         """Basta uma das oficinas do registro."""
         return any(o in self.permitidas(janela) for o in oficinas)

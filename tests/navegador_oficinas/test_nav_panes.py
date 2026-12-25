@@ -107,6 +107,14 @@ def test_pane_passada_adiante_sai_da_lista_e_fica_em_passadas(abrir):
     # A pane que a oficina passou continua para consulta, sem os botões.
     p.locator("#det-consulta-alerta", has_text="Eletrônica").wait_for()
     assert p.locator("#btn-concluir").is_hidden()
+    # Resolvida pela outra, quem passou vê a ação corretiva e quem assinou.
+    bet = abrir("t.mant.bet", p.url[p.url.index("/panes/"):])
+    bet.fill("#resolucao-texto", "Trocado o relé.")
+    bet.click("#btn-concluir")
+    bet.locator("#det-assinatura", has_text="TMB").wait_for()
+    p.reload()
+    p.locator("#det-assinatura", has_text="TMB").wait_for()
+    assert p.input_value("#resolucao-texto") == "Trocado o relé." and p.locator("#resolucao-texto").is_disabled()
     p.goto(p.url[: p.url.index("/panes/")] + "/panes")
     _linha(p, "TESTE-BEI").wait_for()
     assert _linha(p, "Tomada auxiliar").count() == 0
@@ -130,7 +138,13 @@ def test_celular_pergunta_a_oficina_e_mostra_a_pane(abrir):
     p.locator('a[href^="/m/aeronave/"]').first.click()
     p.wait_for_url("**/m/aeronave/*")
     raiz, aeronave = p.url.split("/m/aeronave/")
-    p.goto(f"{raiz}/m/pane/nova?aeronave_id={aeronave.split('?')[0]}")
+    nova = f"{raiz}/m/pane/nova?aeronave_id={aeronave.split('?')[0]}"
+    # A sessão guardada no login é conferida: o acesso pode ter mudado depois dele.
+    p.evaluate("""() => {
+        const s = JSON.parse(localStorage.getItem("saa29_user"));
+        localStorage.setItem("saa29_user", JSON.stringify({ ...s, oficinas: ["BET"], oficinas_ativas: s.oficinas_ativas.slice(0, 1) }));
+    }""")
+    p.goto(nova)
     p.locator('#pane-nova-oficina option[value="BEI"]').wait_for(state="attached")
     p.select_option("#pane-nova-oficina", "BEI")
     p.fill("#pane-nova-descricao", "Relato pelo celular")

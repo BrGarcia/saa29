@@ -93,7 +93,7 @@ async def buscar_equipamento(
     return schemas.ModeloEquipamentoOut.model_validate(equipamento)
 
 
-@router.patch("/{equipamento_id}", response_model=schemas.ModeloEquipamentoOut, summary="Atualizar equipamento")
+@router.patch("/{equipamento_id}", response_model=schemas.ModeloEquipamentoAtualizado, summary="Atualizar equipamento")
 async def atualizar_equipamento(
     equipamento_id: uuid.UUID,
     dados: schemas.ModeloEquipamentoUpdate,
@@ -102,10 +102,12 @@ async def atualizar_equipamento(
     current_user: AdminRequired,
     escopo: EscopoAtual,
 ):
-    equipamento = await service.atualizar_modelo(
+    equipamento, movidos = await service.atualizar_modelo(
         db, equipamento_id, dados, escopo, usuario_id=current_user.id, ip_origem=_ip(request)
     )
-    return schemas.ModeloEquipamentoOut.model_validate(equipamento)
+    saida = schemas.ModeloEquipamentoAtualizado.model_validate(equipamento)
+    saida.equivalentes_movidos = movidos
+    return saida
 
 
 @router.delete("/{equipamento_id}", summary="Excluir equipamento")

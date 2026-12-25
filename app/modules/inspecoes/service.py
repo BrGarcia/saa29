@@ -558,6 +558,18 @@ async def _abrir_para_alterar(db: AsyncSession, inspecao_id: uuid.UUID) -> Inspe
     return inspecao
 
 
+async def _abrir_para_dar_trabalho(db: AsyncSession, inspecao_id: uuid.UUID) -> Inspecao:
+    """
+    Para quem devolve trabalho a uma oficina. Grava antes de ler: o SQLite deixa um gravar por
+    vez, então ninguém encerra a inspeção entre a leitura e o resto desta operação.
+    """
+    await db.execute(
+        update(Inspecao).where(Inspecao.id == inspecao_id).values(updated_at=func.now())
+        .execution_options(synchronize_session=False)
+    )
+    return await _abrir_para_alterar(db, inspecao_id)
+
+
 def _exigir_participacao(inspecao: Inspecao, escopo: Escopo, *outras: str) -> None:
     if not escopo.pode_atuar(*inspecao.oficinas, *outras):
         raise domain_exc.PermissaoNegadaError("Sua oficina não participa desta inspeção.")
@@ -737,7 +749,7 @@ async def abrir_inspecao(
 
 async def incluir_oficina(db: AsyncSession, inspecao_id: uuid.UUID, oficina: str, escopo: Escopo) -> Inspecao:
     """Traz para a inspeção uma oficina que não entrou na abertura, com os cartões dela nos mesmos tipos."""
-    inspecao = await _abrir_para_alterar(db, inspecao_id)
+    inspecao = await _abrir_para_dar_trabalho(db, inspecao_id)
     escopo.exigir_ativas([oficina])
     _exigir_participacao(inspecao, escopo, oficina)
     ja_participa = f"{oficina} já participa desta inspeção."
@@ -789,7 +801,7 @@ async def adicionar_tarefa_avulsa(
     escopo: Escopo,
 ) -> InspecaoTarefa:
     """Cartão extra. Se a oficina já tinha finalizado, a finalização dela é desfeita."""
-    inspecao = await _abrir_para_alterar(db, inspecao_id)
+    inspecao = await _abrir_para_dar_trabalho(db, inspecao_id)
     parte = _parte_da_pessoa(inspecao, dados.oficina, escopo)
 
     ordem = dados.ordem

@@ -142,10 +142,11 @@ def downgrade() -> None:
                 {"codigo": codigo, "descricao": descricao, "antigo": NOMES_ANTIGOS[codigo]},
             )
         else:
-            # O capítulo já usado em uma pane fica.
+            # O capítulo já usado em uma pane ou publicação avulsa fica.
             banco.execute(
                 sa.text("DELETE FROM sistemas_ata WHERE codigo = :codigo AND descricao = :descricao "
-                        "AND id NOT IN (SELECT sistema_ata_id FROM panes WHERE sistema_ata_id IS NOT NULL)"),
+                        "AND id NOT IN (SELECT sistema_ata_id FROM panes WHERE sistema_ata_id IS NOT NULL) "
+                        "AND id NOT IN (SELECT sistema_ata_id FROM publicacoes_avulsas WHERE sistema_ata_id IS NOT NULL)"),
                 {"codigo": codigo, "descricao": descricao},
             )
     op.drop_table("usuario_consultas")

@@ -21,7 +21,7 @@ O programa confere tudo e diz a aba e a linha de cada erro. **Com um erro, nada 
 
 | O que ele pode dizer | O que fazer |
 |---|---|
-| O P/N é da BET | Se ele passou para a Elétrica, acrescente `--transferir P/N`. Vão junto as posições, os S/N e os vencimentos. Senão, tire-o da planilha |
+| O P/N é da BET | Se ele passou para a Elétrica, acrescente `--transferir P/N`. Vão junto as posições, os S/N, os vencimentos e os P/N equivalentes, que a prévia lista. Senão, tire-o da planilha |
 | Controle que entra vencido | Comparar com o controle da Elétrica. Se não bater, a data ou o intervalo está errado |
 | S/N sem data de controle | Outros do mesmo P/N têm esse controle. Sem a data, ele entra como vencido |
 | P/N ou S/N veio como número | Conferir os zeros à esquerda na plaqueta |

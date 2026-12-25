@@ -6,8 +6,11 @@ Regras do cadastro de oficinas.
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.aeronaves.models import Aeronave
+from app.modules.inspecoes.models import Inspecao, InspecaoOficina
 from app.modules.oficinas.models import Oficina
 from app.shared.core import exceptions as domain_exc
+from app.shared.core.enums import StatusInspecao
 
 
 async def listar_oficinas(db: AsyncSession, incluir_inativas: bool = False) -> list[Oficina]:
@@ -23,13 +26,29 @@ async def nome_da_oficina(db: AsyncSession, sigla: str) -> str:
 
 
 async def definir_ativa(db: AsyncSession, sigla: str, ativa: bool) -> Oficina:
-    """Ativa ou desativa. Pelo menos uma oficina fica sempre ativa."""
+    """
+    Ativa ou desativa. Pelo menos uma oficina fica sempre ativa, e a que tem inspeção por
+    finalizar não sai: a outra encerraria a inspeção sem ela, e a aeronave seria liberada.
+    """
     oficina = await db.get(Oficina, sigla)
     if oficina is None:
         raise domain_exc.EntidadeNaoEncontradaError("Oficina não encontrada.")
 
     condicoes = [Oficina.sigla == sigla]
     if not ativa:
+        abertas = (await db.scalars(
+            select(Aeronave.matricula).distinct()
+            .join(Inspecao, Inspecao.aeronave_id == Aeronave.id)
+            .join(InspecaoOficina, InspecaoOficina.inspecao_id == Inspecao.id)
+            .where(
+                InspecaoOficina.oficina == sigla, InspecaoOficina.finalizada_em.is_(None),
+                Inspecao.status.in_((StatusInspecao.ABERTA.value, StatusInspecao.EM_ANDAMENTO.value)),
+            ).order_by(Aeronave.matricula)
+        )).all()
+        if abertas:
+            raise domain_exc.ConflitoNegocioError(
+                f"A {oficina.nome} tem inspeção por finalizar: {', '.join(abertas)}. Finalize ou cancele antes de desativar."
+            )
         outras = (
             select(func.count()).select_from(Oficina)
             .where(Oficina.ativa.is_(True), Oficina.sigla != sigla).scalar_subquery()

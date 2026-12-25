@@ -911,11 +911,14 @@ async function salvarEditarPN(e) {
     const descricao = inputDesc ? inputDesc.value.trim() : "";
 
     try {
-        await apiFetch(`/equipamentos/${id}`, {
+        const salvo = await apiFetch(`/equipamentos/${id}`, {
             method: 'PATCH',
             body: { part_number, nome_generico, descricao, oficina: oficinaEscolhida('editarOficinaPnInput') }
         });
-        showToast("Part Number atualizado.", "success");
+        const juntos = salvo.equivalentes_movidos;
+        showToast(juntos.length
+            ? `Part Number atualizado. Também mudaram de oficina: ${juntos.join(', ')}.`
+            : "Part Number atualizado.", "success");
         closeModalEditarPN();
         carregarListaCatalogo();
     } catch(err) {
@@ -1195,10 +1198,9 @@ async function carregarListaTarefasTemplate() {
         tarefasTemplateCache = await apiFetch(`/inspecoes/tipos/${tipoInspecaoAtualId}/tarefas`);
         tbody.innerHTML = '';
         
-        // A posição é única entre todas as oficinas. Com mais de uma, a tela pode não ver
+        // A posição é única entre todas as oficinas, até as inativas, e a tela pode não ver
         // todas as ocupadas: em branco, o servidor põe a tarefa no fim.
-        const maxOrdem = Math.max(0, ...tarefasTemplateCache.map(t => t.ordem));
-        if (inputOrdem) inputOrdem.value = Oficinas.varias() ? "" : String(maxOrdem + 1);
+        if (inputOrdem) inputOrdem.value = "";
 
         if(tarefasTemplateCache.length === 0) {
             tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 1rem; color: var(--text-secondary);">Nenhuma tarefa cadastrada para este tipo.</td></tr>';
@@ -1551,7 +1553,11 @@ async function definirOficinaAtiva(oficina, ativa) {
         ? `Ativar a oficina ${oficina.nome} (${oficina.sigla})? O seletor e as etiquetas passam a aparecer.`
         : `Desativar a oficina ${oficina.nome} (${oficina.sigla})? Tudo dela some das telas de todos. Nada é apagado.`;
     if (!confirm(pergunta)) return;
-    await apiFetch(`/oficinas/${encodeURIComponent(oficina.sigla)}`, { method: 'PUT', body: { ativa } });
+    try {
+        await apiFetch(`/oficinas/${encodeURIComponent(oficina.sigla)}`, { method: 'PUT', body: { ativa } });
+    } catch (e) {
+        return; // apiFetch já mostrou o motivo, como a inspeção por finalizar
+    }
     guardarSessao(await obterSessao()); // app.js
     Oficinas.montarBarra();
     showToast(`Oficina ${oficina.nome} ${ativa ? 'ativada' : 'desativada'}.`, 'success');

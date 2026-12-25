@@ -106,7 +106,7 @@ async def _definir_oficina(
         if informada and informada != do_pn:
             raise domain_exc.ConflitoNegocioError(f"O P/N {part_number} é da oficina {do_pn}.")
         return do_pn
-    if informada:
+    if informada or not escopo.atua:  # quem não atua em nenhuma é recusado
         return escopo.oficina_do_registro(informada)
     # Com uma só ativa, não há o que escolher.
     return escopo.ativas[0] if len(escopo.ativas) == 1 else None

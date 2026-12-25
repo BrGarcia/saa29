@@ -39,7 +39,13 @@ Duas oficinas, BET (Eletrônica) e BEI (Elétrica), na branch `feature/oficinas-
 - **Telas:** registro que não existe ou é de outra oficina mostra "Pane não encontrada", no lugar da tela vazia.
 
 ### Fixed
-- **Panes:** o detalhe volta a dizer quem concluiu a pane.
+- **Panes:** o detalhe volta a dizer quem concluiu a pane, também para quem só consulta.
+- **P/N:** os equivalentes mudam de oficina juntos, para a posição e o vencimento não ficarem em oficinas diferentes. A instalação recusada pela oficina diz a causa.
+- **Oficinas:** a que tem inspeção por finalizar não pode ser desativada: a outra encerraria a inspeção sem ela.
+- **Inspeções:** incluir oficina ou tarefa extra no instante em que a inspeção se encerra é recusado. A posição de uma tarefa nova no tipo fica em branco e vai para o fim.
+- **Pedidos:** trocar o P/N na edição muda a oficina sem pedir que a pessoa a corrija, e quem não atua em nenhuma oficina não cria pedido.
+- **Celular:** a mudança de acesso vale sem novo login, e a pane nova não trava para quem não atua em nenhuma oficina.
+- **Banco:** voltar à versão anterior às oficinas mantém os capítulos ATA usados em publicações avulsas.
 - **Servidor:** reiniciar não troca mais o banco pela cópia do R2, e o backup só vale com a confirmação de lá (LC-05). `r2_manager.py restore` agora pede `--se-ausente` ou `--substituir`.
 - **Servidor:** ambiente repassado ao aplicativo (LC-17), endereço real atrás do nginx, com `TRUSTED_PROXIES` (LC-18), e limpezas em um processo só (LC-19). A porta 8000 do contêiner só atende o próprio servidor.
 

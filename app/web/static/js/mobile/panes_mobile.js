@@ -111,7 +111,9 @@ async function inicializarFormNovaPane(form) {
     const selectOficina = document.getElementById('pane-nova-oficina');
     await Oficinas.garantir();
     Oficinas.preencherSelect(selectOficina, Oficinas.atua(), Oficinas.atua().length > 1 ? 'Escolha a oficina' : undefined);
-    document.getElementById('pane-nova-oficina-campo').hidden = Oficinas.atua().length < 2;
+    // Escondido, não pode ser obrigatório: o navegador barraria o envio sem dizer nada.
+    selectOficina.required = Oficinas.atua().length > 1;
+    document.getElementById('pane-nova-oficina-campo').hidden = !selectOficina.required;
 
     try {
         const sistemas = await apiFetch('/panes/sistemas');
@@ -153,7 +155,7 @@ async function inicializarFormNovaPane(form) {
                 aeronave_id: aeronaveId,
                 sistema_ata_id: selectSistema && selectSistema.value ? selectSistema.value : null,
                 descricao: descricao || undefined,
-                oficina: selectOficina.value,
+                oficina: selectOficina.value || null,
             };
 
             const pane = await apiFetch('/panes/', { method: 'POST', body: payload });

@@ -191,7 +191,7 @@ async def test_item_nao_entra_em_posicao_de_outra_oficina(client, db, criar_cont
     conta = await criar_conta("ENCARREGADO", atua=("BET", "BEI"))
     r = await client.post(f"/equipamentos/itens/{item_id}/instalar", headers=conta["headers"], json={
         "item_id": item_id, "aeronave_id": frota.anv, "slot_id": frota.BET.slot, "data_instalacao": str(HOJE)})
-    assert r.status_code == 409 and "incompatível" in r.json()["detail"]
+    assert r.status_code == 409 and "Oficinas diferentes" in r.json()["detail"]
 
 
 # ------------------------------------------------------------------ cadastro do P/N
@@ -219,6 +219,29 @@ async def test_trocar_a_oficina_do_pn_leva_tudo_e_fica_na_auditoria(client, cria
     assert len((await _get(client, bei, f"{VENC}/matriz")).json()["aeronaves"][0]["slots"]) == 2
     registro = (await _get(client, admin, "/equipamentos/auditoria")).json()[0]
     assert "BEI" in str(registro) and "BET" in str(registro)
+
+
+async def test_equivalentes_mudam_de_oficina_juntos(client, db, criar_conta, frota):
+    """O -02 instalado na posição do -01 não fica com o vencimento preso na oficina antiga."""
+    admin, bei = await criar_conta("ADMINISTRADOR"), await criar_conta("ENCARREGADO", atua=("BEI",))
+    base = frota.BET.pn
+    outro = ModeloEquipamento(id=uuid.uuid4(), part_number=f"{base}-02", nome_generico="X", oficina="BET")
+    db.add(outro)
+    (await db.get(ModeloEquipamento, uuid.UUID(frota.BET.modelo))).part_number = f"{base}-01"
+    await db.flush()
+    (await db.get(ItemEquipamento, uuid.UUID(frota.BET.item))).modelo_id = outro.id
+    db.add(EquipamentoControle(modelo_id=outro.id, tipo_controle_id=uuid.UUID(frota.tipo), periodicidade_meses=12))
+    await db.commit()
+
+    url = f"/equipamentos/{frota.BET.modelo}"
+    r = await client.patch(url, json={"oficina": "BET"}, headers=admin["headers"])
+    assert r.json()["equivalentes_movidos"] == []
+    r = await client.patch(url, json={"oficina": "BEI"}, headers=admin["headers"])
+    assert r.status_code == 200 and r.json()["equivalentes_movidos"] == [f"{base}-02"]
+    auditoria = (await _get(client, admin, "/equipamentos/auditoria")).json()
+    assert len([a for a in auditoria if "BEI" in str(a)]) == 2
+    r = await client.patch(f"{VENC}/{frota.BET.venc}/executar", json={"data_ultima_exec": str(HOJE)}, headers=bei["headers"])
+    assert r.status_code == 200, r.text
 
 
 # ------------------------------------------------------------------ planilhas do SILOMS

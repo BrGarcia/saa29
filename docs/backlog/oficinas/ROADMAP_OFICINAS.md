@@ -248,7 +248,7 @@ Branch `feature/oficinas-08-carga`
 ## Como voltar atrás
 
 - **Durante uma etapa:** a branch não entra na `development`, e o banco volta pela cópia.
-- **Depois da ativação:** desativar a Elétrica esconde tudo o que é dela, sem apagar nada.
+- **Depois da ativação:** desativar a Elétrica esconde tudo o que é dela, sem apagar nada. Antes, finalize ou cancele as inspeções em que ela falta finalizar.
 - **Carga com erro:** a cópia feita antes dela restaura o banco.
 
 ## Fora deste plano

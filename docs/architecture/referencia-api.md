@@ -53,7 +53,7 @@ Base: `/auth`
 | Método | Rota | Permissão | Descrição |
 |---|---|---|---|
 | GET | `/oficinas/` | Todos | Oficinas ativas. `?todas=true` inclui as inativas (Adm) |
-| PUT | `/oficinas/{sigla}` | Adm | Ativar ou desativar. Uma precisa ficar ativa (`409`) |
+| PUT | `/oficinas/{sigla}` | Adm | Ativar ou desativar. Uma precisa ficar ativa, e a que tem inspeção por finalizar não sai (`409`) |
 
 - Criar e editar usuário aceitam `oficinas` (onde atua) e `consultas` (`[{oficina, janela}]`). Com mais de uma oficina ativa, `oficinas` é obrigatório ao criar.
 
@@ -118,7 +118,7 @@ Base: `/equipamentos`
 | POST | `/equipamentos/inventario/upload-xlsx/preview` | Enc, Adm | Obter prévia do inventário via XLSX |
 | POST | `/equipamentos/inventario/upload-xlsx/process` | Enc, Adm | Processar e persistir inventário via XLSX |
 
-- **Oficina:** é a do P/N; posição, item e instalação seguem a dele. `PATCH /equipamentos/{equipamento_id}` com `oficina` leva tudo junto. Item de uma oficina não entra em posição de outra.
+- **Oficina:** é a do P/N; posição, item e instalação seguem a dele. `PATCH /equipamentos/{equipamento_id}` com `oficina` leva tudo junto, inclusive os P/N equivalentes, listados em `equivalentes_movidos`. Item de uma oficina não entra em posição de outra.
 - **Planilha do SILOMS:** cada um confere as posições das oficinas que vê e carrega só as das oficinas em que atua.
 - As exclusões de slot e de item usam `POST` porque exigem justificativa no corpo.
 - Toda alteração de slot, PN e item grava uma linha em `auditoria_dados_mestres`.
