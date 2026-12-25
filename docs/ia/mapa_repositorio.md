@@ -45,6 +45,7 @@ scripts:
 - db/init_db.py, seed/seed.py (calls seed_*.py)
 - maintenance/: r2_manager (restore --substituir is DANGER), reset_admin, sanear_identificadores_equipamentos, limpar_dados_producao (DANGER)
 - manuais/: varrer, r2, operar (called by the server)
+- oficinas/: banco_teste (test copy), carga (initial load from spreadsheets: planilhas_carga reads, gravacao_carga writes), registros_teste
 - gerar_pdf_checklist_delineamento.py, gerar_pdf_checklist_liberacao_eexd.py
 
 tests:

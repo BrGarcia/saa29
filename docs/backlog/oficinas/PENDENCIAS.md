@@ -11,7 +11,7 @@ O que apareceu durante a execução do [roadmap](ROADMAP_OFICINAS.md) e depende 
 - O sistema controla vencimento por data. Controle por hora de voo ou por ciclo não cabe no banco de hoje e exigiria uma mudança nova.
 - Item sem número de série precisa de um número provisório para entrar.
 
-**Recomendação.** Fazer a conversa antes de carregar os dados da Elétrica (etapa 8), com a lista dos 26 P/N na mão. O que for dela troca de dono em Configurações, um por um, sem mexer no banco. Se aparecer controle por hora, tratar como melhoria à parte: as horas da frota já têm histórico e servem de base.
+**Recomendação.** Fazer a conversa antes de carregar os dados da Elétrica (etapa 8), com a lista dos 26 P/N na mão. O que for dela troca de dono na própria carga, com `--transferir`, ou depois em Configurações. Se aparecer controle por hora, tratar como melhoria à parte: as horas da frota já têm histórico e servem de base.
 
 ## 2. Conferência com uma planilha real do SILOMS
 
@@ -52,3 +52,19 @@ O que apareceu durante a execução do [roadmap](ROADMAP_OFICINAS.md) e depende 
 **Impacto.** Nesta branch, o sistema não abre com o banco antigo.
 
 **Recomendação.** Com o sistema fechado, copiar o arquivo do banco e rodar `python -m alembic upgrade head`. Para voltar à `development`, usar a cópia.
+
+## 7. Entrada da Elétrica (8.5 a 8.7)
+
+**Problema.** Faltam as planilhas preenchidas, as tarefas e o checklist dela (item 3), alguém da Elétrica para conferir e o fim do período de testes.
+
+**Impacto.** O programa de carga foi testado só com dados fictícios: em tamanho real (1.340 S/N e 2.000 panes), em uma cópia do banco, levou cerca de 25 segundos, e nada mudou para a Eletrônica.
+
+**Recomendação.** Seguir o [`ROTEIRO_ELETRICA.md`](ROTEIRO_ELETRICA.md). Pedir as planilhas já, mesmo que a entrada demore: o ensaio aponta o que falta sem mexer em nada.
+
+## 8. Gravação que pode sobrar depois de um erro no SQLite
+
+**Problema.** Ao fazer a carga, confirmei um comportamento antigo do sistema: quando a primeira gravação de um pedido é protegida contra repetição, ela fica no banco mesmo que o passo seguinte falhe. Acontece, por exemplo, ao cadastrar um P/N, se o registro de auditoria falhar logo depois.
+
+**Impacto.** Baixo. Exige uma falha rara, e o que sobra é um cadastro válido, sem a linha de auditoria. A carga não sofre disso: ela abre a própria transação.
+
+**Recomendação.** Corrigir em separado, com teste de uso simultâneo, porque muda a forma como todo o sistema abre transações.

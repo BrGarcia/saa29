@@ -6,7 +6,7 @@ Camada de serviço para gestão de panes aeronáuticas.
 import logging
 import os
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 try:
     import magic
@@ -291,6 +291,47 @@ async def criar_pane(
     await db.refresh(pane, ["codigo", "aeronave", "anexos", "responsaveis", "sistema_ata", "mudancas"])
 
     return pane
+
+
+async def registrar_pane_antiga(
+    db: AsyncSession,
+    *,
+    oficina: str,
+    aeronave_id: uuid.UUID,
+    sistema_ata_id: uuid.UUID | None,
+    descricao: str,
+    abertura: date,
+    conclusao: date,
+    solucao: str | None,
+    comentarios: str | None,
+    criado_por_id: uuid.UUID,
+    resolveu: Usuario | None = None,
+) -> uuid.UUID:
+    """
+    Pane anterior ao sistema, da carga inicial de uma oficina (scripts/oficinas/carga.py).
+    Nasce resolvida, com o número do ano da abertura, e não mexe na situação da aeronave.
+    O número segue a ordem das chamadas: a carga chama por data.
+    """
+    pane = Pane(
+        codigo=_proximo_codigo(oficina, abertura.year),
+        oficina_origem=oficina,
+        oficina_resolveu=oficina,
+        vinculos_oficina=[PaneOficina(oficina=oficina)],
+        aeronave_id=aeronave_id,
+        status=StatusPane.RESOLVIDA.value,
+        sistema_ata_id=sistema_ata_id,
+        descricao=descricao,
+        data_abertura=inicio_do_dia_utc(abertura),
+        data_conclusao=inicio_do_dia_utc(conclusao),
+        observacao_conclusao=solucao,
+        comentarios=comentarios,
+        criado_por_id=criado_por_id,
+        concluido_por_id=resolveu.id if resolveu else None,
+        responsaveis=[PaneResponsavel(usuario_id=resolveu.id, papel=resolveu.funcao)] if resolveu else [],
+    )
+    db.add(pane)
+    await db.flush()
+    return pane.id
 
 
 def _filtrar_panes(query: Select, filtros: FiltroPane, escopo: Escopo) -> Select:

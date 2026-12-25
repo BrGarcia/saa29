@@ -63,6 +63,7 @@ where_to_look:
 - stage_status: docs/backlog/correcoes/NEXT_CORRECOES.md; next: docs/methodology/NEXT.md
 
 current_focus:
+- two_workshops: code ready in feature/oficinas-bet-bei, waiting user validation; open items: docs/backlog/oficinas/PENDENCIAS.md
 - open_defects: LC-09, LC-56, LC-92, LC-95, LC-109 (mobile); RV-04 (docs/backlog/revisao_dos_achados_2026-12-23.md)
 - waiting_user: fate of var/publicacoes; real SILOMS sheet for a test (does not block); git history cleanup before final launch (LC-106)
 - planned_v2: read-only query API and Claude connector (docs/backlog/Melhorias Futuras/api_consulta_claude.md)

@@ -1,6 +1,6 @@
 # Guia de Testes - SAA29
 
-> **Sincronizado com a suíte em 24/12/2026:** 1.275 testes, dos quais 1.274 passam e 1 é pulado, e mais 77 de navegador.
+> **Sincronizado com a suíte em 24/12/2026:** 1.468 testes, dos quais 1.467 passam e 1 é pulado, e mais 113 de navegador.
 
 ## 1. Filosofia
 
@@ -39,10 +39,11 @@ pytest tests --cov=app --cov-report=html
 
 | Pasta | Arquivos | Cobertura |
 |---|---:|---|
-| `tests/unit` | 42 | Regras e rotas de todos os módulos. `*_achados_revisor.py` cobre defeitos já corrigidos |
+| `tests/unit` | 50 | Regras e rotas de todos os módulos. `*_achados_revisor.py` cobre defeitos já corrigidos |
 | `tests/integration` | 1 | Mobile |
-| `tests/security` | 9 | Sessão, CSRF, refresh token, XSS e injeção em exportações |
-| `tests/architecture` | 5 | Camadas, desempenho, criação de banco novo e scripts de carga e limpeza |
+| `tests/security` | 11 | Sessão, CSRF, refresh token, XSS, injeção em exportações e vazamento entre as oficinas |
+| `tests/architecture` | 6 | Camadas, desempenho, criação de banco novo e scripts de carga e limpeza |
+| `tests/navegador_oficinas` | 6 | No Chrome, com uma conta de cada perfil nas duas oficinas |
 | `tests/` (raiz) | 2 | Calendário e exportação |
 | `tests/manuais` | 21 | Módulo de manuais, com PDFs gerados na hora |
 | `tests/manuais/navegador` | 8 | Telas de manuais no Chrome |
@@ -51,7 +52,7 @@ Os testes de navegador são pulados sem o Playwright e o Chrome. O Playwright n�
 
 ```bash
 pip install playwright
-pytest tests/manuais/navegador -q
+pytest tests/manuais/navegador tests/navegador_oficinas -q
 ```
 
 ## 4. Infraestrutura de Testes

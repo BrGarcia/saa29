@@ -2,7 +2,7 @@
 
 Este roadmap transforma as decisões de `docs/plano_oficinas_bet_bei.md` em oito etapas, divididas por módulo. É uma etapa por vez, com teste seu no final de cada uma, e a Eletrônica continua funcionando o tempo todo.
 
-> **Situação:** em execução desde 24/12/2026, por ordem do responsável, nas oito etapas seguidas. Todas ficam em uma só branch, `feature/oficinas-bet-bei`, com um commit por etapa. As branches por etapa, citadas abaixo, não foram usadas. A validação com o responsável é no fim. O que depende de outras pessoas está em [`PENDENCIAS.md`](PENDENCIAS.md).
+> **Situação:** o código das oito etapas ficou pronto em 24/12/2026, por ordem do responsável. As etapas 7 e 8 seguem abertas só no que depende do servidor e da Elétrica: [`ROTEIRO_SERVIDOR.md`](ROTEIRO_SERVIDOR.md) e [`ROTEIRO_ELETRICA.md`](ROTEIRO_ELETRICA.md). Todas ficam em uma só branch, `feature/oficinas-bet-bei`, com um commit por etapa. As branches por etapa, citadas abaixo, não foram usadas. A validação com o responsável é no fim. O que depende de outras pessoas está em [`PENDENCIAS.md`](PENDENCIAS.md).
 
 ## Etapas
 
@@ -230,10 +230,10 @@ Branch `feature/oficinas-06-telas`
 ## Etapa 8 · Entrada da Elétrica
 Branch `feature/oficinas-08-carga`
 
-- [ ] **8.1** Programa de carga das duas planilhas de `docs/modelos_carga/`. Ele mostra a prévia, aponta os erros por linha e só grava depois da confirmação, tudo ou nada.
-- [ ] **8.2** Panes antigas entram resolvidas e numeradas pelo ano de abertura, em ordem de data, sem mexer na situação das aeronaves.
-- [ ] **8.3** P/N, posições, S/N, tipos de controle e a última execução de cada controle. Sem essa data, o controle nasceria vencido. As linhas por horas de voo ficam na planilha até esse controle existir.
-- [ ] **8.4** O que vem da carga já entra com ciência dada, para não encher a tela do Encarregado.
+- [x] **8.1** Programa de carga das duas planilhas de `docs/modelos_carga/`. Ele mostra a prévia, aponta os erros por linha e só grava depois da confirmação, tudo ou nada.
+- [x] **8.2** Panes antigas entram resolvidas e numeradas pelo ano de abertura, em ordem de data, sem mexer na situação das aeronaves.
+- [x] **8.3** P/N, posições, S/N, tipos de controle e a última execução de cada controle. Sem essa data, o controle nasceria vencido. As linhas por horas de voo ficam na planilha até esse controle existir.
+- [x] **8.4** O que vem da carga já entra com ciência dada, para não encher a tela do Encarregado.
 - [ ] **8.5** Cartões e checklist da Elétrica.
 - [ ] **8.6** Ensaio em uma cópia, com alguém da Elétrica conferindo.
 - [ ] **8.7** No banco em uso, nesta ordem: backup, carga com a oficina ainda inativa, ativação e contas, criadas pelo Administrador a partir da aba EFETIVO.

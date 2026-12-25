@@ -523,10 +523,11 @@ async def listar_pendentes(db: AsyncSession, escopo: Escopo) -> ListaPendentesRe
 # Ciência — única escrita do módulo
 # --------------------------------------------------------------------- #
 
-async def _registrar(
+async def registrar_ciencias(
     db: AsyncSession, chaves: Iterable[tuple[CategoriaCiencia, EventoCiencia, str]], usuario_id: uuid.UUID
 ) -> list[uuid.UUID]:
-    """Grava uma ciência por chave. Quem já tem ciência fica como está, mesmo
+    """Grava uma ciência por chave, sem conferir de quem é o registro: isso fica com quem
+    chama (a rota ou a carga inicial). Quem já tem ciência fica como está, mesmo
     que outra pessoa a registre no mesmo instante."""
     agora = agora_utc()
     linhas = [
@@ -577,7 +578,7 @@ async def dar_ciencia(
         )
         if (await db.execute(existe)).first() is None:
             raise domain_exc.EntidadeNaoEncontradaError(FORA_DA_LISTA)
-        await _registrar(db, [(dados.categoria, dados.evento, dados.registro_id)], usuario_id)
+        await registrar_ciencias(db, [(dados.categoria, dados.evento, dados.registro_id)], usuario_id)
         ciencia = (await db.execute(stmt)).scalar_one()
 
     return CienciaOut(
@@ -603,7 +604,7 @@ async def dar_ciencia_em_lote(
         if categoria == dados.categoria:
             ids = await db.execute(select(origem.id).where(_pendente(categoria, evento, (oficina,)), origem.data <= ate))
             chaves += [(categoria, evento, registro_id.hex) for registro_id in ids.scalars()]
-    return CienciaEmLoteOut(ids=await _registrar(db, chaves, usuario_id))
+    return CienciaEmLoteOut(ids=await registrar_ciencias(db, chaves, usuario_id))
 
 
 async def desfazer_ciencia(db: AsyncSession, ciencia_id: uuid.UUID, escopo: Escopo) -> None:

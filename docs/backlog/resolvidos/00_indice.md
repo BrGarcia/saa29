@@ -224,3 +224,4 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [etapa_5_pedidos_dashboard_ciencia.md](modulo_oficinas/etapa_5_pedidos_dashboard_ciencia.md) — Oficina do pedido pelo P/N, vencimentos do Calendário, partes no Dashboard e Ciência por oficina.
 - [etapa_6_telas.md](modulo_oficinas/etapa_6_telas.md) — Seletor "Ambas, BET, BEI", nomes, ativação de oficina e teste de vazamento em todas as rotas.
 - [etapa_7_servidor.md](modulo_oficinas/etapa_7_servidor.md) — Correções de servidor (LC-05, LC-17, LC-18 e LC-19) e ensaio da limpeza dos registros de teste.
+- [etapa_8_carga.md](modulo_oficinas/etapa_8_carga.md) — Programa de carga da Elétrica, com prévia, erros por linha e gravação tudo ou nada.

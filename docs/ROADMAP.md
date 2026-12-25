@@ -9,7 +9,7 @@
 ```
 v1.x: Estabilização e UX   ██ Concluído (v1.5.0)
 v1.6: Correções            ▓░ Etapas 0 a 11 concluídas; 12 e 13 adiadas
-v1.7: Duas oficinas        ▓░ Em execução (BET e BEI)
+v1.7: Duas oficinas        ▓░ Código pronto (BET e BEI)
 v2.0: Pedidos e Hangar     ▓░ Parcial (pedidos e mobile entregues)
 v3.0: Inteligência e Dados ░░ Planejado (Analytics)
 v4.0: Conformidade Legal   ░░ Planejado (Oficialização)

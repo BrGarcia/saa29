@@ -48,6 +48,8 @@ python scripts/run_app.py
 | `scripts/maintenance/limpar_dados_producao.py` | Apaga panes e inspeções de teste antes de o sistema entrar em uso. Copia o banco e pede confirmação |
 | `scripts/maintenance/reset_admin.py` | Redefine a senha do administrador indicado, desfaz o bloqueio e encerra as sessões |
 | `scripts/maintenance/sanear_identificadores_equipamentos.py` | Normaliza identificadores de equipamentos |
+| `python -m scripts.oficinas.banco_teste` | Cria o banco de teste das duas oficinas, uma cópia com contas fictícias. Abra com `run_app.py --teste` |
+| `python -m scripts.oficinas.carga` | Carga inicial de uma oficina, pelas planilhas. Copia o banco e pede confirmação ([roteiro](../backlog/oficinas/ROTEIRO_ELETRICA.md)) |
 | `python -m scripts.manuais.varrer` | Lê os PDFs dos manuais e refaz a busca, os links e os códigos de falha |
 | `python -m scripts.manuais.r2` | Copia os manuais para o R2 (`enviar`) ou traz de volta (`baixar`) |
 | `scripts/gerar_pdf_checklist_*.py` | Geram os checklists em PDF, em `docs/legacy/` |
