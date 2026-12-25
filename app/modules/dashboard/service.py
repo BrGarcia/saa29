@@ -104,7 +104,7 @@ async def get_panes_summary(db: AsyncSession) -> PanesSummary:
 
 async def get_vencimentos_summary(db: AsyncSession) -> VencimentosSummary:
     """Conta os controles instalados na frota por situação, como a tela Vencimentos."""
-    contagens = Counter(s.status for s in await listar_situacoes(db))
+    contagens = Counter(s.status for s in await listar_situacoes(db, None))
     return VencimentosSummary(
         ok=contagens[StatusVencimento.OK.value],
         vencendo=contagens[StatusVencimento.VENCENDO.value],
@@ -332,7 +332,7 @@ async def get_frota_agregada(db: AsyncSession) -> list[FrotaAgregadaItem]:
                 tarefas_map[chave] = tarefas_map.get(chave, 0) + total
 
     # 3. Vencimentos vencidos e a vencer, com a mesma regra da tela Vencimentos
-    vencimentos_map = Counter((str(s.aeronave_id), s.status) for s in await listar_situacoes(db))
+    vencimentos_map = Counter((str(s.aeronave_id), s.status) for s in await listar_situacoes(db, None))
 
     # 4. Slots vazios: posições ativas (frota de tipo único — slots não são
     # filtrados por aeronave, mesma base de

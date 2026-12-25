@@ -59,6 +59,41 @@ async def criar_aeronave(
     return schemas.AeronaveOut.model_validate(aeronave)
 
 
+# As horas de voo vêm antes de /{aeronave_id}: "horas" seria lido como o id da aeronave.
+@router.get("/horas", response_model=list[schemas.HorasFrotaOut], summary="Última leitura de horas de voo da frota")
+async def listar_horas(db: DBSession, _: CurrentUser) -> list[schemas.HorasFrotaOut]:
+    return [
+        schemas.HorasFrotaOut(
+            aeronave_id=aeronave.id, matricula=aeronave.matricula,
+            horas=ultimo.horas if ultimo else aeronave.horas_voo_total or None, data=ultimo and ultimo.data, trigrama=ultimo and ultimo.trigrama,
+        )
+        for aeronave, ultimo in await service.listar_horas_da_frota(db)
+    ]
+
+
+@router.post(
+    "/horas",
+    response_model=list[schemas.HorasFrotaOut],
+    status_code=status.HTTP_201_CREATED,
+    summary="Lançar horas de voo",
+    description="Grava as leituras de um dia, de uma ou mais aeronaves. Número menor que o anterior pede confirmação.",
+)
+async def lancar_horas(
+    dados: schemas.HorasLancamentos, db: DBSession, usuario: EncarregadoOuAdmin
+) -> list[schemas.HorasFrotaOut]:
+    await service.lancar_horas(db, dados, usuario.id)
+    return await listar_horas(db, usuario)
+
+
+@router.get(
+    "/{aeronave_id}/horas",
+    response_model=list[schemas.HorasHistoricoOut],
+    summary="Histórico das horas de voo da aeronave",
+)
+async def historico_horas(aeronave_id: uuid.UUID, db: DBSession, _: CurrentUser) -> list[schemas.HorasHistoricoOut]:
+    return [schemas.HorasHistoricoOut.model_validate(h) for h in await service.listar_historico_horas(db, aeronave_id)]
+
+
 @router.get(
     "/{aeronave_id}",
     response_model=schemas.AeronaveOut,

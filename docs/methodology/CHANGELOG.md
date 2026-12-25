@@ -17,10 +17,15 @@ Duas oficinas, BET (Eletrônica) e BEI (Elétrica), na branch `feature/oficinas-
 - **Banco de teste das duas oficinas:** `python -m scripts.oficinas.banco_teste` e `python scripts/run_app.py --teste`.
 - **Panes:** abertura para uma oficina ou em conjunto, "Mudar oficina" com o que já foi testado, filtro das passadas e etiquetas BET e BEI. Exige `alembic upgrade head` (`d4e8b2f7a603`).
 - **Frota:** oficinas com pane aberta e aviso de pendência na outra oficina.
+- **Equipamentos:** cada P/N tem a oficina que o controla, e posições, itens e vencimentos seguem a dele. Exige `alembic upgrade head` (`e7f1c4a9b206`).
+- **Vencimentos:** antecedência do aviso por tipo de controle, em Configurações. Os que existem ficam com 30 dias.
+- **Frota:** janela "Horas de voo", com lançamento por data, autor e histórico.
 
 ### Changed
 - **Panes:** o código leva a oficina e fica gravado na abertura: `012/BET/26` no lugar de `012/26`, com uma sequência por oficina.
 - **Panes:** a lista de sistemas ATA traz primeiro os cinco mais usados pela oficina, e a de responsáveis, só quem atua na pane.
+- **Inventário:** a exportação ganhou a coluna "Oficina", no fim.
+- **Aeronaves:** o cadastro não aceita mais horas de voo; elas entram pela janela da Frota.
 - **Telas:** registro que não existe ou é de outra oficina mostra "Pane não encontrada", no lugar da tela vazia.
 
 ### Fixed

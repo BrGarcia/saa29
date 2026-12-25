@@ -9,14 +9,14 @@ import uuid
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import String, DateTime, Date, Float, func, Enum
+from sqlalchemy import String, DateTime, Date, Float, ForeignKey, func, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.bootstrap.database import Base
 from app.shared.core.enums import StatusAeronave
 
 if TYPE_CHECKING:
-    pass
+    from app.modules.auth.models import Usuario
 
 
 class Aeronave(Base):
@@ -134,3 +134,27 @@ class Aeronave(Base):
 
     def __repr__(self) -> str:
         return f"<Aeronave matricula={self.matricula!r} status={self.status.value!r}>"
+
+
+class AeronaveHoras(Base):
+    """
+    Lançamento de horas de voo. O último de cada aeronave é o que vale em
+    `Aeronave.horas_voo_total`. Nenhum lançamento é alterado ou apagado.
+    """
+
+    __tablename__ = "aeronave_horas"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    aeronave_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("aeronaves.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    horas: Mapped[float] = mapped_column(Float, nullable=False, comment="Total acumulado lido no dia")
+    data: Mapped[date] = mapped_column(Date, nullable=False, comment="Dia da leitura")
+    usuario_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now(), nullable=False)
+
+    usuario: Mapped["Usuario"] = relationship()
+
+    @property
+    def trigrama(self) -> str | None:
+        return self.usuario.trigrama

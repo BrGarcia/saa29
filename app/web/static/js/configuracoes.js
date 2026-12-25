@@ -376,7 +376,8 @@ async function salvarTipoControle(e) {
             method: "POST",
             body: {
                 nome: nome,
-                descricao: descricao
+                descricao: descricao,
+                dias_aviso: diasDeAviso("diasAvisoInput")
             }
         });
         showToast("Tipo de controle cadastrado com sucesso!", "success");
@@ -391,6 +392,14 @@ async function salvarTipoControle(e) {
 
 /** @type {any} */ (window).openModalTipoControle = openModalTipoControle;
 /** @type {any} */ (window).closeModalTipoControle = closeModalTipoControle;
+
+/**
+ * @param {string} id
+ * @returns {number} Dias digitados; o campo é obrigatório no formulário.
+ */
+function diasDeAviso(id) {
+    return Number(/** @type {HTMLInputElement} */ (document.getElementById(id)).value);
+}
 
 // ---- Editar Tipo de Controle ----
 
@@ -439,6 +448,7 @@ async function openModalEditarTipo() {
         if(tipo) {
             if (editarCodigoInput) editarCodigoInput.value = tipo.nome;
             if (editarDescInput) editarDescInput.value = tipo.descricao || '';
+            /** @type {HTMLInputElement} */ (document.getElementById('editarDiasAvisoInput')).value = String(tipo.dias_aviso);
         }
     };
 }
@@ -480,7 +490,7 @@ async function salvarEditarTipo(e) {
     try {
         await apiFetch(`/vencimentos/tipos-controle/${tipoId}`, {
             method: 'PUT',
-            body: { nome, descricao }
+            body: { nome, descricao, dias_aviso: diasDeAviso('editarDiasAvisoInput') }
         });
         showToast('Tipo de controle atualizado com sucesso!', 'success');
         closeModalEditarTipo();
@@ -582,7 +592,7 @@ async function carregarListaRegras() {
             const tr = document.createElement('tr');
             tr.style.borderBottom = '1px solid var(--border-color)';
             tr.innerHTML = `
-                <td style="padding: 0.75rem;">${escapeHtml(r.pn) || '---'}</td>
+                <td style="padding: 0.75rem;">${escapeHtml(r.pn) || '---'}${etiquetaOficina(r.oficina)}</td>
                 <td style="padding: 0.75rem; text-align: center;"><strong>${escapeHtml(r.tipo_nome) || '---'}</strong></td>
                 <td style="padding: 0.75rem; text-align: center;">${r.periodicidade_meses} meses</td>
                 <td style="padding: 0.75rem; text-align: right;">
@@ -677,6 +687,39 @@ window.closeModalRegras = closeModalRegras;
 // ==========================================
 
 /**
+ * Etiqueta da oficina nas tabelas desta tela. Com uma só oficina ativa, nada aparece.
+ * @param {string} oficina
+ * @returns {string} HTML
+ */
+function etiquetaOficina(oficina) {
+    return Oficinas.varias() ? ` ${Oficinas.etiquetas([oficina])}` : '';
+}
+
+/**
+ * Prepara o campo "Oficina" de um formulário. Com uma só ativa, ele fica escondido e o
+ * servidor usa a única que existe.
+ * @param {string} id
+ * @param {string} [atual] Oficina do registro; sem ela, a pessoa precisa escolher.
+ * @returns {void}
+ */
+function prepararOficina(id, atual) {
+    const select = /** @type {HTMLSelectElement} */ (document.getElementById(id));
+    const varias = Oficinas.varias();
+    /** @type {HTMLElement} */ (select.closest('.form-group')).hidden = !varias;
+    select.required = varias;
+    Oficinas.preencherSelect(select, Oficinas.atua(), atual ? undefined : 'Escolha a oficina');
+    if (atual) select.value = atual;
+}
+
+/**
+ * @param {string} id
+ * @returns {string | undefined} Oficina escolhida, ou undefined com uma só ativa.
+ */
+function oficinaEscolhida(id) {
+    return Oficinas.varias() ? /** @type {HTMLSelectElement} */ (document.getElementById(id)).value : undefined;
+}
+
+/**
  * Abre o modal do catálogo de Part Numbers e lista os itens.
  * @returns {void}
  */
@@ -700,6 +743,7 @@ function closeModalCatalogo() {
  * @returns {void}
  */
 function openModalNovoPN() {
+    prepararOficina('oficinaPnInput');
     const modal = document.getElementById('modal-novo-pn');
     if (modal) modal.style.display = 'flex';
 }
@@ -740,7 +784,7 @@ async function carregarListaCatalogo() {
             const tr = document.createElement('tr');
             tr.style.borderBottom = '1px solid var(--border-color)';
             tr.innerHTML = `
-                <td style="padding: 0.75rem;"><strong>${escapeHtml(m.part_number)}</strong></td>
+                <td style="padding: 0.75rem;"><strong>${escapeHtml(m.part_number)}</strong>${etiquetaOficina(m.oficina)}</td>
                 <td style="padding: 0.75rem;">${escapeHtml(m.nome_generico)}</td>
                 <td style="padding: 0.75rem; color: var(--text-secondary); font-size: 0.85rem;">${escapeHtml(m.descricao) || '---'}</td>
                 <td style="padding: 0.75rem; text-align: right; display: flex; gap: 0.5rem; justify-content: flex-end;">
@@ -787,7 +831,7 @@ async function salvarNovoPN(e) {
     try {
         await apiFetch('/equipamentos/', {
             method: 'POST',
-            body: { part_number, nome_generico, descricao }
+            body: { part_number, nome_generico, descricao, oficina: oficinaEscolhida('oficinaPnInput') }
         });
         showToast("Part Number cadastrado com sucesso!", "success");
         closeModalNovoPN();
@@ -821,7 +865,8 @@ function openModalEditarPN(id) {
     if (inputPn) inputPn.value = pn.part_number;
     if (inputNome) inputNome.value = pn.nome_generico;
     if (inputDesc) inputDesc.value = pn.descricao || '';
-    
+    prepararOficina('editarOficinaPnInput', pn.oficina);
+
     const modal = document.getElementById('modal-editar-pn');
     if (modal) modal.style.display = 'flex';
 }
@@ -861,7 +906,7 @@ async function salvarEditarPN(e) {
     try {
         await apiFetch(`/equipamentos/${id}`, {
             method: 'PATCH',
-            body: { part_number, nome_generico, descricao }
+            body: { part_number, nome_generico, descricao, oficina: oficinaEscolhida('editarOficinaPnInput') }
         });
         showToast("Part Number atualizado.", "success");
         closeModalEditarPN();

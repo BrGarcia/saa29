@@ -46,7 +46,7 @@ app/
     ├── templates/      # Jinja2
     └── static/         # CSS, JS, PDF.js e Service Worker
 config/manuais/         # Categorias e aviso de impressão dos manuais
-migrations/             # Alembic: 53 revisões, head d4e8b2f7a603
+migrations/             # Alembic: 54 revisões, head e7f1c4a9b206
 scripts/                # Banco, carga inicial, manutenção, manuais e PDFs
 tests/                  # Unidade, integração, segurança, arquitetura e manuais
 var/                    # Uploads, acervo e índice dos manuais (fora do Git)

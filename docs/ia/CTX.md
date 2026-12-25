@@ -14,7 +14,7 @@ project:
 - version: 1.5.0 (changes since then are under "Não lançado" in docs/methodology/CHANGELOG.md)
 - status: all_modules_delivered; corrections stages 0..11 done; 12 (hosting) and 13 (mobile) postponed
 - test_status: 1274 collected (1273 passed, 1 skipped) + 78 browser tests; ruff_clean
-- db_state: 39 tables, 53 migrations, alembic head d4e8b2f7a603
+- db_state: 40 tables, 54 migrations, alembic head e7f1c4a9b206
 
 operational_constraints:
 - active_database_in_use: true (saa29_local.db)

@@ -8,7 +8,7 @@ Este roadmap transforma as decisões de `docs/plano_oficinas_bet_bei.md` em oito
 
 - [x] **1 · Estrutura:** Oficinas, Contas, filtro de acesso e capítulos ATA
 - [x] **2 · Panes, como piloto:** Panes e Frota
-- [ ] **3 · Vencimentos e inventário:** P/N, Vencimentos, Inventário e horas de voo
+- [x] **3 · Vencimentos e inventário:** P/N, Vencimentos, Inventário e horas de voo
 - [ ] **4 · Inspeções:** cartões, "Finalizar", Ordem e checklist por oficina
 - [ ] **5 · Módulos que cruzam os outros:** Pedidos, Calendário, Dashboard e Ciência
 - [ ] **6 · Telas das duas oficinas e fechamento**
@@ -116,23 +116,23 @@ Branch `feature/oficinas-03-vencimentos-inventario`
 O que a entrevista com a Elétrica trouxer de novo entra aqui como item, antes do código.
 
 ### P/N (`equipamentos`)
-- [ ] **3.1** `modelos_equipamento` ganha a oficina, obrigatória. Os 26 ficam na BET, menos os que a Elétrica indicar. Posições, itens, instalações e vencimentos herdam do P/N.
-- [ ] **3.2** Um filtro único por P/N, usado por Inventário e Vencimentos. Em Configurações, o cadastro do P/N pede a oficina, e trocá-la leva tudo junto.
+- [x] **3.1** `modelos_equipamento` ganha a oficina, obrigatória. Os 26 ficam na BET, menos os que a Elétrica indicar. Posições, itens, instalações e vencimentos herdam do P/N.
+- [x] **3.2** Um filtro único por P/N, usado por Inventário e Vencimentos. Em Configurações, o cadastro do P/N pede a oficina, e trocá-la leva tudo junto.
 
 ### Vencimentos
-- [ ] **3.3** Filtro na matriz, nas situações, no histórico e nos controles do item. Executar, prorrogar e cancelar conferem a oficina do P/N antes de gravar.
-- [ ] **3.4** Antecedência do aviso no cadastro do tipo de controle, em dias. Os cinco de hoje ficam com 30. O aviso de 7 dias da prorrogação não muda.
-- [ ] **3.5** `calcular_status_vencimento` recebe essa antecedência nos seis lugares que o chamam, inclusive os dois PDFs da inspeção.
-- [ ] **3.6** Tela de Vencimentos com as etiquetas.
+- [x] **3.3** Filtro na matriz, nas situações, no histórico e nos controles do item. Executar, prorrogar e cancelar conferem a oficina do P/N antes de gravar.
+- [x] **3.4** Antecedência do aviso no cadastro do tipo de controle, em dias. Os cinco de hoje ficam com 30. O aviso de 7 dias da prorrogação não muda.
+- [x] **3.5** `calcular_status_vencimento` recebe essa antecedência nos seis lugares que o chamam, inclusive os dois PDFs da inspeção.
+- [x] **3.6** Tela de Vencimentos com as etiquetas.
 
 ### Inventário
-- [ ] **3.7** Filtro em P/N, itens, posições, inventário da aeronave, histórico recente e exportação. Instalar, remover e ajustar conferem a oficina.
-- [ ] **3.8** Planilhas do SILOMS: cada oficina confere e carrega só as próprias posições. A comparação continua conhecendo as posições de todas (`chaves_saa29`), para a linha de uma oficina não virar pista errada na outra.
-- [ ] **3.9** Tela de Inventário com as etiquetas.
+- [x] **3.7** Filtro em P/N, itens, posições, inventário da aeronave, histórico recente e exportação. Instalar, remover e ajustar conferem a oficina.
+- [x] **3.8** Planilhas do SILOMS: cada oficina confere e carrega só as próprias posições. A comparação continua conhecendo as posições de todas (`chaves_saa29`), para a linha de uma oficina não virar pista errada na outra.
+- [x] **3.9** Tela de Inventário com as etiquetas.
 
 ### Horas de voo (`aeronaves`, tela Frota)
-- [ ] **3.10** Tabela `aeronave_horas`, com valor, data e autor de cada lançamento. O último atualiza a aeronave. A edição comum deixa de aceitar horas, para não existir número sem histórico.
-- [ ] **3.11** Janela "Horas de voo" com a frota toda, o último valor e a data. Lança quem está na decisão 2, e número menor que o anterior pede confirmação. No router, as rotas vêm antes de `/{aeronave_id}`.
+- [x] **3.10** Tabela `aeronave_horas`, com valor, data e autor de cada lançamento. O último atualiza a aeronave. A edição comum deixa de aceitar horas, para não existir número sem histórico.
+- [x] **3.11** Janela "Horas de voo" com a frota toda, o último valor e a data. Lança quem está na decisão 2, e número menor que o anterior pede confirmação. No router, as rotas vêm antes de `/{aeronave_id}`.
 
 **Como validar**
 - No sistema de sempre, a matriz, o inventário e os contadores ficam iguais aos de antes.

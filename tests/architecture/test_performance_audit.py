@@ -16,7 +16,7 @@ async def test_n_plus_one_inventario(client: AsyncClient, db: AsyncSession, usua
     aeronave = Aeronave(id=uuid.uuid4(), matricula="5999", serial_number="SN999", modelo="A-29", data_inicio_operacao=date(2020, 1, 1))
     db.add(aeronave)
     
-    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number="PN-PERF", nome_generico="TEST-PERF")
+    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number="PN-PERF", nome_generico="TEST-PERF", oficina="BET")
     db.add(modelo)
     await db.flush()
 
@@ -80,7 +80,7 @@ async def test_paginacao_historico_funcional(client: AsyncClient, db: AsyncSessi
     # 1. Setup: Criar 5 instalações (eventos de histórico)
     aeronave = Aeronave(id=uuid.uuid4(), matricula="5998", serial_number="SN998", modelo="A-29", data_inicio_operacao=date(2020, 1, 1))
     db.add(aeronave)
-    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number="PN-HIST", nome_generico="TEST-HIST")
+    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number="PN-HIST", nome_generico="TEST-HIST", oficina="BET")
     db.add(modelo)
     await db.flush()
 

@@ -51,7 +51,8 @@ O perfil diz o que a pessoa pode fazer; a oficina diz em quais registros ([ADR-0
 
 | Função | Man | Enc | Insp | Adm |
 |---|:--:|:--:|:--:|:--:|
-| Consultar a frota | ✅ | ✅ | ✅ | ✅ |
+| Consultar a frota e as horas de voo | ✅ | ✅ | ✅ | ✅ |
+| Lançar horas de voo | ❌ | ✅ | ❌ | ✅ |
 | Mudar a situação da aeronave, inclusive ativar e inativar | ❌ | ✅ | ❌ | ✅ |
 | Cadastrar e editar aeronave | ❌ | ❌ | ❌ | ✅ |
 

@@ -28,6 +28,8 @@ class TipoControle(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     nome: Mapped[str] = mapped_column(String(10), nullable=False, unique=True, index=True)
     descricao: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # Quantos dias antes do prazo o controle passa a "a vencer".
+    dias_aviso: Mapped[int] = mapped_column(Integer, nullable=False, default=30, server_default="30")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
 
     # --- Relacionamentos ---

@@ -26,17 +26,20 @@ class TipoControleCreate(BaseModel):
     """Catálogo de códigos de controle. Periodicidade definida em EquipamentoControle."""
     nome: CodigoControle
     descricao: str | None = None
+    dias_aviso: int = Field(30, ge=0, le=365, description="Dias antes do prazo para avisar")
 
 class TipoControleUpdate(BaseModel):
     """Atualização de tipo de controle existente."""
     nome: CodigoControle | None = None
     descricao: str | None = None
+    dias_aviso: int | None = Field(None, ge=0, le=365)
 
 class TipoControleOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     nome: str
     descricao: str | None
+    dias_aviso: int
     created_at: DataHoraLocal
 
 
@@ -62,6 +65,7 @@ class EquipamentoControleOut(BaseModel):
     # Campos auxiliares para o frontend
     pn: str | None = None
     tipo_nome: str | None = None
+    oficina: str | None = None
 
 
 # ============================================================
@@ -132,6 +136,7 @@ class SlotMatrizOut(BaseModel):
     sistema: str          # Ex: EGIR, ELT, V/UHF2
     nome_posicao: str | None = None
     part_number: str
+    oficina: str
     numero_serie: str | None = None   # SN instalado (None se slot vazio)
     controles: list[VencimentoCelulaOut] = []
 

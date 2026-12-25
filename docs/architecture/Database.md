@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 24/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `d4e8b2f7a603` · **39 tabelas de domínio** · 53 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `e7f1c4a9b206` · **40 tabelas de domínio** · 54 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -121,11 +121,24 @@ Células da frota.
 | `status` | Enum(20) | NN · =DISPONIVEL |
 | `status_anterior_inativacao` | Enum(20) | — |
 | `status_anterior_inspecao` | Enum(20) | — |
-| `horas_voo_total` | Float | NN · =0.0 |
+| `horas_voo_total` | Float | NN · =0.0 · último lançamento de `aeronave_horas` |
 | `data_inicio_operacao` | Date | — |
 | `horas_atualizadas_em` | DateTime tz | — |
 | `created_at` | DateTime tz | NN |
 | `updated_at` | DateTime tz | — |
+
+### 5.2 `aeronave_horas`
+
+Lançamentos de horas de voo. Nenhum é alterado ou apagado.
+
+| Coluna | Tipo | Restrições |
+|---|---|---|
+| `id` | UUID | PK |
+| `aeronave_id` | UUID | FK→aeronaves.id(RESTRICT) · NN · índice |
+| `horas` | Float | NN · total acumulado no dia |
+| `data` | Date | NN |
+| `usuario_id` | UUID | FK→usuarios.id(RESTRICT) · NN |
+| `created_at` | DateTime tz | NN |
 
 ## 6. Panes
 
@@ -217,6 +230,7 @@ Catálogo de Part Numbers.
 | `part_number` | String(50) | UNIQUE · NN |
 | `nome_generico` | String(100) | NN |
 | `descricao` | String(500) | — |
+| `oficina` | String(10) | FK→oficinas.sigla(RESTRICT) · NN · índice. Posições, itens, instalações e vencimentos herdam |
 | `created_at` | DateTime tz | NN |
 
 ### 7.2 `slots_inventario`
@@ -301,6 +315,7 @@ Tipos de controle periódico (CRI, TBV etc.).
 | `id` | UUID | PK |
 | `nome` | String(10) | UNIQUE · NN |
 | `descricao` | String(300) | — |
+| `dias_aviso` | Integer | NN · =30 · dias antes do prazo para `VENCENDO` |
 | `created_at` | DateTime tz | NN |
 
 ### 8.2 `equipamento_controles`
@@ -683,6 +698,6 @@ Uma linha por realce, nota ou desenho.
 ## 16. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar d4e8b2f7a603
+python -m alembic heads       # deve mostrar e7f1c4a9b206
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```

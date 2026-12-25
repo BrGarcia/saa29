@@ -37,7 +37,7 @@ Mostra qual equipamento (S/N) está em cada posição da aeronave, com instalaç
 **Conferir com SILOMS:** escolha a aeronave e a planilha baixada do SILOMS para ver as diferenças entre os dois sistemas. Nada é alterado, e a tabela pode ser impressa para a conferência na aeronave. O PDF segue o filtro escolhido; para imprimir tudo, use "Todas".
 
 ### ⏳ Vencimentos
-Prazos de calibração e teste de cada equipamento. O aviso começa 30 dias antes. Se o prazo precisar de extensão, o Encarregado ou o Inspetor registra a prorrogação com o número do documento. Para lançar uma execução com data anterior à última, confirme e informe o motivo.
+Prazos de calibração e teste de cada equipamento. O aviso começa 30 dias antes, ou no prazo que o Administrador definir para aquele tipo de controle. Se o prazo precisar de extensão, o Encarregado ou o Inspetor registra a prorrogação com o número do documento. Para lançar uma execução com data anterior à última, confirme e informe o motivo.
 
 ### 📅 Inspeções
 Revisões programadas (Y, A, C e outras), com lista de tarefas e data prevista de entrega (DPE). Permite imprimir a Ordem de Inspeção e o checklist. Ao lançar uma tarefa feita por um colega, escolha o nome dele em **Executado por**.

@@ -7,6 +7,7 @@ window.carregarAbaInventario = async function carregarAbaInventario(aeronaveId, 
     container.innerHTML = '<div class="mobile-loading">Buscando inventário da aeronave...</div>';
 
     try {
+        await Oficinas.garantir();
         const itens = await apiFetch(`/equipamentos/inventario/${aeronaveId}`);
         renderizarInventario(Array.isArray(itens) ? itens : [], aeronaveId, container);
     } catch (err) {
@@ -39,11 +40,13 @@ function montarLinhaInventario(item, aeronaveId) {
             <span class="badge-status ${instalado ? 'status-ok' : 'status-desinstalado'}">${instalado ? 'instalado' : 'slot vazio'}</span>
             <span class="mobile-task-card-meta">${instalado && item.numero_serie ? `S/N ${escapeHtml(item.numero_serie)}` : ''}</span>
         </div>
-        <p class="mobile-task-card-title">${escapeHtml(item.nome_posicao)} · ${escapeHtml(item.part_number)}</p>
+        <p class="mobile-task-card-title">${escapeHtml(item.nome_posicao)} · ${escapeHtml(item.part_number)}${Oficinas.mostrarEtiquetas('INVENTARIO') ? ` ${Oficinas.etiquetas([item.oficina])}` : ''}</p>
         <p class="mobile-task-card-meta">${escapeHtml(instalado
             ? `instalado ${item.data_instalacao ? formatarDataInv(item.data_instalacao) : ''}${item.usuario_trigrama ? ` por ${item.usuario_trigrama}` : ''}`
             : (item.nome_generico || 'sem item instalado'))}</p>
     `;
+
+    if (!Oficinas.podeAlterar(item.oficina)) return card; // só consulta
 
     if (instalado) {
         const btnRemover = document.createElement('button');

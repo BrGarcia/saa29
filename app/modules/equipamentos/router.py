@@ -10,7 +10,9 @@ from fastapi.responses import Response
 
 from app.modules.equipamentos import auditoria_service, conferencia_service, schemas, service
 from app.shared.core.enums import EntidadeAuditada
-from app.bootstrap.dependencies import DBSession, CurrentUser, EncarregadoOuAdmin, AdminRequired, ExecucaoPermitida
+from app.bootstrap.dependencies import (
+    AdminRequired, CurrentUser, DBSession, EncarregadoOuAdmin, EscopoAtual, ExecucaoPermitida,
+)
 from app.shared.core.file_validators import ler_upload_com_limite
 from app.shared.core.limiter import limiter
 from app.shared.exporter import gerar_csv, gerar_xlsx
@@ -28,11 +30,12 @@ router = APIRouter()
 async def listar_equipamentos(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     limit: int | None = Query(None, ge=1, le=service.LIMITE_MAXIMO_LISTAGEM),
     offset: int = Query(0, ge=0),
 ):
     """Lista o catálogo de PNs. Sem `limit`, retorna o catálogo completo."""
-    equipamentos = await service.listar_modelos(db, limit=limit, offset=offset)
+    equipamentos = await service.listar_modelos(db, escopo, limit=limit, offset=offset)
     return [schemas.ModeloEquipamentoOut.model_validate(e) for e in equipamentos]
 
 
@@ -47,9 +50,10 @@ async def criar_equipamento(
     db: DBSession,
     request: Request,
     current_user: AdminRequired,
+    escopo: EscopoAtual,
 ):
     equipamento = await service.criar_modelo(
-        db, dados, usuario_id=current_user.id, ip_origem=_ip(request)
+        db, dados, escopo, usuario_id=current_user.id, ip_origem=_ip(request)
     )
     return schemas.ModeloEquipamentoOut.model_validate(equipamento)
 
@@ -83,8 +87,9 @@ async def buscar_equipamento(
     equipamento_id: uuid.UUID,
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
 ):
-    equipamento = await service.buscar_modelo(db, equipamento_id)
+    equipamento = await service.buscar_modelo(db, equipamento_id, escopo)
     return schemas.ModeloEquipamentoOut.model_validate(equipamento)
 
 
@@ -95,9 +100,10 @@ async def atualizar_equipamento(
     db: DBSession,
     request: Request,
     current_user: AdminRequired,
+    escopo: EscopoAtual,
 ):
     equipamento = await service.atualizar_modelo(
-        db, equipamento_id, dados, usuario_id=current_user.id, ip_origem=_ip(request)
+        db, equipamento_id, dados, escopo, usuario_id=current_user.id, ip_origem=_ip(request)
     )
     return schemas.ModeloEquipamentoOut.model_validate(equipamento)
 
@@ -138,11 +144,12 @@ def _ip(request: Request) -> str | None:
 async def listar_slots(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     incluir_inativos: bool = Query(
         False, description="Inclui slots desligados — necessário na tela de gestão para reativá-los"
     ),
 ):
-    slots = await service.listar_slots(db, incluir_inativos=incluir_inativos)
+    slots = await service.listar_slots(db, escopo, incluir_inativos=incluir_inativos)
     return [schemas.SlotInventarioOut.model_validate(s) for s in slots]
 
 
@@ -232,12 +239,13 @@ async def ocupacao_slot(slot_id: uuid.UUID, db: DBSession, _: AdminRequired):
 async def listar_itens(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     equipamento_id: uuid.UUID | None = None,
     limit: int | None = Query(None, ge=1, le=service.LIMITE_MAXIMO_LISTAGEM),
     offset: int = Query(0, ge=0),
 ):
     """Lista itens físicos (S/N). Sem `limit`, retorna todos os itens do filtro."""
-    itens = await service.listar_itens(db, equipamento_id, limit=limit, offset=offset)
+    itens = await service.listar_itens(db, escopo, equipamento_id, limit=limit, offset=offset)
     return [schemas.ItemEquipamentoOut.model_validate(i) for i in itens]
 
 
@@ -307,9 +315,10 @@ async def instalar_item(
     dados: schemas.InstalacaoCreate,
     db: DBSession,
     current_user: ExecucaoPermitida,
+    escopo: EscopoAtual,
 ):
     instalacao = await service.instalar_item(
-        db, item_id, dados.aeronave_id, dados.slot_id, dados.data_instalacao, current_user.id
+        db, item_id, dados.aeronave_id, dados.slot_id, dados.data_instalacao, current_user.id, escopo
     )
     return schemas.InstalacaoOut.model_validate(instalacao)
 
@@ -324,9 +333,10 @@ async def remover_item(
     dados: schemas.InstalacaoRemocao,
     db: DBSession,
     current_user: ExecucaoPermitida,
+    escopo: EscopoAtual,
 ):
     instalacao = await service.remover_item(
-        db, instalacao_id, dados.data_remocao, usuario_id=current_user.id
+        db, instalacao_id, dados.data_remocao, escopo, usuario_id=current_user.id
     )
     return schemas.InstalacaoOut.model_validate(instalacao)
 
@@ -339,13 +349,14 @@ async def remover_item(
     summary="Listar últimas alterações no inventário",
 )
 async def listar_historico_inventario(
-    db: DBSession, 
+    db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     limit: int = Query(15, ge=1, le=service.LIMITE_MAXIMO_LISTAGEM),
     offset: int = Query(0, ge=0),
 ):
     """Retorna as últimas movimentações de equipamentos com paginação."""
-    return await service.listar_historico_recente(db, limit=limit, offset=offset)
+    return await service.listar_historico_recente(db, escopo, limit=limit, offset=offset)
 
 
 # IMPORTANTE: rotas literais devem vir ANTES de /inventario/{aeronave_id},
@@ -357,12 +368,13 @@ async def listar_historico_inventario(
 async def exportar_inventario(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     aeronave_id: uuid.UUID,
     fmt: str = Query("csv", alias="format", pattern="^(csv|xlsx)$"),
 ):
     """Exporta o inventário da aeronave especificada em CSV ou XLSX."""
-    inventario = await service.listar_inventario_aeronave(db, aeronave_id)
-    headers = ["Slot", "Part Number (PN)", "Nome Equipamento", "Número de Série (SN)", "Status Slot"]
+    inventario = await service.listar_inventario_aeronave(db, aeronave_id, escopo)
+    headers = ["Slot", "Part Number (PN)", "Nome Equipamento", "Número de Série (SN)", "Status Slot", "Oficina"]
     rows = [
         [
             item.nome_posicao,
@@ -370,6 +382,7 @@ async def exportar_inventario(
             item.nome_generico,
             item.numero_serie or "",
             item.status_item.value if item.status_item else "VAZIO",
+            item.oficina,
         ]
         for item in inventario
     ]
@@ -399,12 +412,13 @@ async def listar_inventario(
     aeronave_id: uuid.UUID,
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     nome: str | None = None,
 ):
     """Retorna inventário de itens instalados na aeronave.
     Aceita filtro opcional por nome de equipamento (?nome=...).
     """
-    return await service.listar_inventario_aeronave(db, aeronave_id, nome=nome)
+    return await service.listar_inventario_aeronave(db, aeronave_id, escopo, nome=nome)
 
 
 @router.post(
@@ -416,6 +430,7 @@ async def ajustar_inventario(
     dados: schemas.AjusteInventarioCreate,
     db: DBSession,
     current_user: ExecucaoPermitida,
+    escopo: EscopoAtual,
 ):
     """
     Ajusta o número de série físico de um equipamento, criando o item se preciso.
@@ -423,7 +438,7 @@ async def ajustar_inventario(
     Item instalado em outro lugar só é transferido com `forcar_transferencia`;
     a posição de origem fica desinstalada.
     """
-    return await service.ajustar_inventario_item(db, dados, current_user.id)
+    return await service.ajustar_inventario_item(db, dados, escopo, current_user.id)
 
 
 @router.post(
@@ -436,6 +451,7 @@ async def conferir_inventario_com_siloms(
     request: Request,
     db: DBSession,
     current_user: CurrentUser,
+    escopo: EscopoAtual,
     aeronave_id: uuid.UUID = Form(...),
     file: UploadFile = File(...),
 ):
@@ -451,7 +467,7 @@ async def conferir_inventario_com_siloms(
         )
     conteudo = await ler_upload_com_limite(file, max_bytes=5 * 1024 * 1024)
     return await conferencia_service.conferir_com_siloms(
-        db, aeronave_id, conteudo, conferido_por=current_user.trigrama or current_user.username
+        db, aeronave_id, conteudo, current_user.trigrama or current_user.username, escopo
     )
 
 
@@ -463,6 +479,7 @@ async def conferir_inventario_com_siloms(
 async def upload_inventario_xlsx_preview(
     db: DBSession,
     _: EncarregadoOuAdmin,
+    escopo: EscopoAtual,
     file: UploadFile = File(...),
 ):
     """
@@ -478,7 +495,7 @@ async def upload_inventario_xlsx_preview(
     content = await ler_upload_com_limite(file, max_bytes=5 * 1024 * 1024)
 
     from app.modules.equipamentos.xlsx_service import obter_previa_xlsx_inventario
-    return await obter_previa_xlsx_inventario(db, content, file.filename)
+    return await obter_previa_xlsx_inventario(db, content, file.filename, escopo)
 
 
 @router.post(
@@ -489,13 +506,14 @@ async def upload_inventario_xlsx_process(
     dados: schemas.XlsxProcessRequest,
     db: DBSession,
     current_user: EncarregadoOuAdmin,
+    escopo: EscopoAtual,
 ):
     """
     Recebe a lista confirmada de itens e persiste no banco de dados.
     """
     from app.modules.equipamentos.xlsx_service import processar_confirmacao_xlsx
     resultado = await processar_confirmacao_xlsx(
-        db, dados.aeronave_id, dados.itens, current_user.id, dados.preview_token
+        db, dados.aeronave_id, dados.itens, current_user.id, dados.preview_token, escopo
     )
 
     return {

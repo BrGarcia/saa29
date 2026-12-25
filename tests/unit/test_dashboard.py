@@ -91,7 +91,7 @@ async def _criar_instalacao(db: AsyncSession, aeronave_id,
         ModeloEquipamento, SlotInventario, ItemEquipamento, Instalacao,
     )
     suffix = uuid.uuid4().hex[:8]
-    modelo = ModeloEquipamento(part_number=f"PN-{suffix}", nome_generico=f"Equip-{suffix}")
+    modelo = ModeloEquipamento(part_number=f"PN-{suffix}", nome_generico=f"Equip-{suffix}", oficina="BET")
     db.add(modelo)
     await db.flush()
     slot = SlotInventario(
@@ -146,7 +146,7 @@ async def _criar_slot_com_instalacao(
     )
 
     suffix = uuid.uuid4().hex[:8]
-    modelo = ModeloEquipamento(part_number=f"PN-{suffix}", nome_generico=f"Equip-{suffix}")
+    modelo = ModeloEquipamento(part_number=f"PN-{suffix}", nome_generico=f"Equip-{suffix}", oficina="BET")
     db.add(modelo)
     await db.flush()
     slot = SlotInventario(

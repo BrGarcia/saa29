@@ -55,6 +55,12 @@ const Oficinas = (() => {
     const atua = () => sessao().oficinas || [];
 
     /**
+     * @param {string} sigla
+     * @returns {boolean} false se a pessoa só consulta os registros da oficina.
+     */
+    const podeAlterar = (sigla) => atua().includes(sigla);
+
+    /**
      * Oficinas que a pessoa vê em uma janela, na ordem do cadastro.
      * @param {Janela} janela
      * @returns {Oficina[]}
@@ -149,7 +155,7 @@ const Oficinas = (() => {
         .map((c) => /** @type {HTMLInputElement} */ (c).value);
 
     return {
-        JANELAS, garantir, ativas, varias, atua, visiveis, mostrarEtiquetas, mostrarNoRegistro, nome,
+        JANELAS, garantir, ativas, varias, atua, podeAlterar, visiveis, mostrarEtiquetas, mostrarNoRegistro, nome,
         etiquetas, faixa, preencherSelect, preencherCaixas, caixasMarcadas,
     };
 })();

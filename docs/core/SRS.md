@@ -49,11 +49,13 @@ Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RB
 
 ### 3.4 Equipamentos e inventário
 
-- RF-23: cadastrar modelos de equipamento (PN).
+- RF-23: cadastrar modelos de equipamento (PN), com a oficina que controla cada um.
+- RF-23a: lançar as horas de voo da frota, com data, autor e histórico.
 - RF-24: cadastrar, inativar e reativar slots.
 - RF-25: cadastrar itens físicos por modelo e número de série.
 - RF-26: vincular tipos de controle a um modelo, com periodicidade.
 - RF-27: criar os controles de vencimento do item conforme o seu modelo.
+- RF-27a: definir, por tipo de controle, quantos dias antes do prazo avisar.
 - RF-28: registrar execução de controle.
 - RF-29: consultar controles por item.
 - RF-30: instalar e remover itens.

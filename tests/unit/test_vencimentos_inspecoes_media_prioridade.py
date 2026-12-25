@@ -26,10 +26,11 @@ from app.modules.vencimentos import service as venc_service
 from app.modules.vencimentos.models import ControleVencimento, EquipamentoControle, TipoControle
 from app.modules.vencimentos.schemas import ProrrogacaoVencimentoCreate, TipoControleCreate
 from app.shared.core import exceptions as domain_exc
+from tests.apoio import BET
 
 
 async def _criar_modelo(db: AsyncSession, pn: str) -> ModeloEquipamento:
-    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO")
+    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO", oficina="BET")
     db.add(modelo)
     await db.flush()
     return modelo
@@ -251,7 +252,7 @@ async def test_remover_controle_de_equipamento_sem_vencimentos_dependentes_suced
 @pytest.mark.asyncio
 async def test_cancelar_prorrogacao_vencimento_inexistente_levanta_404(db: AsyncSession):
     with pytest.raises(domain_exc.EntidadeNaoEncontradaError):
-        await venc_service.cancelar_prorrogacao(db, uuid.uuid4())
+        await venc_service.cancelar_prorrogacao(db, uuid.uuid4(), escopo=BET)
 
 
 @pytest.mark.asyncio
@@ -271,7 +272,7 @@ async def test_cancelar_prorrogacao_sem_prorrogacao_ativa_levanta_409(db: AsyncS
     await db.flush()
 
     with pytest.raises(domain_exc.ConflitoNegocioError):
-        await venc_service.cancelar_prorrogacao(db, venc.id)
+        await venc_service.cancelar_prorrogacao(db, venc.id, escopo=BET)
 
 
 @pytest.mark.asyncio
@@ -439,14 +440,14 @@ async def test_prorrogar_vencimento_concorrente_levanta_conflito_de_dominio(db: 
         numero_documento="DOC-1", data_concessao=date.today(), dias_adicionais=10
     )
 
-    await venc_service.prorrogar_vencimento(db, venc.id, dados)
+    await venc_service.prorrogar_vencimento(db, venc.id, dados, escopo=BET)
 
     with pytest.raises(domain_exc.ConflitoNegocioError):
-        await venc_service.prorrogar_vencimento(db, venc.id, dados)
+        await venc_service.prorrogar_vencimento(db, venc.id, dados, escopo=BET)
 
     # A sessão continua utilizável após o SAVEPOINT reverter só o insert conflitante.
     monkeypatch.undo()
-    await venc_service.cancelar_prorrogacao(db, venc.id)
+    await venc_service.cancelar_prorrogacao(db, venc.id, escopo=BET)
 
 
 # ------------------------------------------------------------------ #
@@ -490,10 +491,10 @@ async def test_registrar_execucao_rejeita_data_anterior_a_ultima_execucao(db: As
     um retrocesso silencioso do último serviço realizado."""
     venc = await _criar_venc_executavel(db)
 
-    await venc_service.registrar_execucao(db, venc.id, date(2026, 6, 1), usuario_id)
+    await venc_service.registrar_execucao(db, venc.id, date(2026, 6, 1), usuario_id, escopo=BET)
 
     with pytest.raises(domain_exc.ConflitoNegocioError):
-        await venc_service.registrar_execucao(db, venc.id, date(2026, 5, 1), usuario_id)
+        await venc_service.registrar_execucao(db, venc.id, date(2026, 5, 1), usuario_id, escopo=BET)
 
 
 @pytest.mark.asyncio
@@ -504,10 +505,10 @@ async def test_registrar_execucao_grava_historico_imutavel_com_observacao(db: As
     lugar nenhum."""
     venc = await _criar_venc_executavel(db, periodicidade=6)
 
-    await venc_service.registrar_execucao(db, venc.id, date(2026, 1, 1), usuario_id, observacao="Primeira execução")
-    await venc_service.registrar_execucao(db, venc.id, date(2026, 3, 1), usuario_id, observacao="Segunda execução")
+    await venc_service.registrar_execucao(db, venc.id, date(2026, 1, 1), usuario_id, observacao="Primeira execução", escopo=BET)
+    await venc_service.registrar_execucao(db, venc.id, date(2026, 3, 1), usuario_id, observacao="Segunda execução", escopo=BET)
 
-    historico = await venc_service.listar_historico_execucao(db, venc.id)
+    historico = await venc_service.listar_historico_execucao(db, venc.id, escopo=BET)
     assert len(historico) == 2
     por_data = {h.data_execucao: h for h in historico}
     assert por_data[date(2026, 1, 1)].observacao == "Primeira execução"

@@ -254,7 +254,7 @@ async def _get_vencimento_events(
     def chave(s: SituacaoVencimento) -> tuple[str, uuid.UUID, date]:
         return s.matricula, s.aeronave_id, s.prazo
 
-    situacoes = sorted((s for s in await listar_situacoes(db) if s.prazo), key=chave)
+    situacoes = sorted((s for s in await listar_situacoes(db, None) if s.prazo), key=chave)
     inicio, fim = para_local(start_date), para_local(end_date)
 
     payloads: list[schemas.CalendarEventPayload] = []

@@ -122,7 +122,7 @@ async def test_pdf_lista_inventario_na_ordem_da_tela(db: AsyncSession, textos_do
     usuario = await criar_usuario_teste(db)
     aeronave = await criar_aeronave_teste(db)
     tipo, _ = await criar_tipo_com_tarefas(db, obrigatorias=1)
-    modelo = ModeloEquipamento(part_number=f"PN-{uuid.uuid4().hex[:6]}", nome_generico="Rádio")
+    modelo = ModeloEquipamento(part_number=f"PN-{uuid.uuid4().hex[:6]}", nome_generico="Rádio", oficina="BET")
     db.add(modelo)
     await db.flush()
     for nome, sistema, ordem in [("SEM-ORDEM", "AAA", None), ("SEGUNDO", "ZZZ", 2), ("PRIMEIRO", "ZZZ", 1)]:

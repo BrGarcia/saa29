@@ -117,7 +117,7 @@ async def _criar_instalacao(
     """Cada chamada cria modelo/slot/item próprios — evita colidir com a
     UNIQUE parcial (slot_id, aeronave_id) WHERE data_remocao IS NULL."""
     suffix = uuid.uuid4().hex[:8]
-    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=f"PN-ENC-{suffix}", nome_generico="RADIO VHF")
+    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=f"PN-ENC-{suffix}", nome_generico="RADIO VHF", oficina="BET")
     db.add(modelo)
     await db.flush()
     slot = SlotInventario(
@@ -153,7 +153,7 @@ async def _criar_controle_vencimento(
     db: AsyncSession, aeronave_id: uuid.UUID, usuario_id: uuid.UUID,
 ) -> ControleVencimento:
     suffix = uuid.uuid4().hex[:8]
-    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=f"PN-VENC-{suffix}", nome_generico="TRANSPONDER")
+    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=f"PN-VENC-{suffix}", nome_generico="TRANSPONDER", oficina="BET")
     db.add(modelo)
     await db.flush()
     slot = SlotInventario(

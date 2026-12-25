@@ -26,18 +26,20 @@ aeronaves:
   - última pane resolvida ou excluída -> DISPONIVEL, se estava INDISPONIVEL.
   - fim da última inspeção -> ESTOCADA se já era; INDISPONIVEL com pane aberta; senão DISPONIVEL.
   - Encarregado e Administrador escolhem à mão, mesmo com pane aberta; podem inativar em inspeção; reativar recalcula.
+- RN-A01: Horas de voo entram por lançamento (data, autor), nunca pelo cadastro. Encarregado e Administrador. Data anterior à última é recusada; número menor pede confirmação.
 
 inventario:
-- RN-08: O P/N do item precisa ser compatível com o da posição: igual, ou diferente só depois do último "-". Posição inativa não recebe equipamento. Uma instalação ativa por item e por posição.
+- RN-INV00: A oficina é a do P/N; posição, item, instalação e vencimento herdam. Filtro único: equipamentos/oficina.py. Trocar a do P/N leva tudo.
+- RN-08: O P/N do item precisa ser da mesma oficina e compatível com o da posição: igual, ou diferente só depois do último "-". Posição inativa não recebe equipamento. Uma instalação ativa por item e por posição.
 - RN-INV01: Transferir item instalado em outro lugar exige confirmação. A planilha não tira item de outra aeronave.
 - RN-INV02: Planilha: posição ausente não muda; DK120 fica fora; só valem as posições da prévia, por 15 minutos.
-- RN-INV03: Conferência com o SILOMS não grava nada.
+- RN-INV03: Conferência com o SILOMS não grava nada. Cada um confere as oficinas que vê e carrega as em que atua, mas as posições de todas são conhecidas na comparação.
 - RN-INV04: Remoção não pode ser anterior à instalação. Quem instalou e quem removeu ficam em campos separados.
 - RN-INV05: Alteração de PN, posição e item grava antes e depois, com o autor da sessão. Excluir posição ou item exige justificativa e não vale para o que tem histórico.
 
 vencimentos:
 - RN-V01: Periodicidade em meses por par PN e tipo de controle. Regra nova alcança os itens existentes; item novo herda; mudar a periodicidade recalcula. Regra em uso não é removida.
-- RN-V02: Situação calculada pela data: VENCENDO com 30 dias ou menos (7 na prorrogação); sem execução = VENCIDO; posição vazia = DESINSTALADO.
+- RN-V02: Situação calculada pela data: VENCENDO com tipos_controle.dias_aviso ou menos (padrão 30; 7 na prorrogação); sem execução = VENCIDO; posição vazia = DESINSTALADO.
 - RN-06: Execução calcula o novo prazo, encerra a prorrogação e grava o histórico. Data anterior à última exige confirmação e motivo. Prorrogação exige documento e soma 1 a 365 dias ao prazo em vigor; cancelar volta à anterior.
 - RN-V03: Aeronave INATIVA e posição inativa ficam fora da matriz.
 

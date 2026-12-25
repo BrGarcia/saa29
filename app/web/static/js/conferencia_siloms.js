@@ -15,6 +15,7 @@
  * @property {string | null} sn_siloms
  * @property {'SN_DIFERENTE' | 'NAO_LOCALIZADO' | 'NAO_COMPARADO' | 'IGUAL'} resultado
  * @property {string} detalhe
+ * @property {string} oficina
  */
 
 /**
@@ -132,6 +133,7 @@
 
     /** @param {Conferencia} c */
     function desenharTabela(c) {
+        const comEtiqueta = Oficinas.mostrarEtiquetas('INVENTARIO');
         const visiveis = filtrar(c, filtro)
             .sort((a, b) => ORDEM.indexOf(a.resultado) - ORDEM.indexOf(b.resultado));
         el('conf-linhas').replaceChildren(...visiveis.map((item) => {
@@ -148,9 +150,11 @@
             }
             const tr = document.createElement('tr');
             tr.className = classe;
+            const posicao = celula(item.nome_posicao, 'posicao');
+            if (comEtiqueta) posicao.insertAdjacentHTML('beforeend', ` ${Oficinas.etiquetas([item.oficina])}`);
             tr.append(
                 celula(item.sistema || '-', 'c-loc'),
-                celula(item.nome_posicao, 'posicao'),
+                posicao,
                 celula(item.part_number, 'c-pn sn'),
                 celula(numeroSerie(item.sn_saa29), 'sn sn-saa29', 'SAA29'),
                 celula(numeroSerie(item.sn_siloms), 'sn sn-siloms', 'SILOMS'),
@@ -183,13 +187,14 @@
      */
     function desenharLinhasDaFolha(c) {
         const itens = filtrar(c, filtro);
+        const comEtiqueta = Oficinas.mostrarEtiquetas('INVENTARIO');
         el('conf-folha-filtro').textContent = filtro === 'TODAS'
             ? '' : `Lista parcial: somente "${FILTROS[filtro]}" (${itens.length} de ${c.total} posições).`;
         el('conf-folha-linhas').replaceChildren(...itens.map((item) => {
             const tr = document.createElement('tr');
             if (item.resultado === 'SN_DIFERENTE' || item.resultado === 'NAO_LOCALIZADO') tr.className = 'marcada';
             tr.append(...[
-                item.sistema || '-', item.nome_posicao, item.part_number,
+                item.sistema || '-', item.nome_posicao + (comEtiqueta ? ` (${item.oficina})` : ''), item.part_number,
                 item.sn_saa29 || '—', item.sn_siloms || '—', RESULTADOS[item.resultado].rotulo, '',
             ].map((texto) => celula(texto)));
             return tr;

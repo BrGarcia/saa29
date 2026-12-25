@@ -215,3 +215,4 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 ### 9. `modulo_oficinas/` (Duas oficinas: BET e BEI)
 - [etapa_1_estrutura.md](modulo_oficinas/etapa_1_estrutura.md) — Cadastro de oficinas, acesso por oficina na conta, escopo, varredura de rotas, banco de teste e 42 capítulos ATA.
 - [etapa_2_panes.md](modulo_oficinas/etapa_2_panes.md) — Código por oficina, pane em conjunto, mudança de oficina, etiquetas e pendência da outra oficina na Frota.
+- [etapa_3_vencimentos_inventario.md](modulo_oficinas/etapa_3_vencimentos_inventario.md) — Oficina no P/N, aviso por tipo de controle, planilhas do SILOMS por oficina e horas de voo com histórico.

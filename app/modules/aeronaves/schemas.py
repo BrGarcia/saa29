@@ -9,6 +9,7 @@ from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
 from app.shared.core.enums import StatusAeronave
+from app.shared.core.tempo import DataHoraLocal, hoje_local
 
 
 class AeronaveCreate(BaseModel):
@@ -20,13 +21,11 @@ class AeronaveCreate(BaseModel):
     matricula: str = Field(..., min_length=1, max_length=20, examples=["5916"])
     modelo: str = Field(default="A-29", min_length=1, max_length=50)
     status: StatusAeronave = StatusAeronave.DISPONIVEL
-    horas_voo_total: float = Field(default=0.0, ge=0)
     data_inicio_operacao: date | None = None
-    horas_atualizadas_em: datetime | None = None
 
 
 class AeronaveUpdate(BaseModel):
-    """Payload para atualização parcial de aeronave."""
+    """Payload para atualização parcial de aeronave. As horas de voo têm lançamento próprio, com histórico."""
     model_config = ConfigDict(str_strip_whitespace=True)
 
     part_number: str | None = Field(default=None, max_length=50)
@@ -34,13 +33,11 @@ class AeronaveUpdate(BaseModel):
     matricula: str | None = Field(default=None, min_length=1, max_length=20, examples=["5916"])
     modelo: str | None = Field(default=None, min_length=1, max_length=50)
     status: StatusAeronave | None = None
-    horas_voo_total: float | None = Field(default=None, ge=0)
     data_inicio_operacao: date | None = None
-    horas_atualizadas_em: datetime | None = None
 
     # `None` só serve para "campo não enviado"; enviado explicitamente, violaria
     # o NOT NULL do banco (LC-41).
-    @field_validator("serial_number", "matricula", "modelo", "status", "horas_voo_total")
+    @field_validator("serial_number", "matricula", "modelo", "status")
     @classmethod
     def _recusar_nulo(cls, valor: object, info: ValidationInfo) -> object:
         if valor is None:
@@ -85,3 +82,53 @@ class AeronaveFrota(AeronaveListItem):
     oficinas_com_pane: list[str] = []
     # Há pane aberta só com oficina que a pessoa não vê. Sem dizer qual nem quantas.
     pendencia_em_outra_oficina: bool = False
+
+
+# ============================================================
+# Horas de voo
+# ============================================================
+
+class HorasLancamento(BaseModel):
+    """Total acumulado de uma aeronave, lido na data do pedido."""
+    aeronave_id: uuid.UUID
+    horas: float = Field(..., ge=0, le=100_000)
+
+
+class HorasLancamentos(BaseModel):
+    """Leituras do mesmo dia, de uma ou mais aeronaves. Grava todas ou nenhuma."""
+    data: date
+    lancamentos: list[HorasLancamento] = Field(..., min_length=1)
+    # Número menor que o anterior só entra com confirmação.
+    confirmar_menor: bool = False
+
+    @field_validator("data")
+    @classmethod
+    def _nao_futura(cls, valor: date) -> date:
+        if valor > hoje_local():
+            raise ValueError("não pode estar no futuro")
+        return valor
+
+    @field_validator("lancamentos")
+    @classmethod
+    def _sem_repeticao(cls, valor: list[HorasLancamento]) -> list[HorasLancamento]:
+        if len({x.aeronave_id for x in valor}) != len(valor):
+            raise ValueError("cada aeronave entra uma vez só")
+        return valor
+
+
+class HorasFrotaOut(BaseModel):
+    """Última leitura de uma aeronave. Sem lançamento, `data` é nula e `horas` é o total do cadastro, se houver."""
+    aeronave_id: uuid.UUID
+    matricula: str
+    horas: float | None
+    data: date | None
+    trigrama: str | None
+
+
+class HorasHistoricoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    horas: float
+    data: date
+    trigrama: str | None
+    created_at: DataHoraLocal

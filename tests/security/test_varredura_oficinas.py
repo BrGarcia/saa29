@@ -19,11 +19,24 @@ MODULOS = {
 
 EXCECOES = {
     "auth": "Sessão e Efetivo são de todos; a tela de contas é só do Administrador.",
-}
+    "GET /vencimentos/tipos-controle": "Catálogo único das duas oficinas: nome, aviso e descrição.",
+} | dict.fromkeys(
+    (
+        "GET /equipamentos/auditoria", "DELETE /equipamentos/{equipamento_id}",
+        "POST /equipamentos/slots/", "PATCH /equipamentos/slots/{slot_id}",
+        "POST /equipamentos/slots/{slot_id}/remover", "POST /equipamentos/slots/{slot_id}/inativar",
+        "POST /equipamentos/slots/{slot_id}/reativar", "GET /equipamentos/slots/{slot_id}/ocupacao",
+        "POST /equipamentos/itens/", "PATCH /equipamentos/itens/{item_id}",
+        "POST /equipamentos/itens/{item_id}/excluir",
+        "POST /vencimentos/tipos-controle", "PUT /vencimentos/tipos-controle/{tipo_id}",
+        "POST /vencimentos/regras", "DELETE /vencimentos/regras/{modelo_id}/{tipo_controle_id}",
+    ),
+    "Só o Administrador, que atua em todas as oficinas.",
+)
 
 # rota -> etapa que vai tratá-la
 PENDENTES = {
-    "equipamentos": 3, "vencimentos": 3, "inspecoes": 4,
+    "inspecoes": 4,
     "pedidos": 5, "encarregado": 5, "dashboard": 5, "calendario": 5,
 }
 

@@ -23,7 +23,8 @@ from app.modules.aeronaves.models import Aeronave
 from app.modules.auth.models import Usuario
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.db_utils import contem_texto
-from app.shared.core.enums import AcaoAuditoria, EntidadeAuditada, StatusItem
+from app.shared.core.enums import AcaoAuditoria, EntidadeAuditada, Janela, StatusItem
+from app.shared.core.escopo import Escopo
 from app.shared.core.tempo import hoje_local
 from app.modules.equipamentos.models import (
     ModeloEquipamento,
@@ -48,6 +49,7 @@ from app.modules.equipamentos.schemas import (
     AjusteInventarioResponse,
 )
 from app.modules.equipamentos import auditoria_service
+from app.modules.equipamentos.oficina import modelos_de
 from app.modules.equipamentos.part_number import pn_equivalente
 # A criação dos controles de vencimento pertence ao domínio de vencimentos;
 # aqui apenas orquestramos a chamada (vencimentos.service não importa este módulo).
@@ -71,6 +73,7 @@ def _violou_unique(exc: IntegrityError) -> bool:
 async def criar_modelo(
     db: AsyncSession,
     dados: ModeloEquipamentoCreate,
+    escopo: Escopo,
     usuario_id: uuid.UUID | None = None,
     ip_origem: str | None = None,
 ) -> ModeloEquipamento:
@@ -83,13 +86,15 @@ async def criar_modelo(
             quanto na violação da constraint UNIQUE (criação concorrente).
     """
     part_number = dados.part_number
+    oficina = escopo.oficina_do_registro(dados.oficina)
     if await buscar_modelo_por_pn(db, part_number):
         raise domain_exc.ConflitoNegocioError(f"O Part Number '{part_number}' já está cadastrado.")
 
     modelo = ModeloEquipamento(
         part_number=part_number,
         nome_generico=dados.nome_generico,
-        descricao=dados.descricao
+        descricao=dados.descricao,
+        oficina=oficina,
     )
     try:
         # SAVEPOINT: em caso de violação de UNIQUE, desfaz apenas este insert
@@ -119,20 +124,19 @@ async def buscar_modelo_por_pn(db: AsyncSession, pn: str) -> ModeloEquipamento |
     result = await db.execute(select(ModeloEquipamento).where(ModeloEquipamento.part_number == pn))
     return result.scalar_one_or_none()
 
-async def buscar_modelo(db: AsyncSession, modelo_id: uuid.UUID) -> ModeloEquipamento:
+async def buscar_modelo(db: AsyncSession, modelo_id: uuid.UUID, escopo: Escopo) -> ModeloEquipamento:
     """Busca um PN do catálogo pelo id.
 
     Raises:
-        EntidadeNaoEncontradaError: PN inexistente.
+        EntidadeNaoEncontradaError: PN inexistente ou de oficina que a pessoa não vê.
     """
-    result = await db.execute(select(ModeloEquipamento).where(ModeloEquipamento.id == modelo_id))
-    modelo = result.scalar_one_or_none()
-    if not modelo:
-        raise domain_exc.EntidadeNaoEncontradaError("Equipamento não encontrado.")
+    modelo = await db.get(ModeloEquipamento, modelo_id)
+    escopo.exigir_visao(Janela.INVENTARIO, [modelo and modelo.oficina], "Equipamento não encontrado.")
     return modelo
 
 async def listar_modelos(
     db: AsyncSession,
+    escopo: Escopo,
     limit: int | None = None,
     offset: int = 0,
 ) -> list[ModeloEquipamento]:
@@ -143,7 +147,11 @@ async def listar_modelos(
             inteiro pelo frontend para montar seletores).
         offset: Registros a saltar (paginação).
     """
-    stmt = select(ModeloEquipamento).order_by(ModeloEquipamento.part_number)
+    stmt = (
+        select(ModeloEquipamento)
+        .where(ModeloEquipamento.oficina.in_(escopo.visiveis(Janela.INVENTARIO)))
+        .order_by(ModeloEquipamento.part_number)
+    )
     stmt = _aplicar_paginacao(stmt, limit, offset)
     result = await db.execute(stmt)
     return list(result.scalars().all())
@@ -152,10 +160,11 @@ async def atualizar_modelo(
     db: AsyncSession,
     modelo_id: uuid.UUID,
     dados: ModeloEquipamentoUpdate,
+    escopo: Escopo,
     usuario_id: uuid.UUID | None = None,
     ip_origem: str | None = None,
 ) -> ModeloEquipamento:
-    """Atualiza os dados cadastrais de um PN.
+    """Atualiza os dados cadastrais de um PN. Trocar a oficina leva junto tudo o que é dele.
 
     Raises:
         EntidadeNaoEncontradaError: PN inexistente.
@@ -182,6 +191,9 @@ async def atualizar_modelo(
     # Nulo enviado de propósito limpa a descrição.
     if "descricao" in dados.model_fields_set:
         modelo.descricao = dados.descricao
+    if dados.oficina is not None:
+        escopo.exigir_ativas([dados.oficina])
+        modelo.oficina = dados.oficina
 
     await db.flush()
 
@@ -324,6 +336,7 @@ async def criar_item_com_heranca(
 
 async def listar_itens(
     db: AsyncSession,
+    escopo: Escopo,
     modelo_id: uuid.UUID | None = None,
     limit: int | None = None,
     offset: int = 0,
@@ -335,7 +348,11 @@ async def listar_itens(
         limit: Máximo de registros. `None` retorna todos.
         offset: Registros a saltar (paginação).
     """
-    stmt = select(ItemEquipamento).options(selectinload(ItemEquipamento.modelo))
+    stmt = (
+        select(ItemEquipamento)
+        .options(selectinload(ItemEquipamento.modelo))
+        .where(ItemEquipamento.modelo_id.in_(modelos_de(escopo.visiveis(Janela.INVENTARIO))))
+    )
     if modelo_id:
         stmt = stmt.where(ItemEquipamento.modelo_id == modelo_id)
     stmt = _aplicar_paginacao(stmt.order_by(ItemEquipamento.numero_serie), limit, offset)
@@ -407,7 +424,9 @@ async def _slot_duplicado(
     return (await db.execute(stmt)).first() is not None
 
 
-async def listar_slots(db: AsyncSession, incluir_inativos: bool = False) -> list[SlotInventario]:
+async def listar_slots(
+    db: AsyncSession, escopo: Escopo, incluir_inativos: bool = False
+) -> list[SlotInventario]:
     """Lista os slots configurados (alimenta GET /equipamentos/slots/).
 
     ATENÇÃO: esta função é distinta de `_buscar_slots`, que alimenta a grade
@@ -418,7 +437,11 @@ async def listar_slots(db: AsyncSession, incluir_inativos: bool = False) -> list
     reativar — um slot desligado. Sem esse parâmetro, inativar seria uma
     operação sem volta pela aplicação.
     """
-    stmt = select(SlotInventario).options(selectinload(SlotInventario.modelo))
+    stmt = (
+        select(SlotInventario)
+        .options(selectinload(SlotInventario.modelo))
+        .where(SlotInventario.modelo_id.in_(modelos_de(escopo.visiveis(Janela.INVENTARIO))))
+    )
     if not incluir_inativos:
         stmt = stmt.where(SlotInventario.ativo.is_(True))
     stmt = stmt.order_by(
@@ -437,9 +460,10 @@ async def listar_slots(db: AsyncSession, incluir_inativos: bool = False) -> list
 async def listar_inventario_aeronave(
     db: AsyncSession,
     aeronave_id: uuid.UUID,
+    escopo: Escopo,
     nome: str | None = None,
 ) -> list[InventarioItemOut]:
-    """Retorna a situação de TODOS os slots da aeronave (ocupados e vazios).
+    """Retorna a situação de todos os slots da aeronave que a pessoa vê (ocupados e vazios).
 
     Executa um número fixo de queries (independente da quantidade de slots):
     slots, instalações ativas, aeronave anterior de cada item e última remoção
@@ -451,7 +475,7 @@ async def listar_inventario_aeronave(
     await _garantir_aeronave_existe(db, aeronave_id)
 
     try:
-        slots = await _buscar_slots(db, nome)
+        slots = await _buscar_slots(db, escopo.visiveis(Janela.INVENTARIO), nome)
         inst_map = await _mapear_instalacoes_ativas(db, aeronave_id)
         item_ids = [row[1].id for row in inst_map.values()]
         ant_map = await _mapear_aeronaves_anteriores(db, item_ids, aeronave_id)
@@ -489,17 +513,18 @@ async def _garantir_aeronave_existe(db: AsyncSession, aeronave_id: uuid.UUID) ->
 
 
 async def _buscar_slots(
-    db: AsyncSession, nome: str | None = None, apenas_ativos: bool = True
+    db: AsyncSession, oficinas: tuple[str, ...], nome: str | None = None
 ) -> list[SlotInventario]:
-    """Retorna os slots configurados, com filtro opcional por posição ou PN.
+    """Retorna os slots ativos das oficinas, com filtro opcional por posição ou PN.
 
-    Alimenta a grade de /inventario. Slot inativo fica de fora por padrão —
-    ver `listar_slots`, que é a outra porta de entrada e precisa do mesmo
-    cuidado.
+    Alimenta a grade de /inventario. `listar_slots` é a outra porta de entrada e
+    precisa do mesmo cuidado com slot inativo e com oficina.
     """
-    stmt = select(SlotInventario).options(selectinload(SlotInventario.modelo))
-    if apenas_ativos:
-        stmt = stmt.where(SlotInventario.ativo.is_(True))
+    stmt = (
+        select(SlotInventario)
+        .options(selectinload(SlotInventario.modelo))
+        .where(SlotInventario.ativo.is_(True), SlotInventario.modelo_id.in_(modelos_de(oficinas)))
+    )
     if nome:
         stmt = stmt.join(ModeloEquipamento).where(
             or_(
@@ -618,6 +643,7 @@ def _montar_linha_inventario(
         ordem_exibicao=slot.ordem_exibicao,
         part_number=slot.modelo.part_number,
         nome_generico=slot.modelo.nome_generico,
+        oficina=slot.modelo.oficina,
         equipamento_nome=slot.nome_posicao,
         equipamento_id=slot.id,
         item_id=item.id if item else None,
@@ -634,6 +660,7 @@ def _montar_linha_inventario(
 async def ajustar_inventario_item(
     db: AsyncSession,
     dados: AjusteInventarioCreate,
+    escopo: Escopo,
     usuario_id: uuid.UUID | None = None,
     *,
     pode_transferir: bool = True,
@@ -654,15 +681,15 @@ async def ajustar_inventario_item(
     passa `pode_transferir=False`: não tira item de outra aeronave.
 
     Raises:
-        EntidadeNaoEncontradaError: aeronave inexistente.
+        EntidadeNaoEncontradaError: aeronave ou posição inexistente, ou posição de
+            oficina que a pessoa não vê.
+        PermissaoNegadaError: a pessoa só consulta a oficina da posição.
     """
     aeronave_id = dados.aeronave_id
     slot_id = dados.slot_id
     sn_real = dados.numero_serie_real
 
-    slot = await _obter_slot_com_modelo(db, slot_id)
-    if not slot:
-        return AjusteInventarioResponse(sucesso=False, mensagem="Slot de inventário não encontrado.")
+    slot = await _abrir_slot(db, slot_id, escopo)
     await _garantir_aeronave_existe(db, aeronave_id)
 
     inst_atual = await _obter_instalacao_ativa_no_slot(db, aeronave_id, slot_id)
@@ -754,12 +781,13 @@ def _registrar_remocao(
     instalacao.removido_em = func.now()
     instalacao.removido_por_id = usuario_id
 
-async def _obter_slot_com_modelo(db: AsyncSession, slot_id: uuid.UUID) -> SlotInventario | None:
-    """Carrega um slot com o PN (modelo) já resolvido."""
-    res = await db.execute(
+async def _abrir_slot(db: AsyncSession, slot_id: uuid.UUID, escopo: Escopo) -> SlotInventario:
+    """Slot com o P/N, para alterar a posição. A oficina é a do P/N."""
+    slot = await db.scalar(
         select(SlotInventario).where(SlotInventario.id == slot_id).options(selectinload(SlotInventario.modelo))
     )
-    return res.scalar_one_or_none()
+    escopo.exigir_atuacao(Janela.INVENTARIO, [slot and slot.modelo.oficina], "Posição não encontrada.")
+    return slot
 
 async def _obter_instalacao_ativa_no_slot(db: AsyncSession, aeronave_id: uuid.UUID, slot_id: uuid.UUID) -> Instalacao | None:
     """Retorna a instalação sem data de remoção no slot informado, se houver."""
@@ -889,11 +917,13 @@ async def instalar_item(
     slot_id: uuid.UUID,
     data_instalacao: date,
     usuario_id: uuid.UUID,
+    escopo: Escopo,
 ) -> Instalacao:
     """Instala um item em um slot, encerrando a instalação anterior do item.
 
     Raises:
-        EntidadeNaoEncontradaError: item, slot ou aeronave inexistente.
+        EntidadeNaoEncontradaError: item, slot ou aeronave inexistente, ou de oficina
+            que a pessoa não vê.
         ConflitoNegocioError: P/N incompatível com o slot, slot inativo, data
             anterior à instalação que seria encerrada ou slot já ocupado
             (inclusive por chamada concorrente, RISCO-05).
@@ -902,17 +932,15 @@ async def instalar_item(
         select(ItemEquipamento).where(ItemEquipamento.id == item_id)
         .options(selectinload(ItemEquipamento.modelo))
     )).scalar_one_or_none()
-    if not item:
-        raise domain_exc.EntidadeNaoEncontradaError("Item não encontrado.")
-    slot = await _obter_slot_com_modelo(db, slot_id)
-    if not slot:
-        raise domain_exc.EntidadeNaoEncontradaError("Slot não encontrado.")
+    escopo.exigir_atuacao(Janela.INVENTARIO, [item and item.modelo.oficina], "Item não encontrado.")
+    slot = await _abrir_slot(db, slot_id, escopo)
     await _garantir_aeronave_existe(db, aeronave_id)
     if not slot.ativo:
         raise domain_exc.ConflitoNegocioError(
             f"A posição {slot.nome_posicao} está inativa e não aceita instalação."
         )
-    if not pn_equivalente(item.modelo.part_number, slot.modelo.part_number):
+    mesma_oficina = item.modelo.oficina == slot.modelo.oficina
+    if not mesma_oficina or not pn_equivalente(item.modelo.part_number, slot.modelo.part_number):
         raise domain_exc.ConflitoNegocioError(
             f"P/N incompatível: a posição {slot.nome_posicao} aceita {slot.modelo.part_number}, "
             f"e o item é {item.modelo.part_number}."
@@ -951,28 +979,41 @@ async def instalar_item(
         ) from exc
     return instalacao
 
-async def remover_item(db: AsyncSession, instalacao_id: uuid.UUID, data_remocao: date, usuario_id: uuid.UUID | None = None) -> Instalacao:
+async def remover_item(
+    db: AsyncSession,
+    instalacao_id: uuid.UUID,
+    data_remocao: date,
+    escopo: Escopo,
+    usuario_id: uuid.UUID | None = None,
+) -> Instalacao:
     """Registra a remoção de um item instalado.
 
     Raises:
-        EntidadeNaoEncontradaError: instalação inexistente.
+        EntidadeNaoEncontradaError: instalação inexistente ou de oficina que a pessoa não vê.
         ConflitoNegocioError: item já removido ou data anterior à instalação.
     """
-    result = await db.execute(select(Instalacao).where(Instalacao.id == instalacao_id))
-    instalacao = result.scalar_one_or_none()
-    if not instalacao:
-        raise domain_exc.EntidadeNaoEncontradaError("Instalação não encontrada.")
+    instalacao = await db.scalar(
+        select(Instalacao)
+        .where(Instalacao.id == instalacao_id)
+        .options(selectinload(Instalacao.slot).selectinload(SlotInventario.modelo))
+    )
+    escopo.exigir_atuacao(
+        Janela.INVENTARIO, [instalacao and instalacao.slot.modelo.oficina], "Instalação não encontrada."
+    )
 
     _registrar_remocao(instalacao, usuario_id, data_remocao)
     await db.flush()
     return instalacao
 
-async def listar_historico_recente(db: AsyncSession, limit: int = 15, offset: int = 0) -> list[dict]:
+async def listar_historico_recente(
+    db: AsyncSession, escopo: Escopo, limit: int = 15, offset: int = 0
+) -> list[dict]:
     """Lista as últimas movimentações (instalações e remoções) do inventário.
 
     Instalações usam `created_at` como data do evento; remoções usam
     `removido_em` (timestamp dedicado, imune a updates posteriores no registro).
     """
+    da_oficina = ModeloEquipamento.oficina.in_(escopo.visiveis(Janela.INVENTARIO))
     stmt_ins = (
         select(
             Instalacao.id.label("id"),
@@ -981,12 +1022,15 @@ async def listar_historico_recente(db: AsyncSession, limit: int = 15, offset: in
             Aeronave.matricula.label("aeronave_matricula"),
             SlotInventario.nome_posicao.label("slot_nome"),
             Usuario.trigrama.label("usuario_trigrama"),
-            literal("INSTALAÇÃO").label("tipo_acao")
+            literal("INSTALAÇÃO").label("tipo_acao"),
+            ModeloEquipamento.oficina.label("oficina"),
         )
         .join(ItemEquipamento, Instalacao.item_id == ItemEquipamento.id)
         .join(Aeronave, Instalacao.aeronave_id == Aeronave.id)
         .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
+        .join(ModeloEquipamento, SlotInventario.modelo_id == ModeloEquipamento.id)
         .outerjoin(Usuario, Instalacao.usuario_id == Usuario.id)
+        .where(da_oficina)
     )
 
     stmt_rem = (
@@ -997,13 +1041,15 @@ async def listar_historico_recente(db: AsyncSession, limit: int = 15, offset: in
             Aeronave.matricula.label("aeronave_matricula"),
             SlotInventario.nome_posicao.label("slot_nome"),
             Usuario.trigrama.label("usuario_trigrama"),
-            literal("REMOÇÃO").label("tipo_acao")
+            literal("REMOÇÃO").label("tipo_acao"),
+            ModeloEquipamento.oficina.label("oficina"),
         )
         .join(ItemEquipamento, Instalacao.item_id == ItemEquipamento.id)
         .join(Aeronave, Instalacao.aeronave_id == Aeronave.id)
         .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
+        .join(ModeloEquipamento, SlotInventario.modelo_id == ModeloEquipamento.id)
         .outerjoin(Usuario, REMOVIDO_POR == Usuario.id)
-        .where(Instalacao.data_remocao.is_not(None), Instalacao.removido_em.is_not(None))
+        .where(da_oficina, Instalacao.data_remocao.is_not(None), Instalacao.removido_em.is_not(None))
     )
 
     query_union = union_all(stmt_ins, stmt_rem).alias("historico_union")
@@ -1014,7 +1060,8 @@ async def listar_historico_recente(db: AsyncSession, limit: int = 15, offset: in
         query_union.c.aeronave_matricula,
         query_union.c.slot_nome,
         query_union.c.usuario_trigrama,
-        query_union.c.tipo_acao
+        query_union.c.tipo_acao,
+        query_union.c.oficina,
     ).order_by(desc(query_union.c.event_at)).limit(min(limit, LIMITE_MAXIMO_LISTAGEM)).offset(offset)
 
     result = await db.execute(stmt_final)
@@ -1028,7 +1075,8 @@ async def listar_historico_recente(db: AsyncSession, limit: int = 15, offset: in
             "aeronave_matricula": r.aeronave_matricula,
             "slot_nome": r.slot_nome,
             "usuario_trigrama": r.usuario_trigrama,
-            "tipo_acao": r.tipo_acao
+            "tipo_acao": r.tipo_acao,
+            "oficina": r.oficina,
         }
         for r in rows
     ]

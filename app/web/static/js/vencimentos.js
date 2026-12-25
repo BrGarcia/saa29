@@ -25,6 +25,7 @@
  * @property {string} [nome_posicao]
  * @property {string} sistema
  * @property {string} [numero_serie]
+ * @property {string} oficina
  * @property {VencimentoControle[]} controles
  */
 
@@ -284,6 +285,9 @@ function criarCardAeronave(aeronave) {
 function criarChipEquipamento(slot, aeronave) {
     const chip = document.createElement('div');
     chip.className = 'equip-chip';
+    const comEtiqueta = Oficinas.mostrarEtiquetas("VENCIMENTOS");
+    if (comEtiqueta) Oficinas.faixa(chip, [slot.oficina]);
+    const altera = Oficinas.podeAlterar(slot.oficina);
 
     // nome_posicao identifica o slot físico (ex.: CMFD1, CMFD2); sistema é o
     // nome genérico do PN e não distingue slots que compartilham o mesmo PN.
@@ -319,7 +323,7 @@ function criarChipEquipamento(slot, aeronave) {
 
         // @ts-ignore
         controlesHtml += `
-            <div class="ctrl-row ${statusCls} ${vencId && slot.numero_serie ? 'clickable-control' : ''}" 
+            <div class="ctrl-row ${statusCls} ${altera && vencId && slot.numero_serie ? 'clickable-control' : ''}" 
                  title="${escapeHtml(titleText)}"
                  data-venc-id="${escapeHtml(vencId)}">
                 <span class="ctrl-nome">${escapeHtml(ctrl.tipo_controle_nome)}${isProrrogado ? '*' : ''}</span>
@@ -330,7 +334,7 @@ function criarChipEquipamento(slot, aeronave) {
 
     // @ts-ignore
     chip.innerHTML = `
-        <div class="equip-chip-name">${escapeHtml(nomeChip)}</div>
+        <div class="equip-chip-name">${escapeHtml(nomeChip)}${comEtiqueta ? ` ${Oficinas.etiquetas([slot.oficina])}` : ''}</div>
         <div class="equip-chip-sn ${snClass}">${escapeHtml(snText)}</div>
         <div class="equip-chip-controls">${controlesHtml}</div>
     `;
@@ -448,6 +452,7 @@ function renderizarCronograma(aeronaves) {
                         aeronave: acft.matricula,
                         sistema: slot.nome_posicao || slot.sistema,
                         controle: ctrl.tipo_controle_nome,
+                        oficina: slot.oficina,
                         vencimento: dataStr,
                         status: ctrl.status
                     });
@@ -469,6 +474,7 @@ function renderizarCronograma(aeronaves) {
     itens.sort((a, b) => a.vencimento.localeCompare(b.vencimento));
  
     // 3. Renderizar
+    const comEtiqueta = Oficinas.mostrarEtiquetas("VENCIMENTOS");
     itens.forEach(it => {
         const tr = document.createElement('tr');
         const statusCls = mapStatusCls(it.status);
@@ -476,7 +482,7 @@ function renderizarCronograma(aeronaves) {
  
         // @ts-ignore
         tr.innerHTML = `
-            <td><span style="font-weight:600; color:var(--text-primary);">${escapeHtml(it.sistema)}</span></td>
+            <td><span style="font-weight:600; color:var(--text-primary);">${escapeHtml(it.sistema)}</span>${comEtiqueta ? ` ${Oficinas.etiquetas([it.oficina])}` : ''}</td>
             <td><span class="cron-acft">${escapeHtml(it.aeronave)}</span></td>
             <td>${escapeHtml(it.controle)}</td>
             <td><span class="cron-date">${formatarData(it.vencimento)}</span></td>

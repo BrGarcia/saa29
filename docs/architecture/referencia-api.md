@@ -71,6 +71,9 @@ Base: `/aeronaves`
 |---|---|---|---|
 | GET | `/aeronaves/` | Todos | Listar aeronaves, com as oficinas que têm pane aberta |
 | POST | `/aeronaves/` | Adm | Cadastrar aeronave |
+| GET | `/aeronaves/horas` | Todos | Última leitura de horas de voo de cada aeronave em uso |
+| POST | `/aeronaves/horas` | Enc, Adm | Lançar as leituras de um dia, de uma ou mais aeronaves |
+| GET | `/aeronaves/{aeronave_id}/horas` | Todos | Histórico das leituras da aeronave |
 | GET | `/aeronaves/{aeronave_id}` | Todos | Detalhar aeronave |
 | PUT | `/aeronaves/{aeronave_id}` | Adm | Atualizar aeronave |
 | PATCH | `/aeronaves/{aeronave_id}/status` | Enc, Adm | Mudar a situação da aeronave, inclusive inativar e reativar |
@@ -79,6 +82,7 @@ Base: `/aeronaves`
 - `data_inicio_operacao` é opcional e só informativa.
 - `PUT` com `status`: `409` se houver inspeção ativa, ou se a situação atual ou a nova for `INATIVA`.
 - `PATCH .../status`: ao reativar, vale a situação pedida, exceto com inspeção ativa, quando volta em `INSPEÇÃO`. As telas usam esta rota.
+- `POST /aeronaves/horas` grava todas as leituras ou nenhuma. Número menor que o anterior exige `confirmar_menor`; data anterior à última leitura responde `409`. O cadastro da aeronave não aceita horas.
 - `toggle-status` não tem corpo: inativa a aeronave, mesmo em inspeção, ou a reativa com a situação recalculada.
 
 ## 5. Equipamentos e inventário
@@ -114,6 +118,8 @@ Base: `/equipamentos`
 | POST | `/equipamentos/inventario/upload-xlsx/preview` | Enc, Adm | Obter prévia do inventário via XLSX |
 | POST | `/equipamentos/inventario/upload-xlsx/process` | Enc, Adm | Processar e persistir inventário via XLSX |
 
+- **Oficina:** é a do P/N; posição, item e instalação seguem a dele. `PATCH /equipamentos/{equipamento_id}` com `oficina` leva tudo junto. Item de uma oficina não entra em posição de outra.
+- **Planilha do SILOMS:** cada um confere as posições das oficinas que vê e carrega só as das oficinas em que atua.
 - As exclusões de slot e de item usam `POST` porque exigem justificativa no corpo.
 - Toda alteração de slot, PN e item grava uma linha em `auditoria_dados_mestres`.
 - A importação XLSX tem duas etapas: `preview` devolve um `preview_token` assinado (15 min) e `process` só aceita as posições daquela prévia que estavam na planilha.
@@ -138,7 +144,8 @@ Base: `/vencimentos`
 | DELETE | `/vencimentos/{vencimento_id}/prorrogar` | Enc, Insp, Adm | Cancelar prorrogação ativa |
 | GET | `/vencimentos/matriz` | Todos | Visão matricial de vencimentos (Frota x Slot x Controle) |
 
-- O status é calculado na leitura: `VENCENDO` a partir de 30 dias do vencimento ou de 7 dias do fim da prorrogação.
+- O status é calculado na leitura: `VENCENDO` a partir de `dias_aviso` do tipo de controle (padrão 30) ou de 7 dias do fim da prorrogação.
+- O controle segue a oficina do P/N. O histórico e os controles de um item de outra oficina respondem com lista vazia, como os de um id que não existe.
 - `executar` com data anterior à última execução exige `confirmar_retroativa` e `observacao`; sem eles, responde `409`.
 - `prorrogar` soma os dias (1 a 365) ao prazo que está valendo. O `DELETE` devolve em `prorrogado_ate` a prorrogação anterior, se ela voltar a valer.
 - Registrar uma execução desativa a prorrogação ativa e grava o histórico, que não é alterado depois.

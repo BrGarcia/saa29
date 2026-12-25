@@ -69,7 +69,7 @@ async def test_cadastro_sem_data_de_inicio(client_autenticado: AsyncClient):
     assert r.json()["matricula"] == f"T{sufixo}"
 
 
-@pytest.mark.parametrize("campo", ["serial_number", "matricula", "modelo", "status", "horas_voo_total"])
+@pytest.mark.parametrize("campo", ["serial_number", "matricula", "modelo", "status"])
 def test_campo_obrigatorio_nulo_diz_qual_e(campo: str):
     with pytest.raises(ValidationError) as erro:
         AeronaveUpdate(**{campo: None})

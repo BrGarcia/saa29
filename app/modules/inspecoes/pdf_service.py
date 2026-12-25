@@ -419,7 +419,9 @@ async def gerar_pdf_ordem_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> 
                 tipo_ctrl_nome = _texto(ctrl.tipo_controle.nome)
                 prorrogado_ate = prazo_prorrogado(ctrl)
                 dt_venc = _data(prorrogado_ate or ctrl.data_vencimento)
-                status_venc = calcular_status_vencimento(ctrl.data_vencimento, prorrogado_ate=prorrogado_ate)
+                status_venc = calcular_status_vencimento(
+                    ctrl.data_vencimento, dias_aviso=ctrl.tipo_controle.dias_aviso, prorrogado_ate=prorrogado_ate
+                )
 
                 venc_color = "#166534"
                 if status_venc == "VENCIDO":
@@ -777,7 +779,9 @@ async def gerar_pdf_checklist_inspecao(db: AsyncSession, inspecao_id: uuid.UUID)
                 tipo_ctrl_nome = _texto(ctrl.tipo_controle.nome)
                 prorrogado_ate = prazo_prorrogado(ctrl)
                 dt_venc = _data(prorrogado_ate or ctrl.data_vencimento)
-                status_venc = calcular_status_vencimento(ctrl.data_vencimento, prorrogado_ate=prorrogado_ate)
+                status_venc = calcular_status_vencimento(
+                    ctrl.data_vencimento, dias_aviso=ctrl.tipo_controle.dias_aviso, prorrogado_ate=prorrogado_ate
+                )
 
                 venc_color = "#166534"
                 if status_venc == "VENCIDO":

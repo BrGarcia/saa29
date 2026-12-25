@@ -5,14 +5,16 @@ Camada de serviço (regras de negócio) para gestão de aeronaves.
 
 import logging
 import uuid
-from sqlalchemy import exists, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from app.modules.aeronaves.models import Aeronave
-from app.modules.aeronaves.schemas import AeronaveCreate, AeronaveUpdate
+from app.modules.aeronaves.models import Aeronave, AeronaveHoras
+from app.modules.aeronaves.schemas import AeronaveCreate, AeronaveUpdate, HorasLancamentos
 from app.shared.core.enums import StatusAeronave, StatusPane
 from app.shared.core import exceptions as domain_exc
+from app.shared.core.tempo import agora_utc
 
 logger = logging.getLogger(__name__)
 
@@ -262,3 +264,89 @@ async def atualizar_aeronave(
             "Matrícula ou serial number já cadastrados para outra aeronave."
         ) from exc
     return aeronave
+
+
+# ============================================================
+# Horas de voo
+# ============================================================
+
+async def _ultimos_lancamentos(db: AsyncSession) -> dict[uuid.UUID, AeronaveHoras]:
+    """Último lançamento de cada aeronave, pela data da leitura."""
+    ordem = func.row_number().over(
+        partition_by=AeronaveHoras.aeronave_id,
+        order_by=(AeronaveHoras.data.desc(), AeronaveHoras.created_at.desc()),
+    ).label("ordem")
+    numerados = select(AeronaveHoras.id, ordem).subquery()
+    lancamentos = await db.scalars(
+        select(AeronaveHoras)
+        .join(numerados, numerados.c.id == AeronaveHoras.id)
+        .where(numerados.c.ordem == 1)
+        .options(selectinload(AeronaveHoras.usuario))
+        .execution_options(populate_existing=True)
+    )
+    return {x.aeronave_id: x for x in lancamentos}
+
+
+async def listar_horas_da_frota(db: AsyncSession) -> list[tuple[Aeronave, AeronaveHoras | None]]:
+    """Aeronaves não inativas com o último lançamento de cada uma."""
+    ultimos = await _ultimos_lancamentos(db)
+    return [(a, ultimos.get(a.id)) for a in await listar_aeronaves(db, limit=1000)]
+
+
+async def listar_historico_horas(db: AsyncSession, aeronave_id: uuid.UUID) -> list[AeronaveHoras]:
+    """Lançamentos da aeronave, do mais recente para o mais antigo.
+
+    Raises:
+        EntidadeNaoEncontradaError: aeronave inexistente.
+    """
+    if not await buscar_aeronave(db, aeronave_id):
+        raise domain_exc.EntidadeNaoEncontradaError("Aeronave não encontrada.")
+    return list(await db.scalars(
+        select(AeronaveHoras)
+        .where(AeronaveHoras.aeronave_id == aeronave_id)
+        .options(selectinload(AeronaveHoras.usuario))
+        .order_by(AeronaveHoras.data.desc(), AeronaveHoras.created_at.desc())
+    ))
+
+
+async def lancar_horas(db: AsyncSession, dados: HorasLancamentos, usuario_id: uuid.UUID) -> None:
+    """Grava as leituras do dia e atualiza o total de cada aeronave. Todas ou nenhuma.
+
+    Raises:
+        EntidadeNaoEncontradaError: aeronave inexistente.
+        ConflitoNegocioError: data anterior ao último lançamento, ou número menor
+            que o anterior sem confirmação.
+    """
+    aeronaves = {
+        a.id: a for a in await db.scalars(
+            select(Aeronave).where(Aeronave.id.in_([x.aeronave_id for x in dados.lancamentos]))
+        )
+    }
+    ultimos = await _ultimos_lancamentos(db)
+    menores = []
+    for lancamento in dados.lancamentos:
+        aeronave = aeronaves.get(lancamento.aeronave_id)
+        if not aeronave:
+            raise domain_exc.EntidadeNaoEncontradaError("Aeronave não encontrada.")
+        ultimo = ultimos.get(aeronave.id)
+        if ultimo and dados.data < ultimo.data:
+            raise domain_exc.ConflitoNegocioError(
+                f"A aeronave {aeronave.matricula} já tem leitura de {ultimo.data:%d/%m/%Y}. "
+                "Use essa data ou uma depois."
+            )
+        if lancamento.horas < aeronave.horas_voo_total:
+            menores.append(aeronave.matricula)
+    if menores and not dados.confirmar_menor:
+        raise domain_exc.ConflitoNegocioError(
+            f"Horas menores que as da última leitura em {', '.join(sorted(menores))}. Confira e confirme."
+        )
+
+    for lancamento in dados.lancamentos:
+        aeronave = aeronaves[lancamento.aeronave_id]
+        db.add(AeronaveHoras(
+            aeronave_id=aeronave.id, horas=lancamento.horas, data=dados.data,
+            usuario_id=usuario_id, created_at=agora_utc(),
+        ))
+        aeronave.horas_voo_total = lancamento.horas
+        aeronave.horas_atualizadas_em = agora_utc()
+    await db.flush()

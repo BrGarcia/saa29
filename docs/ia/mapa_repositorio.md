@@ -22,7 +22,7 @@ app/modules (models, schemas, service, router, except as noted):
 - aeronaves, calendario, encarregado, panes, pedidos, vencimentos
 - auth: + roles.py, security.py
 - dashboard: no models
-- equipamentos: + xlsx_service, conferencia_service, auditoria_service, part_number
+- equipamentos: + oficina, xlsx_service, conferencia_service, auditoria_service, part_number
 - inspecoes: + pdf_service
 - publicacoes: avulsas.py instead of service.py
 - manuais: see modules.ctx
@@ -33,7 +33,7 @@ app/web:
 - pages/: router.py (desktop), mobile_router.py (/m)
 - templates/: one per page; panes/, inspecoes/, manuais/, publicacoes/avulsas.html, mobile/
 - static/js/ shared: app (apiFetch, escapeHtml, dates), auth_check, paginacao, panes_comum, inspecoes_comum, pdf_anexo, situacao_efetivo
-- static/js/ per page: aeronaves, calendario, conferencia_siloms, configuracoes, configuracoes_inventario, dashboard, efetivo, encarregado, inspecao_detalhe, inspecoes, inventario, login, panes_detalhe, panes_lista, pedidos, publicacoes_avulsas, vencimentos
+- static/js/ per page: aeronaves, calendario, conferencia_siloms, configuracoes, configuracoes_inventario, dashboard, efetivo, encarregado, horas_voo, inspecao_detalhe, inspecoes, inventario, login, panes_detalhe, panes_lista, pedidos, publicacoes_avulsas, vencimentos
 - static/js/manuais/: anotacoes, atualizar, busca, impressao, integracao, lado, moldura, pessoal, referencias
 - static/js/mobile/: *_mobile
 - static/css/: index, conferencia_siloms, manuais, manuais_visualizador, mobile

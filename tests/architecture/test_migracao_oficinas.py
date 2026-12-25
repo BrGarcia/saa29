@@ -99,6 +99,20 @@ def test_etapa_2_panes_mantem_o_numero_da_tela(banco):
     assert banco.sql("SELECT COUNT(*) FROM panes") == [(4,)]
 
 
+def test_etapa_3_pn_da_bet_e_aviso_de_30_dias(banco):
+    for i, pn in enumerate(("X-01", "Y-01")):
+        banco.sql("INSERT INTO modelos_equipamento (id, part_number, nome_generico, created_at) VALUES (?, ?, 'RADIO', ?)",
+                  f"{i:032}", pn, AGORA)
+    banco.sql("INSERT INTO tipos_controle (id, nome, created_at) VALUES (?, 'TBV', ?)", "e" * 32, AGORA)
+    banco.alembic("upgrade", "e7f1c4a9b206")
+    assert banco.sql("SELECT part_number, oficina FROM modelos_equipamento ORDER BY 1") == [("X-01", "BET"), ("Y-01", "BET")]
+    assert banco.sql("SELECT nome, dias_aviso FROM tipos_controle") == [("TBV", 30)]
+    assert banco.sql("SELECT COUNT(*) FROM aeronave_horas") == [(0,)]
+    banco.alembic("downgrade", ANTES)
+    assert banco.sql("SELECT COUNT(*) FROM modelos_equipamento") == [(2,)]
+    assert banco.sql("SELECT nome FROM tipos_controle") == [("TBV",)]
+
+
 def test_banco_de_teste_e_uma_copia(banco, tmp_path):
     """O script só lê o banco em uso. A cópia tem a Elétrica ativa e as contas fictícias."""
     antes = (tmp_path / "antigo.db").read_bytes()

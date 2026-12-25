@@ -28,6 +28,7 @@ from app.modules.vencimentos.models import (
 from app.modules.vencimentos.schemas import MatrizVencimentosOut, ProrrogacaoVencimentoCreate, TipoControleCreate
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.tempo import fuso_local, hoje_local
+from tests.apoio import BET
 
 HOJE = hoje_local()
 
@@ -60,7 +61,7 @@ class Frota:
         """Posição, P/N, regra, item e controle; instala o item na aeronave."""
         codigo = f"{nome}{self.sufixo}"
         modelo = await self.salvar(ModeloEquipamento(
-            id=uuid.uuid4(), part_number=f"PN-{codigo}", nome_generico=generico or codigo))
+            id=uuid.uuid4(), part_number=f"PN-{codigo}", nome_generico=generico or codigo, oficina="BET"))
         slot = await self.salvar(SlotInventario(
             id=uuid.uuid4(), nome_posicao=nome, sistema=self.sufixo, posicao_xlsx=nome,
             modelo_id=modelo.id, ativo=ativo))
@@ -81,11 +82,11 @@ class Frota:
 
     async def prorrogar(self, controle: ControleVencimento, dias_a_mais: int, doc: str = "AT-1") -> date:
         prorrogacao = await service.prorrogar_vencimento(self.db, controle.id, ProrrogacaoVencimentoCreate(
-            numero_documento=doc, data_concessao=HOJE, dias_adicionais=dias_a_mais))
+            numero_documento=doc, data_concessao=HOJE, dias_adicionais=dias_a_mais), escopo=BET)
         return prorrogacao.data_nova_vencimento
 
     async def linha_da_matriz(self) -> dict:
-        matriz = await service.montar_matriz_vencimentos(self.db, aeronave_id=self.anv.id)
+        matriz = await service.montar_matriz_vencimentos(self.db, aeronave_id=self.anv.id, escopo=BET)
         return MatrizVencimentosOut.model_validate(matriz).model_dump()["aeronaves"][0]
 
 
@@ -107,7 +108,7 @@ async def frota(db: AsyncSession) -> Frota:
 def test_situacao_pela_data_e_pela_prorrogacao(vence, prorrogado_ate, esperado):
     def data(n):
         return None if n is None else dias(n)
-    assert service.calcular_status_vencimento(data(vence), HOJE, prorrogado_ate=data(prorrogado_ate)) == esperado
+    assert service.calcular_status_vencimento(data(vence), HOJE, dias_aviso=30, prorrogado_ate=data(prorrogado_ate)) == esperado
 
 
 async def _frota_variada(frota: Frota) -> None:
@@ -132,7 +133,7 @@ async def test_matriz_dashboard_e_frota_contam_igual(db: AsyncSession, frota: Fr
         "OKK": "OK", "PERTO": "VENCENDO", "PASSOU": "VENCIDO", "NUNCA": "VENCIDO",
         "PRORR": "PRORROGADO", "FIM": "VENCENDO",
     }
-    assert {s.posicao: s.status for s in await service.listar_situacoes(db)} == pela_matriz
+    assert {s.posicao: s.status for s in await service.listar_situacoes(db, None)} == pela_matriz
 
     resumo = await dashboard.get_vencimentos_summary(db)
     assert (resumo.ok, resumo.vencendo, resumo.vencido, resumo.prorrogado) == (1, 2, 2, 1)
@@ -145,7 +146,7 @@ async def test_aeronave_inativa_fica_fora(db: AsyncSession):
     frota = Frota(db)
     await frota.aeronave(status="INATIVA")
     await frota.controle("PASSOU", dias(-5))
-    assert await service.listar_situacoes(db) == []
+    assert await service.listar_situacoes(db, None) == []
 
 
 @pytest.mark.asyncio
@@ -188,11 +189,11 @@ async def test_segunda_prorrogacao_soma_e_cancelar_volta_a_anterior(db: AsyncSes
             ProrrogacaoVencimento.controle_id == controle.id, ProrrogacaoVencimento.ativo.is_(True))))
 
     assert await ativas() == ["AT-3"]
-    assert (await service.cancelar_prorrogacao(db, controle.id), await ativas()) == (dias(50), ["AT-2"])
-    assert (await service.cancelar_prorrogacao(db, controle.id), await ativas()) == (dias(20), ["AT-1"])
-    assert (await service.cancelar_prorrogacao(db, controle.id), await ativas()) == (None, [])
+    assert (await service.cancelar_prorrogacao(db, controle.id, escopo=BET), await ativas()) == (dias(50), ["AT-2"])
+    assert (await service.cancelar_prorrogacao(db, controle.id, escopo=BET), await ativas()) == (dias(20), ["AT-1"])
+    assert (await service.cancelar_prorrogacao(db, controle.id, escopo=BET), await ativas()) == (None, [])
     with pytest.raises(domain_exc.ConflitoNegocioError):
-        await service.cancelar_prorrogacao(db, controle.id)
+        await service.cancelar_prorrogacao(db, controle.id, escopo=BET)
 
 
 @pytest.mark.asyncio
@@ -202,10 +203,10 @@ async def test_prorrogacao_anterior_a_execucao_nao_volta(db: AsyncSession, frota
         username=frota.sufixo.lower(), senha_hash="x", trigrama="USR"))
     controle = await frota.controle("ELT", dias(-10), executado=dias(-375))
     await frota.prorrogar(controle, 30)
-    await service.registrar_execucao(db, controle.id, HOJE, usuario.id)
+    await service.registrar_execucao(db, controle.id, HOJE, usuario.id, escopo=BET)
     novo = controle.data_vencimento
     assert await frota.prorrogar(controle, 10) == novo + timedelta(days=10)
-    assert await service.cancelar_prorrogacao(db, controle.id) is None
+    assert await service.cancelar_prorrogacao(db, controle.id, escopo=BET) is None
 
 
 @pytest.mark.parametrize("campos", [
@@ -282,7 +283,7 @@ async def test_matriz_sem_posicao_inativa_e_com_nomes_genericos_repetidos(db: As
     b = await frota.controle("R2", dias(90), generico=nome)
     await frota.controle("VAZIA", dias(90), ativo=False, instalado=False)
 
-    matriz = await service.montar_matriz_vencimentos(db, aeronave_id=frota.anv.id)
+    matriz = await service.montar_matriz_vencimentos(db, aeronave_id=frota.anv.id, escopo=BET)
     tipos = {await db.scalar(select(TipoControle.nome).where(TipoControle.id == c.tipo_controle_id)) for c in (a, b)}
     assert set(matriz["cabecalho"][nome]) == tipos
     assert [s["nome_posicao"] for s in matriz["aeronaves"][0]["slots"]] == ["R1", "R2"]
