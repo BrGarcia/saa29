@@ -169,6 +169,10 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [RV-08_anexos_dos_testes.md](core_infra/RV-08_anexos_dos_testes.md) — A suíte grava os anexos em pasta temporária.
 - [LC-117_campo_so_com_espacos.md](core_infra/LC-117_campo_so_com_espacos.md) — Uma regra única recusa o campo em branco.
 - [LC-118_login_fora_de_hora.md](core_infra/LC-118_login_fora_de_hora.md) — Conexão cortada não encerra mais a sessão.
+- [LC-05_restauracao_do_r2.md](core_infra/LC-05_restauracao_do_r2.md) — A partida não troca o banco do disco, e o backup é conferido.
+- [LC-17_partida_do_servidor.md](core_infra/LC-17_partida_do_servidor.md) — Ambiente repassado ao aplicativo e pacotes só na imagem.
+- [LC-18_endereco_atras_do_proxy.md](core_infra/LC-18_endereco_atras_do_proxy.md) — Endereço real de quem acessa, atrás do nginx.
+- [LC-19_limpezas_uma_vez.md](core_infra/LC-19_limpezas_uma_vez.md) — Limpezas em um processo só.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)
@@ -219,3 +223,4 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [etapa_4_inspecoes.md](modulo_oficinas/etapa_4_inspecoes.md) — Tarefas por oficina, abertura para uma ou duas, "Finalizar" por oficina, Ordem e checklist de cada uma.
 - [etapa_5_pedidos_dashboard_ciencia.md](modulo_oficinas/etapa_5_pedidos_dashboard_ciencia.md) — Oficina do pedido pelo P/N, vencimentos do Calendário, partes no Dashboard e Ciência por oficina.
 - [etapa_6_telas.md](modulo_oficinas/etapa_6_telas.md) — Seletor "Ambas, BET, BEI", nomes, ativação de oficina e teste de vazamento em todas as rotas.
+- [etapa_7_servidor.md](modulo_oficinas/etapa_7_servidor.md) — Correções de servidor (LC-05, LC-17, LC-18 e LC-19) e ensaio da limpeza dos registros de teste.

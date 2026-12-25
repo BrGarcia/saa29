@@ -45,6 +45,7 @@ Nenhum achado marcado como resolvido voltou a apresentar o defeito original. A r
 ## 4. Pontos novos
 
 ### RV-01 · As chaves do R2 no `.env` tornam o LC-05 possível neste computador
+- **✅ Resolvido (24/12/2026, etapa 12):** restaurar por cima de um banco pede `--substituir` e guarda o anterior. [LC-05](resolvidos/core_infra/LC-05_restauracao_do_r2.md).
 - **Severidade:** ALTA, mas só se um dos comandos abaixo for executado.
 - **Onde:** `scripts/maintenance/r2_manager.py` e `scripts/start.sh`, este pelo `docker-compose.yml`.
 - **O que acontece:** o bucket guarda uma cópia antiga do banco (13 MB). `r2_manager.py restore` troca o banco local por ela, sem perguntar. `r2_manager.py backup` faz o contrário e substitui a cópia do R2. Iniciar pelo Docker restaura a cópia antiga no banco do contêiner.

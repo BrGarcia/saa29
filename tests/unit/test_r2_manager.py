@@ -1,168 +1,171 @@
+"""Cópia do banco no R2 (LC-05), com bancos SQLite de verdade e uma pasta no lugar do bucket."""
+
+import shutil
+import sqlite3
+from pathlib import Path
+
 import pytest
-from unittest.mock import patch, MagicMock
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, EndpointConnectionError
 
 import scripts.maintenance.r2_manager as r2m
 
-def test_is_sqlite():
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "sqlite+aiosqlite:///./saa29_local.db"):
-        assert r2m.is_sqlite() is True
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "postgresql://user:pass@host/db"):
-        assert r2m.is_sqlite() is False
 
-def test_get_db_path():
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "sqlite+aiosqlite:///./saa29_local.db"):
-        assert r2m.get_db_path() == "./saa29_local.db"
-        
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "sqlite+aiosqlite:////app/data/saa29.db"):
-        assert r2m.get_db_path() == "/app/data/saa29.db"
-        
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "sqlite+aiosqlite:///./data.db?timeout=30&cache=shared"):
-        assert r2m.get_db_path() == "./data.db"
-        
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "sqlite+aiosqlite:///app/data/saa29.db"):
-        assert r2m.get_db_path() == "/app/data/saa29.db"
+class Balde:
+    """O pouco do boto3 que o programa usa, guardando em uma pasta."""
 
-@patch("scripts.maintenance.r2_manager.get_s3_client")
-def test_backup_db_not_sqlite(mock_get_s3):
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "postgresql://user:pass@host/db"):
-        r2m.backup_db()
-        mock_get_s3.assert_not_called()
+    def __init__(self, pasta: Path):
+        self.pasta = pasta
+        self.erro: Exception | None = None
+        self.corta = 0
 
-def test_backup_db_file_not_found():
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "sqlite+aiosqlite:///nonexistent_file.db"):
-        r2m.backup_db()  # should print error and return, not exit
+    def _arquivo(self, chave: str) -> Path:
+        return self.pasta / chave.replace("/", "_")
 
-@patch("scripts.maintenance.r2_manager.get_s3_client")
-@patch("os.path.exists")
-@patch("sqlite3.connect")
-@patch("os.remove")
-def test_backup_db_success(mock_remove, mock_connect, mock_exists, mock_get_s3):
-    mock_exists.side_effect = lambda path: True
-    
-    mock_s3 = MagicMock()
-    mock_get_s3.return_value = mock_s3
-    
-    mock_conn_src = MagicMock()
-    mock_conn_dst = MagicMock()
-    mock_connect.side_effect = [mock_conn_src, mock_conn_dst]
-    
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "sqlite+aiosqlite:///./saa29_local.db"):
-        r2m.backup_db()
-        
-        mock_conn_src.execute.assert_any_call("PRAGMA wal_checkpoint(TRUNCATE);")
-        mock_conn_src.backup.assert_called_once_with(mock_conn_dst)
-        mock_s3.upload_file.assert_called_once()
-        # Verify tmp file removal
-        mock_remove.assert_called_once()
+    def upload_file(self, origem, bucket, chave):
+        if self.erro:
+            raise self.erro
+        shutil.copy(origem, self._arquivo(chave))
 
-@patch("scripts.maintenance.r2_manager.get_s3_client")
-@patch("os.path.exists")
-@patch("sqlite3.connect")
-@patch("os.remove")
-def test_backup_db_client_error(mock_remove, mock_connect, mock_exists, mock_get_s3):
-    mock_exists.side_effect = lambda path: True
-    
-    mock_s3 = MagicMock()
-    mock_s3.upload_file.side_effect = ClientError({"Error": {"Code": "AccessDenied", "Message": "Access Denied"}}, "upload_file")
-    mock_get_s3.return_value = mock_s3
-    
-    mock_conn_src = MagicMock()
-    mock_conn_dst = MagicMock()
-    mock_connect.side_effect = [mock_conn_src, mock_conn_dst]
-    
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "sqlite+aiosqlite:///./saa29_local.db"):
-        with pytest.raises(SystemExit) as excinfo:
-            r2m.backup_db()
-        assert excinfo.value.code == 1
-        mock_remove.assert_called_once()
+    def head_object(self, Bucket, Key):  # noqa: N803  (nomes do boto3)
+        if self.erro:
+            raise self.erro
+        if not self._arquivo(Key).exists():
+            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+        return {"ContentLength": self._arquivo(Key).stat().st_size - self.corta}
 
-@patch("scripts.maintenance.r2_manager.get_s3_client")
-def test_restore_db_not_sqlite(mock_get_s3):
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "postgresql://user:pass@host/db"):
-        r2m.restore_db()
-        mock_get_s3.assert_not_called()
+    def download_file(self, bucket, chave, destino):
+        shutil.copy(self._arquivo(chave), destino)
 
-@patch("scripts.maintenance.r2_manager.get_s3_client")
-@patch("os.path.exists")
-@patch("os.makedirs")
-@patch("sqlite3.connect")
-@patch("os.replace")
-@patch("os.remove")
-def test_restore_db_success(mock_remove, mock_replace, mock_connect, mock_makedirs, mock_exists, mock_get_s3):
-    mock_exists.return_value = True # Parent directory exists, tmp file doesn't exist initially
-    
-    mock_s3 = MagicMock()
-    mock_get_s3.return_value = mock_s3
-    
-    mock_conn = MagicMock()
-    mock_cursor = MagicMock()
-    mock_cursor.fetchone.return_value = ("ok",)
-    mock_conn.cursor.return_value = mock_cursor
-    mock_connect.return_value = mock_conn
-    
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "sqlite+aiosqlite:///./saa29_local.db"):
-        r2m.restore_db()
-        
-        mock_s3.head_object.assert_called_once()
-        mock_s3.download_file.assert_called_once()
-        mock_connect.assert_called_once_with("file:./saa29_local.db.r2tmp?mode=ro", uri=True)
-        mock_cursor.execute.assert_any_call("PRAGMA quick_check;")
-        mock_replace.assert_called_once_with("./saa29_local.db.r2tmp", "./saa29_local.db")
 
-@patch("scripts.maintenance.r2_manager.get_s3_client")
-@patch("os.path.exists")
-@patch("os.makedirs")
-@patch("sqlite3.connect")
-@patch("os.replace")
-@patch("os.remove")
-def test_restore_db_quick_check_fail(mock_remove, mock_replace, mock_connect, mock_makedirs, mock_exists, mock_get_s3):
-    mock_exists.side_effect = lambda path: path.endswith(".r2tmp") # simulate tmp file exists after download
-    
-    mock_s3 = MagicMock()
-    mock_get_s3.return_value = mock_s3
-    
-    mock_conn = MagicMock()
-    mock_cursor = MagicMock()
-    mock_cursor.fetchone.return_value = ("corrupted",)
-    mock_conn.cursor.return_value = mock_cursor
-    mock_connect.return_value = mock_conn
-    
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "sqlite+aiosqlite:///./saa29_local.db"):
-        with pytest.raises(SystemExit) as excinfo:
-            r2m.restore_db()
-        assert excinfo.value.code == 1
-        mock_replace.assert_not_called()
-        mock_remove.assert_called_with("./saa29_local.db.r2tmp")
+def _banco(arquivo: Path, *linhas: str) -> None:
+    conexao = sqlite3.connect(arquivo)
+    conexao.execute("CREATE TABLE t (v TEXT)")
+    conexao.executemany("INSERT INTO t VALUES (?)", [(v,) for v in linhas])
+    conexao.commit()
+    conexao.close()
 
-@patch("scripts.maintenance.r2_manager.get_s3_client")
-@patch("os.path.exists")
-@patch("os.makedirs")
-@patch("os.remove")
-def test_restore_db_404_not_found(mock_remove, mock_makedirs, mock_exists, mock_get_s3):
-    mock_exists.side_effect = lambda path: path.endswith(".r2tmp")
-    
-    mock_s3 = MagicMock()
-    mock_s3.head_object.side_effect = ClientError({"Error": {"Code": "404", "Message": "Not Found"}}, "head_object")
-    mock_get_s3.return_value = mock_s3
-    
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "sqlite+aiosqlite:///./saa29_local.db"):
-        r2m.restore_db()  # Should not raise SystemExit, just print and return (creating clean local db)
-        mock_remove.assert_called_with("./saa29_local.db.r2tmp")
 
-@patch("scripts.maintenance.r2_manager.get_s3_client")
-@patch("os.path.exists")
-@patch("os.makedirs")
-@patch("os.remove")
-def test_restore_db_403_critical_error(mock_remove, mock_makedirs, mock_exists, mock_get_s3):
-    mock_exists.side_effect = lambda path: path.endswith(".r2tmp")
-    
-    mock_s3 = MagicMock()
-    mock_s3.head_object.side_effect = ClientError({"Error": {"Code": "403", "Message": "Forbidden"}}, "head_object")
-    mock_get_s3.return_value = mock_s3
-    
-    with patch("scripts.maintenance.r2_manager.DATABASE_URL", "sqlite+aiosqlite:///./saa29_local.db"):
-        with pytest.raises(SystemExit) as excinfo:
-            r2m.restore_db()
-        assert excinfo.value.code == 1
-        mock_remove.assert_called_with("./saa29_local.db.r2tmp")
+def _linhas(arquivo: Path) -> list[str]:
+    conexao = sqlite3.connect(arquivo)
+    try:
+        return [v for v, in conexao.execute("SELECT v FROM t")]
+    finally:
+        conexao.close()
+
+
+@pytest.fixture
+def disco(tmp_path, monkeypatch) -> Path:
+    """Caminho do banco do servidor, ainda sem arquivo."""
+    arquivo = tmp_path / "disco" / "saa29.db"
+    arquivo.parent.mkdir()
+    monkeypatch.setattr(r2m, "get_db_path", lambda: str(arquivo))
+    return arquivo
+
+
+@pytest.fixture
+def balde(tmp_path, monkeypatch) -> Balde:
+    pasta = tmp_path / "balde"
+    pasta.mkdir()
+    balde = Balde(pasta)
+    monkeypatch.setattr(r2m, "get_s3_client", lambda: balde)
+    return balde
+
+
+@pytest.mark.parametrize(("url", "caminho"), [
+    ("sqlite+aiosqlite:///./saa29_local.db", "./saa29_local.db"),
+    ("sqlite+aiosqlite:////app/data/saa29.db", "/app/data/saa29.db"),
+    ("sqlite+aiosqlite:///./data.db?timeout=30&cache=shared", "./data.db"),
+    ("sqlite+aiosqlite:///app/data/saa29.db", "/app/data/saa29.db"),
+])
+def test_caminho_do_banco(monkeypatch, url, caminho):
+    monkeypatch.setattr(r2m, "DATABASE_URL", url)
+    assert r2m.is_sqlite() and r2m.get_db_path() == caminho
+
+
+def test_outro_banco_nao_e_copiado(monkeypatch, balde):
+    monkeypatch.setattr(r2m, "DATABASE_URL", "postgresql://user:pass@host/db")
+    assert r2m.main(["backup"]) == 1 and r2m.main(["restore", "--se-ausente"]) == 1
+
+
+def test_backup_e_restauracao_em_servidor_novo(disco, balde):
+    _banco(disco, "a", "b")
+    assert r2m.main(["backup"]) == 0
+    disco.unlink()
+    assert r2m.main(["restore", "--se-ausente"]) == 0
+    assert _linhas(disco) == ["a", "b"]
+    assert [a.name for a in disco.parent.iterdir() if "r2tmp" in a.name] == []
+
+
+def test_partida_nao_troca_o_banco_que_existe(disco, balde):
+    """O caso do LC-05: o R2 está atrasado e o contêiner reinicia."""
+    _banco(disco, "antigo")
+    assert r2m.main(["backup"]) == 0
+    conexao = sqlite3.connect(disco)
+    conexao.execute("INSERT INTO t VALUES ('novo')")
+    conexao.commit()
+    conexao.close()
+    assert r2m.main(["restore", "--se-ausente"]) == 0
+    assert _linhas(disco) == ["antigo", "novo"]
+
+
+def test_restaurar_por_cima_exige_a_opcao_e_guarda_o_anterior(disco, balde):
+    _banco(disco, "do r2")
+    assert r2m.main(["backup"]) == 0
+    disco.unlink()
+    _banco(disco, "do disco")
+    assert r2m.main(["restore"]) == 1, "Sem opção, não faz nada."
+    assert _linhas(disco) == ["do disco"]
+
+    # Sobra de escrita do banco antigo: aplicada no restaurado, estragaria os dados.
+    Path(f"{disco}-wal").write_bytes(b"sobra")
+    assert r2m.main(["restore", "--substituir"]) == 0
+    assert _linhas(disco) == ["do r2"]
+    guardado, = disco.parent.glob("saa29.db.antes_do_restore_*")
+    assert _linhas(guardado) == ["do disco"]
+
+
+@pytest.mark.parametrize("erro", [
+    ClientError({"Error": {"Code": "403"}}, "PutObject"), EndpointConnectionError(endpoint_url="https://r2"),
+])
+def test_falha_do_r2_nao_passa_por_backup_feito(disco, balde, capsys, erro):
+    _banco(disco, "a")
+    balde.erro = erro
+    assert r2m.main(["backup"]) == 1
+    assert "https://" not in capsys.readouterr().err
+    assert not list(disco.parent.glob("*r2tmp"))
+
+
+def test_backup_confere_o_que_chegou(disco, balde):
+    _banco(disco, "a")
+    balde.corta = 100
+    assert r2m.main(["backup"]) == 1
+
+
+def test_backup_sem_banco_ou_com_banco_estragado_falha(disco, balde):
+    assert r2m.main(["backup"]) == 1
+    disco.write_bytes(b"isto nao e um banco" * 100)
+    assert r2m.main(["backup"]) == 1
+    assert list(balde.pasta.iterdir()) == []
+
+
+def test_banco_estragado_no_r2_nao_entra(disco, balde):
+    (balde.pasta / r2m.CHAVE.replace("/", "_")).write_bytes(b"estragado" * 100)
+    assert r2m.main(["restore", "--se-ausente"]) == 1
+    assert not disco.exists()
+
+
+def test_sem_copia_no_r2_comeca_com_banco_novo(disco, balde):
+    assert r2m.main(["restore", "--se-ausente"]) == 0
+    assert not disco.exists()
+
+
+def test_r2_fora_do_ar_impede_a_partida_do_servidor_novo(disco, balde):
+    """Sem saber se há uma cópia, começar vazio poderia apagá-la no backup seguinte."""
+    balde.erro = ClientError({"Error": {"Code": "403"}}, "HeadObject")
+    assert r2m.main(["restore", "--se-ausente"]) == 1
+
+
+def test_credenciais_incompletas(disco, monkeypatch):
+    _banco(disco, "a")
+    monkeypatch.setattr(r2m, "R2_BUCKET_NAME", None)
+    assert r2m.main(["backup"]) == 1

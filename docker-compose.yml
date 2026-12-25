@@ -2,7 +2,8 @@ services:
   web:
     build: .
     ports:
-      - "8000:8000"
+      # Só o próprio servidor alcança a porta; de fora, entra-se pelo nginx, com HTTPS.
+      - "${APP_BIND:-127.0.0.1}:8000:8000"
     env_file:
       - .env
     volumes:
@@ -11,6 +12,8 @@ services:
       - sqlite_data:/app/data
     environment:
       - DATABASE_URL=sqlite+aiosqlite:////app/data/saa29.db
+      # O nginx do servidor chega ao contêiner pela rede do Docker.
+      - TRUSTED_PROXIES=127.0.0.1,172.16.0.0/12
     restart: always
 
 volumes:

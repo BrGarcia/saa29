@@ -126,11 +126,7 @@ async def remover_equipamento(
 
 
 def _ip(request: Request) -> str | None:
-    """IP de origem para a trilha de auditoria.
-
-    Atrás do nginx da VPS isto registra o IP do proxy, não o do usuário —
-    limitação conhecida, tratada como tal e não como rastreabilidade de rede.
-    """
+    """IP de origem para a trilha de auditoria. Atrás do nginx, depende de TRUSTED_PROXIES (LC-18)."""
     return request.client.host if request.client else None
 
 

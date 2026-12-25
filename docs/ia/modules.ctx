@@ -1,6 +1,6 @@
 # modules.ctx
 # checked against app/ on 2026-12-24 | layers: router -> service -> ORM (no repository layer)
-- app/bootstrap: main (create_app, middlewares, routers), events (lifespan), tasks (cleanups, R2 backup), config/ (settings, image), database (engine, PRAGMAs), dependencies (session, auth, roles), seed (default fleet)
+- app/bootstrap: main (create_app, middlewares, routers), events (lifespan), tasks (cleanups in one process per server, R2 backup after each write), config/ (settings, image), database (engine, PRAGMAs), dependencies (session, auth, roles), seed (default fleet)
 - app/modules/oficinas: workshops (BET, BEI), activate or deactivate
 - app/modules/auth: users, workshops of each account (atua, consulta), roles.py, jwt, refresh rotation, blacklist, lockout
 - app/modules/aeronaves: fleet CRUD, flight hours, sincronizar_status_aeronave (used by panes and inspecoes)
@@ -18,7 +18,7 @@
   - index: indice (catalog.db), busca (FTS5)
   - show: service, router, comum, config (config/manuais/*.toml)
   - per user: models, pessoal, router_pessoal
-  - update: origem (recognizes the DVD), atualizacao, completar (missing document from the previous revision), edicoes + router_edicoes (old editions), copia_r2, trava (OS lock), router_atualizacao
+  - update: origem (recognizes the DVD), atualizacao, completar (missing document from the previous revision), edicoes + router_edicoes (old editions), copia_r2; lock in app/shared/core/trava.py, router_atualizacao
 - app/shared/core: db_utils, enums, escopo (workshop access of the request; built by dependencies.get_escopo), exceptions, file_validators, limiter, storage, tempo, texto
 - app/shared/middleware: security (CSP and headers), csrf
 - app/shared/services/image: validator, converter, resizer, optimizer, pipeline

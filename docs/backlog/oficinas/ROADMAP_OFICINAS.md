@@ -218,7 +218,7 @@ Branch `feature/oficinas-06-telas`
 
 ## Etapa 7 · Servidor, só com a Eletrônica
 
-- [ ] **7.1** Concluir a etapa 12 do roteiro de correções: LC-05, LC-17, LC-18 e LC-19.
+- [x] **7.1** Concluir a etapa 12 do roteiro de correções: LC-05, LC-17, LC-18 e LC-19.
 - [ ] **7.2** Tirar as panes e inspeções de teste com `limpar_dados_producao.py`, com cópia do banco e a sua autorização, para a primeira pane real ser a 001.
 - [ ] **7.3** Publicar com HTTPS e conferir o backup, restaurando-o em uma cópia.
 - [ ] **7.4** Período de testes de cerca de seis meses, com a Elétrica inativa. O que aparecer vira item novo.

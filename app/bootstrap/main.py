@@ -165,6 +165,10 @@ def _register_middlewares(app: FastAPI) -> None:
     from app.shared.middleware.security import SecurityHeadersMiddleware
     app.add_middleware(SecurityHeadersMiddleware)
 
+    # Por fora de todos: troca o endereço do nginx pelo de quem fez o pedido (LC-18).
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=get_settings().trusted_proxies)
+
 
 def _register_routers(app: FastAPI) -> None:
     """Registra todos os routers de domínio na aplicação."""

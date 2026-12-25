@@ -82,6 +82,13 @@ class Settings(BaseSettings):
         description="Taxa do rate limit de POST /auth/login (formato slowapi, ex: '5/minute').",
     )
 
+    # --- Proxy ---
+    trusted_proxies: str = Field(
+        default="127.0.0.1",
+        description="Endereços ou redes, separados por vírgula, de onde vem o proxy (nginx). Só deles vale o "
+        "X-Forwarded-For, usado no limite de tentativas de login e na auditoria (LC-18).",
+    )
+
     # --- Upload e Storage ---
     upload_dir: str = "var/uploads"
     max_upload_size_mb: float = 0.5

@@ -86,9 +86,9 @@ As tabelas de cada domínio estão em [`Database.md`](Database.md) e as rotas em
 - limpeza de tokens expirados, a cada hora;
 - anexos presos há mais de 30 minutos no tratamento de imagem passam a `ERRO`, a cada 15 minutos;
 - recuperação de uma atualização dos manuais interrompida, só na partida;
-- backup do banco no Cloudflare R2, com `STORAGE_BACKEND=r2`, 120 s após a última atividade e no encerramento.
+- backup do banco no Cloudflare R2, com `STORAGE_BACKEND=r2`, até 2 minutos depois de uma gravação e no encerramento. O disco é o que vale: a partida só restaura se não houver banco.
 
-A leitura e a troca dos manuais rodam em processo separado (`scripts/manuais/operar.py`), com trava do sistema operacional.
+A leitura e a troca dos manuais rodam em processo separado (`scripts/manuais/operar.py`), com trava do sistema operacional (`app/shared/core/trava.py`). As limpezas periódicas usam a mesma trava para rodar em um processo só.
 
 Use **um único processo**: com mais de um, as limpezas e o backup se repetem em cada um (LC-19).
 
@@ -173,4 +173,4 @@ O banco é **SQLite por decisão definitiva** (RN-14). Trechos de documentos ant
 
 ## 10. Ambiente atual
 
-Desde dezembro de 2026 a VPS e a hospedagem estão inativas: o sistema roda apenas em `localhost`. Antes de reativar uma hospedagem, resolva LC-05, LC-17, LC-18 e LC-19 de [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
+Desde dezembro de 2026 a VPS e a hospedagem estão inativas: o sistema roda apenas em `localhost`. O código está pronto para um servidor novo (LC-05, LC-17, LC-18 e LC-19); os passos estão em [`ROTEIRO_SERVIDOR.md`](../backlog/oficinas/ROTEIRO_SERVIDOR.md).

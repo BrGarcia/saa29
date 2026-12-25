@@ -3,19 +3,28 @@ app/bootstrap/tasks.py
 Gerenciamento de tarefas em segundo plano e backups (R2).
 """
 
-import sys
-import logging
 import asyncio
-from typing import Optional
+import hashlib
+import logging
+import sys
+import tempfile
+from pathlib import Path
+
+from sqlalchemy import Engine, event
+
+from app.shared.core.trava import Trava
 
 logger = logging.getLogger(__name__)
 
 
-# --- Estado Global para Backups ---
+# --- Backup do banco no R2 ---
 _db_dirty: bool = False          # True quando há escrita não salva no R2
-_backup_task: Optional[asyncio.Task] = None  # asyncio.Task do debounce em andamento
-_BACKUP_DEBOUNCE_SECONDS = 120   # aguarda 2 min após última escrita antes de enviar
-_main_loop: Optional[asyncio.AbstractEventLoop] = None
+_backup_task: asyncio.Task | None = None
+_BACKUP_DEBOUNCE_SECONDS = 120   # do primeiro registro não salvo até o envio
+_BACKUP_RETRY_SECONDS = 300      # depois de uma falha
+_main_loop: asyncio.AbstractEventLoop | None = None
+
+_COMANDOS_DE_ESCRITA = ("INSERT", "UPDATE", "DELETE", "REPLACE", "CREATE", "ALTER", "DROP")
 
 
 def set_main_loop(loop: asyncio.AbstractEventLoop) -> None:
@@ -24,64 +33,111 @@ def set_main_loop(loop: asyncio.AbstractEventLoop) -> None:
     _main_loop = loop
 
 
-def mark_db_dirty(*args, **kwargs) -> None:
-    """Chamado pelo SQLAlchemy after_commit. Agenda o backup com debounce."""
+def observar_gravacoes(engine: Engine) -> None:
+    """Agenda o backup só quando uma transação que mudou alguma linha é confirmada (LC-05)."""
+
+    @event.listens_for(engine, "after_cursor_execute")
+    def _anotar(conn, cursor, statement, parameters, context, executemany):
+        if statement.lstrip()[:7].upper().startswith(_COMANDOS_DE_ESCRITA) and cursor.rowcount != 0:
+            conn.info["gravou"] = True
+
+    @event.listens_for(engine, "commit")
+    def _confirmar(conn):
+        if conn.info.pop("gravou", False):
+            mark_db_dirty()
+
+    @event.listens_for(engine, "rollback")
+    def _descartar(conn):
+        conn.info.pop("gravou", None)
+
+
+def mark_db_dirty() -> None:
+    """
+    Agenda o backup. Quem já está esperando não recomeça a contagem: com uso contínuo, o
+    envio nunca aconteceria.
+    """
     global _db_dirty
     _db_dirty = True
-    _schedule_debounced_backup()
-
-
-def _schedule_debounced_backup() -> None:
-    """Cancela qualquer backup pendente e agenda um novo após DEBOUNCE segundos (thread-safe)."""
-    global _main_loop
-
     if _main_loop is None or _main_loop.is_closed():
         return
 
-    def _schedule():
+    def _agendar():
         global _backup_task
-        if _backup_task and not _backup_task.done():
-            _backup_task.cancel()
-        _backup_task = _main_loop.create_task(_debounced_backup())
+        if _backup_task is None or _backup_task.done():
+            _backup_task = _main_loop.create_task(_backup_pendente())
 
-    _main_loop.call_soon_threadsafe(_schedule)
+    _main_loop.call_soon_threadsafe(_agendar)
 
 
-async def _debounced_backup() -> None:
-    """Aguarda o debounce e executa o backup se o banco estiver sujo."""
+async def _backup_pendente() -> None:
+    """Espera e envia, até não restar escrita sem cópia. A falha é tentada de novo."""
     global _db_dirty
+    espera = _BACKUP_DEBOUNCE_SECONDS
+    while _db_dirty:
+        await asyncio.sleep(espera)
+        # O que for gravado durante o envio volta a marcar e entra na próxima volta.
+        _db_dirty = False
+        feito = False
+        try:
+            feito = await run_r2_backup()
+        finally:
+            if not feito:
+                _db_dirty = True
+        espera = _BACKUP_DEBOUNCE_SECONDS if feito else _BACKUP_RETRY_SECONDS
 
-    try:
-        await asyncio.sleep(_BACKUP_DEBOUNCE_SECONDS)
-        if _db_dirty:
-            await run_r2_backup()
-            _db_dirty = False
-    except asyncio.CancelledError:
-        pass  # Nova escrita chegou — será reagendado pelo próximo commit
+
+async def encerrar_backup() -> None:
+    """No desligamento: cancela a espera e envia o que faltar."""
+    if _backup_task and not _backup_task.done():
+        _backup_task.cancel()
+        await asyncio.gather(_backup_task, return_exceptions=True)
+    if _db_dirty:
+        logger.info("[R2 Backup] Encerrando com dados não salvos: enviando a cópia final.")
+        await run_r2_backup()
 
 
-async def run_r2_backup() -> None:
-    """Executa backup assíncrono do banco SQLite para o Cloudflare R2."""
+async def run_r2_backup() -> bool:
+    """Envia o banco ao R2 em outro processo. True só com a confirmação do R2."""
     try:
         process = await asyncio.create_subprocess_exec(
             sys.executable, "scripts/maintenance/r2_manager.py", "backup",
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE
         )
-        
-        # Add timeout to avoid hanging indefinitely
         try:
             stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=60.0)
-            if process.returncode == 0:
-                logger.info("[R2 Backup] %s", stdout.decode().strip())
-            else:
-                logger.warning("[R2 Backup] Falha: %s", stderr.decode().strip())
         except asyncio.TimeoutError:
             process.kill()
             await process.communicate()
-            logger.error("[R2 Backup] Timeout após 60 segundos.")
+            logger.error("[R2 Backup] Sem resposta após 60 segundos. Nova tentativa mais tarde.")
+            return False
+        if process.returncode == 0:
+            logger.info("[R2 Backup] %s", stdout.decode(errors="replace").strip())
+            return True
+        logger.error("[R2 Backup] Falha, nova tentativa mais tarde: %s", stderr.decode(errors="replace").strip())
     except Exception as exc:
         logger.error("[R2 Backup] Erro inesperado: %s", exc)
+    return False
+
+
+# --- Limpezas periódicas ---
+
+_ESPERA_DA_VEZ_SECONDS = 60
+
+
+async def limpezas_periodicas(database_url: str) -> None:
+    """
+    As limpezas rodam em um processo só por servidor (LC-19): quem pega a trava. Se ele
+    cair ou for reciclado, o sistema operacional a solta e outro assume.
+    """
+    marca = hashlib.sha256(database_url.encode()).hexdigest()[:12]
+    trava = Trava(Path(tempfile.gettempdir()) / f"saa29-limpezas-{marca}.lock")
+    while not trava.acquire(blocking=False):  # noqa: ASYNC110  (a trava é de outro processo)
+        await asyncio.sleep(_ESPERA_DA_VEZ_SECONDS)
+    try:
+        await asyncio.gather(token_cleanup_task(), anexos_travados_cleanup_task())
+    finally:
+        trava.release()
 
 
 async def token_cleanup_task() -> None:
@@ -144,13 +200,3 @@ def recuperar_atualizacao_dos_manuais() -> None:
         )
     except Exception:
         logger.exception("[Manuais] Falha ao recuperar uma atualização interrompida.")
-
-
-def is_db_dirty() -> bool:
-    """Retorna se há alterações pendentes de backup."""
-    return _db_dirty
-
-def get_backup_debounce_seconds() -> int:
-    """Retorna o tempo de debounce configurado."""
-    return _BACKUP_DEBOUNCE_SECONDS
-

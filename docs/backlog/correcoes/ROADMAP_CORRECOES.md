@@ -21,7 +21,7 @@ Correções organizadas **por módulo**, dos mais essenciais aos menos. Uma etap
 | 9 | Calendário | 4 | `fix/etapa-09-calendario` | **Concluída** em 23/12/2026 |
 | 10 | Publicações | 19 | `feature/etapa-10-manuais-a29` | **Concluída** em 23/12/2026 |
 | 11 | Limpeza final | 6 | `fix/etapa-11-limpeza` | **Concluída** em 24/12/2026 |
-| 12 | Hospedagem | 4 | `fix/etapa-12-hospedagem` | Aguardando hospedagem |
+| 12 | Hospedagem | 4 | `feature/oficinas-bet-bei` | Código pronto em 24/12/2026. Falta validar no servidor |
 | 13 | Mobile | 5 | `fix/etapa-13-mobile` | Adiada até resolver as pendências críticas |
 
 São 112 achados nas etapas. O **LC-108** (permissões por perfil) foi decidido em partes, nas etapas 3, 4 e 7.
@@ -441,14 +441,14 @@ Respondidas em 22/12/2026.
 
 **Decisões do responsável:**
 
-- Quando contratar a hospedagem. A etapa fica parada até lá.
+- Quando contratar a hospedagem. O código foi corrigido antes, em 24/12/2026, junto com as oficinas. A validação espera o servidor: [`ROTEIRO_SERVIDOR.md`](../oficinas/ROTEIRO_SERVIDOR.md).
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-05 | Restaurar do R2 só quando não houver banco local e confirmar cada backup |
-| `[ ]` | LC-17 | Corrigir o `APP_ENV` e retirar a instalação de pacotes da partida |
-| `[ ]` | LC-18 | Identificar o IP real atrás do proxy |
-| `[ ]` | LC-19 | Executar as tarefas de fundo uma única vez |
+| `[x]` | LC-05 | Restaurar do R2 só quando não houver banco local e confirmar cada backup |
+| `[x]` | LC-17 | Corrigir o `APP_ENV` e retirar a instalação de pacotes da partida |
+| `[x]` | LC-18 | Identificar o IP real atrás do proxy |
+| `[x]` | LC-19 | Executar as tarefas de fundo uma única vez |
 
 **Como validar:**
 

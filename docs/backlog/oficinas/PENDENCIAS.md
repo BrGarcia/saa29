@@ -36,3 +36,19 @@ O que apareceu durante a execução do [roadmap](ROADMAP_OFICINAS.md) e depende 
 **Impacto.** Nenhum enquanto só a BET estiver ativa.
 
 **Recomendação.** Ao ativar a Elétrica, trocar a oficina das quatro em Configurações, no catálogo de tarefas, ou desativá-las se forem só exemplo.
+
+## 5. Servidor: limpeza, publicação e período de testes (7.2 a 7.4)
+
+**Problema.** Não há servidor contratado, e a limpeza das panes e inspeções de teste mexe no banco em uso, o que só faço com a sua autorização.
+
+**Impacto.** O código das correções LC-05, LC-17, LC-18 e LC-19 está pronto e testado aqui, mas ninguém o viu funcionar com o Docker, o nginx e o R2 de verdade. Este computador não tem Docker.
+
+**Recomendação.** Quando contratar, seguir o [`ROTEIRO_SERVIDOR.md`](ROTEIRO_SERVIDOR.md). O ponto mais importante é levar o banco antes da primeira partida: a cópia que está no R2 é antiga.
+
+## 6. Banco deste computador ainda no formato anterior
+
+**Problema.** As cinco migrations das oficinas não foram aplicadas ao `saa29_local.db`. Ensaiei todas em uma cópia, com ida e volta.
+
+**Impacto.** Nesta branch, o sistema não abre com o banco antigo.
+
+**Recomendação.** Com o sistema fechado, copiar o arquivo do banco e rodar `python -m alembic upgrade head`. Para voltar à `development`, usar a cópia.

@@ -57,7 +57,7 @@ python scripts/run_app.py
 > - `scripts/init_local.py`: apaga todos os dados.
 > - `scripts/maintenance/limpar_dados_producao.py`: apaga todas as panes e inspeções.
 > - `scripts/seed/seed.py`: carrega dados de teste nos assuntos ainda vazios.
-> - `scripts/maintenance/r2_manager.py restore`: troca o banco por uma cópia antiga (LC-05). Iniciar pelo Docker faz o mesmo.
+> - `scripts/maintenance/r2_manager.py restore --substituir`: troca o banco pela cópia do R2, que está antiga. O anterior fica guardado ao lado.
 
 ## 3. Banco de Dados
 
@@ -130,6 +130,7 @@ Variaveis relevantes do `.env.example`:
 - `JWT_EXPIRE_MINUTES`
 - `AUTH_LOGIN_RATE_LIMIT`
 - `FORCE_SECURE_COOKIES`
+- `TRUSTED_PROXIES` (servidor): de onde vem o nginx
 - `ENABLE_DEV_SEEDS`, `ENABLE_TEST_USERS`
 - `MANUAIS_ACERVO_DIR`, `MANUAIS_INDICE_DIR` e `PUBLICACOES_AVULSAS_MAX_UPLOAD_MB`
 - `UPLOAD_DIR`

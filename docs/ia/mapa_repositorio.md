@@ -43,7 +43,7 @@ app/web:
 scripts:
 - run_app.py, init_local.py (DANGER), start.sh (container), backup_r2.py
 - db/init_db.py, seed/seed.py (calls seed_*.py)
-- maintenance/: r2_manager (restore is DANGER), reset_admin, sanear_identificadores_equipamentos, limpar_dados_producao (DANGER)
+- maintenance/: r2_manager (restore --substituir is DANGER), reset_admin, sanear_identificadores_equipamentos, limpar_dados_producao (DANGER)
 - manuais/: varrer, r2, operar (called by the server)
 - gerar_pdf_checklist_delineamento.py, gerar_pdf_checklist_liberacao_eexd.py
 

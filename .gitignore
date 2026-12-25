@@ -73,6 +73,11 @@ var/tmp/
 # *.db acima não os pega: o sufixo _pre_upgrade vem DEPOIS da extensão.
 *.bak_*
 
+# Cópias feitas antes de restaurar do R2 e trava do envio (scripts/maintenance/r2_manager.py).
+*.antes_do_restore_*
+*.backup.lock
+*.r2tmp
+
 # === Acervo de Manuais e Documentos de Referência (Não Versionados) ===
 # O acervo (~1 GB) e o índice de busca derivado são regeneráveis e NUNCA entram
 # no repositório (ADR-004). Sem acento e sem maiúscula de propósito em
