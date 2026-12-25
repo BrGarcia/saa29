@@ -175,6 +175,7 @@ async def get_inspecoes_ativas(db: AsyncSession, escopo: Escopo, supervisao: boo
         .options(selectinload(Inspecao.aeronave), selectinload(Inspecao.tipos_aplicados))
     )).all()
 
+    # Outra pessoa pode cumprir o último cartão entre as duas leituras: a inspeção fica de fora.
     situacoes: dict[uuid.UUID, dict[str, str]] = {}
     for inspecao_id, oficina, da_oficina in await db.execute(
         partes.where(InspecaoOficina.inspecao_id.in_([i.id for i in inspecoes]))
@@ -193,7 +194,7 @@ async def get_inspecoes_ativas(db: AsyncSession, escopo: Escopo, supervisao: boo
                 for o in escopo.ativas if o in situacoes[insp.id]
             ],
         )
-        for insp in inspecoes
+        for insp in inspecoes if insp.id in situacoes
     ]
 
 

@@ -75,6 +75,8 @@ var/tmp/
 
 # Cópias feitas antes de restaurar do R2 e trava do envio (scripts/maintenance/r2_manager.py).
 *.antes_do_restore_*
+*.limpezas.lock
+*.backup.lock
 *.backup.lock
 *.r2tmp
 

@@ -4,13 +4,11 @@ Gerenciamento de tarefas em segundo plano e backups (R2).
 """
 
 import asyncio
-import hashlib
 import logging
 import sys
-import tempfile
 from pathlib import Path
 
-from sqlalchemy import Engine, event
+from sqlalchemy import Engine, event, make_url
 
 from app.shared.core.trava import Trava
 
@@ -128,16 +126,22 @@ _ESPERA_DA_VEZ_SECONDS = 60
 async def limpezas_periodicas(database_url: str) -> None:
     """
     As limpezas rodam em um processo só por servidor (LC-19): quem pega a trava. Se ele
-    cair ou for reciclado, o sistema operacional a solta e outro assume.
+    cair ou for reciclado, o sistema operacional a solta e outro assume. A trava fica ao lado
+    do banco: cada banco tem a sua, e quem grava nele também grava nela.
     """
-    marca = hashlib.sha256(database_url.encode()).hexdigest()[:12]
-    trava = Trava(Path(tempfile.gettempdir()) / f"saa29-limpezas-{marca}.lock")
-    while not trava.acquire(blocking=False):  # noqa: ASYNC110  (a trava é de outro processo)
-        await asyncio.sleep(_ESPERA_DA_VEZ_SECONDS)
+    trava = Trava(Path(f"{make_url(database_url).database}.limpezas.lock"))
+    presa = False
+    try:
+        while not (presa := trava.acquire(blocking=False)):  # noqa: ASYNC110  (a trava é de outro processo)
+            await asyncio.sleep(_ESPERA_DA_VEZ_SECONDS)
+    except OSError as erro:
+        # Repetir a limpeza em cada processo é melhor do que não limpar.
+        logger.error("[Limpezas] Sem a trava %s: %s. Este processo limpa assim mesmo.", trava.arquivo, erro)
     try:
         await asyncio.gather(token_cleanup_task(), anexos_travados_cleanup_task())
     finally:
-        trava.release()
+        if presa:
+            trava.release()
 
 
 async def token_cleanup_task() -> None:

@@ -12,7 +12,7 @@ Metodologia:
 import uuid
 import pytest
 from datetime import date, datetime, timezone, timedelta
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from httpx import AsyncClient
 
@@ -443,6 +443,23 @@ async def test_inspecoes_ativas_mantenedor_so_o_pendente_e_supervisao_todas(db, 
                         if selecionada in (None, o) and (supervisao or s == "PENDENTE")}
             resultado = await service.get_inspecoes_ativas(db, escopo, supervisao)
             assert [{p.oficina: p.situacao for p in r.oficinas} for r in resultado] == ([esperado] if esperado else [])
+
+
+@pytest.mark.asyncio
+async def test_inspecao_cumprida_entre_as_duas_leituras_nao_derruba_o_dashboard(db: AsyncSession, monkeypatch):
+    aeronave = await _criar_aeronave(db, f"TEST{uuid.uuid4().hex[:3]}")
+    usuario = await _criar_usuario(db)
+    await _criar_inspecao(db, aeronave.id, usuario.id, cartoes=[("BET", P)])
+    from app.modules.inspecoes.models import InspecaoTarefa
+    ler_inspecoes = db.scalars
+
+    async def e_outro_cumpre(*args, **kwargs):
+        lidas = await ler_inspecoes(*args, **kwargs)
+        await db.execute(update(InspecaoTarefa).values(status=C))
+        return lidas
+
+    monkeypatch.setattr(db, "scalars", e_outro_cumpre)
+    assert await service.get_inspecoes_ativas(db, BET) == []
 
 
 @pytest.mark.asyncio

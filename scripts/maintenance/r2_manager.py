@@ -14,6 +14,7 @@ exige `--substituir`, que guarda antes uma cópia dele ao lado.
 Sai com código 1 em qualquer falha: quem chama não pode dar o backup como feito.
 """
 import os
+import shutil
 import sqlite3
 import sys
 from datetime import datetime
@@ -79,6 +80,20 @@ def _copiar(origem: str, destino: str) -> None:
     finally:
         para.close()
         de.close()
+
+
+def _guardar(db_path: str, destino: str) -> None:
+    """Cópia do banco que vai sair. O estragado, que o SQLite não lê, é guardado como está."""
+    try:
+        _copiar(db_path, destino)
+    except sqlite3.DatabaseError as erro:
+        if erro.sqlite_errorcode in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            _remover(destino)
+            raise FalhaR2("O banco está em uso. Feche o sistema e tente de novo.") from erro
+        for sufixo in ("", "-wal"):
+            if os.path.exists(db_path + sufixo):
+                shutil.copy2(db_path + sufixo, destino + sufixo)
+        print(f"O banco do disco está danificado ({erro}). Foi guardado como estava.")
 
 
 def _conferir(arquivo: str) -> None:
@@ -152,7 +167,7 @@ def restore_db(substituir: bool = False) -> None:
         _conferir(baixado)
         if existe:
             guardado = f"{db_path}.antes_do_restore_{datetime.now():%Y%m%d_%H%M%S}"
-            _copiar(db_path, guardado)
+            _guardar(db_path, guardado)
             print(f"Banco anterior guardado em {guardado}.")
         os.replace(baixado, db_path)
         # Sobras do banco antigo: junto do novo, o SQLite as aplicaria nele.

@@ -124,6 +124,17 @@ def test_restaurar_por_cima_exige_a_opcao_e_guarda_o_anterior(disco, balde):
     assert _linhas(guardado) == ["do disco"]
 
 
+def test_restaurar_por_cima_de_banco_estragado(disco, balde):
+    """É o caso em que a restauração mais importa: o do disco não abre, e é guardado como está."""
+    _banco(disco, "do r2")
+    assert r2m.main(["backup"]) == 0
+    disco.write_bytes(b"isto nao e um banco" * 300)
+    assert r2m.main(["restore", "--substituir"]) == 0
+    assert _linhas(disco) == ["do r2"]
+    guardado, = disco.parent.glob("saa29.db.antes_do_restore_*")
+    assert guardado.read_bytes() == b"isto nao e um banco" * 300
+
+
 @pytest.mark.parametrize("erro", [
     ClientError({"Error": {"Code": "403"}}, "PutObject"), EndpointConnectionError(endpoint_url="https://r2"),
 ])

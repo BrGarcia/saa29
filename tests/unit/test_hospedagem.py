@@ -108,8 +108,9 @@ async def test_backup_em_outro_processo_diz_se_deu_certo(monkeypatch):
 
 # ---- LC-19: limpezas ----
 
-async def test_so_um_processo_faz_as_limpezas(monkeypatch):
+async def test_so_um_processo_faz_as_limpezas(monkeypatch, tmp_path):
     fazendo = []
+    url = f"sqlite+aiosqlite:///{(tmp_path / 'saa29.db').as_posix()}"
 
     def limpeza(quem):
         async def _limpar():
@@ -123,10 +124,10 @@ async def test_so_um_processo_faz_as_limpezas(monkeypatch):
     monkeypatch.setattr(tasks, "_ESPERA_DA_VEZ_SECONDS", 0.02)
     monkeypatch.setattr(tasks, "anexos_travados_cleanup_task", limpeza("anexos"))
     monkeypatch.setattr(tasks, "token_cleanup_task", limpeza("a"))
-    a = asyncio.create_task(tasks.limpezas_periodicas("sqlite:///teste-da-vez"))
+    a = asyncio.create_task(tasks.limpezas_periodicas(url))
     await asyncio.sleep(0.05)
     monkeypatch.setattr(tasks, "token_cleanup_task", limpeza("b"))
-    b = asyncio.create_task(tasks.limpezas_periodicas("sqlite:///teste-da-vez"))
+    b = asyncio.create_task(tasks.limpezas_periodicas(url))
     await asyncio.sleep(0.08)
     assert [q for q in fazendo if q != "anexos"] == ["a"]
 
@@ -135,8 +136,17 @@ async def test_so_um_processo_faz_as_limpezas(monkeypatch):
     await asyncio.gather(a, return_exceptions=True)
     await asyncio.sleep(0.08)
     assert [q for q in fazendo if q != "anexos"] == ["a", "b"]
-    b.cancel()
-    await asyncio.gather(b, return_exceptions=True)
+
+    # Outro banco tem a própria trava, e sem poder criá-la a limpeza roda assim mesmo.
+    monkeypatch.setattr(tasks, "token_cleanup_task", limpeza("outro"))
+    outro = asyncio.create_task(tasks.limpezas_periodicas(url.replace("saa29.db", "outro.db")))
+    (tmp_path / "arquivo").touch()
+    sem_trava = asyncio.create_task(tasks.limpezas_periodicas(url.replace("saa29.db", "arquivo/saa29.db")))
+    await asyncio.sleep(0.08)
+    assert fazendo.count("outro") == 2
+    for tarefa in (b, outro, sem_trava):
+        tarefa.cancel()
+    await asyncio.gather(b, outro, sem_trava, return_exceptions=True)
 
 
 # ---- LC-18: endereço real ----

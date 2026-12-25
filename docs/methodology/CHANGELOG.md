@@ -46,7 +46,7 @@ Duas oficinas, BET (Eletrônica) e BEI (Elétrica), na branch `feature/oficinas-
 - **Pedidos:** trocar o P/N na edição muda a oficina sem pedir que a pessoa a corrija, e quem não atua em nenhuma oficina não cria pedido.
 - **Celular:** a mudança de acesso vale sem novo login, e a pane nova não trava para quem não atua em nenhuma oficina.
 - **Banco:** voltar à versão anterior às oficinas mantém os capítulos ATA usados em publicações avulsas.
-- **Servidor:** reiniciar não troca mais o banco pela cópia do R2, e o backup só vale com a confirmação de lá (LC-05). `r2_manager.py restore` agora pede `--se-ausente` ou `--substituir`.
+- **Servidor:** reiniciar não troca mais o banco pela cópia do R2, e o backup só vale com a confirmação de lá (LC-05). `r2_manager.py restore` agora pede `--se-ausente` ou `--substituir`, que também troca um banco danificado e o guarda como estava.
 - **Servidor:** ambiente repassado ao aplicativo (LC-17), endereço real atrás do nginx, com `TRUSTED_PROXIES` (LC-18), e limpezas em um processo só (LC-19). A porta 8000 do contêiner só atende o próprio servidor.
 
 ---
