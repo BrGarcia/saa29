@@ -18,7 +18,7 @@ A documentação do SAA29 é organizada em camadas para facilitar a consulta por
 docs/
 ├── README.md                 # 📍 [VOCÊ ESTÁ AQUI] Índice da documentação
 ├── ROADMAP.md                # 🗺️ Versões e planejamento
-├── plano_oficinas_bet_bei.md # Decisões das duas oficinas (BET e BEI)
+├── plano_oficinas_bet_bei.md # Decisões das duas oficinas (ELT e ELE)
 ├── modelos_carga/            # Planilhas modelo para a entrada da Elétrica (fora do Git)
 ├── MIGRACAO_NODEJS_ESPECIFICACAO.md # Proposta descartada em 12/2026
 ├── relatorio_seguranca.md    # Auditoria de segurança de 08/2026

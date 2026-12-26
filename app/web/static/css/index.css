@@ -27,10 +27,10 @@
   --status-incompleta-bg: #f1f5f9;
 
   /* Oficinas (ADR-007). O fundo colorido continua reservado à situação */
-  --oficina-bet: #059669;
-  --oficina-bet-texto: #047857;
-  --oficina-bei: #eab308;
-  --oficina-bei-texto: #854d0e;
+  --oficina-elt: #059669;
+  --oficina-elt-texto: #047857;
+  --oficina-ele: #eab308;
+  --oficina-ele-texto: #854d0e;
 
   --glass-bg: rgba(255, 255, 255, 0.7);
   --glass-border: rgba(255, 255, 255, 0.4);
@@ -63,10 +63,10 @@
   --status-prorrogado-bg: rgba(139, 92, 246, 0.15);
   --status-incompleta-bg: rgba(100, 116, 139, 0.15);
 
-  --oficina-bet: #10b981;
-  --oficina-bet-texto: #6ee7b7;
-  --oficina-bei: #facc15;
-  --oficina-bei-texto: #fde047;
+  --oficina-elt: #10b981;
+  --oficina-elt-texto: #6ee7b7;
+  --oficina-ele: #facc15;
+  --oficina-ele-texto: #fde047;
 
   --glass-bg: rgba(30, 41, 59, 0.7);
   --glass-border: rgba(255, 255, 255, 0.1);
@@ -597,8 +597,8 @@ table tbody tr:hover {
   letter-spacing: 0.5px;
   white-space: nowrap;
 }
-.oficina-pill[data-oficina="BET"] { border-color: var(--oficina-bet); color: var(--oficina-bet-texto); }
-.oficina-pill[data-oficina="BEI"] { border-color: var(--oficina-bei); color: var(--oficina-bei-texto); }
+.oficina-pill[data-oficina="ELT"] { border-color: var(--oficina-elt); color: var(--oficina-elt-texto); }
+.oficina-pill[data-oficina="ELE"] { border-color: var(--oficina-ele); color: var(--oficina-ele-texto); }
 
 .linha-oficina {
   align-items: center;
@@ -628,8 +628,8 @@ table tbody tr:hover {
   font-weight: 700;
   padding: 0.4rem 0.8rem;
 }
-.seletor-oficina button[data-oficina="BET"] { --cor: var(--oficina-bet-texto); }
-.seletor-oficina button[data-oficina="BEI"] { --cor: var(--oficina-bei-texto); }
+.seletor-oficina button[data-oficina="ELT"] { --cor: var(--oficina-elt-texto); }
+.seletor-oficina button[data-oficina="ELE"] { --cor: var(--oficina-ele-texto); }
 @media (max-width: 1240px) {
   .top-header:has(.seletor-oficina:not([hidden])) { flex-wrap: wrap; gap: 1rem; }
 }
@@ -637,10 +637,10 @@ table tbody tr:hover {
 .seletor-oficina button[aria-pressed="true"] { background: var(--cor); color: var(--bg-primary); }
 
 .oficina-faixa { --faixa-a: var(--text-secondary); --faixa-b: var(--text-secondary); }
-.oficina-faixa[data-oficina="BET"] { --faixa-a: var(--oficina-bet); }
-.oficina-faixa[data-oficina="BEI"] { --faixa-a: var(--oficina-bei); }
-.oficina-faixa[data-oficina-outra="BET"] { --faixa-b: var(--oficina-bet); }
-.oficina-faixa[data-oficina-outra="BEI"] { --faixa-b: var(--oficina-bei); }
+.oficina-faixa[data-oficina="ELT"] { --faixa-a: var(--oficina-elt); }
+.oficina-faixa[data-oficina="ELE"] { --faixa-a: var(--oficina-ele); }
+.oficina-faixa[data-oficina-outra="ELT"] { --faixa-b: var(--oficina-elt); }
+.oficina-faixa[data-oficina-outra="ELE"] { --faixa-b: var(--oficina-ele); }
 div.oficina-faixa,
 li.oficina-faixa,
 a.oficina-faixa,

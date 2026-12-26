@@ -1,7 +1,7 @@
 # modules.ctx
 # checked against app/ on 2026-12-24 | layers: router -> service -> ORM (no repository layer)
 - app/bootstrap: main (create_app, middlewares, routers), events (lifespan), tasks (cleanups in one process per server, R2 backup after each write), config/ (settings, image), database (engine, PRAGMAs), dependencies (session, auth, roles), seed (default fleet)
-- app/modules/oficinas: workshops (BET, BEI), activate or deactivate
+- app/modules/oficinas: workshops (ELT, ELE), activate or deactivate
 - app/modules/auth: users, workshops of each account (atua, consulta), roles.py, jwt, refresh rotation, blacklist, lockout
 - app/modules/aeronaves: fleet CRUD, flight hours, sincronizar_status_aeronave (used by panes and inspecoes)
 - app/modules/panes: lifecycle, attachments (background image processing), responsaveis, sistemas_ata, export

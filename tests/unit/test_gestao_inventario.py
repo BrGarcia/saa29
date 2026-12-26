@@ -37,7 +37,7 @@ async def _criar_modelo(db: AsyncSession, pn: str | None = None) -> ModeloEquipa
         id=uuid.uuid4(),
         part_number=pn or f"PN-{uuid.uuid4().hex[:8]}",
         nome_generico="RADIO",
-        oficina="BET",
+        oficina="ELT",
     )
     db.add(modelo)
     await db.flush()

@@ -368,7 +368,7 @@ function eventsBetween(events, start, end) {
 
 /**
  * @param {CalendarEvent} event
- * @returns {string} "BET · Venc. 5902 ELT CRI", para quem vê mais de uma oficina.
+ * @returns {string} "ELT · Venc. 5902 ELT CRI", para quem vê mais de uma oficina.
  */
 function tituloDoVencimento(event) {
     return Oficinas.mostrarEtiquetas("VENCIMENTOS") ? `${event.oficina} · ${event.title}` : event.title;

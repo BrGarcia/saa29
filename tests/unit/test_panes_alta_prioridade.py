@@ -35,7 +35,7 @@ from app.modules.panes.models import Anexo, PaneResponsavel
 from app.modules.panes.schemas import AdicionarResponsavel, PaneCreate, PaneUpdate
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusAeronave, StatusPane
-from tests.apoio import BET
+from tests.apoio import ELT
 
 
 # ------------------------------------------------------------------ #
@@ -100,7 +100,7 @@ class TestSincronizacaoStatusAeronave:
         usuario = await _criar_usuario(db, prefixo)
 
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane teste"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane teste"), usuario.id, ELT
         )
         await db.refresh(aeronave)
         assert aeronave.status == StatusAeronave.INDISPONIVEL
@@ -108,7 +108,7 @@ class TestSincronizacaoStatusAeronave:
         from pydantic import ValidationError
         with pytest.raises((domain_exc.ConflitoNegocioError, ValidationError, TypeError)):
             await service.editar_pane(
-                db, pane.id, PaneUpdate(status=StatusPane.RESOLVIDA), usuario.id  # type: ignore, BET
+                db, pane.id, PaneUpdate(status=StatusPane.RESOLVIDA), usuario.id  # type: ignore, ELT
             )
 
         # A pane não foi resolvida nem a aeronave liberada pela tentativa via PUT.
@@ -129,12 +129,12 @@ class TestSincronizacaoStatusAeronave:
         usuario = await _criar_usuario(db, prefixo)
 
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane teste"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane teste"), usuario.id, ELT
         )
         await db.refresh(aeronave)
         assert aeronave.status == StatusAeronave.INDISPONIVEL
 
-        await service.concluir_pane(db, pane.id, usuario.id, "Ação corretiva aplicada", BET)
+        await service.concluir_pane(db, pane.id, usuario.id, "Ação corretiva aplicada", ELT)
         await db.refresh(aeronave)
         assert aeronave.status == StatusAeronave.DISPONIVEL
 
@@ -145,12 +145,12 @@ class TestSincronizacaoStatusAeronave:
         aeronave = await _criar_aeronave(db, f"D{prefixo}", StatusAeronave.DISPONIVEL)
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane teste"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane teste"), usuario.id, ELT
         )
         await db.refresh(aeronave)
         assert aeronave.status == StatusAeronave.INDISPONIVEL
 
-        await service.editar_pane(db, pane.id, PaneUpdate(descricao="Nova descrição"), BET)
+        await service.editar_pane(db, pane.id, PaneUpdate(descricao="Nova descrição"), ELT)
         await db.refresh(aeronave)
         assert aeronave.status == StatusAeronave.INDISPONIVEL
 
@@ -233,7 +233,7 @@ class TestLimpezaAnexosTravados:
         aeronave = await _criar_aeronave(db, f"T{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane com anexo travado"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane com anexo travado"), usuario.id, ELT
         )
 
         antigo = Anexo(id=uuid.uuid4(), pane_id=pane.id, caminho_arquivo="processando", tipo="IMAGEM")
@@ -270,7 +270,7 @@ class TestRaceProcessamentoBackground:
         aeronave = await _criar_aeronave(db, f"X{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane com race"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane com race"), usuario.id, ELT
         )
         anexo_id = uuid.uuid4()
         anexo = Anexo(id=anexo_id, pane_id=pane.id, caminho_arquivo="processando", tipo="IMAGEM")
@@ -295,7 +295,7 @@ class TestRaceProcessamentoBackground:
         aeronave = await _criar_aeronave(db, f"J{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane já processada"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane já processada"), usuario.id, ELT
         )
         anexo_id = uuid.uuid4()
         anexo = Anexo(id=anexo_id, pane_id=pane.id, caminho_arquivo="ja_processado.webp", tipo="IMAGEM")
@@ -315,7 +315,7 @@ class TestRaceProcessamentoBackground:
         aeronave = await _criar_aeronave(db, f"Q{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane pendente"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane pendente"), usuario.id, ELT
         )
         anexo_id = uuid.uuid4()
         anexo = Anexo(id=anexo_id, pane_id=pane.id, caminho_arquivo="processando", tipo="IMAGEM")
@@ -346,7 +346,7 @@ class TestRaceResponsaveis:
         aeronave = await _criar_aeronave(db, f"R{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane com race de responsável"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane com race de responsável"), usuario.id, ELT
         )
 
         # Responsável já existe (simula que outra transação inseriu primeiro)
@@ -360,7 +360,7 @@ class TestRaceResponsaveis:
 
         with pytest.raises(domain_exc.ConflitoNegocioError, match="já é responsável"):
             await service.adicionar_responsavel(
-                db, pane.id, AdicionarResponsavel(usuario_id=usuario.id), BET
+                db, pane.id, AdicionarResponsavel(usuario_id=usuario.id), ELT
             )
 
     @pytest.mark.asyncio
@@ -372,7 +372,7 @@ class TestRaceResponsaveis:
         aeronave = await _criar_aeronave(db, f"C{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane unicidade"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane unicidade"), usuario.id, ELT
         )
         db.add(PaneResponsavel(pane_id=pane.id, usuario_id=usuario.id, papel=usuario.funcao))
         await db.flush()
@@ -389,7 +389,7 @@ class TestRaceResponsaveis:
         aeronave = await _criar_aeronave(db, f"K{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane concluir com corrida"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane concluir com corrida"), usuario.id, ELT
         )
 
         await db.refresh(pane, ["responsaveis"])
@@ -401,5 +401,5 @@ class TestRaceResponsaveis:
 
         # concluir_pane vai crer que ainda não é responsável (pane.responsaveis desatualizado
         # até o refresh interno) e tentar inserir de novo — não deve estourar exceção.
-        resultado = await service.concluir_pane(db, pane.id, usuario.id, "Resolvido", BET)
+        resultado = await service.concluir_pane(db, pane.id, usuario.id, "Resolvido", ELT)
         assert resultado.status == StatusPane.RESOLVIDA.value

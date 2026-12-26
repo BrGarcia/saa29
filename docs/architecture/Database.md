@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 24/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `a7c2e5b8d914` · **41 tabelas de domínio** · 56 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `b2d9f4a6c731` · **41 tabelas de domínio** · 57 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -160,7 +160,7 @@ Discrepâncias registradas. `ativo=false` é a lixeira.
 | Coluna | Tipo | Restrições |
 |---|---|---|
 | `id` | UUID | PK |
-| `codigo` | String(20) | UNIQUE · NN. Exemplo: `012/BET/26` |
+| `codigo` | String(20) | UNIQUE · NN. Exemplo: `012/ELT/26` |
 | `oficina_origem` | String(10) | FK→oficinas.sigla(RESTRICT) · NN |
 | `oficina_resolveu` | String(10) | FK→oficinas.sigla(RESTRICT) |
 | `aeronave_id` | UUID | FK→aeronaves.id(RESTRICT) · NN |
@@ -714,6 +714,6 @@ Uma linha por realce, nota ou desenho.
 ## 16. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar a7c2e5b8d914
+python -m alembic heads       # deve mostrar b2d9f4a6c731
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```

@@ -8,14 +8,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado] — duas oficinas (v1.7)
 
-Duas oficinas, BET (Eletrônica) e BEI (Elétrica), na branch `feature/oficinas-bet-bei` ([ADR-007](../architecture/adr/007-oficinas.md)). A Elétrica fica inativa até a entrada dela.
+Duas oficinas, ELT (Eletrônica) e ELE (Elétrica), na branch `feature/oficinas-bet-bei` ([ADR-007](../architecture/adr/007-oficinas.md)). A Elétrica fica inativa até a entrada dela.
 
 ### Added
-- **Oficinas:** cadastro com BET ativa e BEI inativa. Exige `alembic upgrade head` (`c1a7e5d3b901`).
+- **Oficinas:** cadastro com ELT ativa e ELE inativa. Exige `alembic upgrade head` (`c1a7e5d3b901`).
 - **Efetivo:** especialidade em lista, oficinas em que o militar atua e janelas que ele só consulta. Os Encarregados começam nas duas.
 - **Panes:** os 42 capítulos ATA do AMM Parte 1 (1651), no lugar dos 8 de antes.
 - **Banco de teste das duas oficinas:** `python -m scripts.oficinas.banco_teste` e `python scripts/run_app.py --teste`.
-- **Panes:** abertura para uma oficina ou em conjunto, "Mudar oficina" com o que já foi testado, filtro das passadas e etiquetas BET e BEI. Exige `alembic upgrade head` (`d4e8b2f7a603`).
+- **Panes:** abertura para uma oficina ou em conjunto, "Mudar oficina" com o que já foi testado, filtro das passadas e etiquetas ELT e ELE. Exige `alembic upgrade head` (`d4e8b2f7a603`).
 - **Frota:** oficinas com pane aberta e aviso de pendência na outra oficina.
 - **Equipamentos:** cada P/N tem a oficina que o controla, e posições, itens e vencimentos seguem a dele. Exige `alembic upgrade head` (`e7f1c4a9b206`).
 - **Vencimentos:** antecedência do aviso por tipo de controle, em Configurações. Os que existem ficam com 30 dias.
@@ -23,13 +23,15 @@ Duas oficinas, BET (Eletrônica) e BEI (Elétrica), na branch `feature/oficinas-
 - **Inspeções:** cada tarefa tem oficina, a inspeção é aberta para uma ou para as duas, e a outra pode ser incluída depois. Ordem de Inspeção e checklist saem por oficina. Exige `alembic upgrade head` (`f3a9d6b1c874`).
 - **Pedidos:** oficina definida pelo P/N, escolhida por quem cadastra ou em branco ("Sem oficina"), quando o pedido é das duas. Exige `alembic upgrade head` (`a7c2e5b8d914`).
 - **Dashboard:** a parte de cada oficina ao lado do total, só com mais de uma à vista. Inspeções Ativas vai da DPE mais próxima para a mais distante: o Mantenedor vê até 7, só com cartão pendente da oficina; Encarregado, Inspetor e Administrador veem todas, em verde as que já têm tudo cumprido. **Ciência:** um bloco por oficina.
-- **Pills BET e BEI** na barra superior, para quem vê mais de uma oficina. Pode marcar mais de uma; nenhuma ou todas marcadas mostra tudo, e cada login começa sem nenhuma. No Dashboard, "Efetivo hoje" também segue a escolha.
+- **Pills ELT e ELE** na barra superior, para quem vê mais de uma oficina. Pode marcar mais de uma; nenhuma ou todas marcadas mostra tudo, e cada login começa sem nenhuma. No Dashboard, "Efetivo hoje" também segue a escolha.
 - **Configurações:** janela "Oficinas", para ativar ou desativar.
 - **Carga inicial de uma oficina:** `python -m scripts.oficinas.carga`, com as planilhas de `docs/modelos_carga`. Confere, mostra a prévia e grava tudo ou nada.
 
 ### Changed
+- **Siglas das oficinas:** ELT (Eletrônica) e ELE (Elétrica) no lugar de BET e BEI, que continuam só como especialidade do militar. O código das panes acompanha. Exige `alembic upgrade head` (`b2d9f4a6c731`).
+- **Panes:** a lista ganhou a coluna "Seção", visível para todos, com a etiqueta da oficina. A descrição ficou sem ela.
 - **Nome:** "MANUTENÇÃO A-29" no login e para quem atua nas duas oficinas; quem atua em uma lê o nome dela.
-- **Panes:** o código leva a oficina e fica gravado na abertura: `012/BET/26` no lugar de `012/26`, com uma sequência por oficina.
+- **Panes:** o código leva a oficina e fica gravado na abertura: `012/ELT/26` no lugar de `012/26`, com uma sequência por oficina.
 - **Panes:** a lista de sistemas ATA traz primeiro os cinco mais usados pela oficina, e a de responsáveis, só quem atua na pane.
 - **Inventário e Pedidos:** as exportações ganharam a coluna "Oficina", no fim.
 - **Ciência:** "Dar ciência em todos" vale para uma oficina por vez.

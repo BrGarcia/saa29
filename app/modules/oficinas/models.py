@@ -13,7 +13,9 @@ from app.bootstrap.database import Base
 
 class Oficina(Base):
     """
-    Oficina que divide a frota com as outras: BET (Eletrônica), BEI (Elétrica).
+    Oficina que divide a frota com as outras: ELT (Eletrônica), ELE (Elétrica).
+
+    BET e BEI são especialidades de militar, não oficinas.
 
     A sigla é a chave: aparece no código das panes e nas etiquetas, e não muda
     depois de usada. Uma oficina inativa não aparece para ninguém, nem para o
@@ -23,7 +25,7 @@ class Oficina(Base):
     __tablename__ = "oficinas"
 
     sigla: Mapped[str] = mapped_column(
-        String(10), primary_key=True, comment="Sigla usada nos códigos e nas etiquetas (ex.: BET)",
+        String(10), primary_key=True, comment="Sigla usada nos códigos e nas etiquetas (ex.: ELT)",
     )
     nome: Mapped[str] = mapped_column(
         String(60), nullable=False, unique=True, comment="Nome usado nas telas e nos PDFs (ex.: Eletrônica)",

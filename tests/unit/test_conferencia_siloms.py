@@ -19,7 +19,7 @@ from app.modules.equipamentos.models import Instalacao, ItemEquipamento, ModeloE
 from app.modules.equipamentos.schemas import ResultadoConferencia as R
 from app.modules.vencimentos.models import ControleVencimento
 from app.shared.core import exceptions as domain_exc
-from tests.apoio import BET
+from tests.apoio import ELT
 
 URL = "/equipamentos/inventario/conferencia-siloms"
 MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -56,7 +56,7 @@ class Cenario:
             select(ModeloEquipamento).where(ModeloEquipamento.part_number == pn)
         )).scalar_one_or_none()
         if modelo is None:
-            modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO", oficina="BET")
+            modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO", oficina="ELT")
             self.db.add(modelo)
         slot = SlotInventario(
             id=uuid.uuid4(), nome_posicao=f"{nome}-{self.sufixo}", sistema="CEI",
@@ -77,7 +77,7 @@ class Cenario:
 
     async def conferir(self, *linhas: tuple):
         resultado = await conferencia_service.conferir_com_siloms(
-            self.db, self.aeronave.id, _planilha(*linhas), conferido_por="ABC", escopo=BET
+            self.db, self.aeronave.id, _planilha(*linhas), conferido_por="ABC", escopo=ELT
         )
         por_nome = {i.nome_posicao.removesuffix(f"-{self.sufixo}"): i for i in resultado.itens}
         return resultado, por_nome
@@ -203,7 +203,7 @@ async def test_arquivo_ilegivel_da_422(db: AsyncSession, conteudo: bytes):
     c = Cenario(db)
     await db.flush()
     with pytest.raises(domain_exc.SAA29BaseException) as erro:
-        await conferencia_service.conferir_com_siloms(db, c.aeronave.id, conteudo, "ABC", escopo=BET)
+        await conferencia_service.conferir_com_siloms(db, c.aeronave.id, conteudo, "ABC", escopo=ELT)
     assert erro.value.status_code == 422
 
 
@@ -212,7 +212,7 @@ async def test_planilha_sem_equipamentos_da_422(db: AsyncSession):
     c = Cenario(db)
     await db.flush()
     with pytest.raises(domain_exc.SAA29BaseException) as erro:
-        await conferencia_service.conferir_com_siloms(db, c.aeronave.id, _planilha(), "ABC", escopo=BET)
+        await conferencia_service.conferir_com_siloms(db, c.aeronave.id, _planilha(), "ABC", escopo=ELT)
     assert erro.value.status_code == 422
     assert "Nenhum equipamento" in erro.value.detail
 

@@ -141,7 +141,7 @@ async def run(session: AsyncSession):
             aeronave_id=aeronave.id,
             part_number=dados["part_number"],
             nomenclatura=dados["nomenclatura"],
-            oficina="BET",  # os exemplos são todos de aviônicos
+            oficina="ELT",  # os exemplos são todos de aviônicos
             tipo_pedido=dados["tipo_pedido"],
             numero_emergencia=f"EMG-{1000 + i:04d}" if dados["tipo_pedido"] == TipoPedido.EMERGENCIA.value else None,
             quantidade=dados["quantidade"],

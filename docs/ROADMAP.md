@@ -9,7 +9,7 @@
 ```
 v1.x: Estabilização e UX   ██ Concluído (v1.5.0)
 v1.6: Correções            ▓░ Etapas 0 a 11 concluídas; 12 e 13 adiadas
-v1.7: Duas oficinas        ▓░ Código pronto (BET e BEI)
+v1.7: Duas oficinas        ▓░ Código pronto (ELT e ELE)
 v2.0: Pedidos e Hangar     ▓░ Parcial (pedidos e mobile entregues)
 v3.0: Inteligência e Dados ░░ Planejado (Analytics)
 v4.0: Conformidade Legal   ░░ Planejado (Oficialização)
@@ -32,9 +32,9 @@ Correção dos achados LC-01 a LC-118, **por módulo e uma etapa por vez**. As e
 
 ---
 
-## 🔧 v1.7 — Duas oficinas (BET e BEI)
+## 🔧 v1.7 — Duas oficinas (ELT e ELE)
 
-O sistema passa a atender a Eletrônica (BET) e a Elétrica (BEI) com a mesma frota e o mesmo login. Vai ao servidor só com a Eletrônica e recebe a Elétrica depois do período de testes.
+O sistema passa a atender a Eletrônica (ELT) e a Elétrica (ELE) com a mesma frota e o mesmo login. Vai ao servidor só com a Eletrônica e recebe a Elétrica depois do período de testes.
 
 - **Etapas, por módulo:** [`backlog/oficinas/ROADMAP_OFICINAS.md`](backlog/oficinas/ROADMAP_OFICINAS.md)
 - **Pendências e problemas:** [`backlog/oficinas/PENDENCIAS.md`](backlog/oficinas/PENDENCIAS.md)

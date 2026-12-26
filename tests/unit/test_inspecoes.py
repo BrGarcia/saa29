@@ -22,7 +22,7 @@ from app.modules.inspecoes import schemas, service
 from app.modules.inspecoes.router import router as inspecoes_router
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusAeronave, StatusInspecao, StatusTarefaInspecao
-from tests.apoio import BET, cartoes
+from tests.apoio import ELT, cartoes
 
 
 INSPECOES_URL = "/inspecoes"
@@ -84,7 +84,7 @@ async def criar_tipo_com_tarefas(
                 titulo=f"Tarefa obrigatoria {idx + 1}",
                 sistema="AVI",
                 ativa=True,
-            ), escopo=BET
+            ), escopo=ELT
         )
         tarefa = await service.criar_tarefa_template(
             db,
@@ -94,7 +94,7 @@ async def criar_tipo_com_tarefas(
                 ordem=ordem,
                 obrigatoria=True,
             ),
-            escopo=BET,
+            escopo=ELT,
         )
         tarefas.append(tarefa)
         ordem += 1
@@ -106,7 +106,7 @@ async def criar_tipo_com_tarefas(
                 titulo=f"Tarefa opcional {idx + 1}",
                 sistema="COM",
                 ativa=True,
-            ), escopo=BET
+            ), escopo=ELT
         )
         tarefa = await service.criar_tarefa_template(
             db,
@@ -116,7 +116,7 @@ async def criar_tipo_com_tarefas(
                 ordem=ordem,
                 obrigatoria=False,
             ),
-            escopo=BET,
+            escopo=ELT,
         )
         tarefas.append(tarefa)
         ordem += 1
@@ -138,7 +138,7 @@ async def abrir_inspecao_teste(
             observacoes="Inspecao aberta por teste",
         ),
         usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
 
 
@@ -217,7 +217,7 @@ async def test_atualizar_tarefa_concluida_exige_executor_e_move_inspecao_para_an
                 observacao_execucao="Executada sem executor",
             ),
             usuario_padrao_id=None,
-            escopo=BET,
+            escopo=ELT,
         )
 
     atualizada = await service.atualizar_tarefa_inspecao(
@@ -228,7 +228,7 @@ async def test_atualizar_tarefa_concluida_exige_executor_e_move_inspecao_para_an
             observacao_execucao="Executada conforme checklist",
         ),
         usuario_padrao_id=usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
 
     assert atualizada.status == StatusTarefaInspecao.CONCLUIDA.value
@@ -247,7 +247,7 @@ async def test_concluir_inspecao_bloqueia_obrigatorias_pendentes(db: AsyncSessio
     inspecao = await abrir_inspecao_teste(db, usuario, aeronave, tipo.id)
 
     with pytest.raises(domain_exc.ConflitoNegocioError, match="tarefas obrigatórias pendentes"):
-        await service.finalizar_inspecao(db, inspecao.id, usuario.id, escopo=BET)
+        await service.finalizar_inspecao(db, inspecao.id, usuario.id, escopo=ELT)
 
     for tarefa in (await cartoes(db, inspecao)):
         status = (
@@ -260,10 +260,10 @@ async def test_concluir_inspecao_bloqueia_obrigatorias_pendentes(db: AsyncSessio
             tarefa.id,
             schemas.InspecaoTarefaUpdate(status=status),
             usuario_padrao_id=usuario.id,
-            escopo=BET,
+            escopo=ELT,
         )
 
-    concluida = await service.finalizar_inspecao(db, inspecao.id, usuario.id, escopo=BET)
+    concluida = await service.finalizar_inspecao(db, inspecao.id, usuario.id, escopo=ELT)
 
     assert concluida.status == StatusInspecao.CONCLUIDA.value
     assert concluida.concluido_por_id == usuario.id
@@ -346,7 +346,7 @@ async def test_rn02_adicionar_tarefa_manual_a_evento_existente(db: AsyncSession)
             titulo="Tarefa Adicional Manual",
             descricao="Inspecao extra detectada no patio",
             obrigatoria=True,
-        ), escopo=BET
+        ), escopo=ELT
     )
 
     assert tarefa_manual.id is not None
@@ -382,7 +382,7 @@ async def test_rn04_tarefa_com_anomalia_deve_gerar_pane_vinculada(db: AsyncSessi
             pane_id=pane.id,
         ),
         usuario_padrao_id=usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
 
     assert atualizada.pane_id == pane.id
@@ -414,9 +414,9 @@ async def test_rn05_status_aeronave_atualizado_ao_abrir_e_concluir_inspecao(db: 
             status=StatusTarefaInspecao.CONCLUIDA,
         ),
         usuario_padrao_id=usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
-    await service.finalizar_inspecao(db, inspecao.id, usuario.id, escopo=BET)
+    await service.finalizar_inspecao(db, inspecao.id, usuario.id, escopo=ELT)
 
     # Validacao 2: Deve retornar a aeronave para DISPONIVEL
     await db.refresh(aeronave)
@@ -441,7 +441,7 @@ async def test_rn01_abrir_inspecao_com_multiplos_tipos_e_deduplicar_tarefas(db: 
         observacoes="Inspecao Combinada"
     )
     
-    inspecao = await service.abrir_inspecao(db, dados, usuario.id, escopo=BET)
+    inspecao = await service.abrir_inspecao(db, dados, usuario.id, escopo=ELT)
     
     # Ambos os tipos tem "Tarefa obrigatoria 1" e "Tarefa obrigatoria 2", a deduplicacao
     # garante que resultem em apenas 2 tarefas totais instanciadas no evento.
@@ -457,22 +457,22 @@ async def test_rn01_abrir_inspecao_com_multiplos_tipos_e_deduplicar_tarefas(db: 
 async def test_crud_tarefa_catalogo(db: AsyncSession):
     # Criar
     tarefa = await service.criar_tarefa_catalogo(
-        db, schemas.TarefaCatalogoCreate(titulo="Nova Tarefa", sistema="ATA"), escopo=BET
+        db, schemas.TarefaCatalogoCreate(titulo="Nova Tarefa", sistema="ATA"), escopo=ELT
     )
     assert tarefa.titulo == "Nova Tarefa"
 
     # Atualizar
     atualizada = await service.atualizar_tarefa_catalogo(
-        db, tarefa.id, schemas.TarefaCatalogoUpdate(titulo="Titulo Editado"), escopo=BET
+        db, tarefa.id, schemas.TarefaCatalogoUpdate(titulo="Titulo Editado"), escopo=ELT
     )
     assert atualizada.titulo == "Titulo Editado"
 
     # Listar
-    lista = await service.listar_tarefas_catalogo(db, escopo=BET)
+    lista = await service.listar_tarefas_catalogo(db, escopo=ELT)
     assert len(lista) >= 1
 
     # Desativar
-    await service.desativar_tarefa_catalogo(db, tarefa.id, escopo=BET)
+    await service.desativar_tarefa_catalogo(db, tarefa.id, escopo=ELT)
     await db.refresh(tarefa)
     assert tarefa.ativa is False
 
@@ -500,28 +500,28 @@ async def test_crud_tipo_inspecao_completo(db: AsyncSession):
 async def test_fluxo_tarefas_template(db: AsyncSession):
     tipo, _ = await criar_tipo_com_tarefas(db, obrigatorias=0)
     catalogo = await service.criar_tarefa_catalogo(
-        db, schemas.TarefaCatalogoCreate(titulo="Catalogo T", sistema="GEN"), escopo=BET
+        db, schemas.TarefaCatalogoCreate(titulo="Catalogo T", sistema="GEN"), escopo=ELT
     )
 
     # Criar Template
     template = await service.criar_tarefa_template(
-        db, tipo.id, schemas.TarefaTemplateCreate(tarefa_catalogo_id=catalogo.id, ordem=10), escopo=BET
+        db, tipo.id, schemas.TarefaTemplateCreate(tarefa_catalogo_id=catalogo.id, ordem=10), escopo=ELT
     )
     assert template.ordem == 10
 
     # Atualizar Template
     editado = await service.atualizar_tarefa_template(
-        db, template.id, schemas.TarefaTemplateUpdate(ordem=5, obrigatoria=False), escopo=BET
+        db, template.id, schemas.TarefaTemplateUpdate(ordem=5, obrigatoria=False), escopo=ELT
     )
     assert editado.ordem == 5
 
     # Listar
-    templates = await service.listar_tarefas_template(db, tipo.id, escopo=BET)
+    templates = await service.listar_tarefas_template(db, tipo.id, escopo=ELT)
     assert len(templates) == 1
 
     # Remover
-    await service.remover_tarefa_template(db, template.id, escopo=BET)
-    templates_pos = await service.listar_tarefas_template(db, tipo.id, escopo=BET)
+    await service.remover_tarefa_template(db, template.id, escopo=ELT)
+    templates_pos = await service.listar_tarefas_template(db, tipo.id, escopo=ELT)
     assert len(templates_pos) == 0
 
 
@@ -532,7 +532,7 @@ async def test_cancelar_inspecao_sucesso(db: AsyncSession):
     tipo, _ = await criar_tipo_com_tarefas(db, obrigatorias=1)
     inspecao = await abrir_inspecao_teste(db, usuario, aeronave, tipo.id)
 
-    cancelada = await service.cancelar_inspecao(db, inspecao.id, usuario.id, escopo=BET)
+    cancelada = await service.cancelar_inspecao(db, inspecao.id, usuario.id, escopo=ELT)
     assert cancelada.status == StatusInspecao.CANCELADA.value
 
     # Aeronave deve voltar a ser DISPONIVEL
@@ -543,18 +543,18 @@ async def test_cancelar_inspecao_sucesso(db: AsyncSession):
 @pytest.mark.asyncio
 async def test_reordenar_tarefas_template(db: AsyncSession):
     tipo, _ = await criar_tipo_com_tarefas(db, obrigatorias=0)
-    c1 = await service.criar_tarefa_catalogo(db, schemas.TarefaCatalogoCreate(titulo="C1", sistema="A"), escopo=BET)
-    c2 = await service.criar_tarefa_catalogo(db, schemas.TarefaCatalogoCreate(titulo="C2", sistema="B"), escopo=BET)
+    c1 = await service.criar_tarefa_catalogo(db, schemas.TarefaCatalogoCreate(titulo="C1", sistema="A"), escopo=ELT)
+    c2 = await service.criar_tarefa_catalogo(db, schemas.TarefaCatalogoCreate(titulo="C2", sistema="B"), escopo=ELT)
     
-    t1 = await service.criar_tarefa_template(db, tipo.id, schemas.TarefaTemplateCreate(tarefa_catalogo_id=c1.id, ordem=1), escopo=BET)
-    t2 = await service.criar_tarefa_template(db, tipo.id, schemas.TarefaTemplateCreate(tarefa_catalogo_id=c2.id, ordem=2), escopo=BET)
+    t1 = await service.criar_tarefa_template(db, tipo.id, schemas.TarefaTemplateCreate(tarefa_catalogo_id=c1.id, ordem=1), escopo=ELT)
+    t2 = await service.criar_tarefa_template(db, tipo.id, schemas.TarefaTemplateCreate(tarefa_catalogo_id=c2.id, ordem=2), escopo=ELT)
 
     novas_ordens = schemas.ReordenarTarefas(tarefas=[
         schemas.ReordenarTarefaItem(id=t1.id, ordem=10),
         schemas.ReordenarTarefaItem(id=t2.id, ordem=5),
     ])
 
-    await service.reordenar_tarefas_template(db, tipo.id, novas_ordens, escopo=BET)
+    await service.reordenar_tarefas_template(db, tipo.id, novas_ordens, escopo=ELT)
     
     # A sequência muda; as posições são as mesmas que elas já ocupavam.
     await db.refresh(t1)

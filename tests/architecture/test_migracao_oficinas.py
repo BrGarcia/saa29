@@ -175,9 +175,43 @@ def test_banco_de_teste_e_uma_copia(banco, tmp_path):
     assert (tmp_path / "antigo.db").read_bytes() == antes
     copia = sqlite3.connect(tmp_path / "teste" / "teste.db")
     try:
-        assert copia.execute("SELECT ativa FROM oficinas WHERE sigla = 'BEI'").fetchone() == (1,)
+        assert copia.execute("SELECT ativa FROM oficinas WHERE sigla = 'ELE'").fetchone() == (1,)
         contas = copia.execute("SELECT COUNT(*) FROM usuarios WHERE username LIKE 't.%'").fetchone()
         assert contas == (7,)
         assert copia.execute("SELECT COUNT(*) FROM usuarios").fetchone() == (10,)
     finally:
         copia.close()
+
+
+def test_siglas_mudam_e_a_especialidade_fica(banco):
+    banco.sql("UPDATE usuarios SET especialidade = 'BET'")
+    banco.sql(
+        "INSERT INTO aeronaves (id, serial_number, matricula, modelo, status, horas_voo_total, created_at) "
+        "VALUES (?, '1', '5900', 'A-29', 'DISPONIVEL', 0, ?)", "d" * 32, AGORA)
+    _pane(banco, 1, "2026-02-01 12:00:00", status="RESOLVIDA")
+    banco.alembic("upgrade", "a7c2e5b8d914")
+    banco.sql("INSERT INTO pane_mudancas (id, pane_id, de, para, motivo, usuario_id, created_at) "
+              "VALUES (?, ?, 'BET', 'BET,BEI', 'x', ?, ?)", "7" * 32, f"{1:032}", "a" * 32, AGORA)
+
+    def estado():
+        return (
+            banco.sql("SELECT sigla, nome, ativa, ordem FROM oficinas ORDER BY ordem"),
+            banco.sql("SELECT codigo, oficina_origem, oficina_resolveu FROM panes"),
+            banco.sql("SELECT oficina FROM pane_oficinas"),
+            banco.sql("SELECT oficina, COUNT(*) FROM usuario_oficinas GROUP BY 1 ORDER BY 1"),
+            banco.sql("SELECT de, para FROM pane_mudancas"),
+        )
+
+    antes = estado()
+    banco.alembic("upgrade", "b2d9f4a6c731")
+    assert estado() == (
+        [("ELT", "Eletrônica", 1, 1), ("ELE", "Elétrica", 0, 2)], [("001/ELT/26", "ELT", "ELT")], [("ELT",)],
+        [("ELE", 1), ("ELT", 3)], [("ELT", "ELT,ELE")])
+    assert banco.sql("PRAGMA foreign_key_check") == []
+    # Nenhuma coluna ligada às oficinas ficou fora da migração.
+    ligadas = {(t, fk[3]) for (t,) in banco.sql("SELECT name FROM sqlite_master WHERE type = 'table'")
+               for fk in banco.sql(f"PRAGMA foreign_key_list({t})") if fk[2] == "oficinas"}
+    assert len(ligadas) == 10
+    assert banco.sql("SELECT DISTINCT especialidade FROM usuarios") == [("BET",)]
+    banco.alembic("downgrade", "a7c2e5b8d914")
+    assert estado() == antes

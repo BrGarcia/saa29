@@ -28,29 +28,29 @@ def test_encarregado_ve_as_duas_e_o_mantenedor_so_a_dele(abrir):
     enc = abrir("t.enc", "/inspecoes")
     cartao = enc.locator("#lista-inspecoes a.card", has_text="TESTE").last
     cartao.wait_for()
-    assert _pills(cartao) == ["BET", "BEI"] and "BET 0/2" in cartao.inner_text().replace("\n", " ")
+    assert _pills(cartao) == ["ELT", "ELE"] and "ELT 0/2" in cartao.inner_text().replace("\n", " ")
     _foto(enc, "inspecoes_lista_enc")
     linhas = _abrir_ficticia(enc)
-    assert _pills(linhas) == ["BET", "BET", "BEI"]
+    assert _pills(linhas) == ["ELT", "ELT", "ELE"]
     # Um documento por oficina, checklist só da que tem, e os obrigatórios seguram o Finalizar.
     assert [t.strip() for t in enc.locator("[data-documento]").all_inner_texts()] == [
-        "Imprimir (Checklist) BET", "Imprimir (PDF) BET", "Imprimir (PDF) BEI"]
+        "Imprimir (Checklist) ELT", "Imprimir (PDF) ELT", "Imprimir (PDF) ELE"]
     assert enc.locator("[data-finalizar]").count() == 2 and enc.locator("[data-finalizar]:enabled").count() == 0
     _foto(enc, "inspecao_enc")
 
     bet = abrir("t.mant.bet", "/inspecoes")
     linhas = _abrir_ficticia(bet)
-    assert linhas.count() == 2 and _pills(linhas) == [] and "TESTE-BEI" not in bet.content()
-    assert [b.get_attribute("data-oficina") for b in bet.locator("[data-documento]").all()] == ["BET", "BET"]
+    assert linhas.count() == 2 and _pills(linhas) == [] and "TESTE-ELE" not in bet.content()
+    assert [b.get_attribute("data-oficina") for b in bet.locator("[data-documento]").all()] == ["ELT", "ELT"]
     assert bet.locator("[data-finalizar], #btn-cancelar-inspecao, [data-incluir]").count() == 0
     with bet.expect_download() as baixado:
         bet.click('[data-documento="pdf"]')
-    assert baixado.value.suggested_filename.endswith("_BET.pdf")
+    assert baixado.value.suggested_filename.endswith("_ELT.pdf")
 
 
 def test_quem_so_consulta_abre_o_cartao_travado(abrir):
     p = abrir("t.consulta", "/inspecoes")
-    _abrir_ficticia(p).filter(has_text="TESTE-BEI").locator(".btn-executar").click()
+    _abrir_ficticia(p).filter(has_text="TESTE-ELE").locator(".btn-executar").click()
     assert p.locator("#tarefaStatusInput").is_disabled() and p.locator("#btnSalvarTarefa").is_hidden()
 
 
@@ -61,7 +61,7 @@ def test_da_abertura_a_liberacao(abrir):
     assert enc.locator("#novaInspecaoOficinas input:checked").count() == 2
     enc.select_option("#novaInspecaoAeronave", index=5)
     enc.select_option("#novaInspecaoTipos", label="TESTE - Inspeção fictícia (10d)")
-    enc.uncheck('#novaInspecaoOficinas input[value="BEI"]')
+    enc.uncheck('#novaInspecaoOficinas input[value="ELE"]')
     _foto(enc, "inspecao_nova")
     enc.click("#btnSalvarInspecao")
     enc.wait_for_url("**/detalhes")
@@ -72,33 +72,33 @@ def test_da_abertura_a_liberacao(abrir):
     assert "Sem cartões abertos" in _texto_da_tabela(abrir("t.mant.bei", endereco))
     bei = abrir("t.enc.bei", endereco)
     popups_bei = _responder(bei)
-    bei.click('[data-incluir="BEI"]')
-    bei.locator("#tabela-tarefas-body tr", has_text="TESTE-BEI").wait_for()
-    assert "BEI" in _pills(bei.locator(".partes-oficinas")) and bei.locator("[data-incluir]").count() == 0
+    bei.click('[data-incluir="ELE"]')
+    bei.locator("#tabela-tarefas-body tr", has_text="TESTE-ELE").wait_for()
+    assert "ELE" in _pills(bei.locator(".partes-oficinas")) and bei.locator("[data-incluir]").count() == 0
 
-    # A BET finaliza com um opcional em aberto; o popup diz o que falta.
+    # A ELT finaliza com um opcional em aberto; o popup diz o que falta.
     enc.reload()
     popups = _responder(enc)
-    _cumprir(enc, "TESTE-BET: teste do rádio")
-    enc.click('[data-finalizar="BET"]')
+    _cumprir(enc, "TESTE-ELT: teste do rádio")
+    enc.click('[data-finalizar="ELT"]')
     enc.locator(".parte-oficina", has_text="finalizada em").wait_for()
     assert "1 tarefa(s)" in popups[0] and "Falta finalizar: Elétrica" in popups[0]
-    assert enc.locator('[data-finalizar="BET"]').count() == 0
+    assert enc.locator('[data-finalizar="ELT"]').count() == 0
     _foto(enc, "inspecao_finalizada_bet")
 
     # Cartão extra desfaz a finalização, e o botão volta.
     enc.click("#btn-open-modal-add-tarefa")
-    enc.select_option("#addTarefaOficinaInput", "BET")
-    enc.fill("#addTarefaTituloInput", "Extra da BET")
+    enc.select_option("#addTarefaOficinaInput", "ELT")
+    enc.fill("#addTarefaTituloInput", "Extra da ELT")
     enc.uncheck("#addTarefaObrigatoriaInput")
     enc.click("#btnSalvarAddTarefa")
-    enc.locator('[data-finalizar="BET"]').wait_for()
+    enc.locator('[data-finalizar="ELT"]').wait_for()
     assert "desfaz a finalização" in popups[1]
-    enc.click('[data-finalizar="BET"]')
+    enc.click('[data-finalizar="ELT"]')
     enc.locator(".parte-oficina", has_text="finalizada em").wait_for()
 
-    _cumprir(bei, "TESTE-BEI")
-    bei.click('[data-finalizar="BEI"]')
+    _cumprir(bei, "TESTE-ELE")
+    bei.click('[data-finalizar="ELE"]')
     bei.locator("#inspecao-header span", has_text="CONCLUIDA").wait_for()
     assert "É a última oficina" in popups_bei[-1]
     assert bei.locator("[data-finalizar], #btn-cancelar-inspecao").count() == 0
@@ -116,11 +116,11 @@ def test_cartao_do_catalogo_tem_oficina(abrir):
     p.fill("#tituloTarefaCatalogoInput", "Cartão novo")
     p.click("#btnSalvarTarefaCatalogo")
     assert p.locator("#modal-form-tarefa-catalogo").is_visible(), "Sem oficina, o formulário não segue."
-    p.select_option("#oficinaTarefaCatalogoInput", "BEI")
+    p.select_option("#oficinaTarefaCatalogoInput", "ELE")
     p.click("#btnSalvarTarefaCatalogo")
     linha = p.locator("#lista-tarefas-catalogo-body tr", has_text="Cartão novo")
     linha.wait_for()
-    assert _pills(linha) == ["BEI"]
+    assert _pills(linha) == ["ELE"]
     p.evaluate("closeModalCatalogoTarefas()")
 
     # No tipo, a tarefa entra no fim sem a pessoa precisar saber quais posições estão ocupadas.
@@ -128,12 +128,12 @@ def test_cartao_do_catalogo_tem_oficina(abrir):
     p.locator("tr", has_text="Inspeção fictícia").locator(".btn-tarefas-tipo").click()
     p.locator("#lista-tarefas-template-body tr").first.wait_for()
     p.locator("#tarefaCatalogoSelect option", has_text="Cartão novo").wait_for(state="attached")
-    p.select_option("#tarefaCatalogoSelect", label="BEI · [Geral] Cartão novo")
+    p.select_option("#tarefaCatalogoSelect", label="ELE · [Geral] Cartão novo")
     p.uncheck("#tarefaObrigatoriaInput")
     p.click("#btnSalvarTarefaTemplate")
     linha = p.locator("#lista-tarefas-template-body tr", has_text="Cartão novo")
     linha.wait_for()
-    assert linha.locator("td").first.inner_text() == "4" and _pills(linha) == ["BEI"]
+    assert linha.locator("td").first.inner_text() == "4" and _pills(linha) == ["ELE"]
     _foto(p, "tarefas_do_tipo")
     # Volta ao que os outros testes esperam.
     p.on("dialog", lambda d: d.accept())
@@ -148,12 +148,12 @@ def test_celular_acrescenta_tarefa_na_oficina_escolhida(abrir):
     p = abrir("t.enc", f"/m/inspecao/{id_}")
     p.locator(".mobile-task-row").first.wait_for()
     p.click("#btn-checklist-tarefa-extra")
-    p.select_option("#extra-oficina", "BEI")
+    p.select_option("#extra-oficina", "ELE")
     p.fill("#extra-titulo", "Extra do celular")
     p.click("#btn-tarefa-extra-salvar")
     linha = p.locator(".mobile-task-row", has_text="Extra do celular")
     linha.wait_for()
-    assert _pills(linha) == ["BEI"]
+    assert _pills(linha) == ["ELE"]
 
     bet = abrir("t.mant.bet", f"/m/inspecao/{id_}")
     bet.locator(".mobile-task-row").first.wait_for()

@@ -47,7 +47,7 @@ async def run(session: AsyncSession):
                 id=uuid.uuid4(), 
                 part_number=data["pn"], 
                 nome_generico=data["equipamento"],
-                oficina="BET",
+                oficina="ELT",
             )
             session.add(modelo)
             await session.flush()

@@ -9,7 +9,7 @@ Com o sistema fechado:
 1. Copie `saa29_local.db` e a pasta de fotos (`UPLOAD_DIR` no `.env`) para outro lugar.
 2. Atualize o banco: `python -m alembic upgrade head`.
 3. Tire as panes e inspeções de teste: `python scripts/maintenance/limpar_dados_producao.py`. Ele mostra o que vai sair, guarda uma cópia do banco e só continua se você digitar `LIMPAR`. **As fotos das panes são apagadas do disco**, e a cópia do banco não as inclui; por isso o passo 1.
-4. Abra o sistema e confira. A primeira pane real será a `001/BET/26`.
+4. Abra o sistema e confira. A primeira pane real será a `001/ELT/26`.
 
 Ensaiei os passos 2 e 3 em uma cópia: saíram as 12 panes e as 10 inspeções, e continuaram as 22 aeronaves, os 727 itens, os 66 controles e o pedido.
 

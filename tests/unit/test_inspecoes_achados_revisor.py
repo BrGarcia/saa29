@@ -29,7 +29,7 @@ from app.modules.aeronaves.models import Aeronave
 from app.modules.auth.models import Usuario
 from app.modules.inspecoes import schemas, service
 from app.modules.inspecoes.router import router as inspecoes_router
-from tests.apoio import BET, cartoes, nova_pane
+from tests.apoio import ELT, cartoes, nova_pane
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusTarefaInspecao
 
@@ -44,7 +44,7 @@ async def _abrir_inspecao(db: AsyncSession, usuario: Usuario, aeronave: Aeronave
         db,
         schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=tipos_ids, observacoes="Teste"),
         usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
 
 
@@ -117,7 +117,7 @@ async def test_reeditar_tarefa_concluida_preserva_executor_e_data_original(db: A
         db, tarefa.id,
         schemas.InspecaoTarefaUpdate(status=StatusTarefaInspecao.CONCLUIDA, observacao_execucao="Original"),
         usuario_padrao_id=usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
     data_original = primeira.data_execucao
     assert primeira.executado_por_id == usuario.id
@@ -130,7 +130,7 @@ async def test_reeditar_tarefa_concluida_preserva_executor_e_data_original(db: A
         db, tarefa.id,
         schemas.InspecaoTarefaUpdate(status=StatusTarefaInspecao.CONCLUIDA, observacao_execucao="Editada depois"),
         usuario_padrao_id=outro_usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
 
     assert reeditada.executado_por_id == usuario.id
@@ -150,7 +150,7 @@ async def test_transicao_real_para_concluida_atualiza_executor_e_data(db: AsyncS
         db, tarefa.id,
         schemas.InspecaoTarefaUpdate(status=StatusTarefaInspecao.CONCLUIDA),
         usuario_padrao_id=usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
 
     assert atualizada.executado_por_id == usuario.id
@@ -173,7 +173,7 @@ async def test_atualizar_tarefa_sem_observacao_no_payload_preserva_a_existente(d
         db, tarefa.id,
         schemas.InspecaoTarefaUpdate(status=StatusTarefaInspecao.CONCLUIDA, observacao_execucao="Nao apagar"),
         usuario_padrao_id=usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
 
     # PATCH via router (payload JSON) sem o campo observacao_execucao.
@@ -221,7 +221,7 @@ async def test_pane_id_null_explicito_desvincula_tarefa_de_pane(db: AsyncSession
         db, tarefa.id,
         schemas.InspecaoTarefaUpdate(status=StatusTarefaInspecao.CONCLUIDA, pane_id=pane.id),
         usuario_padrao_id=usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
     assert com_pane.pane_id == pane.id
 
@@ -229,7 +229,7 @@ async def test_pane_id_null_explicito_desvincula_tarefa_de_pane(db: AsyncSession
         db, tarefa.id,
         schemas.InspecaoTarefaUpdate(status=StatusTarefaInspecao.CONCLUIDA, pane_id=None),
         usuario_padrao_id=usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
     assert sem_pane.pane_id is None
 
@@ -251,7 +251,7 @@ async def test_abrir_inspecao_deduplica_tipos_inspecao_ids_repetidos(db: AsyncSe
         db,
         schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id, tipo.id]),
         usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
 
     res = await db.execute(
@@ -278,7 +278,7 @@ async def test_atualizar_tarefa_com_pane_id_inexistente_levanta_404_nao_500(db: 
             db, tarefa.id,
             schemas.InspecaoTarefaUpdate(status=StatusTarefaInspecao.CONCLUIDA, pane_id=uuid.uuid4()),
             usuario_padrao_id=usuario.id,
-            escopo=BET,
+            escopo=ELT,
         )
 
 
@@ -326,11 +326,11 @@ async def test_contar_tarefas_por_inspecao_retorna_contagens_corretas(db: AsyncS
         db, obrigatorias[0].id,
         schemas.InspecaoTarefaUpdate(status=StatusTarefaInspecao.CONCLUIDA),
         usuario_padrao_id=usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
 
-    contagens = await service.contar_tarefas_por_inspecao(db, [inspecao.id], escopo=BET)
-    assert contagens == {inspecao.id: {"BET": (3, 1)}}
+    contagens = await service.contar_tarefas_por_inspecao(db, [inspecao.id], escopo=ELT)
+    assert contagens == {inspecao.id: {"ELT": (3, 1)}}
 
 
 @pytest.mark.asyncio

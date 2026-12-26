@@ -548,7 +548,7 @@ async def gerar_pdf_checklist_inspecao(
     return _nome_do_arquivo("Checklist_Inspecao", inspecao, oficina), CHECKLISTS[oficina](inspecao, itens_controlados)
 
 
-def _checklist_bet(inspecao: Inspecao, itens_controlados: list[Instalacao]) -> bytes:
+def _checklist_elt(inspecao: Inspecao, itens_controlados: list[Instalacao]) -> bytes:
     """
     Gera o PDF formatado (A4 Retrato) do Checklist de Delineamento da Inspeção contendo:
     - 1. Identificação da Aeronave e Inspeção
@@ -708,7 +708,7 @@ def _checklist_bet(inspecao: Inspecao, itens_controlados: list[Instalacao]) -> b
             Paragraph("<b>Inspetor Responsável:</b>", label_style), Paragraph(aberto_por_str, val_style),
         ],
         [
-            Paragraph("<b>Status:</b>", label_style), Paragraph(_situacao(inspecao, "BET"), val_style),
+            Paragraph("<b>Status:</b>", label_style), Paragraph(_situacao(inspecao, "ELT"), val_style),
             Paragraph("<b>DPE (Previsão):</b>", label_style), Paragraph(dt_dpe, val_style),
         ]
     ]
@@ -966,4 +966,4 @@ def _checklist_bet(inspecao: Inspecao, itens_controlados: list[Instalacao]) -> b
 
 # Oficina sem checklist aqui não tem o botão na tela. O da Elétrica entra quando existir
 # (docs/backlog/oficinas/PENDENCIAS.md).
-CHECKLISTS = {"BET": _checklist_bet}
+CHECKLISTS = {"ELT": _checklist_elt}

@@ -27,7 +27,7 @@ from app.modules.equipamentos import xlsx_service
 from app.modules.equipamentos.models import ModeloEquipamento, SlotInventario
 from app.modules.equipamentos.schemas import XlsxProcessConfirmItem
 from app.shared.core import exceptions as domain_exc
-from tests.apoio import BET
+from tests.apoio import ELT
 
 
 EQUIP_URL = "/equipamentos"
@@ -58,7 +58,7 @@ async def _criar_aeronave(db: AsyncSession, matricula: str) -> Aeronave:
 
 
 async def _criar_modelo(db: AsyncSession, pn: str) -> ModeloEquipamento:
-    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO", oficina="BET")
+    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO", oficina="ELT")
     db.add(modelo)
     await db.flush()
     return modelo
@@ -99,7 +99,7 @@ async def test_previa_xlsx_happy_path_gera_preview_token(db: AsyncSession):
 
     xlsx_bytes = _montar_xlsx_bytes([(None, modelo.part_number, None, None, "POS1", "SN-REAL-01")])
 
-    resultado = await xlsx_service.obter_previa_xlsx_inventario(db, xlsx_bytes, f"{matricula}.xlsx", escopo=BET)
+    resultado = await xlsx_service.obter_previa_xlsx_inventario(db, xlsx_bytes, f"{matricula}.xlsx", escopo=ELT)
 
     assert resultado.erros == []
     assert resultado.aeronave_id == aeronave.id
@@ -117,7 +117,7 @@ async def test_previa_xlsx_aeronave_nao_encontrada_nao_gera_token(db: AsyncSessi
     xlsx_bytes = _montar_xlsx_bytes([(None, "PN-QUALQUER", None, None, "POS1", "SN-X")])
 
     resultado = await xlsx_service.obter_previa_xlsx_inventario(
-        db, xlsx_bytes, f"MATRICULA-INEXISTENTE-{uuid.uuid4().hex[:6]}.xlsx", escopo=BET
+        db, xlsx_bytes, f"MATRICULA-INEXISTENTE-{uuid.uuid4().hex[:6]}.xlsx", escopo=ELT
     )
 
     assert resultado.erros != []
@@ -137,13 +137,13 @@ async def test_confirmacao_com_token_valido_sucede(db: AsyncSession, usuario_id:
     slot = await _criar_slot(db, modelo.id, "RAD1", "POS1")
     xlsx_bytes = _montar_xlsx_bytes([(None, modelo.part_number, None, None, "POS1", "SN-REAL-02")])
 
-    previa = await xlsx_service.obter_previa_xlsx_inventario(db, xlsx_bytes, f"{matricula}.xlsx", escopo=BET)
+    previa = await xlsx_service.obter_previa_xlsx_inventario(db, xlsx_bytes, f"{matricula}.xlsx", escopo=ELT)
 
     resultado = await xlsx_service.processar_confirmacao_xlsx(
         db, aeronave.id,
         [XlsxProcessConfirmItem(slot_id=slot.id, sn_final="SN-REAL-02")],
         usuario_id, previa.preview_token,
-        escopo=BET,
+        escopo=ELT,
     )
 
     assert resultado.erros == []
@@ -161,14 +161,14 @@ async def test_confirmacao_com_aeronave_diferente_da_previa_e_rejeitada(db: Asyn
     slot = await _criar_slot(db, modelo.id, "RAD1", "POS1")
     xlsx_bytes = _montar_xlsx_bytes([(None, modelo.part_number, None, None, "POS1", "SN-REAL-03")])
 
-    previa = await xlsx_service.obter_previa_xlsx_inventario(db, xlsx_bytes, f"{matricula}.xlsx", escopo=BET)
+    previa = await xlsx_service.obter_previa_xlsx_inventario(db, xlsx_bytes, f"{matricula}.xlsx", escopo=ELT)
 
     with pytest.raises(domain_exc.ConflitoNegocioError):
         await xlsx_service.processar_confirmacao_xlsx(
             db, outra_aeronave.id,
             [XlsxProcessConfirmItem(slot_id=slot.id, sn_final="SN-REAL-03")],
             uuid.uuid4(), previa.preview_token,
-            escopo=BET,
+            escopo=ELT,
         )
 
 
@@ -184,7 +184,7 @@ async def test_confirmacao_com_slot_fora_da_previa_e_rejeitada(db: AsyncSession)
     slot_da_previa = await _criar_slot(db, modelo.id, "RAD1", "POS1")
     xlsx_bytes = _montar_xlsx_bytes([(None, modelo.part_number, None, None, "POS1", "SN-REAL-04")])
 
-    previa = await xlsx_service.obter_previa_xlsx_inventario(db, xlsx_bytes, f"{matricula}.xlsx", escopo=BET)
+    previa = await xlsx_service.obter_previa_xlsx_inventario(db, xlsx_bytes, f"{matricula}.xlsx", escopo=ELT)
     assert slot_da_previa.id in {i.slot_id for i in previa.itens}
 
     # Slot novo, criado só depois da prévia -> nunca esteve no token.
@@ -195,7 +195,7 @@ async def test_confirmacao_com_slot_fora_da_previa_e_rejeitada(db: AsyncSession)
             db, aeronave.id,
             [XlsxProcessConfirmItem(slot_id=slot_novo.id, sn_final="SN-FORJADO")],
             uuid.uuid4(), previa.preview_token,
-            escopo=BET,
+            escopo=ELT,
         )
 
 
@@ -206,7 +206,7 @@ async def test_confirmacao_com_token_invalido_e_rejeitada(db: AsyncSession):
         await xlsx_service.processar_confirmacao_xlsx(
             db, aeronave_id, [XlsxProcessConfirmItem(slot_id=uuid.uuid4(), sn_final="X")],
             uuid.uuid4(), "token-adulterado-nao-e-um-jwt-valido",
-            escopo=BET,
+            escopo=ELT,
         )
 
 
@@ -220,7 +220,7 @@ async def test_confirmacao_com_token_expirado_e_rejeitada(db: AsyncSession):
         await xlsx_service.processar_confirmacao_xlsx(
             db, aeronave_id, [XlsxProcessConfirmItem(slot_id=slot_id, sn_final="X")],
             uuid.uuid4(), token,
-            escopo=BET,
+            escopo=ELT,
         )
 
 
@@ -311,7 +311,7 @@ async def test_slot_criado_pela_api_casa_na_previa_xlsx(db: AsyncSession):
 
     conteudo = _montar_xlsx_bytes([("x", pn, "x", "x", "VUHF1", "SN-REAL-123")])
     resultado = await xlsx_service.obter_previa_xlsx_inventario(
-        db, conteudo, f"{matricula}.xlsx", escopo=BET
+        db, conteudo, f"{matricula}.xlsx", escopo=ELT
     )
 
     assert resultado.aeronave_id == aeronave.id
@@ -339,7 +339,7 @@ async def test_slot_inativo_fica_fora_da_previa_xlsx(db: AsyncSession):
 
     conteudo = _montar_xlsx_bytes([("x", pn, "x", "x", "ATIVO1", "SN-OK")])
     resultado = await xlsx_service.obter_previa_xlsx_inventario(
-        db, conteudo, f"{matricula}.xlsx", escopo=BET
+        db, conteudo, f"{matricula}.xlsx", escopo=ELT
     )
 
     slots_na_previa = {i.slot_id for i in resultado.itens}

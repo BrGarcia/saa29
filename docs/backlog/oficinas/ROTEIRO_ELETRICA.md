@@ -21,7 +21,7 @@ O programa confere tudo e diz a aba e a linha de cada erro. **Com um erro, nada 
 
 | O que ele pode dizer | O que fazer |
 |---|---|
-| O P/N é da BET | Se ele passou para a Elétrica, acrescente `--transferir P/N`. Vão junto as posições, os S/N, os vencimentos e os P/N equivalentes, que a prévia lista. Senão, tire-o da planilha |
+| O P/N é da ELT | Se ele passou para a Elétrica, acrescente `--transferir P/N`. Vão junto as posições, os S/N, os vencimentos e os P/N equivalentes, que a prévia lista. Senão, tire-o da planilha |
 | Controle que entra vencido | Comparar com o controle da Elétrica. Se não bater, a data ou o intervalo está errado |
 | S/N sem data de controle | Outros do mesmo P/N têm esse controle. Sem a data, ele entra como vencido |
 | P/N ou S/N veio como número | Conferir os zeros à esquerda na plaqueta |
@@ -35,7 +35,7 @@ Com o sistema fechado, nesta ordem:
 
 1. Copie o banco e a pasta de fotos para outro lugar.
 2. Faça a carga com a oficina **ainda inativa**: o mesmo comando do ensaio, com o seu login e sem `--teste`. Ele também guarda uma cópia do banco antes de gravar.
-3. Abra o sistema e ative a BEI em **Configurações › Oficinas**.
+3. Abra o sistema e ative a ELE em **Configurações › Oficinas**.
 4. Em **Efetivo**, crie as contas pela aba EFETIVO. A senha é definida ali, e nunca na planilha.
 5. Cadastre as tarefas de inspeção dela em **Configurações**.
 
@@ -50,7 +50,7 @@ Se algo sair errado antes de a Elétrica começar a usar, volte a cópia do banc
 
 ## O que a carga faz
 
-- **Panes:** entram resolvidas, numeradas pela data de abertura em cada ano (`001/BEI/24`), sem mudar a situação de nenhuma aeronave. Quem resolveu vira o nome na observação, se não tiver conta na oficina. O autor do registro é quem faz a carga.
+- **Panes:** entram resolvidas, numeradas pela data de abertura em cada ano (`001/ELE/24`), sem mudar a situação de nenhuma aeronave. Quem resolveu vira o nome na observação, se não tiver conta na oficina. O autor do registro é quem faz a carga.
 - **Controles:** entram com a última execução e o vencimento já calculado. Os que contam por **horas de voo** ficam na planilha até esse controle existir no sistema.
 - **Tipos de controle:** só entram os que algum item usa. A lista é uma só para as duas oficinas, e o aviso de um tipo que já existe não muda.
 - **Repetir a carga** não duplica nada: serve para acrescentar linhas que faltaram. As panes novas recebem os números seguintes.

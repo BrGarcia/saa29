@@ -1,4 +1,4 @@
-# Roadmap das duas oficinas: BET (Eletrônica) e BEI (Elétrica)
+# Roadmap das duas oficinas: ELT (Eletrônica) e ELE (Elétrica)
 
 Este roadmap transforma as decisões de `docs/plano_oficinas_bet_bei.md` em oito etapas, divididas por módulo. É uma etapa por vez, com teste seu no final de cada uma, e a Eletrônica continua funcionando o tempo todo.
 
@@ -36,13 +36,13 @@ Sem comentário seu, sigo assim:
 ## O que mudei em relação ao documento de decisões
 
 - **Os campos de cada módulo nascem na etapa dele**, e não todos na etapa 1. Nenhum campo fica meio usado, e dá para voltar atrás um módulo por vez. Antes do servidor, tudo estará pronto do mesmo jeito.
-- **As etiquetas BET e BEI entram já na etapa 2**, para você aprovar o visual junto com o piloto. O seletor continua na etapa 6.
+- **As etiquetas ELT e ELE entram já na etapa 2**, para você aprovar o visual junto com o piloto. O seletor continua na etapa 6.
 
 ## Regras de todas as etapas
 
 1. Branch própria, a partir da `development`. Um item por vez: teste primeiro, código depois, commit próprio.
 2. Primeiro o banco, depois o servidor, por último a tela. A tela só esconde o que o servidor já recusa.
-3. A oficina vem do cadastro de quem registra ou é informada na tela. O programa nunca assume BET: registro sem oficina é recusado, menos o pedido, em que ela é opcional.
+3. A oficina vem do cadastro de quem registra ou é informada na tela. O programa nunca assume ELT: registro sem oficina é recusado, menos o pedido, em que ela é opcional.
 4. A migração é ensaiada em uma cópia do banco: subir, rodar `alembic check`, contar as linhas de cada tabela e voltar. No banco em uso, só com cópia guardada e o seu aviso.
 5. Com só a Eletrônica ativa, comparo as respostas do sistema antes e depois, na cópia. Só podem mudar os campos novos.
 6. A Elétrica é testada com contas fictícias, no banco de teste do item 1.9.
@@ -57,11 +57,11 @@ Branch `feature/oficinas-01-estrutura`
 
 ### Oficinas (módulo novo)
 - [x] **1.1** Registrar a decisão no ADR-007 e guardar este roadmap em `docs/backlog/oficinas/`, citado em `ROADMAP.md` (como v1.7), `README.md` e `NEXT.md`.
-- [x] **1.2** Tabela `oficinas`, com a sigla como chave: BET ativa e BEI inativa. Todos leem; só o Administrador ativa.
+- [x] **1.2** Tabela `oficinas`, com a sigla como chave: ELT ativa e ELE inativa. Todos leem; só o Administrador ativa.
 - [x] **1.3** Ligar `app/modules/oficinas/` ao resto: routers e `API_PREFIXES` em `main.py`, `migrations/env.py`, `init_db.py` e `seed.py`, com a carga das oficinas antes da carga dos usuários.
 
 ### Contas (`auth`, tela Efetivo)
-- [x] **1.4** Tabelas `usuario_oficinas` e `usuario_consultas`. Na migração, os Encarregados recebem BET e BEI, e os demais, BET.
+- [x] **1.4** Tabelas `usuario_oficinas` e `usuario_consultas`. Na migração, os Encarregados recebem ELT e ELE, e os demais, ELT.
 - [x] **1.5** Criar e editar gravam as oficinas à parte dos outros campos, porque a proteção do último Administrador usa um caminho próprio em `atualizar_usuario`. O login e `/auth/me` devolvem as oficinas.
 - [x] **1.6** Tela: a especialidade vira lista e sugere a oficina. Entram "Atua em" e "Só consulta", com as seis janelas desmarcadas, e a oficina ao lado do nome.
 
@@ -73,8 +73,8 @@ Branch `feature/oficinas-01-estrutura`
 - [x] **1.8** Teste de varredura em `tests/security/`, com as 115 rotas dos nove módulos. Cada rota está filtrada, é exceção com motivo escrito ou está pendente para uma etapa. Rota nova sem classificação reprova.
 
 ### Base de testes
-- [x] **1.9** Banco de teste: um script copia o banco, ativa a BEI na cópia e cria contas fictícias de cada perfil e oficina, com a senha pedida na hora. `run_app.py --teste` abre essa cópia, com pasta de anexos própria e sem envio ao R2. Cada etapa acrescenta nela registros fictícios da Elétrica.
-- [x] **1.10** `tests/conftest.py` cria as duas oficinas, põe na BET os usuários de teste sem oficina e permite ligar a BEI em um teste.
+- [x] **1.9** Banco de teste: um script copia o banco, ativa a ELE na cópia e cria contas fictícias de cada perfil e oficina, com a senha pedida na hora. `run_app.py --teste` abre essa cópia, com pasta de anexos própria e sem envio ao R2. Cada etapa acrescenta nela registros fictícios da Elétrica.
+- [x] **1.10** `tests/conftest.py` cria as duas oficinas, põe na ELT os usuários de teste sem oficina e permite ligar a ELE em um teste.
 
 ### Capítulos ATA (`panes`)
 - [x] **1.11** De 8 para os 42 do AMM Parte 1 (1651). O nome antigo só é trocado onde ainda for o original.
@@ -96,18 +96,18 @@ Branch `feature/oficinas-02-panes`
 - [x] **2.6** Responsável: só quem atua em uma das oficinas que estão com a pane.
 - [x] **2.7** Concluir grava a oficina que resolveu. Na pane em conjunto, o sistema pergunta a quem atua nas duas.
 - [x] **2.8** ATA: primeiro os cinco que a oficina mais usou, depois os outros, por número.
-- [x] **2.9** Telas: etiqueta só com contorno, verde para BET e amarela para BEI, e faixa lateral da mesma cor nas listas. É um componente único (`index.css` e `app.js`), que os próximos módulos reaproveitam. Quem vê uma só oficina encontra a etiqueta apenas na pane em conjunto. Endereço sem acesso mostra "Pane não encontrada", em vez da tela vazia de hoje.
+- [x] **2.9** Telas: etiqueta só com contorno, verde para ELT e amarela para ELE, e faixa lateral da mesma cor nas listas. É um componente único (`index.css` e `app.js`), que os próximos módulos reaproveitam. Quem vê uma só oficina encontra a etiqueta apenas na pane em conjunto. Endereço sem acesso mostra "Pane não encontrada", em vez da tela vazia de hoje.
 - [x] **2.10** `limpar_dados_producao.py` passa a conhecer as tabelas novas.
 
 ### Frota (`aeronaves`)
-- [x] **2.11** A situação da aeronave continua olhando todas as oficinas, com teste próprio: fechar a última pane da BET não libera aeronave com pane da BEI.
+- [x] **2.11** A situação da aeronave continua olhando todas as oficinas, com teste próprio: fechar a última pane da ELT não libera aeronave com pane da ELE.
 - [x] **2.12** Etiquetas das oficinas com pane aberta. Quem não tem acesso à outra lê "Há pendência em outra oficina".
 
 **Como validar**
-- No sistema de sempre, abrir uma pane, anexar uma foto e concluir. A numeração segue de onde estava, agora com BET.
-- No banco de teste, com o Mantenedor BEI, colar o endereço de uma pane da BET: "Pane não encontrada".
+- No sistema de sempre, abrir uma pane, anexar uma foto e concluir. A numeração segue de onde estava, agora com ELT.
+- No banco de teste, com o Mantenedor ELE, colar o endereço de uma pane da ELT: "Pane não encontrada".
 - Abrir uma pane em conjunto, passar outra para a Elétrica e conferir o que cada conta vê.
-- Fechar a última pane da BET em uma aeronave com pane da BEI: ela continua Indisponível.
+- Fechar a última pane da ELT em uma aeronave com pane da ELE: ela continua Indisponível.
 - **Parada:** a etapa 3 só começa depois que você aprovar este padrão.
 
 ## Etapa 3 · Vencimentos e inventário
@@ -116,7 +116,7 @@ Branch `feature/oficinas-03-vencimentos-inventario`
 O que a entrevista com a Elétrica trouxer de novo entra aqui como item, antes do código.
 
 ### P/N (`equipamentos`)
-- [x] **3.1** `modelos_equipamento` ganha a oficina, obrigatória. Os 26 ficam na BET, menos os que a Elétrica indicar. Posições, itens, instalações e vencimentos herdam do P/N.
+- [x] **3.1** `modelos_equipamento` ganha a oficina, obrigatória. Os 26 ficam na ELT, menos os que a Elétrica indicar. Posições, itens, instalações e vencimentos herdam do P/N.
 - [x] **3.2** Um filtro único por P/N, usado por Inventário e Vencimentos. Em Configurações, o cadastro do P/N pede a oficina, e trocá-la leva tudo junto.
 
 ### Vencimentos
@@ -138,18 +138,18 @@ O que a entrevista com a Elétrica trouxer de novo entra aqui como item, antes d
 - No sistema de sempre, a matriz, o inventário e os contadores ficam iguais aos de antes.
 - Mudar o aviso de um tipo de controle para 60 dias, ver mais itens "a vencer" e voltar para 30.
 - Lançar as horas de três aeronaves e conferir o histórico.
-- No banco de teste, o Mantenedor BEI vê só os P/N, as posições e os vencimentos da Elétrica.
+- No banco de teste, o Mantenedor ELE vê só os P/N, as posições e os vencimentos da Elétrica.
 - Conferir uma planilha real do SILOMS com uma conta de cada oficina.
 
 ## Etapa 4 · Inspeções
 Branch `feature/oficinas-04-inspecoes`
 
 ### Banco e catálogo
-- [x] **4.1** Oficina obrigatória em `tarefas_catalogo` e `inspecao_tarefas`, e a tabela `inspecao_oficinas`. As 10 inspeções atuais ficam com a BET, e as concluídas já entram finalizadas.
+- [x] **4.1** Oficina obrigatória em `tarefas_catalogo` e `inspecao_tarefas`, e a tabela `inspecao_oficinas`. As 10 inspeções atuais ficam com a ELT, e as concluídas já entram finalizadas.
 - [x] **4.2** Configurações: cada cartão tem oficina. Reordenar os cartões de uma não mexe nos da outra. Como a ordem é única por tipo no banco, a troca usa só as posições que os cartões dela já ocupam.
 
 ### Inspeção
-- [x] **4.3** Abrir para BET, BEI ou as duas. Entram os cartões das escolhidas, sem repetir título dentro da mesma oficina.
+- [x] **4.3** Abrir para ELT, ELE ou as duas. Entram os cartões das escolhidas, sem repetir título dentro da mesma oficina.
 - [x] **4.4** Incluir a outra oficina depois. Quem tentar abrir uma segunda inspeção do mesmo tipo recebe essa sugestão.
 - [x] **4.5** Todas as oficinas veem a inspeção. Cada uma vê só os próprios cartões e o próprio progresso, ou "Sem cartões abertos".
 - [x] **4.6** Os cartões vêm de uma consulta própria, já filtrada. A relação `Inspecao.tarefas` nunca recebe uma lista filtrada: ela apaga do banco o que sai dela, e levaria os cartões da outra oficina.
@@ -166,15 +166,15 @@ Branch `feature/oficinas-04-inspecoes`
 
 **Como validar**
 - No sistema de sempre, abrir uma inspeção, cumprir os cartões e finalizar. A Ordem e o checklist saem como hoje.
-- No banco de teste, abrir para as duas e finalizar pela BET: a aeronave continua em inspeção. Finalizar pela BEI: ela é liberada.
+- No banco de teste, abrir para as duas e finalizar pela ELT: a aeronave continua em inspeção. Finalizar pela ELE: ela é liberada.
 - Acrescentar um cartão a uma oficina que já finalizou, com a outra ainda pendente: o botão dela volta.
-- Com o Mantenedor BET, conferir que os cartões da BEI não aparecem na tela nem na Ordem.
+- Com o Mantenedor ELT, conferir que os cartões da ELE não aparecem na tela nem na Ordem.
 
 ## Etapa 5 · Módulos que cruzam os outros
 Branch `feature/oficinas-05-pedidos-dashboard-ciencia`
 
 ### Pedidos
-- [x] **5.1** `pedidos` ganha a oficina, opcional. O pedido atual fica com a BET.
+- [x] **5.1** `pedidos` ganha a oficina, opcional. O pedido atual fica com a ELT.
 - [x] **5.2** P/N conhecido preenche a oficina. Se não for conhecido, a pessoa escolhe ou deixa em branco. P/N de oficina em que ela não atua é recusado, com aviso.
 - [x] **5.3** A busca do P/N passa por um contrato em `app/shared/contracts.py`, para Pedidos continuar separado de Equipamentos.
 - [x] **5.4** Filtro em `_query_base`, que já serve a lista, o total, o resumo e a exportação. O número do pedido continua único para todos.
@@ -195,25 +195,25 @@ Branch `feature/oficinas-05-pedidos-dashboard-ciencia`
 **Como validar**
 - No sistema de sempre, os totais do Dashboard, a Ciência e o Calendário ficam iguais aos de antes.
 - Criar um pedido com P/N conhecido e ver a oficina preenchida. Criar outro com P/N desconhecido e deixar em branco.
-- No banco de teste, com o Encarregado das duas, dar ciência em tudo da BET: os itens da BEI continuam pendentes.
+- No banco de teste, com o Encarregado das duas, dar ciência em tudo da ELT: os itens da ELE continuam pendentes.
 - Com uma pane em conjunto aberta, conferir o total e as partes no Dashboard.
 
 ## Etapa 6 · Telas das duas oficinas e fechamento
 Branch `feature/oficinas-06-telas`
 
-- [x] **6.1** Seletor "Ambas, BET, BEI" na barra superior, só para quem vê mais de uma oficina ativa. `apiFetch` envia a escolha em um ponto só, e ela volta para "Ambas" a cada login.
+- [x] **6.1** Seletor "Ambas, ELT, ELE" na barra superior, só para quem vê mais de uma oficina ativa. `apiFetch` envia a escolha em um ponto só, e ela volta para "Ambas" a cada login.
 - [x] **6.2** Nomes: "MANUTENÇÃO A-29" no login e na visão das duas oficinas. Quem vê uma só lê o nome dela.
 - [x] **6.3** Janela "Oficinas" em Configurações, para ativar ou desativar. Fica por último de propósito: antes, ativar a Elétrica mostraria registros ainda sem filtro.
 - [x] **6.4** Teste de varredura sem nenhuma rota pendente.
-- [x] **6.5** Testes no navegador com sete contas: Mantenedor BET, Mantenedor BEI, Mantenedor com consulta liberada, Inspetor das duas, Encarregado das duas, Encarregado só da BEI e Administrador.
+- [x] **6.5** Testes no navegador com sete contas: Mantenedor ELT, Mantenedor ELE, Mantenedor com consulta liberada, Inspetor das duas, Encarregado das duas, Encarregado só da ELE e Administrador.
 - [x] **6.6** Celular, sem ajuste visual. Quem atua nas duas passa a escolher a oficina ao abrir pane, ao concluir pane em conjunto e ao acrescentar cartão, porque sem isso o servidor recusaria.
 - [x] **6.7** Documentos: manual do usuário, `RBAC.md`, `Database.md`, `referencia-api.md`, `CSP.md`, `docs/ia/` e changelog.
 
 **Como validar**
 - No sistema de sempre, só o nome no login muda. Não aparecem seletor nem etiquetas.
 - No banco de teste, percorrer as telas com cada uma das sete contas.
-- Escolher BET no seletor, sair e entrar de novo: ele volta para "Ambas".
-- Desativar a BEI em Configurações: tudo dela some das telas. Ativar: tudo volta.
+- Escolher ELT no seletor, sair e entrar de novo: ele volta para "Ambas".
+- Desativar a ELE em Configurações: tudo dela some das telas. Ativar: tudo volta.
 - Depois da sua validação, o conjunto pode ir para a `main`, com o backup confirmado.
 
 ## Etapa 7 · Servidor, só com a Eletrônica

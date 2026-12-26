@@ -18,7 +18,7 @@ from app.modules.auth.models import Usuario
 from app.modules.equipamentos.models import Instalacao, ItemEquipamento, ModeloEquipamento, SlotInventario
 from app.modules.inspecoes import pdf_service, schemas, service
 from app.modules.inspecoes.models import Inspecao
-from tests.apoio import BET, cartoes, nova_pane
+from tests.apoio import ELT, cartoes, nova_pane
 from app.shared.core.enums import StatusAeronave, StatusTarefaInspecao
 from tests.unit.test_inspecoes_refatoracao import (
     criar_aeronave_teste,
@@ -31,14 +31,14 @@ CONCLUIDA = StatusTarefaInspecao.CONCLUIDA
 
 async def abrir(db: AsyncSession, usuario: Usuario, aeronave: Aeronave, tipo_id: uuid.UUID, **dados) -> Inspecao:
     return await service.abrir_inspecao(
-        db, schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo_id], **dados), usuario.id, escopo=BET
+        db, schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo_id], **dados), usuario.id, escopo=ELT
     )
 
 
 async def lancar(db: AsyncSession, tarefa, usuario: Usuario, **dados):
     dados = {"status": CONCLUIDA, **dados}
     return await service.atualizar_tarefa_inspecao(
-        db, tarefa.id, schemas.InspecaoTarefaUpdate(**dados), usuario_padrao_id=usuario.id, escopo=BET
+        db, tarefa.id, schemas.InspecaoTarefaUpdate(**dados), usuario_padrao_id=usuario.id, escopo=ELT
     )
 
 
@@ -68,12 +68,12 @@ async def test_pdf_aceita_qualquer_texto_digitado(db: AsyncSession, textos_do_pd
     texto = '<b>aberto & "sem fim" <img src="C:/segredo.png"/> <para> tensão < 28 V\nsegunda linha'
     inspecao = await abrir(db, usuario, aeronave, tipo.id, observacoes=texto)
     await service.adicionar_tarefa_avulsa(
-        db, inspecao.id, schemas.InspecaoTarefaCreate(titulo="</b><i>extra", descricao=texto), escopo=BET
+        db, inspecao.id, schemas.InspecaoTarefaCreate(titulo="</b><i>extra", descricao=texto), escopo=ELT
     )
     await lancar(db, (await cartoes(db, inspecao))[0], usuario, observacao_execucao=texto)
 
-    _, ordem = await pdf_service.gerar_pdf_ordem_inspecao(db, inspecao.id, escopo=BET)
-    _, checklist = await pdf_service.gerar_pdf_checklist_inspecao(db, inspecao.id, escopo=BET)
+    _, ordem = await pdf_service.gerar_pdf_ordem_inspecao(db, inspecao.id, escopo=ELT)
+    _, checklist = await pdf_service.gerar_pdf_checklist_inspecao(db, inspecao.id, escopo=ELT)
 
     assert ordem.startswith(b"%PDF-") and checklist.startswith(b"%PDF-")
     assert not any("<img" in t for t in textos_do_pdf)
@@ -88,7 +88,7 @@ async def test_pdf_com_texto_maior_que_uma_pagina(db: AsyncSession):
     inspecao = await abrir(db, usuario, aeronave, tipo.id, observacoes="observação longa " * 1000)
     await lancar(db, (await cartoes(db, inspecao))[0], usuario, observacao_execucao="execução detalhada " * 400)
 
-    assert (await pdf_service.gerar_pdf_ordem_inspecao(db, inspecao.id, escopo=BET))[1].startswith(b"%PDF-")
+    assert (await pdf_service.gerar_pdf_ordem_inspecao(db, inspecao.id, escopo=ELT))[1].startswith(b"%PDF-")
 
 
 @pytest.mark.asyncio
@@ -106,7 +106,7 @@ async def test_pdf_mostra_nome_na_falta_de_trigrama_e_hora_local(db: AsyncSessio
     tarefa.data_execucao = datetime(2026, 5, 11, 1, 30, tzinfo=timezone.utc)
     await lancar(db, segunda, usuario, status=StatusTarefaInspecao.NA)
 
-    await pdf_service.gerar_pdf_ordem_inspecao(db, inspecao.id, escopo=BET)
+    await pdf_service.gerar_pdf_ordem_inspecao(db, inspecao.id, escopo=ELT)
 
     assert not any("None" in t for t in textos_do_pdf)
     assert f"<b>{usuario.nome}</b>" in textos_do_pdf
@@ -122,7 +122,7 @@ async def test_pdf_lista_inventario_na_ordem_da_tela(db: AsyncSession, textos_do
     usuario = await criar_usuario_teste(db)
     aeronave = await criar_aeronave_teste(db)
     tipo, _ = await criar_tipo_com_tarefas(db, obrigatorias=1)
-    modelo = ModeloEquipamento(part_number=f"PN-{uuid.uuid4().hex[:6]}", nome_generico="Rádio", oficina="BET")
+    modelo = ModeloEquipamento(part_number=f"PN-{uuid.uuid4().hex[:6]}", nome_generico="Rádio", oficina="ELT")
     db.add(modelo)
     await db.flush()
     for nome, sistema, ordem in [("SEM-ORDEM", "AAA", None), ("SEGUNDO", "ZZZ", 2), ("PRIMEIRO", "ZZZ", 1)]:
@@ -136,7 +136,7 @@ async def test_pdf_lista_inventario_na_ordem_da_tela(db: AsyncSession, textos_do
         ))
     inspecao = await abrir(db, usuario, aeronave, tipo.id)
 
-    await pdf_service.gerar_pdf_ordem_inspecao(db, inspecao.id, escopo=BET)
+    await pdf_service.gerar_pdf_ordem_inspecao(db, inspecao.id, escopo=ELT)
 
     nomes = [t for t in textos_do_pdf if t in ("PRIMEIRO", "SEGUNDO", "SEM-ORDEM")]
     assert nomes == ["PRIMEIRO", "SEGUNDO", "SEM-ORDEM"]
@@ -180,12 +180,12 @@ async def test_tarefa_desativada_nao_entra_em_inspecao_nova(db: AsyncSession):
     aeronave = await criar_aeronave_teste(db)
     tipo, templates = await criar_tipo_com_tarefas(db, obrigatorias=2)
     desativada = templates[0].tarefa_catalogo_id
-    await service.atualizar_tarefa_catalogo(db, desativada, schemas.TarefaCatalogoUpdate(ativa=False), escopo=BET)
+    await service.atualizar_tarefa_catalogo(db, desativada, schemas.TarefaCatalogoUpdate(ativa=False), escopo=ELT)
 
     inspecao = await abrir(db, usuario, aeronave, tipo.id)
 
     assert [t.tarefa_catalogo_id for t in (await cartoes(db, inspecao))] == [templates[1].tarefa_catalogo_id]
-    assert (await service.contar_tarefas_por_tipo(db, escopo=BET))[tipo.id] == {"BET": 1}
+    assert (await service.contar_tarefas_por_tipo(db, escopo=ELT))[tipo.id] == {"ELT": 1}
 
 
 @pytest.mark.asyncio
@@ -198,7 +198,7 @@ async def test_tipo_sem_tarefas_avisa_mas_abre_e_conclui(client: AsyncClient, us
 
     inspecao = await abrir(db, usuario, aeronave, tipo.id)
     assert (await cartoes(db, inspecao)) == []
-    concluida = await service.finalizar_inspecao(db, inspecao.id, usuario.id, escopo=BET)
+    concluida = await service.finalizar_inspecao(db, inspecao.id, usuario.id, escopo=ELT)
     assert concluida.status == "CONCLUIDA"
 
     tipos = (await client.get("/inspecoes/tipos", headers=usuario_e_token["headers"])).json()
@@ -222,9 +222,9 @@ async def test_aeronave_estocada_volta_a_estocada(db: AsyncSession, com_pane: bo
     primeira = await abrir(db, usuario, aeronave, tipo1.id)
     segunda = await abrir(db, usuario, aeronave, tipo2.id)
 
-    await service.cancelar_inspecao(db, primeira.id, usuario.id, escopo=BET)
+    await service.cancelar_inspecao(db, primeira.id, usuario.id, escopo=ELT)
     assert aeronave.status == StatusAeronave.INSPECAO
-    await service.cancelar_inspecao(db, segunda.id, usuario.id, escopo=BET)
+    await service.cancelar_inspecao(db, segunda.id, usuario.id, escopo=ELT)
 
     assert aeronave.status == StatusAeronave.ESTOCADA
     assert aeronave.status_anterior_inspecao is None
@@ -239,7 +239,7 @@ async def test_estocada_inativada_durante_a_inspecao_reativa_como_estocada(db: A
     inspecao = await abrir(db, usuario, aeronave, tipo.id)
 
     await alternar_status_aeronave(db, aeronave.id)
-    await service.cancelar_inspecao(db, inspecao.id, usuario.id, escopo=BET)
+    await service.cancelar_inspecao(db, inspecao.id, usuario.id, escopo=ELT)
     assert aeronave.status == StatusAeronave.INATIVA
     await alternar_status_aeronave(db, aeronave.id)
 

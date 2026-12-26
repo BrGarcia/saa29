@@ -28,7 +28,7 @@ from app.modules.panes import service
 from app.modules.panes.schemas import FiltroPane, PaneCreate
 from app.shared.core.enums import StatusAeronave, StatusPane
 from app.shared.core.tempo import hoje_local
-from tests.apoio import BET
+from tests.apoio import ELT
 
 
 # ------------------------------------------------------------------ #
@@ -95,11 +95,11 @@ class TestRankingConsistente:
         aeronave = await _criar_aeronave(db, f"R{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane ranking {prefixo}"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane ranking {prefixo}"), usuario.id, ELT
         )
 
-        [item_lista] = await service.listar_panes(db, FiltroPane(aeronave_id=aeronave.id), BET)
-        assert item_lista.codigo == (await service.buscar_pane(db, pane.id, BET)).codigo == pane.codigo
+        [item_lista] = await service.listar_panes(db, FiltroPane(aeronave_id=aeronave.id), ELT)
+        assert item_lista.codigo == (await service.buscar_pane(db, pane.id, ELT)).codigo == pane.codigo
 
 
 # ================================================================== #
@@ -116,7 +116,7 @@ class TestExistsPreservaComportamento:
 
         for i in range(3):
             await service.criar_pane(
-                db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane {i} {prefixo}"), usuario.id, BET
+                db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane {i} {prefixo}"), usuario.id, ELT
             )
         await db.refresh(aeronave)
         assert aeronave.status == StatusAeronave.INDISPONIVEL
@@ -138,10 +138,10 @@ class TestRefreshReduzidoEmConcluirPane:
         aeronave = await _criar_aeronave(db, f"Q{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane refresh {prefixo}"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane refresh {prefixo}"), usuario.id, ELT
         )
 
-        resultado = await service.concluir_pane(db, pane.id, usuario.id, "Resolvido", BET)
+        resultado = await service.concluir_pane(db, pane.id, usuario.id, "Resolvido", ELT)
 
         assert resultado.status == StatusPane.RESOLVIDA.value
         assert resultado.aeronave is not None
@@ -160,10 +160,10 @@ class TestRefreshReduzidoEmConcluirPane:
         aeronave_a = await _criar_aeronave(db, f"A{prefixo}")
         usuario_a = await _criar_usuario(db, f"a{prefixo}")
         pane_a = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave_a.id, descricao="Pane A"), usuario_a.id, BET
+            db, PaneCreate(aeronave_id=aeronave_a.id, descricao="Pane A"), usuario_a.id, ELT
         )
         with ContadorDeQueries() as contador_com_insert:
-            await service.concluir_pane(db, pane_a.id, usuario_a.id, "Resolvido", BET)
+            await service.concluir_pane(db, pane_a.id, usuario_a.id, "Resolvido", ELT)
 
         # Cenário B: concluinte já é o criador E foi registrado como responsável
         # na criação (mantenedor_responsavel_id) -> não precisa inserir nem recarregar.
@@ -176,10 +176,10 @@ class TestRefreshReduzidoEmConcluirPane:
                 descricao="Pane B",
                 mantenedor_responsavel_id=usuario_b.id,
             ),
-            usuario_b.id, BET,
+            usuario_b.id, ELT,
         )
         with ContadorDeQueries() as contador_sem_insert:
-            await service.concluir_pane(db, pane_b.id, usuario_b.id, "Resolvido", BET)
+            await service.concluir_pane(db, pane_b.id, usuario_b.id, "Resolvido", ELT)
 
         assert contador_sem_insert.total < contador_com_insert.total
 
@@ -196,9 +196,9 @@ class TestDeteccaoDialeto:
         aeronave = await _criar_aeronave(db, f"D{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane dialeto {prefixo}"), usuario.id, BET
+            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane dialeto {prefixo}"), usuario.id, ELT
         )
 
         sequencia, oficina, ano = pane.codigo.split("/")
-        assert (oficina, ano) == ("BET", f"{hoje_local():%y}")
+        assert (oficina, ano) == ("ELT", f"{hoje_local():%y}")
         assert int(sequencia) >= 1

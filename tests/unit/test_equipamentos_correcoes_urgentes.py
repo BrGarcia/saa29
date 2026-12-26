@@ -28,7 +28,7 @@ from app.modules.equipamentos.models import (
 from app.modules.equipamentos.schemas import AjusteInventarioCreate
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusItem
-from tests.apoio import BET
+from tests.apoio import ELT
 
 
 # ------------------------------------------------------------------ #
@@ -67,7 +67,7 @@ async def _criar_aeronave(db: AsyncSession, matricula: str) -> Aeronave:
 
 
 async def _criar_modelo(db: AsyncSession, pn: str) -> ModeloEquipamento:
-    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO", oficina="BET")
+    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO", oficina="ELT")
     db.add(modelo)
     await db.flush()
     return modelo
@@ -126,7 +126,7 @@ class TestImportAeronave:
         primeiro = await service.ajustar_inventario_item(
             db,
             AjusteInventarioCreate(aeronave_id=anv_origem.id, slot_id=slot.id, numero_serie_real=sn),
-            escopo=BET,
+            escopo=ELT,
         )
         assert primeiro.sucesso is True
 
@@ -134,7 +134,7 @@ class TestImportAeronave:
         conflito = await service.ajustar_inventario_item(
             db,
             AjusteInventarioCreate(aeronave_id=anv_destino.id, slot_id=slot.id, numero_serie_real=sn),
-            escopo=BET,
+            escopo=ELT,
         )
         assert conflito.sucesso is False
         assert conflito.requer_confirmacao is True
@@ -152,7 +152,7 @@ class TestImportAeronave:
         await service.ajustar_inventario_item(
             db,
             AjusteInventarioCreate(aeronave_id=anv_origem.id, slot_id=slot.id, numero_serie_real=sn),
-            escopo=BET,
+            escopo=ELT,
         )
         resp = await service.ajustar_inventario_item(
             db,
@@ -162,11 +162,11 @@ class TestImportAeronave:
                 numero_serie_real=sn,
                 forcar_transferencia=True,
             ),
-            escopo=BET,
+            escopo=ELT,
         )
         assert resp.sucesso is True
 
-        inventario = await service.listar_inventario_aeronave(db, anv_destino.id, escopo=BET)
+        inventario = await service.listar_inventario_aeronave(db, anv_destino.id, escopo=ELT)
         linha = next(i for i in inventario if i.slot_id == slot.id)
         assert linha.numero_serie == sn.upper()  # o service normaliza o S/N
         assert linha.aeronave_anterior == f"E{prefixo}"
@@ -187,13 +187,13 @@ class TestInventarioSemNMais1:
             await _criar_slot_com_historico_de_remocao(db, aeronave, modelo, f"{prefixo}-{i}")
 
         with ContadorDeQueries() as contador_3:
-            await service.listar_inventario_aeronave(db, aeronave.id, escopo=BET)
+            await service.listar_inventario_aeronave(db, aeronave.id, escopo=ELT)
 
         for i in range(3, 15):
             await _criar_slot_com_historico_de_remocao(db, aeronave, modelo, f"{prefixo}-{i}")
 
         with ContadorDeQueries() as contador_15:
-            inventario = await service.listar_inventario_aeronave(db, aeronave.id, escopo=BET)
+            inventario = await service.listar_inventario_aeronave(db, aeronave.id, escopo=ELT)
 
         assert len([i for i in inventario if prefixo in i.nome_posicao]) == 15
         assert contador_15.total == contador_3.total, (
@@ -210,7 +210,7 @@ class TestInventarioSemNMais1:
         modelo = await _criar_modelo(db, f"PN-R-{prefixo}")
         slot = await _criar_slot_com_historico_de_remocao(db, aeronave, modelo, f"R{prefixo}")
 
-        inventario = await service.listar_inventario_aeronave(db, aeronave.id, escopo=BET)
+        inventario = await service.listar_inventario_aeronave(db, aeronave.id, escopo=ELT)
         linha = next(i for i in inventario if i.slot_id == slot.id)
 
         assert linha.numero_serie is None  # slot está vazio
@@ -276,7 +276,7 @@ class TestRaceConditions:
 
         with pytest.raises(domain_exc.ConflitoNegocioError) as exc_info:
             await service.criar_modelo(
-                db, ModeloEquipamentoCreate(part_number=pn, nome_generico="RADIO DUP"), escopo=BET
+                db, ModeloEquipamentoCreate(part_number=pn, nome_generico="RADIO DUP"), escopo=ELT
             )
         assert exc_info.value.status_code == 409
         assert pn in exc_info.value.detail

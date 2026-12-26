@@ -24,7 +24,7 @@ from app.modules.aeronaves.models import Aeronave
 from app.modules.auth.models import Usuario
 from app.modules.auth.security import hash_senha
 from app.shared.core.enums import StatusAeronave
-from tests.apoio import BET
+from tests.apoio import ELT
 
 
 INSPECOES_URL = "/inspecoes"
@@ -102,7 +102,7 @@ async def criar_inspecao_com_tarefas(db: AsyncSession) -> tuple[inspecoes_models
             sistema_ata="ATA-24",
             obrigatoria=True,
         ),
-        escopo=BET,
+        escopo=ELT,
     )
 
     await service.criar_tarefa_template(
@@ -112,7 +112,7 @@ async def criar_inspecao_com_tarefas(db: AsyncSession) -> tuple[inspecoes_models
             tarefa_catalogo_id=tarefa_cat.id,
             ordem=1,
         ),
-        escopo=BET,
+        escopo=ELT,
     )
 
     inspecao = await service.abrir_inspecao(
@@ -123,7 +123,7 @@ async def criar_inspecao_com_tarefas(db: AsyncSession) -> tuple[inspecoes_models
             observacoes="Aeronave em teste de emissão de PDF",
         ),
         aberto_por_id=usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
 
     return inspecao, usuario
@@ -159,7 +159,7 @@ async def test_gerar_pdf_inspecao_servico_direto(db: AsyncSession):
     inspecao, _ = await criar_inspecao_com_tarefas(db)
     
     # Chama o serviço de geração de PDF
-    nome, pdf_bytes = await pdf_service.gerar_pdf_ordem_inspecao(db, inspecao.id, escopo=BET)
+    nome, pdf_bytes = await pdf_service.gerar_pdf_ordem_inspecao(db, inspecao.id, escopo=ELT)
 
     assert isinstance(pdf_bytes, bytes)
     assert nome == f"OS_Inspecao_{str(inspecao.id)[:8]}.pdf"
@@ -176,7 +176,7 @@ async def test_gerar_pdf_inspecao_preserva_estado_banco(db: AsyncSession):
     status_inicial = inspecao.status
     updated_at_inicial = inspecao.updated_at
 
-    await pdf_service.gerar_pdf_ordem_inspecao(db, inspecao.id, escopo=BET)
+    await pdf_service.gerar_pdf_ordem_inspecao(db, inspecao.id, escopo=ELT)
 
     # Recarregar do banco
     inspecao_recarregada = await service.buscar_inspecao(db, inspecao.id)
@@ -208,7 +208,7 @@ async def test_gerar_pdf_checklist_inspecao_servico_direto(db: AsyncSession):
 
     inspecao, _ = await criar_inspecao_com_tarefas(db)
     
-    nome, pdf_bytes = await pdf_service.gerar_pdf_checklist_inspecao(db, inspecao.id, escopo=BET)
+    nome, pdf_bytes = await pdf_service.gerar_pdf_checklist_inspecao(db, inspecao.id, escopo=ELT)
 
     assert isinstance(pdf_bytes, bytes)
     assert nome == f"Checklist_Inspecao_{str(inspecao.id)[:8]}.pdf"

@@ -22,7 +22,7 @@ pytestmark = pytest.mark.usefixtures("bei_ativa")
 INV, VENC = "/equipamentos/inventario", "/vencimentos"
 MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 HOJE = hoje_local()
-CONSULTA = tuple(("BEI", j.value) for j in Janela)
+CONSULTA = tuple(("ELE", j.value) for j in Janela)
 
 
 @pytest.fixture
@@ -34,7 +34,7 @@ async def frota(db):
     db.add_all([anv, tipo])
     await db.flush()
     r = SimpleNamespace(anv=str(anv.id), matricula=marca, tipo=str(tipo.id))
-    for oficina in ("BET", "BEI"):
+    for oficina in ("ELT", "ELE"):
         modelo = ModeloEquipamento(
             id=uuid.uuid4(), part_number=f"PN-{oficina}-{marca}", nome_generico=f"EQUIP {oficina}", oficina=oficina)
         db.add(modelo)
@@ -78,11 +78,11 @@ async def _get(client, conta, url, codigo=200, **params):
 
 
 @pytest.mark.parametrize(("conta", "ve"), [
-    ({"atua": ("BET",)}, {"BET"}),
-    ({"atua": ("BEI",)}, {"BEI"}),
-    ({"atua": ("BET",), "consultas": CONSULTA}, {"BET", "BEI"}),
-    ({"funcao": "ENCARREGADO", "atua": ("BET", "BEI")}, {"BET", "BEI"}),
-    ({"funcao": "ADMINISTRADOR"}, {"BET", "BEI"}),
+    ({"atua": ("ELT",)}, {"ELT"}),
+    ({"atua": ("ELE",)}, {"ELE"}),
+    ({"atua": ("ELT",), "consultas": CONSULTA}, {"ELT", "ELE"}),
+    ({"funcao": "ENCARREGADO", "atua": ("ELT", "ELE")}, {"ELT", "ELE"}),
+    ({"funcao": "ADMINISTRADOR"}, {"ELT", "ELE"}),
 ])
 async def test_cada_um_le_o_que_e_da_sua_oficina(client, criar_conta, frota, conta, ve):
     conta = await criar_conta(**conta)
@@ -104,25 +104,25 @@ async def test_cada_um_le_o_que_e_da_sua_oficina(client, criar_conta, frota, con
     assert linhas[0][-1] == "Oficina" and {x[-1] for x in linhas[1:]} == ve
 
     # O que não é da pessoa responde como o que não existe.
-    for oficina in ("BET", "BEI"):
+    for oficina in ("ELT", "ELE"):
         alvo, existe = getattr(frota, oficina), oficina in ve
         await _get(client, conta, f"/equipamentos/{alvo.modelo}", 200 if existe else 404)
         assert bool((await _get(client, conta, f"{VENC}/itens/{alvo.item}")).json()) is existe
 
 
 async def test_seletor_estreita_as_listas_mas_nao_o_registro(client, criar_conta, frota):
-    conta = await criar_conta("ENCARREGADO", atua=("BET", "BEI"))
+    conta = await criar_conta("ENCARREGADO", atua=("ELT", "ELE"))
     for url in ("/equipamentos/", f"{INV}/{frota.anv}", f"{INV}/historico", f"{VENC}/regras"):
-        assert {x["oficina"] for x in (await _get(client, conta, url, oficina="BEI")).json()} == {"BEI"}
-    await _get(client, conta, f"/equipamentos/{frota.BET.modelo}", oficina="BEI")
-    assert (await _get(client, conta, f"{VENC}/itens/{frota.BET.item}", oficina="BEI")).json()
+        assert {x["oficina"] for x in (await _get(client, conta, url, oficina="ELE")).json()} == {"ELE"}
+    await _get(client, conta, f"/equipamentos/{frota.ELT.modelo}", oficina="ELE")
+    assert (await _get(client, conta, f"{VENC}/itens/{frota.ELT.item}", oficina="ELE")).json()
 
 
 async def test_historico_do_controle_segue_a_oficina(client, criar_conta, frota):
-    bei, bet = await criar_conta(atua=("BEI",)), await criar_conta()
-    r = await client.patch(f"{VENC}/{frota.BEI.venc}/executar", json={"data_ultima_exec": str(HOJE)}, headers=bei["headers"])
+    bei, bet = await criar_conta(atua=("ELE",)), await criar_conta()
+    r = await client.patch(f"{VENC}/{frota.ELE.venc}/executar", json={"data_ultima_exec": str(HOJE)}, headers=bei["headers"])
     assert r.status_code == 200, r.text
-    url = f"{VENC}/{frota.BEI.venc}/historico"
+    url = f"{VENC}/{frota.ELE.venc}/historico"
     assert (await _get(client, bei, url)).json() and (await _get(client, bet, url)).json() == []
 
 
@@ -157,7 +157,7 @@ async def test_nao_altera_registro_da_outra_oficina(client, db, criar_conta, fro
     conta = await criar_conta("ENCARREGADO", consultas=consultas)
     antes = await _estado(db)
     inexistente = SimpleNamespace(slot=str(uuid.uuid4()), item=str(uuid.uuid4()), inst=str(uuid.uuid4()), venc=str(uuid.uuid4()))
-    for pedido, fantasma in zip(_pedidos(frota, frota.BEI), _pedidos(frota, inexistente), strict=True):
+    for pedido, fantasma in zip(_pedidos(frota, frota.ELE), _pedidos(frota, inexistente), strict=True):
         r = await client.request(pedido[0], pedido[1], json=pedido[2], headers=conta["headers"])
         assert r.status_code == codigo, (pedido, r.text)
         if codigo == 404:
@@ -167,8 +167,8 @@ async def test_nao_altera_registro_da_outra_oficina(client, db, criar_conta, fro
 
 
 async def test_cada_oficina_altera_o_que_e_seu(client, criar_conta, frota):
-    conta = await criar_conta("ENCARREGADO", atua=("BEI",))
-    ajuste, _, _, _, executar, prorrogar, cancelar = _pedidos(frota, frota.BEI)
+    conta = await criar_conta("ENCARREGADO", atua=("ELE",))
+    ajuste, _, _, _, executar, prorrogar, cancelar = _pedidos(frota, frota.ELE)
     for metodo, url, corpo in (executar, prorrogar, cancelar, ajuste):
         r = await client.request(metodo, url, json=corpo, headers=conta["headers"])
         assert r.status_code < 300, r.text
@@ -178,9 +178,9 @@ async def test_cada_oficina_altera_o_que_e_seu(client, criar_conta, frota):
 
 async def test_item_nao_entra_em_posicao_de_outra_oficina(client, db, criar_conta, frota):
     """P/N que só difere na versão é compatível, desde que seja da mesma oficina."""
-    base = frota.BET.pn
-    outra_versao = ModeloEquipamento(id=uuid.uuid4(), part_number=f"{base}-02", nome_generico="X", oficina="BEI")
-    atual = await db.get(ModeloEquipamento, uuid.UUID(frota.BET.modelo))
+    base = frota.ELT.pn
+    outra_versao = ModeloEquipamento(id=uuid.uuid4(), part_number=f"{base}-02", nome_generico="X", oficina="ELE")
+    atual = await db.get(ModeloEquipamento, uuid.UUID(frota.ELT.modelo))
     atual.part_number = f"{base}-01"
     db.add(outra_versao)
     await db.flush()
@@ -188,9 +188,9 @@ async def test_item_nao_entra_em_posicao_de_outra_oficina(client, db, criar_cont
     db.add(item)
     await db.commit()
     item_id = str(item.id)
-    conta = await criar_conta("ENCARREGADO", atua=("BET", "BEI"))
+    conta = await criar_conta("ENCARREGADO", atua=("ELT", "ELE"))
     r = await client.post(f"/equipamentos/itens/{item_id}/instalar", headers=conta["headers"], json={
-        "item_id": item_id, "aeronave_id": frota.anv, "slot_id": frota.BET.slot, "data_instalacao": str(HOJE)})
+        "item_id": item_id, "aeronave_id": frota.anv, "slot_id": frota.ELT.slot, "data_instalacao": str(HOJE)})
     assert r.status_code == 409 and "Oficinas diferentes" in r.json()["detail"]
 
 
@@ -202,45 +202,45 @@ async def test_cadastro_do_pn_pede_a_oficina(client, criar_conta):
     novo = {"part_number": "PN-NOVO", "nome_generico": "FAROL"}
     r = await client.post("/equipamentos/", json=novo, headers=admin["headers"])
     assert r.status_code == 409 and "Informe a oficina" in r.json()["detail"]
-    r = await client.post("/equipamentos/", json={**novo, "oficina": "BEI"}, headers=admin["headers"])
-    assert r.status_code == 201 and r.json()["oficina"] == "BEI"
+    r = await client.post("/equipamentos/", json={**novo, "oficina": "ELE"}, headers=admin["headers"])
+    assert r.status_code == 201 and r.json()["oficina"] == "ELE"
 
 
 async def test_trocar_a_oficina_do_pn_leva_tudo_e_fica_na_auditoria(client, criar_conta, frota):
-    admin, bet, bei = await criar_conta("ADMINISTRADOR"), await criar_conta(), await criar_conta(atua=("BEI",))
-    url = f"/equipamentos/{frota.BET.modelo}"
+    admin, bet, bei = await criar_conta("ADMINISTRADOR"), await criar_conta(), await criar_conta(atua=("ELE",))
+    url = f"/equipamentos/{frota.ELT.modelo}"
     assert (await client.patch(url, json={"oficina": "XYZ"}, headers=admin["headers"])).status_code == 409
-    r = await client.patch(url, json={"oficina": "BEI"}, headers=admin["headers"])
-    assert r.status_code == 200 and r.json()["oficina"] == "BEI"
+    r = await client.patch(url, json={"oficina": "ELE"}, headers=admin["headers"])
+    assert r.status_code == 200 and r.json()["oficina"] == "ELE"
 
     assert (await _get(client, bet, f"{INV}/{frota.anv}")).json() == []
-    assert (await _get(client, bet, f"{VENC}/itens/{frota.BET.item}")).json() == []
+    assert (await _get(client, bet, f"{VENC}/itens/{frota.ELT.item}")).json() == []
     assert len((await _get(client, bei, f"{INV}/{frota.anv}")).json()) == 2
     assert len((await _get(client, bei, f"{VENC}/matriz")).json()["aeronaves"][0]["slots"]) == 2
     registro = (await _get(client, admin, "/equipamentos/auditoria")).json()[0]
-    assert "BEI" in str(registro) and "BET" in str(registro)
+    assert "ELE" in str(registro) and "ELT" in str(registro)
 
 
 async def test_equivalentes_mudam_de_oficina_juntos(client, db, criar_conta, frota):
     """O -02 instalado na posição do -01 não fica com o vencimento preso na oficina antiga."""
-    admin, bei = await criar_conta("ADMINISTRADOR"), await criar_conta("ENCARREGADO", atua=("BEI",))
-    base = frota.BET.pn
-    outro = ModeloEquipamento(id=uuid.uuid4(), part_number=f"{base}-02", nome_generico="X", oficina="BET")
+    admin, bei = await criar_conta("ADMINISTRADOR"), await criar_conta("ENCARREGADO", atua=("ELE",))
+    base = frota.ELT.pn
+    outro = ModeloEquipamento(id=uuid.uuid4(), part_number=f"{base}-02", nome_generico="X", oficina="ELT")
     db.add(outro)
-    (await db.get(ModeloEquipamento, uuid.UUID(frota.BET.modelo))).part_number = f"{base}-01"
+    (await db.get(ModeloEquipamento, uuid.UUID(frota.ELT.modelo))).part_number = f"{base}-01"
     await db.flush()
-    (await db.get(ItemEquipamento, uuid.UUID(frota.BET.item))).modelo_id = outro.id
+    (await db.get(ItemEquipamento, uuid.UUID(frota.ELT.item))).modelo_id = outro.id
     db.add(EquipamentoControle(modelo_id=outro.id, tipo_controle_id=uuid.UUID(frota.tipo), periodicidade_meses=12))
     await db.commit()
 
-    url = f"/equipamentos/{frota.BET.modelo}"
-    r = await client.patch(url, json={"oficina": "BET"}, headers=admin["headers"])
+    url = f"/equipamentos/{frota.ELT.modelo}"
+    r = await client.patch(url, json={"oficina": "ELT"}, headers=admin["headers"])
     assert r.json()["equivalentes_movidos"] == []
-    r = await client.patch(url, json={"oficina": "BEI"}, headers=admin["headers"])
+    r = await client.patch(url, json={"oficina": "ELE"}, headers=admin["headers"])
     assert r.status_code == 200 and r.json()["equivalentes_movidos"] == [f"{base}-02"]
     auditoria = (await _get(client, admin, "/equipamentos/auditoria")).json()
-    assert len([a for a in auditoria if "BEI" in str(a)]) == 2
-    r = await client.patch(f"{VENC}/{frota.BET.venc}/executar", json={"data_ultima_exec": str(HOJE)}, headers=bei["headers"])
+    assert len([a for a in auditoria if "ELE" in str(a)]) == 2
+    r = await client.patch(f"{VENC}/{frota.ELT.venc}/executar", json={"data_ultima_exec": str(HOJE)}, headers=bei["headers"])
     assert r.status_code == 200, r.text
 
 
@@ -248,12 +248,12 @@ async def test_equivalentes_mudam_de_oficina_juntos(client, db, criar_conta, fro
 
 
 async def test_conferencia_conhece_as_posicoes_das_duas(client, db, criar_conta, frota):
-    """A linha da BET não vira pista ("outro P/N, mesma posição") para a posição da BEI."""
-    base = frota.BET.pn
-    for oficina, versao in (("BET", "01"), ("BEI", "02")):
+    """A linha da ELT não vira pista ("outro P/N, mesma posição") para a posição da ELE."""
+    base = frota.ELT.pn
+    for oficina, versao in (("ELT", "01"), ("ELE", "02")):
         (await db.get(ModeloEquipamento, uuid.UUID(getattr(frota, oficina).modelo))).part_number = f"{base}-{versao}"
     await db.commit()
-    arquivo = _planilha((f"{base}-01", "P1", "SN-BET"))
+    arquivo = _planilha((f"{base}-01", "P1", "SN-ELT"))
 
     async def conferir(conta, **params):
         r = await client.post(f"{INV}/conferencia-siloms", params=params, data={"aeronave_id": frota.anv},
@@ -261,29 +261,29 @@ async def test_conferencia_conhece_as_posicoes_das_duas(client, db, criar_conta,
         assert r.status_code == 200, r.text
         return {i["nome_posicao"]: i["resultado"] for i in r.json()["itens"]}
 
-    so_bei = await conferir(await criar_conta(atua=("BEI",)))
-    assert set(so_bei) == {"POS-BEI"}
-    enc = await criar_conta("ENCARREGADO", atua=("BET", "BEI"))
+    so_bei = await conferir(await criar_conta(atua=("ELE",)))
+    assert set(so_bei) == {"POS-ELE"}
+    enc = await criar_conta("ENCARREGADO", atua=("ELT", "ELE"))
     juntas = await conferir(enc)
-    assert set(juntas) == {"POS-BET", "POS-BEI"} and juntas["POS-BEI"] == so_bei["POS-BEI"]
-    assert await conferir(enc, oficina="BET") == {"POS-BET": juntas["POS-BET"]}
+    assert set(juntas) == {"POS-ELT", "POS-ELE"} and juntas["POS-ELE"] == so_bei["POS-ELE"]
+    assert await conferir(enc, oficina="ELT") == {"POS-ELT": juntas["POS-ELT"]}
 
 
 async def test_carga_so_mexe_na_oficina_de_quem_carrega(client, criar_conta, frota):
-    enc = await criar_conta("ENCARREGADO", atua=("BEI",))
-    arquivo = _planilha((frota.BET.pn, "P1", "TROCA-BET"), (frota.BEI.pn, "P1", "TROCA-BEI"))
+    enc = await criar_conta("ENCARREGADO", atua=("ELE",))
+    arquivo = _planilha((frota.ELT.pn, "P1", "TROCA-ELT"), (frota.ELE.pn, "P1", "TROCA-ELE"))
     r = await client.post(f"{INV}/upload-xlsx/preview", headers=enc["headers"],
                           files={"file": (f"{frota.matricula}.xlsx", arquivo, MIME)})
     assert r.status_code == 200, r.text
     previa = r.json()
-    assert {i["slot_id"] for i in previa["itens"]} == {frota.BEI.slot}
+    assert {i["slot_id"] for i in previa["itens"]} == {frota.ELE.slot}
 
-    # Acrescentar a posição da BET ao pedido não a altera.
-    itens = [{"slot_id": s, "sn_final": sn} for s, sn in ((frota.BET.slot, "TROCA-BET"), (frota.BEI.slot, "TROCA-BEI"))]
+    # Acrescentar a posição da ELT ao pedido não a altera.
+    itens = [{"slot_id": s, "sn_final": sn} for s, sn in ((frota.ELT.slot, "TROCA-ELT"), (frota.ELE.slot, "TROCA-ELE"))]
     await client.post(f"{INV}/upload-xlsx/process", headers=enc["headers"], json={
         "aeronave_id": frota.anv, "itens": itens, "preview_token": previa["preview_token"]})
     bet = await criar_conta()
-    assert (await _get(client, bet, f"{INV}/{frota.anv}")).json()[0]["numero_serie"] == "SN-BET"
+    assert (await _get(client, bet, f"{INV}/{frota.anv}")).json()[0]["numero_serie"] == "SN-ELT"
 
 
 # ------------------------------------------------------------------ antecedência do aviso
@@ -297,8 +297,8 @@ async def test_aviso_do_tipo_de_controle_muda_a_situacao(client, db, criar_conta
 
     async def situacoes() -> set[str]:
         matriz = (await _get(client, bet, f"{VENC}/matriz")).json()["aeronaves"][0]
-        item = (await _get(client, bet, f"{VENC}/itens/{frota.BET.item}")).json()[0]
-        linhas = await vencimentos.listar_situacoes(db, ["BET"])
+        item = (await _get(client, bet, f"{VENC}/itens/{frota.ELT.item}")).json()[0]
+        linhas = await vencimentos.listar_situacoes(db, ["ELT"])
         return {matriz["slots"][0]["controles"][0]["status"], item["status"], *(x.status for x in linhas)}
 
     assert await situacoes() == {"OK"}
@@ -312,13 +312,13 @@ async def test_aviso_do_tipo_de_controle_muda_a_situacao(client, db, criar_conta
 
 
 async def test_situacoes_por_oficina(db, frota):
-    todas = await vencimentos.listar_situacoes(db, ("BET", "BEI"))
-    assert {x.oficina for x in todas} == {"BET", "BEI"}
-    assert {x.oficina for x in await vencimentos.listar_situacoes(db, ("BEI",))} == {"BEI"}
+    todas = await vencimentos.listar_situacoes(db, ("ELT", "ELE"))
+    assert {x.oficina for x in todas} == {"ELT", "ELE"}
+    assert {x.oficina for x in await vencimentos.listar_situacoes(db, ("ELE",))} == {"ELE"}
     assert await vencimentos.listar_situacoes(db, ()) == []
 
 
 async def test_oficina_inativa_nao_aparece_na_matriz(db, frota):
-    escopo = Escopo.montar(["BET"], administrador=True)
+    escopo = Escopo.montar(["ELT"], administrador=True)
     matriz = await vencimentos.montar_matriz_vencimentos(db, escopo)
-    assert {s["oficina"] for a in matriz["aeronaves"] for s in a["slots"]} == {"BET"}
+    assert {s["oficina"] for a in matriz["aeronaves"] for s in a["slots"]} == {"ELT"}

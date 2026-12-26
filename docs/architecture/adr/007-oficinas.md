@@ -4,7 +4,7 @@
 
 ## Contexto
 
-O SAA29 atende só a oficina de Eletrônica (BET). A de Elétrica (BEI) trabalha nas mesmas aeronaves, com efetivo, equipamentos e controles próprios, e vai entrar depois de um período de testes no servidor. Cada mantenedor só pode ver a própria oficina, inclusive pelo endereço, e o Encarregado hoje responde pelas duas. As respostas do responsável estão em [`plano_oficinas_bet_bei.md`](../../plano_oficinas_bet_bei.md).
+O SAA29 atende só a oficina de Eletrônica (ELT). A de Elétrica (ELE) trabalha nas mesmas aeronaves, com efetivo, equipamentos e controles próprios, e vai entrar depois de um período de testes no servidor. Cada mantenedor só pode ver a própria oficina, inclusive pelo endereço, e o Encarregado hoje responde pelas duas. As respostas do responsável estão em [`plano_oficinas_bet_bei.md`](../../plano_oficinas_bet_bei.md).
 
 ## Decisão
 
@@ -22,7 +22,7 @@ O SAA29 atende só a oficina de Eletrônica (BET). A de Elétrica (BEI) trabalha
 ## Alternativas descartadas
 
 - **Dois sistemas ou dois bancos:** duplicam a frota e os logins, e o Encarregado perde a visão das duas.
-- **Perfis por oficina (`MANTENEDOR_BEI`):** cada rota teria de rever a sua lista de perfis, e cada oficina nova multiplicaria os perfis.
+- **Perfis por oficina (`MANTENEDOR_ELE`):** cada rota teria de rever a sua lista de perfis, e cada oficina nova multiplicaria os perfis.
 - **Coluna de oficina na conta:** não cabe quem atua nas duas nem a consulta por janela.
 - **Filtro automático no ORM:** some do código de quem lê a consulta e filtraria também a situação da aeronave.
 

@@ -60,7 +60,7 @@ async function loadPanes() {
         body.innerHTML = '';
 
         if (panes.length === 0) {
-            body.innerHTML = `<tr><td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Nenhum registro encontrado.</td></tr>`;
+            body.innerHTML = `<tr><td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Nenhum registro encontrado.</td></tr>`;
             return;
         }
 
@@ -82,17 +82,19 @@ async function loadPanes() {
             
             // @ts-ignore
             const showAdminActions = pane.pode_atuar && (window.hasPermission ? window.hasPermission('ENCARREGADO') : false);
-            const etiquetas = etiquetasDaPane(pane);
+
+            const secoes = pane.oficinas.filter(s => Oficinas.ativas().some(o => o.sigla === s));
 
             const tr = document.createElement("tr");
             tr.style.borderBottom = "1px solid var(--border-color)";
             tr.dataset.id = pane.id;
-            if (etiquetas) Oficinas.faixa(tr, pane.oficinas);
+            if (etiquetasDaPane(pane)) Oficinas.faixa(tr, pane.oficinas);
             
             // @ts-ignore
             tr.innerHTML = `
                 <td style="padding: 1rem; font-weight: 500;">${escapeHtml(matriculaAeronave)}</td>
-                <td style="padding: 1rem; max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(pane.codigo)}">${etiquetas} ${escapeHtml(pane.descricao)}</td>
+                <td style="padding: 1rem; white-space: nowrap;">${Oficinas.etiquetas(secoes)}</td>
+                <td style="padding: 1rem; max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(pane.codigo)}">${escapeHtml(pane.descricao)}</td>
                 <td style="padding: 1rem;"><span class="badge ${badgeClass}" title="${escapeHtml(obsConclusao)}">${escapeHtml(statusName)}</span></td>
                 <td style="padding: 1rem; color: var(--text-secondary); font-size: 0.85rem;">${responsavelBadge}</td>
                 <td style="padding: 1rem; text-align: center; display: flex; gap: 0.5rem; justify-content: center;">
@@ -122,7 +124,7 @@ async function loadPanes() {
     } catch (e) {
         console.error("Erro na busca de panes:", e);
         // @ts-ignore
-        body.innerHTML = `<tr><td colspan="5" style="padding: 2rem; text-align: center; color: var(--status-danger);">Falha na comunicação com a API: ${escapeHtml(e.message)}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="6" style="padding: 2rem; text-align: center; color: var(--status-danger);">Falha na comunicação com a API: ${escapeHtml(e.message)}</td></tr>`;
     }
 }
 

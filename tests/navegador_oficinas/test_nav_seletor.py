@@ -21,12 +21,12 @@ def _alternar(pagina, texto: str) -> None:
 
 
 @pytest.mark.parametrize(("conta", "nome", "seletor", "proibidos"), [
-    ("t.mant.bet", "Eletrônica A-29", False, ("TESTE-BEI",)),
-    ("t.mant.bei", "Elétrica A-29", False, ("TESTE-BET",)),
+    ("t.mant.bet", "Eletrônica A-29", False, ("TESTE-ELE",)),
+    ("t.mant.bei", "Elétrica A-29", False, ("TESTE-ELT",)),
     ("t.consulta", "Eletrônica A-29", True, ()),
     ("t.inspetor", "Manutenção A-29", True, ()),
     ("t.enc", "Manutenção A-29", True, ()),
-    ("t.enc.bei", "Elétrica A-29", False, ("TESTE-BET",)),
+    ("t.enc.bei", "Elétrica A-29", False, ("TESTE-ELT",)),
     ("t.admin", "Manutenção A-29", True, ()),
 ])
 def test_cada_conta_em_todas_as_telas(abrir, conta, nome, seletor, proibidos):
@@ -45,15 +45,15 @@ def test_seletor_estreita_as_telas_e_volta_no_login(abrir, servidor, _sessoes):
     pagina = abrir("t.enc", "/panes")
     pagina.locator("#panes-table-body tr, tbody tr").first.wait_for()
     # Sem nenhuma marcada, aparece tudo.
-    assert pagina.locator(SELETOR).all_inner_texts() == ["BET", "BEI"] and _marcadas(pagina) == []
+    assert pagina.locator(SELETOR).all_inner_texts() == ["ELT", "ELE"] and _marcadas(pagina) == []
     texto = pagina.locator("main").inner_text()
-    assert "TESTE-BET" in texto and "TESTE-BEI" in texto
+    assert "TESTE-ELT" in texto and "TESTE-ELE" in texto
     _foto(pagina, "seletor_nenhuma")
-    _alternar(pagina, "BEI")
-    assert _marcadas(pagina) == ["BEI"]
+    _alternar(pagina, "ELE")
+    assert _marcadas(pagina) == ["ELE"]
     assert pagina.locator("#nome-sistema").inner_text() == "Elétrica A-29"
     texto = pagina.locator("main").inner_text()
-    assert "TESTE-BEI" in texto and "TESTE-CONJUNTO" in texto and "TESTE-BET" not in texto
+    assert "TESTE-ELE" in texto and "TESTE-CONJUNTO" in texto and "TESTE-ELT" not in texto
     _foto(pagina, "seletor_bei")
 
     # Vale para as outras telas até sair.
@@ -61,16 +61,16 @@ def test_seletor_estreita_as_telas_e_volta_no_login(abrir, servidor, _sessoes):
         pagina.goto(servidor + tela)
         pagina.wait_for_load_state("networkidle")
         texto = pagina.locator("main").inner_text()
-        assert "TESTE-BEI" in texto and "TESTE-BET" not in texto, tela
+        assert "TESTE-ELE" in texto and "TESTE-ELT" not in texto, tela
     # No dashboard, etiqueta de oficina só com mais de uma à vista.
     assert pagina.locator("#inspecoes-list .chip").count() > 0
     assert pagina.locator("main .oficina-pill").count() == 0
-    _alternar(pagina, "BET")
-    assert _marcadas(pagina) == ["BET", "BEI"]
+    _alternar(pagina, "ELT")
+    assert _marcadas(pagina) == ["ELT", "ELE"]
     assert pagina.locator("#nome-sistema").inner_text() == "Manutenção A-29"
     assert pagina.locator("#inspecoes-list .oficina-pill").count() > 0
     _foto(pagina, "seletor_todas")
-    _alternar(pagina, "BET")
+    _alternar(pagina, "ELT")
 
     # Onde nada é filtrado, o seletor não aparece.
     pagina.goto(servidor + "/efetivo")
@@ -78,9 +78,9 @@ def test_seletor_estreita_as_telas_e_volta_no_login(abrir, servidor, _sessoes):
     assert pagina.locator("#nome-sistema").inner_text() == "Manutenção A-29"
 
     pagina.goto(servidor + "/panes")
-    _alternar(pagina, "BEI")
-    assert _marcadas(pagina) == [] and "TESTE-BET" in pagina.locator("main").inner_text()
-    _alternar(pagina, "BET")
+    _alternar(pagina, "ELE")
+    assert _marcadas(pagina) == [] and "TESTE-ELT" in pagina.locator("main").inner_text()
+    _alternar(pagina, "ELT")
     _sessoes.pop("t.enc")  # sair encerra a sessão que os outros testes reaproveitariam
     pagina.click("#logout-btn")
     pagina.wait_for_url("**/login*")
@@ -101,25 +101,25 @@ def test_efetivo_hoje_segue_as_pills(abrir):
         pagina.locator("#efetivo-lista .efetivo-situacao").first.wait_for()
         return pagina.locator("#efetivo-lista").inner_text()
 
-    bet, bei, das_duas = "TESTE Mantenedor BET", "TESTE Mantenedor BEI", "TESTE Inspetor das duas"
+    bet, bei, das_duas = "TESTE Mantenedor ELT", "TESTE Mantenedor ELE", "TESTE Inspetor das duas"
     assert all(n in nomes() for n in (bet, bei, das_duas))
-    _alternar(pagina, "BET")
+    _alternar(pagina, "ELT")
     assert bet in nomes() and das_duas in nomes() and bei not in nomes()
     total = pagina.locator("#efetivo-lista li").count()
     assert pagina.locator("#efetivo-total").inner_text().endswith(f"de {total} disponíveis")
-    _alternar(pagina, "BEI")
+    _alternar(pagina, "ELE")
     assert all(n in nomes() for n in (bet, bei, das_duas))
-    _alternar(pagina, "BET")
+    _alternar(pagina, "ELT")
     assert bei in nomes() and das_duas in nomes() and bet not in nomes()
 
 
 def test_consulta_de_uma_janela_so_mostra_o_seletor_nela(abrir, servidor):
-    """t.consulta vê todas as janelas da BEI; aqui, a sessão guardada fica só com Panes."""
+    """t.consulta vê todas as janelas da ELE; aqui, a sessão guardada fica só com Panes."""
     pagina = abrir("t.consulta", "/panes")
     pagina.wait_for_load_state("networkidle")
     visto = pagina.evaluate("""() => {
         const s = JSON.parse(localStorage.getItem("saa29_user"));
-        s.consultas = [{oficina: "BEI", janela: "PANES"}];
+        s.consultas = [{oficina: "ELE", janela: "PANES"}];
         localStorage.setItem("saa29_user", JSON.stringify(s));
         const seletor = document.getElementById("seletor-oficina");
         return ["PANES", "PEDIDOS", ""].map((j) => { seletor.dataset.janela = j; Oficinas.montarBarra(); return !seletor.hidden; });
@@ -149,12 +149,13 @@ def test_administrador_desativa_e_ativa_a_eletrica(abrir, servidor):
         assert admin.locator("#nome-sistema").inner_text() == "Eletrônica A-29"
         enc = abrir("t.enc", "/panes")
         enc.wait_for_load_state("networkidle")
-        assert enc.locator("#seletor-oficina").is_hidden() and enc.locator(".oficina-pill").count() == 0
+        assert enc.locator("#seletor-oficina").is_hidden()
+        assert set(enc.locator(".oficina-pill").all_inner_texts()) == {"ELT"}  # só na coluna Seção
         assert enc.locator("#nome-sistema").inner_text() == "Eletrônica A-29"
-        assert "TESTE-BEI" not in enc.locator("main").inner_text()
+        assert "TESTE-ELE" not in enc.locator("main").inner_text()
     finally:
         linha.locator("button").click()
         admin.locator(".toast", has_text="Oficina Elétrica ativada").wait_for()
     enc.reload()
     enc.wait_for_load_state("networkidle")
-    assert "TESTE-BEI" in enc.locator("main").inner_text() and enc.locator("#seletor-oficina").is_visible()
+    assert "TESTE-ELE" in enc.locator("main").inner_text() and enc.locator("#seletor-oficina").is_visible()

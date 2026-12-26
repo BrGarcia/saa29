@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.oficinas.models import Oficina
 
 OFICINAS = (
-    {"sigla": "BET", "nome": "Eletrônica", "ativa": True, "ordem": 1},
-    {"sigla": "BEI", "nome": "Elétrica", "ativa": False, "ordem": 2},
+    {"sigla": "ELT", "nome": "Eletrônica", "ativa": True, "ordem": 1},
+    {"sigla": "ELE", "nome": "Elétrica", "ativa": False, "ordem": 2},
 )
 
 

@@ -17,7 +17,7 @@ from app.modules.panes import service as panes
 from app.modules.panes.schemas import PaneCreate
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusAeronave as S
-from tests.apoio import BET
+from tests.apoio import ELT
 
 
 @pytest.fixture
@@ -40,7 +40,7 @@ async def aeronave(db: AsyncSession) -> Aeronave:
 
 
 async def _abrir_pane(db, aeronave, usuario):
-    return await panes.criar_pane(db, PaneCreate(aeronave_id=aeronave.id, descricao="Teste"), usuario.id, BET)
+    return await panes.criar_pane(db, PaneCreate(aeronave_id=aeronave.id, descricao="Teste"), usuario.id, ELT)
 
 
 async def _abrir_inspecao(db, aeronave, usuario) -> Inspecao:
@@ -103,12 +103,12 @@ async def test_disponivel_com_pane_aberta_vale_ate_nova_pane(db: AsyncSession, a
     assert aeronave.status == S.INDISPONIVEL
 
     await _definir(db, aeronave, S.DISPONIVEL)
-    await panes.concluir_pane(db, primeira.id, usuario.id, "Feito", BET)
+    await panes.concluir_pane(db, primeira.id, usuario.id, "Feito", ELT)
     assert aeronave.status == S.DISPONIVEL, "concluir uma pane não desfaz a liberação"
 
-    await panes.excluir_pane(db, segunda.id, BET)
+    await panes.excluir_pane(db, segunda.id, ELT)
     assert aeronave.status == S.DISPONIVEL
-    await panes.restaurar_pane(db, segunda.id, BET)
+    await panes.restaurar_pane(db, segunda.id, ELT)
     assert aeronave.status == S.INDISPONIVEL
 
     await _definir(db, aeronave, S.DISPONIVEL)
@@ -120,10 +120,10 @@ async def test_disponivel_com_pane_aberta_vale_ate_nova_pane(db: AsyncSession, a
 async def test_restaurar_pane_resolvida_nao_indisponibiliza(db: AsyncSession, aeronave: Aeronave, usuario: Usuario):
     resolvida = await _abrir_pane(db, aeronave, usuario)
     await _abrir_pane(db, aeronave, usuario)
-    await panes.concluir_pane(db, resolvida.id, usuario.id, "Feito", BET)
-    await panes.excluir_pane(db, resolvida.id, BET)
+    await panes.concluir_pane(db, resolvida.id, usuario.id, "Feito", ELT)
+    await panes.excluir_pane(db, resolvida.id, ELT)
     await _definir(db, aeronave, S.DISPONIVEL)
-    await panes.restaurar_pane(db, resolvida.id, BET)
+    await panes.restaurar_pane(db, resolvida.id, ELT)
     assert aeronave.status == S.DISPONIVEL
 
 

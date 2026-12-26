@@ -35,7 +35,7 @@ async def preparar():
         ):
             s.add(Usuario(nome=nome, posto="3S", funcao=funcao, username=nome,
                           trigrama=nome[:3].upper(), senha_hash=hash_senha("%s"),
-                          vinculos_oficina=[UsuarioOficina(oficina="BET")]))
+                          vinculos_oficina=[UsuarioOficina(oficina="ELT")]))
         s.add(SistemaAta(codigo="34", descricao="Navegação"))
         s.add_all(Aeronave(serial_number=m, matricula=m, modelo="A-29") for m in ("5900", "5901"))
         await s.commit()

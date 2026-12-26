@@ -116,7 +116,7 @@ async def _abrir(
 
 
 def _proximo_codigo(oficina: str, ano: int):
-    """Código 001/BET/27, calculado dentro do próprio INSERT.
+    """Código 001/ELT/27, calculado dentro do próprio INSERT.
 
     O SQLite só tem um escritor por vez, e o INSERT lê a sequência já com a trava:
     duas aberturas ao mesmo tempo não repetem número. O CAST lê os dígitos do começo.

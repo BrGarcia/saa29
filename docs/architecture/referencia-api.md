@@ -57,7 +57,7 @@ Base: `/auth`
 
 - Criar e editar usuário aceitam `oficinas` (onde atua) e `consultas` (`[{oficina, janela}]`). Com mais de uma oficina ativa, `oficinas` é obrigatório ao criar.
 
-**Acesso por oficina.** O registro de outra oficina responde `404`; quem só consulta recebe `403` ao alterar. As listas aceitam `?oficina=BET`, que pode repetir (`?oficina=BET&oficina=BEI`) e só estreita o resultado ([ADR-007](adr/007-oficinas.md)).
+**Acesso por oficina.** O registro de outra oficina responde `404`; quem só consulta recebe `403` ao alterar. As listas aceitam `?oficina=ELT`, que pode repetir (`?oficina=ELT&oficina=ELE`) e só estreita o resultado ([ADR-007](adr/007-oficinas.md)).
 
 ## 3. Efetivo (indisponibilidades)
 
@@ -223,7 +223,7 @@ Base: `/inspecoes`
 - `PUT /inspecoes/tarefas/{tarefa_id}` atualiza a execução; a primeira tarefa resolvida leva a inspeção a `EM_ANDAMENTO`.
 - `executado_por_id` é opcional e vale o usuário da sessão. Quem registrou aparece em `lancado_por`. O executor precisa atuar na oficina da tarefa.
 - **Oficinas:** toda inspeção aparece para todas as oficinas, mas `tarefas` traz só as que a pessoa vê. `partes` lista as oficinas da inspeção: `finalizada_em`, `finalizada_por` e, para quem vê, `total_tarefas` e `tarefas_concluidas`.
-- `POST /inspecoes/` recebe `oficinas`; com uma só ativa, pode faltar. `POST .../finalizar` recebe `{"oficina": "BET"}`, dispensável para quem atua em uma só. A última a finalizar encerra a inspeção.
+- `POST /inspecoes/` recebe `oficinas`; com uma só ativa, pode faltar. `POST .../finalizar` recebe `{"oficina": "ELT"}`, dispensável para quem atua em uma só. A última a finalizar encerra a inspeção.
 - `pdf` e `checklist` são de uma oficina por vez. Quem vê mais de uma informa `?oficina=`; sem isso, `409`.
 
 ## 9. Calendário

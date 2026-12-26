@@ -21,6 +21,8 @@ let isAdmin = false;
 
 // A especialidade é a formação do militar; a oficina é onde ele trabalha.
 const ESPECIALIDADES = { BET: "BET - Eletrônica", BEI: "BEI - Eletricidade e Instrumentos" };
+/** @type {Record<string, string>} */
+const OFICINA_DA_ESPECIALIDADE = { BET: "ELT", BEI: "ELE" };
 
 /**
  * @param {HTMLSelectElement | null} select
@@ -549,7 +551,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // A especialidade sugere a oficina da conta nova; quem cadastra pode trocar.
     document.getElementById('espInput')?.addEventListener('change', (e) => {
-        const sigla = /** @type {HTMLSelectElement} */ (e.target).value;
+        const sigla = OFICINA_DA_ESPECIALIDADE[/** @type {HTMLSelectElement} */ (e.target).value];
         if (Oficinas.ativas().some((o) => o.sigla === sigla)) montarAcesso("acessoNovo", [sigla], []);
     });
 

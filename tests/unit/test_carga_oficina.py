@@ -54,7 +54,7 @@ PANES = [
 ]
 
 
-def _planilha(arquivo: Path, abas: dict[str, list], oficina: str = "BEI") -> Path:
+def _planilha(arquivo: Path, abas: dict[str, list], oficina: str = "ELE") -> Path:
     """No formato dos modelos: título, contagem, cabeçalho na linha 3, exemplo na 4 e dados a partir da 5."""
     campos = ABAS_PANES if "PANES" in abas else ABAS_INVENTARIO
     livro = Workbook()
@@ -87,7 +87,7 @@ def _com(aba: str, linha: int, **mudancas) -> dict[str, list]:
 
 @pytest.fixture
 def planilhas(tmp_path):
-    def _ler(inventario=None, panes=None, oficina="BEI"):
+    def _ler(inventario=None, panes=None, oficina="ELE"):
         arquivos = []
         if inventario:
             arquivos.append(_planilha(tmp_path / "inventario.xlsx", inventario, oficina))
@@ -113,7 +113,7 @@ async def autor(db, criar_conta) -> Usuario:
 
 def test_planilha_certa_e_lida_sem_o_exemplo(planilhas):
     (p,) = planilhas(INVENTARIO)
-    assert not p.erros and p.oficina == "BEI"
+    assert not p.erros and p.oficina == "ELE"
     assert [e.pn for e in p.abas["EQUIPAMENTOS"]] == ["BAT-100-01", "GER-7"]
     assert p.abas["INVENTÁRIO"][0].linha == 5 and p.abas["INVENTÁRIO"][0].instalacao == date(2025, 3, 10)
 
@@ -201,7 +201,7 @@ def test_o_programa_entende_os_modelos_vazios(nome):
     if not arquivo.is_file():
         pytest.skip("modelo não está neste computador")
     p = ler(arquivo)
-    assert not p.erros and p.oficina == "BEI"
+    assert not p.erros and p.oficina == "ELE"
     assert {aba: len(linhas) for aba, linhas in p.abas.items() if linhas} in ({}, {"TIPOS": 5})
 
 
@@ -228,13 +228,13 @@ async def test_carga_do_inventario_com_a_oficina_inativa(db, planilhas, autor):
     instalacoes = (await db.scalars(select(Instalacao))).all()
     assert {i.data_instalacao for i in instalacoes} == {date(2025, 3, 10), HOJE}
     assert all(i.usuario_id is None for i in instalacoes)
-    assert set(await db.scalars(select(ModeloEquipamento.oficina))) == {"BEI"}
+    assert set(await db.scalars(select(ModeloEquipamento.oficina))) == {"ELE"}
 
 
 async def test_nada_da_carga_vai_para_a_ciencia(db, planilhas, autor):
     await carregar(db, planilhas(INVENTARIO, PANES), autor)
     for categoria in CategoriaCiencia:
-        assert await encarregado._contar_pendentes(db, categoria, ("BEI",)) == 0, categoria
+        assert await encarregado._contar_pendentes(db, categoria, ("ELE",)) == 0, categoria
 
 
 async def test_repetir_a_carga_nao_duplica(db, planilhas, autor):
@@ -251,14 +251,14 @@ async def test_item_sem_data_de_controle_e_avisado(db, planilhas, autor):
 
 
 async def test_pn_da_outra_oficina_so_muda_com_ordem(db, planilhas, autor):
-    modelo = ModeloEquipamento(part_number="GER-7", nome_generico="GERADOR", oficina="BET")
-    equivalente = ModeloEquipamento(part_number="GER-8", nome_generico="GERADOR", oficina="BET")
+    modelo = ModeloEquipamento(part_number="GER-7", nome_generico="GERADOR", oficina="ELT")
+    equivalente = ModeloEquipamento(part_number="GER-8", nome_generico="GERADOR", oficina="ELT")
     db.add_all([modelo, equivalente])
     await db.flush()
     r = await carregar(db, planilhas(INVENTARIO), autor)
-    assert len(r.erros) == 1 and "o P/N GER-7 é da BET" in r.erros[0] and "--transferir GER-7" in r.erros[0]
+    assert len(r.erros) == 1 and "o P/N GER-7 é da ELT" in r.erros[0] and "--transferir GER-7" in r.erros[0]
     r = await carregar(db, planilhas(INVENTARIO), autor, frozenset({"GER-7"}))
-    assert not r.erros and r.novos["P/N que mudam de oficina"] == 2 and modelo.oficina == equivalente.oficina == "BEI"
+    assert not r.erros and r.novos["P/N que mudam de oficina"] == 2 and modelo.oficina == equivalente.oficina == "ELE"
     assert [a for a in r.avisos if "GER-8" in a]
 
 
@@ -288,7 +288,7 @@ async def test_intervalo_diferente_do_sistema_e_erro(db, planilhas, autor):
 
 
 async def test_posicao_que_ja_existe_em_outra_oficina(db, planilhas, autor):
-    radio = ModeloEquipamento(part_number="RAD-1", nome_generico="RÁDIO", oficina="BET")
+    radio = ModeloEquipamento(part_number="RAD-1", nome_generico="RÁDIO", oficina="ELT")
     db.add(radio)
     await db.flush()
     db.add(SlotInventario(nome_posicao="Gerador", sistema="CES", posicao_xlsx="GE", modelo_id=radio.id))
@@ -301,17 +301,17 @@ async def test_posicao_que_ja_existe_em_outra_oficina(db, planilhas, autor):
 
 async def test_panes_antigas_numeradas_por_ano_e_data(db, planilhas, autor):
     db.add(Pane(
-        codigo="001/BET/24", oficina_origem="BET", aeronave_id=await db.scalar(select(Aeronave.id).limit(1)),
-        descricao="Da Eletrônica", criado_por_id=autor.id, status="RESOLVIDA", oficina_resolveu="BET"))
+        codigo="001/ELT/24", oficina_origem="ELT", aeronave_id=await db.scalar(select(Aeronave.id).limit(1)),
+        descricao="Da Eletrônica", criado_por_id=autor.id, status="RESOLVIDA", oficina_resolveu="ELT"))
     antes = dict((await db.execute(select(Aeronave.matricula, Aeronave.status))).all())
     r = await carregar(db, planilhas(panes=PANES), autor)
     assert not r.erros and r.novos == Counter({"panes": 4})
 
-    panes = {p.descricao: p for p in await db.scalars(select(Pane).where(Pane.oficina_origem == "BEI"))}
+    panes = {p.descricao: p for p in await db.scalars(select(Pane).where(Pane.oficina_origem == "ELE"))}
     assert {d: p.codigo for d, p in panes.items()} == {
-        "Tomada solta": "001/BEI/24", "Gerador sem tensão": "002/BEI/24",
-        "Bateria fraca": "001/BEI/25", "Farol apagado": "002/BEI/25"}
-    assert all(p.status == "RESOLVIDA" and p.oficina_resolveu == "BEI" and p.criado_por_id == autor.id for p in panes.values())
+        "Tomada solta": "001/ELE/24", "Gerador sem tensão": "002/ELE/24",
+        "Bateria fraca": "001/ELE/25", "Farol apagado": "002/ELE/25"}
+    assert all(p.status == "RESOLVIDA" and p.oficina_resolveu == "ELE" and p.criado_por_id == autor.id for p in panes.values())
     gerador = panes["Gerador sem tensão"]
     assert para_local(gerador.data_abertura).date() == date(2024, 12, 30)
     assert gerador.observacao_conclusao == "Regulador trocado" and gerador.concluido_por_id is None
@@ -321,14 +321,14 @@ async def test_panes_antigas_numeradas_por_ano_e_data(db, planilhas, autor):
 
 
 async def test_quem_resolveu_so_vira_conta_na_mesma_oficina(db, planilhas, autor, criar_conta):
-    da_bet, da_bei = (await criar_conta(atua=("BET",)))["usuario"], (await criar_conta(atua=("BEI",)))["usuario"]
+    da_bet, da_bei = (await criar_conta(atua=("ELT",)))["usuario"], (await criar_conta(atua=("ELE",)))["usuario"]
     da_bet.trigrama, da_bei.trigrama = "ABC", "XYZ"
     await db.flush()
     await carregar(db, planilhas(panes=PANES), autor)
     panes = {p.descricao: p for p in await db.scalars(select(Pane))}
     assert panes["Farol apagado"].concluido_por_id == da_bei.id
     assert panes["Farol apagado"].comentarios == "Carga inicial."
-    assert panes["Gerador sem tensão"].concluido_por_id is None  # o ABC da BET é outra pessoa
+    assert panes["Gerador sem tensão"].concluido_por_id is None  # o ABC da ELT é outra pessoa
 
 
 async def test_aeronave_e_ata_desconhecidas(db, planilhas, autor):
@@ -340,7 +340,7 @@ async def test_aeronave_e_ata_desconhecidas(db, planilhas, autor):
 
 async def test_planilhas_de_oficinas_ou_modelos_trocados(db, tmp_path, autor):
     bei = ler(_planilha(tmp_path / "a.xlsx", {"PANES": PANES}))
-    bet = ler(_planilha(tmp_path / "b.xlsx", INVENTARIO, "BET"))
+    bet = ler(_planilha(tmp_path / "b.xlsx", INVENTARIO, "ELT"))
     nenhuma = ler(_planilha(tmp_path / "c.xlsx", {"PANES": PANES}, "XYZ"))
     for conjunto, mensagem in (([bei, bet], "oficinas diferentes"), ([bei, bei], "mesmo modelo"), ([nenhuma], "não existe")):
         with pytest.raises(CargaError, match=mensagem):
@@ -349,10 +349,10 @@ async def test_planilhas_de_oficinas_ou_modelos_trocados(db, tmp_path, autor):
 
 async def test_depois_de_ativada_a_eletronica_nao_ve_o_que_entrou(client, db, planilhas, autor, criar_conta):
     await carregar(db, planilhas(INVENTARIO, PANES), autor)
-    await db.execute(update(Oficina).where(Oficina.sigla == "BEI").values(ativa=True))
+    await db.execute(update(Oficina).where(Oficina.sigla == "ELE").values(ativa=True))
     await db.commit()
-    bet, bei = await criar_conta(atua=("BET",)), await criar_conta(atua=("BEI",))
-    for rota, trecho in (("/panes/", "BEI/2"), ("/vencimentos/matriz", "BATERIA"), ("/equipamentos/", "GER-7")):
+    bet, bei = await criar_conta(atua=("ELT",)), await criar_conta(atua=("ELE",))
+    for rota, trecho in (("/panes/", "ELE/2"), ("/vencimentos/matriz", "BATERIA"), ("/equipamentos/", "GER-7")):
         assert trecho in (await client.get(rota, headers=bei["headers"])).text, rota
         assert trecho not in (await client.get(rota, headers=bet["headers"])).text, rota
 
@@ -369,13 +369,13 @@ async def banco(tmp_path, monkeypatch):
     config.get_settings.cache_clear()
     await database.create_all_tables()
     async with database.get_session_factory()() as db:
-        db.add_all([Oficina(sigla="BET", nome="Eletrônica", ativa=True, ordem=1), Oficina(sigla="BEI", nome="Elétrica", ordem=2)])
+        db.add_all([Oficina(sigla="ELT", nome="Eletrônica", ativa=True, ordem=1), Oficina(sigla="ELE", nome="Elétrica", ordem=2)])
         db.add_all(Aeronave(matricula=m, serial_number=m, modelo="A-29B") for m in ("5902", "5905"))
         db.add_all([SistemaAta(codigo="24", descricao="ELÉTRICO"), SistemaAta(codigo="33", descricao="ILUMINAÇÃO")])
         await db.flush()
         db.add(Usuario(
             nome="Quem carrega", posto="Sgt", especialidade="BET", funcao="ADMINISTRADOR", username="carga",
-            senha_hash="x", vinculos_oficina=[UsuarioOficina(oficina="BET")]))  # noqa: S106
+            senha_hash="x", vinculos_oficina=[UsuarioOficina(oficina="ELT")]))  # noqa: S106
         await db.commit()
     await database.dispose_engine()
     monkeypatch.setattr(database, "_AsyncSessionLocal", None)

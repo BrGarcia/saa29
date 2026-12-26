@@ -96,14 +96,14 @@ TestSessionLocal = async_sessionmaker(
 
 @event.listens_for(TestSessionLocal.class_.sync_session_class, "before_flush")
 def _usuario_de_teste_atua_na_bet(session, *_):
-    """Usuário criado direto no banco, sem dizer a oficina, atua na BET.
+    """Usuário criado direto no banco, sem dizer a oficina, atua na ELT.
 
     Vale só para a suíte: na aplicação, a conta sem oficina é recusada. Para outra
     oficina, use a fixture `criar_conta` ou informe `vinculos_oficina`.
     """
     for objeto in session.new:
         if isinstance(objeto, Usuario) and not objeto.vinculos_oficina:
-            objeto.vinculos_oficina = [UsuarioOficina(oficina="BET")]
+            objeto.vinculos_oficina = [UsuarioOficina(oficina="ELT")]
 
 
 # Segundos de tolerância entre o fim da suíte e o encerramento do processo.
@@ -162,7 +162,7 @@ async def criar_tabelas():
     """Cria todas as tabelas antes da sessão e derruba ao final."""
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # As mesmas oficinas do sistema: BET ativa e BEI inativa (ADR-007).
+        # As mesmas oficinas do sistema: ELT ativa e ELE inativa (ADR-007).
         await conn.execute(insert(Oficina), [dict(o) for o in OFICINAS])
     yield
     async with test_engine.begin() as conn:
@@ -253,7 +253,7 @@ async def client(db: AsyncSession) -> AsyncClient:
 @pytest_asyncio.fixture
 async def bei_ativa(db: AsyncSession) -> None:
     """Liga a Elétrica só neste teste."""
-    await db.execute(update(Oficina).where(Oficina.sigla == "BEI").values(ativa=True))
+    await db.execute(update(Oficina).where(Oficina.sigla == "ELE").values(ativa=True))
     await db.commit()  # fecha só o savepoint do teste; uma recusa da API não desfaz
 
 
@@ -264,7 +264,7 @@ async def criar_conta(db: AsyncSession):
     `consultas` são pares (oficina, janela). Depois de uma recusa da API, use `id`: o
     rollback descarrega os objetos do banco.
     """
-    async def _criar(funcao: str = "MANTENEDOR", atua: tuple = ("BET",), consultas: tuple = ()) -> dict:
+    async def _criar(funcao: str = "MANTENEDOR", atua: tuple = ("ELT",), consultas: tuple = ()) -> dict:
         marca = uuid.uuid4().hex[:8]
         usuario = Usuario(
             nome=f"{funcao.title()} {'/'.join(atua)} {marca}", posto="Sgt", especialidade=atua[0], funcao=funcao,

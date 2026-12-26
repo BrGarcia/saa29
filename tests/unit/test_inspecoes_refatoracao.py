@@ -23,7 +23,7 @@ from app.modules.auth.models import Usuario
 from app.modules.auth.security import hash_senha
 from app.modules.inspecoes import schemas, service
 from app.modules.panes.models import Pane
-from tests.apoio import BET, cartoes, nova_pane
+from tests.apoio import ELT, cartoes, nova_pane
 from app.shared.core.enums import StatusAeronave, StatusPane, StatusTarefaInspecao
 
 
@@ -66,12 +66,12 @@ async def criar_tipo_com_tarefas(db: AsyncSession, obrigatorias: int = 1):
     tarefas = []
     for idx in range(obrigatorias):
         catalogo = await service.criar_tarefa_catalogo(
-            db, schemas.TarefaCatalogoCreate(titulo=f"Tarefa {idx + 1}", sistema="AVI", ativa=True), escopo=BET
+            db, schemas.TarefaCatalogoCreate(titulo=f"Tarefa {idx + 1}", sistema="AVI", ativa=True), escopo=ELT
         )
         tarefa = await service.criar_tarefa_template(
             db, tipo.id,
             schemas.TarefaTemplateCreate(tarefa_catalogo_id=catalogo.id, ordem=idx + 1, obrigatoria=True),
-            escopo=BET,
+            escopo=ELT,
         )
         tarefas.append(tarefa)
     return tipo, tarefas
@@ -107,7 +107,7 @@ async def test_concluir_inspecao_com_pane_aberta_mantem_aeronave_indisponivel(db
         db,
         schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id]),
         usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
     await _criar_pane_aberta(db, aeronave.id, usuario.id)
 
@@ -116,9 +116,9 @@ async def test_concluir_inspecao_com_pane_aberta_mantem_aeronave_indisponivel(db
         db, tarefa.id,
         schemas.InspecaoTarefaUpdate(status=StatusTarefaInspecao.CONCLUIDA),
         usuario_padrao_id=usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
-    await service.finalizar_inspecao(db, inspecao.id, usuario.id, escopo=BET)
+    await service.finalizar_inspecao(db, inspecao.id, usuario.id, escopo=ELT)
 
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.INDISPONIVEL
@@ -134,12 +134,12 @@ async def test_cancelar_inspecao_sem_pendencias_retorna_aeronave_disponivel(db: 
         db,
         schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id]),
         usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.INSPECAO
 
-    await service.cancelar_inspecao(db, inspecao.id, usuario.id, escopo=BET)
+    await service.cancelar_inspecao(db, inspecao.id, usuario.id, escopo=ELT)
 
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.DISPONIVEL
@@ -158,11 +158,11 @@ async def test_cancelar_inspecao_com_pane_aberta_mantem_indisponivel(db: AsyncSe
         db,
         schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo.id]),
         usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
     await _criar_pane_aberta(db, aeronave.id, usuario.id)
 
-    await service.cancelar_inspecao(db, inspecao.id, usuario.id, escopo=BET)
+    await service.cancelar_inspecao(db, inspecao.id, usuario.id, escopo=ELT)
 
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.INDISPONIVEL
@@ -179,10 +179,10 @@ async def test_concluir_inspecao_mantem_status_inspecao_se_outra_ativa(db: Async
     tipo2, _ = await criar_tipo_com_tarefas(db, obrigatorias=1)
 
     insp1 = await service.abrir_inspecao(
-        db, schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo1.id]), usuario.id, escopo=BET
+        db, schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo1.id]), usuario.id, escopo=ELT
     )
     await service.abrir_inspecao(
-        db, schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo2.id]), usuario.id, escopo=BET
+        db, schemas.InspecaoCreate(aeronave_id=aeronave.id, tipos_inspecao_ids=[tipo2.id]), usuario.id, escopo=ELT
     )
 
     tarefa = (await cartoes(db, insp1))[0]
@@ -190,9 +190,9 @@ async def test_concluir_inspecao_mantem_status_inspecao_se_outra_ativa(db: Async
         db, tarefa.id,
         schemas.InspecaoTarefaUpdate(status=StatusTarefaInspecao.CONCLUIDA),
         usuario_padrao_id=usuario.id,
-        escopo=BET,
+        escopo=ELT,
     )
-    await service.finalizar_inspecao(db, insp1.id, usuario.id, escopo=BET)
+    await service.finalizar_inspecao(db, insp1.id, usuario.id, escopo=ELT)
 
     await db.refresh(aeronave)
     assert aeronave.status == StatusAeronave.INSPECAO

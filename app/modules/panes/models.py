@@ -63,7 +63,7 @@ class Pane(Base):
         String(20),
         nullable=False,
         unique=True,
-        comment="001/BET/27: sequência por oficina de origem e por ano. Não muda",
+        comment="001/ELT/27: sequência por oficina de origem e por ano. Não muda",
     )
     oficina_origem: Mapped[str] = mapped_column(
         ForeignKey("oficinas.sigla", ondelete="RESTRICT"),

@@ -3,7 +3,7 @@
 /**
  * static/js/oficinas.js
  * O que as telas precisam saber das oficinas (ADR-007): em quais a pessoa atua,
- * quais só consulta e as etiquetas BET e BEI. Isto só decide o que mostrar; quem
+ * quais só consulta e as etiquetas ELT e ELE. Isto só decide o que mostrar; quem
  * barra o acesso é o servidor.
  *
  * Com uma só oficina ativa, nada de oficina aparece nas telas.

@@ -8,19 +8,19 @@ from app.modules.panes.models import Pane, PaneOficina
 from app.shared.core.escopo import Escopo
 
 # Quem atua só na Eletrônica, com só ela ativa: o sistema como ele é hoje.
-BET = Escopo.montar(["BET"], atua=["BET"])
+ELT = Escopo.montar(["ELT"], atua=["ELT"])
 
 _numero = itertools.count(1)
 
 
 async def cartoes(db, inspecao: Inspecao) -> list[InspecaoTarefa]:
-    """Os da BET. `inspecao.tarefas` não é usada: traz os de todas as oficinas."""
-    return await inspecoes.listar_cartoes(db, inspecao.id, BET)
+    """Os da ELT. `inspecao.tarefas` não é usada: traz os de todas as oficinas."""
+    return await inspecoes.listar_cartoes(db, inspecao.id, ELT)
 
 
 def nova_pane(*oficinas: str, **campos) -> Pane:
-    """Pane pronta para o banco, com a BET se nenhuma oficina for dita. A primeira é a de origem."""
-    oficinas = oficinas or ("BET",)
+    """Pane pronta para o banco, com a ELT se nenhuma oficina for dita. A primeira é a de origem."""
+    oficinas = oficinas or ("ELT",)
     if campos.get("status") == "RESOLVIDA":
         campos.setdefault("oficina_resolveu", oficinas[0])
     return Pane(

@@ -1,5 +1,7 @@
 # Duas oficinas no SAA29: BET (Eletrônica) e BEI (Elétrica)
 
+> **Siglas:** este plano usa BET e BEI para as oficinas. Em 25/12/2026 elas passaram a ELT (Eletrônica) e ELE (Elétrica); BET e BEI ficaram só como especialidade do militar.
+
 A mudança cabe no sistema atual, com uma aplicação, um banco e um login. A oficina vira um cadastro, cada conta diz em quais oficinas o militar atua, e o servidor filtra tudo por isso. O sistema é construído inteiro para as duas, vai ao servidor só com a Eletrônica e recebe a Elétrica depois do período de testes.
 
 As seções 1 a 7 seguem as suas respostas aos 41 itens, dadas em 24/12/2026. O plano continua aberto a mudanças depois da entrevista com o efetivo da Elétrica (item 41).

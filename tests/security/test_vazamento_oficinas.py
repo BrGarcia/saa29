@@ -1,6 +1,6 @@
 """
 Varredura de comportamento das duas oficinas (ADR-007): chama toda rota filtrada como quem é
-da outra oficina. Nenhuma resposta traz o texto TESTE-BET ou TESTE-BEI da vizinha, abrir um
+da outra oficina. Nenhuma resposta traz o texto TESTE-ELT ou TESTE-ELE da vizinha, abrir um
 registro dela responde o mesmo que um que não existe e nenhuma gravação muda o banco.
 
 Rota nova que use o escopo e não esteja em uma das tabelas daqui reprova.
@@ -141,7 +141,7 @@ async def cenario(db, bei_ativa, criar_conta):
         Aeronave(serial_number=f"SN-VAZ-{n}", matricula=f"590{n}", modelo="A-29", status="DISPONIVEL") for n in (1, 2, 3, 4)]
     db.add_all(aeronaves)
     await db.flush()
-    enc = (await criar_conta("ENCARREGADO", atua=("BET", "BEI")))["usuario"]
+    enc = (await criar_conta("ENCARREGADO", atua=("ELT", "ELE")))["usuario"]
     contas = {"t.mant.bet": enc, "t.mant.bei": enc, "t.enc": enc}
     await criar_panes(db, contas, aeronaves[0])
     await criar_equipamentos(db, aeronaves[0], enc)
@@ -149,7 +149,7 @@ async def cenario(db, bei_ativa, criar_conta):
     await criar_inspecao(db, contas, aeronaves[0])
     await db.flush()
     todos = {}
-    for sigla, da_inspecao in (("BET", aeronaves[1]), ("BEI", aeronaves[2])):
+    for sigla, da_inspecao in (("ELT", aeronaves[1]), ("ELE", aeronaves[2])):
         async def um(consulta):
             return (await db.scalars(consulta)).first()
 
@@ -164,7 +164,7 @@ async def cenario(db, bei_ativa, criar_conta):
         tarefa = await um(select(TarefaCatalogo).where(TarefaCatalogo.oficina == sigla))
         template = await um(select(TarefaTemplate).where(TarefaTemplate.tarefa_catalogo_id == tarefa.id))
 
-        escopo = Escopo.montar(["BET", "BEI"], atua=["BET", "BEI"])
+        escopo = Escopo.montar(["ELT", "ELE"], atua=["ELT", "ELE"])
         inspecao = await inspecoes.abrir_inspecao(
             db, InspecaoCreate(
                 aeronave_id=da_inspecao.id, tipos_inspecao_ids=[template.tipo_inspecao_id], oficinas=[sigla]),
@@ -247,7 +247,7 @@ def _vazou(resposta, outra: str, ids: dict) -> bool:
     return any(p in resposta.text for p in proibidos)
 
 
-@pytest.mark.parametrize(("minha", "outra"), [("BET", "BEI"), ("BEI", "BET")])
+@pytest.mark.parametrize(("minha", "outra"), [("ELT", "ELE"), ("ELE", "ELT")])
 async def test_mantenedor_nao_le_nada_da_outra(client, criar_conta, cenario, minha, outra):
     eu = await criar_conta("MANTENEDOR", atua=(minha,))
     ids = cenario[outra] | {"minha": minha, "outra": outra, "eu": eu["id"]}
@@ -284,16 +284,16 @@ async def test_mantenedor_nao_le_nada_da_outra(client, criar_conta, cenario, min
     assert falhas == []
 
 
-@pytest.mark.parametrize(("minha", "outra"), [("BET", "BEI"), ("BEI", "BET")])
+@pytest.mark.parametrize(("minha", "outra"), [("ELT", "ELE"), ("ELE", "ELT")])
 async def test_encarregado_de_uma_so_nao_altera_a_outra(client, db, criar_conta, cenario, minha, outra):
     eu = await criar_conta("ENCARREGADO", atua=(minha,))
     await _conferir_gravacoes(client, db, eu, cenario[outra] | {"minha": minha, "outra": outra, "eu": eu["id"]}, {404, 403})
 
 
 async def test_quem_so_consulta_nao_altera(client, db, criar_conta, cenario):
-    """Com todas as janelas da BEI liberadas para consulta, nenhuma gravação passa."""
-    eu = await criar_conta("ENCARREGADO", atua=("BET",), consultas=tuple(("BEI", j.value) for j in Janela))
-    ids = cenario["BEI"] | {"minha": "BET", "outra": "BEI", "eu": eu["id"]}
+    """Com todas as janelas da ELE liberadas para consulta, nenhuma gravação passa."""
+    eu = await criar_conta("ENCARREGADO", atua=("ELT",), consultas=tuple(("ELE", j.value) for j in Janela))
+    ids = cenario["ELE"] | {"minha": "ELT", "outra": "ELE", "eu": eu["id"]}
     for rota in REGISTROS:
         r = await _chamar(client, eu, rota, ids)
         assert r.status_code == 200 or "download" in rota, (rota, r.status_code)
@@ -320,11 +320,11 @@ async def _conferir_gravacoes(client, db, eu, ids, recusas) -> None:
 
 @pytest.mark.parametrize("janela", list(Janela))
 async def test_consulta_liberada_vale_so_para_a_janela(client, criar_conta, cenario, janela):
-    eu = await criar_conta("MANTENEDOR", atua=("BET",), consultas=(("BEI", janela.value),))
+    eu = await criar_conta("MANTENEDOR", atua=("ELT",), consultas=(("ELE", janela.value),))
     falhas = []
     for rota, da_rota in LISTAS.items():
-        r = await _chamar(client, eu, rota, cenario["BEI"])
+        r = await _chamar(client, eu, rota, cenario["ELE"])
         assert r.status_code == 200
-        if da_rota not in (None, janela) and _vazou(r, "BEI", cenario["BEI"]):
+        if da_rota not in (None, janela) and _vazou(r, "ELE", cenario["ELE"]):
             falhas.append(rota)
     assert falhas == []

@@ -3,7 +3,7 @@
 > Atualizado em 24/12/2026.
 
 ## 1. Introdução e Propósito do Projeto
-O **SAA29 (Sistema de Gestão de Panes – Manutenção A-29)** foi desenvolvido para centralizar, simplificar e dar transparência à gestão da manutenção da frota A-29, por oficina: Eletrônica (BET) e Elétrica (BEI). O foco principal é garantir que a informação sobre o estado das aeronaves e componentes flua sem ruídos entre quem executa a manutenção e quem a gerencia.
+O **SAA29 (Sistema de Gestão de Panes – Manutenção A-29)** foi desenvolvido para centralizar, simplificar e dar transparência à gestão da manutenção da frota A-29, por oficina: Eletrônica (ELT) e Elétrica (ELE). O foco principal é garantir que a informação sobre o estado das aeronaves e componentes flua sem ruídos entre quem executa a manutenção e quem a gerencia.
 
 ### Princípios do Sistema
 *   **Simplicidade:** Interfaces diretas para ações rápidas no pátio ou oficina.
@@ -19,7 +19,7 @@ Cada pane, tarefa de inspeção, equipamento, vencimento e pedido tem a sua ofic
 
 A situação da aeronave é uma só: a pane aberta de qualquer oficina a deixa indisponível, e cada uma vê apenas que há pendência na outra.
 
-Quem acompanha as duas tem, no alto da tela, as pills **BET** e **BEI**. Clicar marca ou desmarca, e as listas e os totais mostram só as marcadas. Com nenhuma ou com todas marcadas, aparece tudo. Cada entrada no sistema começa sem nenhuma marcada. As etiquetas dizem de quem é cada registro.
+Quem acompanha as duas tem, no alto da tela, as pills **ELT** e **ELE**. Clicar marca ou desmarca, e as listas e os totais mostram só as marcadas. Com nenhuma ou com todas marcadas, aparece tudo. Cada entrada no sistema começa sem nenhuma marcada. As etiquetas dizem de quem é cada registro.
 
 Enquanto só uma oficina estiver ativa, nada disso aparece.
 
@@ -38,6 +38,7 @@ Encarregado e Administrador também mudam o status à mão, mesmo com pane abert
 
 ### 🛠️ Panes
 Uma "pane" é qualquer discrepância encontrada.
+*   A coluna **Seção** da lista diz de quem ela é: ELT, ELE ou as duas, na pane em conjunto. Cada um vê só as da própria oficina.
 *   Registro de descrição, sistema afetado (ATA), fotos e PDFs.
 *   Histórico de quem trabalhou e de como foi resolvida.
 *   Qualquer militar pode atribuir a pane a si ou a um colega. A tela avisa se ele estiver indisponível hoje.

@@ -26,7 +26,7 @@ from app.modules.vencimentos.models import ControleVencimento, EquipamentoContro
 from app.modules.vencimentos.schemas import ProrrogacaoVencimentoCreate
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusVencimento
-from tests.apoio import BET
+from tests.apoio import ELT
 
 
 # ------------------------------------------------------------------ #
@@ -34,7 +34,7 @@ from tests.apoio import BET
 # ------------------------------------------------------------------ #
 
 async def _criar_modelo(db: AsyncSession, pn: str) -> ModeloEquipamento:
-    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO", oficina="BET")
+    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO", oficina="ELT")
     db.add(modelo)
     await db.flush()
     return modelo
@@ -91,7 +91,7 @@ async def test_prorrogar_vencimento_inexistente_levanta_404_nao_500(db: AsyncSes
                 data_concessao=date.today(),
                 dias_adicionais=30,
             ),
-            escopo=BET,
+            escopo=ELT,
         )
 
 
@@ -193,7 +193,7 @@ async def test_matriz_vencimentos_nao_fica_stale_com_status_persistido_desatuali
     ))
     await db.flush()
 
-    matriz = await service.montar_matriz_vencimentos(db, escopo=BET)
+    matriz = await service.montar_matriz_vencimentos(db, escopo=ELT)
 
     linha = next(a for a in matriz["aeronaves"] if a["aeronave_id"] == str(aeronave.id))
     controle_out = linha["slots"][0]["controles"][0]
@@ -238,7 +238,7 @@ async def test_matriz_nao_persiste_status_derivado_como_efeito_colateral(db: Asy
     db.add(Instalacao(id=uuid.uuid4(), item_id=item.id, aeronave_id=aeronave.id, slot_id=slot.id, data_instalacao=date(2020, 1, 1)))
     await db.flush()
 
-    await service.montar_matriz_vencimentos(db, escopo=BET)
+    await service.montar_matriz_vencimentos(db, escopo=ELT)
 
     res = await db.execute(select(ControleVencimento.status).where(ControleVencimento.id == venc.id))
     assert res.scalar_one() == StatusVencimento.OK.value
@@ -338,7 +338,7 @@ async def test_matriz_nao_esconde_slots_com_mesmo_pn_na_mesma_aeronave(db: Async
     db.add(Instalacao(id=uuid.uuid4(), item_id=item2.id, aeronave_id=aeronave.id, slot_id=slot2.id, data_instalacao=date(2020, 1, 1)))
     await db.flush()
 
-    matriz = await service.montar_matriz_vencimentos(db, escopo=BET)
+    matriz = await service.montar_matriz_vencimentos(db, escopo=ELT)
 
     linha = next(a for a in matriz["aeronaves"] if a["aeronave_id"] == str(aeronave.id))
     slots_por_nome_posicao = {s["nome_posicao"]: s for s in linha["slots"]}
@@ -386,7 +386,7 @@ async def test_matriz_mostra_slot_configurado_vazio_como_desinstalado(db: AsyncS
     await db.flush()
     # Nenhuma Instalacao criada -> slot permanece vazio.
 
-    matriz = await service.montar_matriz_vencimentos(db, escopo=BET)
+    matriz = await service.montar_matriz_vencimentos(db, escopo=ELT)
 
     linha = next(a for a in matriz["aeronaves"] if a["aeronave_id"] == str(aeronave.id))
     assert len(linha["slots"]) == 1
@@ -439,12 +439,12 @@ async def test_matriz_com_filtro_aeronave_id_devolve_so_a_aeronave_pedida(db: As
     db.add(Instalacao(id=uuid.uuid4(), item_id=item_outra.id, aeronave_id=aeronave_outra.id, slot_id=slot.id, data_instalacao=date(2020, 1, 1)))
     await db.flush()
 
-    matriz_sem_filtro = await service.montar_matriz_vencimentos(db, escopo=BET)
+    matriz_sem_filtro = await service.montar_matriz_vencimentos(db, escopo=ELT)
     ids_sem_filtro = {a["aeronave_id"] for a in matriz_sem_filtro["aeronaves"]}
     assert str(aeronave_alvo.id) in ids_sem_filtro
     assert str(aeronave_outra.id) in ids_sem_filtro
 
-    matriz_filtrada = await service.montar_matriz_vencimentos(db, aeronave_id=aeronave_alvo.id, escopo=BET)
+    matriz_filtrada = await service.montar_matriz_vencimentos(db, aeronave_id=aeronave_alvo.id, escopo=ELT)
     assert len(matriz_filtrada["aeronaves"]) == 1
     assert matriz_filtrada["aeronaves"][0]["aeronave_id"] == str(aeronave_alvo.id)
     # O cabeçalho (colunas de controle por modelo) independe do filtro de
