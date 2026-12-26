@@ -31,18 +31,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     os.makedirs(current_settings.upload_dir, exist_ok=True)
     
     # 3. Configurar Event-Driven Backup (R2)
-    if current_settings.storage_backend.lower() == "r2" and current_settings.r2_bucket_name:
-        from sqlalchemy import event as sa_event
-        from sqlalchemy.orm import Session
-        sa_event.listen(Session, "after_commit", tasks.mark_db_dirty)
-        logger.info(
-            "[R2 Backup] Backup orientado a eventos ativo (debounce: %ds).", 
-            tasks.get_backup_debounce_seconds()
-        )
+    com_r2 = current_settings.storage_backend.lower() == "r2" and bool(current_settings.r2_bucket_name)
+    if com_r2:
+        from app.bootstrap.database import get_engine
+        tasks.observar_gravacoes(get_engine().sync_engine)
+        logger.info("[R2 Backup] Backup a cada gravação ativo.")
 
     # 4. Iniciar Tarefas em Segundo Plano
-    cleanup_task = asyncio.create_task(tasks.token_cleanup_task())
-    anexos_cleanup_task = asyncio.create_task(tasks.anexos_travados_cleanup_task())
+    limpezas = asyncio.create_task(tasks.limpezas_periodicas(current_settings.database_url))
     await asyncio.to_thread(tasks.recuperar_atualizacao_dos_manuais)
 
     yield
@@ -53,14 +49,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # ainda estava no meio de uma query, gerando erros ruidosos no shutdown
     # e, no pior caso, uma transação interrompida. As tasks já tratam
     # `CancelledError` internamente, então aguardá-las aqui é seguro.
-    cleanup_task.cancel()
-    anexos_cleanup_task.cancel()
-    await asyncio.gather(cleanup_task, anexos_cleanup_task, return_exceptions=True)
+    limpezas.cancel()
+    await asyncio.gather(limpezas, return_exceptions=True)
 
     # 6. Shutdown: Backup final se houver dados não persistidos no R2
-    if tasks.is_db_dirty() and current_settings.storage_backend.lower() == "r2" and current_settings.r2_bucket_name:
-        logger.info("[R2 Backup] Shutdown com dados não salvos — executando backup final...")
-        await tasks.run_r2_backup()
+    if com_r2:
+        await tasks.encerrar_backup()
 
     # 7. Shutdown: Fechar engine de banco de dados
     from app.bootstrap.database import dispose_engine

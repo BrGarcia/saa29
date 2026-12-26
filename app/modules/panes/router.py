@@ -16,24 +16,36 @@ from app.shared.core.tempo import para_local
 
 from app.modules.panes import schemas, service
 from app.bootstrap.dependencies import (
-    DBSession, CurrentUser, ensure_role, EncarregadoOuAdmin,
+    DBSession, CurrentUser, EncarregadoInspetorOuAdmin, EncarregadoOuAdmin, EscopoAtual, ensure_role,
 )
+from app.modules.panes.models import Pane
+from app.shared.core.escopo import Escopo
 
 router = APIRouter()
 
 
+def _pane_out(pane: Pane, escopo: Escopo) -> schemas.PaneOut:
+    saida = schemas.PaneOut.model_validate(pane)
+    saida.pode_atuar = escopo.pode_atuar(*pane.oficinas)
+    return saida
+
+
 @router.get(
     "/sistemas",
-    response_model=list[schemas.SistemaAtaOut],
+    response_model=list[schemas.SistemaAtaOpcao],
     summary="Listar Sistemas ATA ativos",
 )
 async def listar_sistemas_ata(
     db: DBSession,
     _: CurrentUser,
-) -> list[schemas.SistemaAtaOut]:
-    """Retorna a lista de sistemas ATA para uso em formulários (Lookups)."""
-    sistemas = await service.listar_sistemas_ata(db)
-    return [schemas.SistemaAtaOut.model_validate(s) for s in sistemas]
+    escopo: EscopoAtual,
+) -> list[schemas.SistemaAtaOpcao]:
+    """Sistemas ATA para formulários: os cinco mais usados pela oficina e depois os outros, por número.
+    `?oficina=` diz a oficina da pane que está sendo aberta."""
+    return [
+        schemas.SistemaAtaOpcao.model_validate(s).model_copy(update={"mais_usado": mais_usado})
+        for s, mais_usado in await service.listar_sistemas_ata(db, escopo)
+    ]
 
 
 @router.post(
@@ -46,6 +58,7 @@ async def criar_pane(
     dados: schemas.PaneCreate,
     db: DBSession,
     usuario_atual: CurrentUser,
+    escopo: EscopoAtual,
 ) -> schemas.PaneOut:
     """Abre uma nova pane vinculada a uma aeronave. Status inicial = ABERTA.
 
@@ -56,8 +69,8 @@ async def criar_pane(
     ser atualizado manualmente a cada mudança na regra) sem cobrir nenhum
     cenário que o service não cobrisse.
     """
-    pane = await service.criar_pane(db, dados, usuario_atual.id)
-    return schemas.PaneOut.model_validate(pane)
+    pane = await service.criar_pane(db, dados, usuario_atual.id, escopo)
+    return _pane_out(pane, escopo)
 
 
 @router.get(
@@ -68,6 +81,7 @@ async def criar_pane(
 async def listar_panes(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     response: Response,
     texto: str | None = Query(default=None),
     # RISCO-11: parâmetro renomeado para não sombrear `fastapi.status`
@@ -79,6 +93,7 @@ async def listar_panes(
     data_inicio: date | None = Query(default=None),
     data_fim: date | None = Query(default=None),
     excluidas: bool = Query(default=False),
+    passadas: bool = Query(default=False, description="Só as que a oficina abriu e passou para outra"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=1000),
 ) -> list[schemas.PaneListItem]:
@@ -91,16 +106,17 @@ async def listar_panes(
         data_inicio=data_inicio,
         data_fim=data_fim,
         excluidas=excluidas,
+        passadas=passadas,
         skip=skip,
         limit=limit,
     )
-    panes = await service.listar_panes(db, filtros)
-    response.headers["X-Total-Count"] = str(await service.contar_panes(db, filtros))
-    resposta: list[schemas.PaneListItem] = []
-    for pane, sequencia, ano in panes:
-        item = schemas.PaneListItem.model_validate(pane).model_dump()
-        item["codigo"] = f"{sequencia:03d}/{str(ano)[-2:]}"
-        resposta.append(schemas.PaneListItem(**item))
+    panes = await service.listar_panes(db, filtros, escopo)
+    response.headers["X-Total-Count"] = str(await service.contar_panes(db, filtros, escopo))
+    resposta = []
+    for pane in panes:
+        item = schemas.PaneListItem.model_validate(pane)
+        item.pode_atuar = escopo.pode_atuar(*pane.oficinas)
+        resposta.append(item)
     return resposta
 
 
@@ -113,12 +129,14 @@ async def exportar_panes(
     request: Request,
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     fmt: str = Query("csv", alias="format", pattern="^(csv|xlsx)$"),
     texto: str | None = Query(default=None),
     status_filtro: schemas.StatusPane | None = Query(default=None, alias="status"),
     aeronave_id: uuid.UUID | None = None,
     data_inicio: date | None = Query(default=None),
     data_fim: date | None = Query(default=None),
+    passadas: bool = Query(default=False),
 ):
     """Exporta relatórios de panes em formato CSV ou XLSX.
 
@@ -132,20 +150,20 @@ async def exportar_panes(
         aeronave_id=aeronave_id,
         data_inicio=data_inicio,
         data_fim=data_fim,
+        passadas=passadas,
         skip=0,
         limit=limit_export,
     )
-    panes = await service.listar_panes(db, filtros)
+    panes = await service.listar_panes(db, filtros, escopo)
 
     headers = ["Código", "Aeronave", "Status", "Descrição", "Data Abertura", "Data Conclusão"]
     rows = []
-    for pane, sequencia, ano in panes:
-        codigo = f"{sequencia:03d}/{str(ano)[-2:]}"
+    for pane in panes:
         anv = pane.aeronave.matricula if pane.aeronave else ""
         desc = pane.descricao or ""
         dt_ab = para_local(pane.data_abertura).strftime("%d/%m/%Y %H:%M") if pane.data_abertura else ""
         dt_con = para_local(pane.data_conclusao).strftime("%d/%m/%Y %H:%M") if pane.data_conclusao else ""
-        rows.append([codigo, anv, pane.status, desc, dt_ab, dt_con])
+        rows.append([pane.codigo, anv, pane.status, desc, dt_ab, dt_con])
 
     # RISCO-10: sem contagem total disponível, sinaliza truncamento via
     # heurística (bateu no teto do limite fixo de exportação) em vez de
@@ -185,19 +203,10 @@ async def buscar_pane(
     pane_id: uuid.UUID,
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
 ) -> schemas.PaneOut:
-    """Retorna dados completos da pane com anexos e responsáveis."""
-    resultado = await service.buscar_pane(db, pane_id, incluir_inativos=True)
-    if not resultado:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Pane não encontrada.",
-        )
-    
-    pane, sequencia, ano = resultado
-    item = schemas.PaneOut.model_validate(pane).model_dump()
-    item["codigo"] = f"{sequencia:03d}/{str(ano)[-2:]}"
-    return schemas.PaneOut(**item)
+    """Retorna dados completos da pane com anexos, responsáveis e mudanças de oficina."""
+    return _pane_out(await service.buscar_pane(db, pane_id, escopo, incluir_inativos=True), escopo)
 
 
 @router.put(
@@ -210,6 +219,7 @@ async def editar_pane(
     dados: schemas.PaneUpdate,
     db: DBSession,
     usuario_atual: CurrentUser,
+    escopo: EscopoAtual,
 ) -> schemas.PaneOut:
     """Edita descrição, comentários e/ou sistema ATA. RN-03: apenas panes abertas.
 
@@ -228,16 +238,7 @@ async def editar_pane(
     if dados.descricao is not None or "sistema_ata_id" in dados.model_fields_set:
         ensure_role(usuario_atual, "ENCARREGADO", "INSPETOR", "ADMINISTRADOR")
 
-    await service.editar_pane(db, pane_id, dados, usuario_atual.id)
-    # Recarregar com ranking para devolver o código correto
-    resultado = await service.buscar_pane(db, pane_id)
-    if not resultado:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pane não encontrada.")
-
-    pane, sequencia, ano = resultado
-    item = schemas.PaneOut.model_validate(pane).model_dump()
-    item["codigo"] = f"{sequencia:03d}/{str(ano)[-2:]}"
-    return schemas.PaneOut(**item)
+    return _pane_out(await service.editar_pane(db, pane_id, dados, escopo), escopo)
 
 
 @router.post(
@@ -250,6 +251,7 @@ async def concluir_pane(
     dados: schemas.PaneConcluir,
     db: DBSession,
     usuario_atual: CurrentUser,
+    escopo: EscopoAtual,
 ) -> schemas.PaneOut:
     """Conclui a pane. Preenche data_conclusao automaticamente (RN-04).
 
@@ -268,19 +270,29 @@ async def concluir_pane(
     # RN: MANTENEDOR, ENCARREGADO, INSPETOR e ADMIN podem concluir.
     ensure_role(usuario_atual, "MANTENEDOR", "ENCARREGADO", "INSPETOR", "ADMINISTRADOR")
 
-    await service.concluir_pane(
-        db, pane_id, usuario_atual.id, dados.observacao_conclusao
+    pane = await service.concluir_pane(
+        db, pane_id, usuario_atual.id, dados.observacao_conclusao, escopo, dados.oficina
     )
+    return _pane_out(pane, escopo)
 
-    # Recarregar para pegar o ranking/código
-    resultado = await service.buscar_pane(db, pane_id)
-    if not resultado:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pane não encontrada.")
 
-    pane, sequencia, ano = resultado
-    item = schemas.PaneOut.model_validate(pane).model_dump()
-    item["codigo"] = f"{sequencia:03d}/{str(ano)[-2:]}"
-    return schemas.PaneOut(**item)
+@router.post(
+    "/{pane_id}/oficinas",
+    response_model=schemas.PaneMudancaOut,
+    summary="Mudar a oficina da pane",
+)
+async def mudar_oficinas(
+    pane_id: uuid.UUID,
+    dados: schemas.PaneMudarOficina,
+    db: DBSession,
+    usuario_atual: EncarregadoInspetorOuAdmin,
+    escopo: EscopoAtual,
+) -> schemas.PaneMudancaOut:
+    """Passa a pane para outra oficina ou deixa mais de uma com ela, com o que já foi testado.
+
+    Devolve só a mudança: quem passa a pane adiante pode deixar de vê-la."""
+    mudanca = await service.mudar_oficinas(db, pane_id, dados, usuario_atual.id, escopo)
+    return schemas.PaneMudancaOut.model_validate(mudanca)
 
 
 @router.post(
@@ -293,6 +305,7 @@ async def upload_anexo(
     pane_id: uuid.UUID,
     db: DBSession,
     usuario_atual: CurrentUser,
+    escopo: EscopoAtual,
     background_tasks: BackgroundTasks,
     arquivo: UploadFile = File(description="Imagem (jpg/png) ou documento"),
 ) -> schemas.AnexoOut:
@@ -307,7 +320,7 @@ async def upload_anexo(
     content_type = arquivo.content_type or "application/octet-stream"
     try:
         anexo, precisa_bg = await service.upload_anexo(
-            db, pane_id, conteudo, filename, content_type, is_background=True
+            db, pane_id, escopo, conteudo, filename, content_type, is_background=True
         )
         if precisa_bg:
             # A tarefa abre outra sessão e precisa achar o anexo gravado. O
@@ -336,9 +349,10 @@ async def upload_anexo(
 async def listar_anexos(
     pane_id: uuid.UUID,
     db: DBSession,
-    usuario_atual: CurrentUser,
+    _: CurrentUser,
+    escopo: EscopoAtual,
 ) -> list[schemas.AnexoOut]:
-    anexos = await service.listar_anexos(db, pane_id)
+    anexos = await service.listar_anexos(db, pane_id, escopo)
     return [schemas.AnexoOut.model_validate(a) for a in anexos]
 
 
@@ -352,15 +366,10 @@ async def excluir_anexo(
     anexo_id: uuid.UUID,
     db: DBSession,
     usuario_atual: EncarregadoOuAdmin,
+    escopo: EscopoAtual,
 ) -> None:
     """Remove o anexo (banco e arquivo físico). Restrito a Encarregados/Admins."""
-    try:
-        await service.excluir_anexo(db, pane_id, anexo_id)
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e),
-        ) from e
+    await service.excluir_anexo(db, pane_id, anexo_id, escopo)
 
 
 @router.get(
@@ -371,15 +380,11 @@ async def baixar_anexo(
     pane_id: uuid.UUID,
     anexo_id: uuid.UUID,
     db: DBSession,
-    usuario_atual: CurrentUser,
+    _: CurrentUser,
+    escopo: EscopoAtual,
 ):
     """Entrega o anexo apenas dentro do fluxo autenticado do sistema."""
-    anexo = await service.buscar_anexo(db, pane_id, anexo_id, incluir_inativos=True)
-    if not anexo:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Anexo não encontrado.",
-        )
+    anexo = await service.buscar_anexo(db, pane_id, anexo_id, escopo, incluir_inativos=True)
 
     if anexo.caminho_arquivo in ("processando", "ERRO"):
         status_detail = "Anexo ainda está sendo processado." if anexo.caminho_arquivo == "processando" else "Falha no processamento do anexo."
@@ -424,15 +429,17 @@ async def adicionar_responsavel(
     dados: schemas.AdicionarResponsavel,
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
 ) -> schemas.ResponsavelOut:
     """Vincula um responsável à pane. Qualquer perfil pode atribuir a outro
-    militar, como já podia ao criar a pane (LC-34).
+    militar, como já podia ao criar a pane (LC-34), desde que ele atue em uma
+    das oficinas que estão com ela.
 
     BUG-03/MELHORIA-13: `service.adicionar_responsavel` agora levanta
     exceções de domínio (404/409 já corretos) em vez de `ValueError` —
     sem try/except aqui para adivinhar o status pelo texto.
     """
-    resp = await service.adicionar_responsavel(db, pane_id, dados)
+    resp = await service.adicionar_responsavel(db, pane_id, dados, escopo)
     return schemas.ResponsavelOut.model_validate(resp)
 
 
@@ -446,10 +453,11 @@ async def deletar_pane(
     pane_id: uuid.UUID,
     db: DBSession,
     usuario_atual: EncarregadoOuAdmin,
+    escopo: EscopoAtual,
 ) -> None:
     """BUG-03/MELHORIA-13: `service.excluir_pane` agora levanta exceções de
     domínio (404/409 já corretos) em vez de `ValueError`."""
-    await service.excluir_pane(db, pane_id)
+    await service.excluir_pane(db, pane_id, escopo)
 
 
 @router.post(
@@ -461,19 +469,11 @@ async def restaurar_pane(
     pane_id: uuid.UUID,
     db: DBSession,
     usuario_atual: EncarregadoOuAdmin,
+    escopo: EscopoAtual,
 ) -> schemas.PaneOut:
     """Reativa uma pane que foi removida logicamente.
 
     BUG-03/MELHORIA-13: `service.restaurar_pane` agora levanta exceções de
     domínio (404/409 já corretos) em vez de `ValueError`.
     """
-    await service.restaurar_pane(db, pane_id)
-    # Recarregar para ranking
-    resultado = await service.buscar_pane(db, pane_id)
-    if not resultado:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pane não encontrada.")
-
-    pane, sequencia, ano = resultado
-    item = schemas.PaneOut.model_validate(pane).model_dump()
-    item["codigo"] = f"{sequencia:03d}/{str(ano)[-2:]}"
-    return schemas.PaneOut(**item)
+    return _pane_out(await service.restaurar_pane(db, pane_id, escopo), escopo)

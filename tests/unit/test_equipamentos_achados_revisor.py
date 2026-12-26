@@ -21,10 +21,11 @@ from app.modules.equipamentos.models import ModeloEquipamento, SlotInventario, I
 from app.modules.equipamentos.schemas import SlotInventarioCreate
 from app.modules.vencimentos.models import EquipamentoControle, TipoControle
 from app.shared.core import exceptions as domain_exc
+from tests.apoio import ELT
 
 
 async def _criar_modelo(db: AsyncSession, pn: str) -> ModeloEquipamento:
-    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO")
+    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO", oficina="ELT")
     db.add(modelo)
     await db.flush()
     return modelo
@@ -163,13 +164,13 @@ async def test_instalar_item_concorrente_no_mesmo_slot_levanta_conflito_de_domin
     item1 = await _criar_item(db, modelo.id, f"SN-A-{uuid.uuid4().hex[:8]}")
     item2 = await _criar_item(db, modelo.id, f"SN-B-{uuid.uuid4().hex[:8]}")
 
-    await service.instalar_item(db, item1.id, aeronave.id, slot.id, date.today(), usuario_id)
+    await service.instalar_item(db, item1.id, aeronave.id, slot.id, date.today(), usuario_id, escopo=ELT)
 
     # item1 continua "ativo" no slot (não foi removido) — segunda instalação
     # no MESMO slot/aeronave deve ser rejeitada como conflito, não corromper
     # o estado com duas instalações ativas simultâneas.
     with pytest.raises(domain_exc.ConflitoNegocioError):
-        await service.instalar_item(db, item2.id, aeronave.id, slot.id, date.today(), usuario_id)
+        await service.instalar_item(db, item2.id, aeronave.id, slot.id, date.today(), usuario_id, escopo=ELT)
 
 
 # ------------------------------------------------------------------ #

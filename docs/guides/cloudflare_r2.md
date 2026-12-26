@@ -2,10 +2,9 @@
 
 Este documento descreve o uso atual do Cloudflare R2 no SAA29.
 
-> **Nota de 24/12/2026:** revisado contra o código. O ambiente local usa `STORAGE_BACKEND=local`.
+> **Nota de 24/12/2026:** revisado contra o código, já com o LC-05 corrigido. O ambiente local usa `STORAGE_BACKEND=local`.
 >
-> ⚠️ **Não restaure o banco pelo R2 nem inicie pelo Docker até corrigir o LC-05.** `r2_manager.py restore` troca o banco local sem perguntar, e `scripts/start.sh` troca o banco local pelo do R2 a
-> cada partida, sem comparar versões, e o backup é dado como feito mesmo se falhar. Dados recentes podem se perder.
+> ⚠️ A cópia do banco que está hoje no R2 é antiga. Antes da primeira partida em um servidor novo, siga o [`ROTEIRO_SERVIDOR.md`](../backlog/oficinas/ROTEIRO_SERVIDOR.md).
 
 ## 1. O que o R2 cobre hoje
 
@@ -31,12 +30,13 @@ Comandos:
 
 ```bash
 python scripts/maintenance/r2_manager.py backup
-python scripts/maintenance/r2_manager.py restore
+python scripts/maintenance/r2_manager.py restore --se-ausente   # só se não houver banco no disco
+python scripts/maintenance/r2_manager.py restore --substituir   # guarda o atual ao lado e troca
 ```
 
 ### `app/bootstrap/events.py` e `tasks.py`
 
-Com `STORAGE_BACKEND=r2` e `R2_BUCKET_NAME` configurados, cada alteração no banco agenda um backup para 120 s após a última atividade. No encerramento, o backup pendente é enviado.
+Com `STORAGE_BACKEND=r2` e `R2_BUCKET_NAME` configurados, cada gravação confirmada agenda um backup para até 120 s depois. Se falhar, tenta de novo em 5 minutos. No encerramento, o que faltar é enviado.
 
 ## 3. Variaveis de Ambiente
 
@@ -83,8 +83,8 @@ O arquivo `scripts/maintenance/r2_manager.py` trabalha com o banco SQLite aponta
 
 Fluxo:
 
-1. `backup` envia o arquivo SQLite para `database/saa29_local.db` no bucket.
-2. `restore` baixa o mesmo objeto, se existir.
+1. `backup` copia o banco, confere a cópia, envia para `database/saa29_local.db` no bucket e compara o tamanho recebido. Só então termina sem erro.
+2. `restore` baixa o mesmo objeto, confere e só depois troca o arquivo.
 
 Observacao:
 

@@ -3,7 +3,7 @@
 > Atualizado em 24/12/2026.
 
 ## 1. Introdução e Propósito do Projeto
-O **SAA29 (Sistema de Gestão de Panes – Eletrônica A-29)** foi desenvolvido para centralizar, simplificar e dar transparência à gestão da manutenção de aviônicos da frota A-29. O foco principal é garantir que a informação sobre o estado das aeronaves e componentes flua sem ruídos entre quem executa a manutenção e quem a gerencia.
+O **SAA29 (Sistema de Gestão de Panes – Manutenção A-29)** foi desenvolvido para centralizar, simplificar e dar transparência à gestão da manutenção da frota A-29, por oficina: Eletrônica (ELT) e Elétrica (ELE). O foco principal é garantir que a informação sobre o estado das aeronaves e componentes flua sem ruídos entre quem executa a manutenção e quem a gerencia.
 
 ### Princípios do Sistema
 *   **Simplicidade:** Interfaces diretas para ações rápidas no pátio ou oficina.
@@ -14,8 +14,19 @@ O **SAA29 (Sistema de Gestão de Panes – Eletrônica A-29)** foi desenvolvido 
 
 ## 2. Visão Geral dos Módulos
 
+### 🔀 As duas oficinas
+Cada pane, tarefa de inspeção, equipamento, vencimento e pedido tem a sua oficina. Você vê e altera o que é da sua. O Administrador pode liberar a consulta a uma janela da outra, sem alteração. Abrir pelo endereço um registro que não é seu mostra "não encontrado".
+
+A situação da aeronave é uma só: a pane aberta de qualquer oficina a deixa indisponível, e cada uma vê apenas que há pendência na outra.
+
+Quem acompanha as duas tem, no alto da tela, as pills **ELT** e **ELE**. Clicar marca ou desmarca, e as listas e os totais mostram só as marcadas. Com nenhuma ou com todas marcadas, aparece tudo. Cada entrada no sistema começa sem nenhuma marcada. As etiquetas dizem de quem é cada registro.
+
+Enquanto só uma oficina estiver ativa, nada disso aparece.
+
 ### 📊 Dashboard
-Resumo da situação: status de cada aeronave, panes críticas, vencimentos, inspeções ativas, calendário da semana e quem está indisponível hoje.
+Resumo da situação: status de cada aeronave, panes críticas, vencimentos, inspeções ativas, calendário da semana e quem está indisponível hoje. Quem acompanha as duas oficinas vê, junto de cada total, a parte de cada uma, quando as duas estão à vista. Com uma pill marcada, **Efetivo hoje** mostra só quem atua naquela oficina, incluindo quem atua nas duas.
+
+Em **Inspeções Ativas**, a DPE mais próxima vem primeiro. O mantenedor vê até sete, só as que têm cartão pendente da sua oficina. O Encarregado, o Inspetor e o Administrador veem todas as abertas, e as que já têm todos os cartões cumpridos ficam em verde claro. A página de Inspeções continua com a lista completa.
 
 ### ✈️ Frota (Aeronaves)
 Consulta das aeronaves. O status muda sozinho:
@@ -27,6 +38,7 @@ Encarregado e Administrador também mudam o status à mão, mesmo com pane abert
 
 ### 🛠️ Panes
 Uma "pane" é qualquer discrepância encontrada.
+*   A coluna **Seção** da lista diz de quem ela é: ELT, ELE ou as duas, na pane em conjunto. Cada um vê só as da própria oficina.
 *   Registro de descrição, sistema afetado (ATA), fotos e PDFs.
 *   Histórico de quem trabalhou e de como foi resolvida.
 *   Qualquer militar pode atribuir a pane a si ou a um colega. A tela avisa se ele estiver indisponível hoje.
@@ -37,10 +49,10 @@ Mostra qual equipamento (S/N) está em cada posição da aeronave, com instalaç
 **Conferir com SILOMS:** escolha a aeronave e a planilha baixada do SILOMS para ver as diferenças entre os dois sistemas. Nada é alterado, e a tabela pode ser impressa para a conferência na aeronave. O PDF segue o filtro escolhido; para imprimir tudo, use "Todas".
 
 ### ⏳ Vencimentos
-Prazos de calibração e teste de cada equipamento. O aviso começa 30 dias antes. Se o prazo precisar de extensão, o Encarregado ou o Inspetor registra a prorrogação com o número do documento. Para lançar uma execução com data anterior à última, confirme e informe o motivo.
+Prazos de calibração e teste de cada equipamento. O aviso começa 30 dias antes, ou no prazo que o Administrador definir para aquele tipo de controle. Se o prazo precisar de extensão, o Encarregado ou o Inspetor registra a prorrogação com o número do documento. Para lançar uma execução com data anterior à última, confirme e informe o motivo.
 
 ### 📅 Inspeções
-Revisões programadas (Y, A, C e outras), com lista de tarefas e data prevista de entrega (DPE). Permite imprimir a Ordem de Inspeção e o checklist. Ao lançar uma tarefa feita por um colega, escolha o nome dele em **Executado por**.
+Revisões programadas (Y, A, C e outras), com lista de tarefas e data prevista de entrega (DPE). Permite imprimir a Ordem de Inspeção e o checklist. Ao lançar uma tarefa feita por um colega, escolha o nome dele em **Executado por**. Com as duas oficinas em uso, cada uma tem as suas tarefas e aperta o seu **Finalizar**: a última encerra a inspeção.
 
 ### 🗓️ Calendário
 Férias, dispensas e serviços da equipe, junto com as entregas previstas das inspeções e os vencimentos. Eventos particulares aparecem sem detalhes para os colegas.
@@ -51,16 +63,16 @@ Manuais técnicos da aeronave, no ícone **Manuais** do menu: navegação por ma
 Nos detalhes da pane, o cartão **Procedimentos do FIM** leva direto ao procedimento: digite a mensagem mostrada na aeronave, como `ADC 001`, ou escolha na lista do ATA.
 
 ### 🧾 Central de Pedidos
-Acompanhamento dos pedidos de material. O número é o emitido pelo sistema da FAB; aqui ele é apenas transcrito. Marcar como atendido não altera o inventário. Pedido excluído pode ser restaurado em **Ver excluídos**.
+Acompanhamento dos pedidos de material. O número é o emitido pelo sistema da FAB; aqui ele é apenas transcrito. Marcar como atendido não altera o inventário. A oficina vem do P/N; se ele não estiver no cadastro, escolha ou deixe em branco, e o pedido aparece para as duas. Pedido excluído pode ser restaurado em **Ver excluídos**.
 
 ### 👁️ Ciência de Alterações
-Lista o que mudou em panes, inspeções, inventário e vencimentos. O item fica ali até o Encarregado dar ciência, um a um ou com **Dar ciência em todos**, por categoria. Os demais podem consultar.
+Lista o que mudou em panes, inspeções, inventário e vencimentos. O item fica ali até o Encarregado dar ciência, um a um ou com **Dar ciência em todos**, por categoria e por oficina. Os demais podem consultar.
 
 ### 📱 Celular (`/m/`)
 Versão para a linha de voo. Cada aeronave tem quatro abas: Panes, Inspeções, Vencimentos e Inventário. Pode ser instalada na tela inicial, mas **precisa de conexão** para gravar.
 
 ### ⚙️ Configurações
-Cadastros do sistema. Só o Administrador acessa.
+Cadastros do sistema. Só o Administrador acessa. Em **Oficinas**, ele ativa ou desativa uma oficina: desativar esconde tudo o que é dela e não apaga nada. A oficina com inspeção por finalizar não pode ser desativada. Ao mudar a oficina de um P/N, os equivalentes, que só diferem depois do último hífen, mudam junto.
 
 ---
 
@@ -72,7 +84,7 @@ Cadastros do sistema. Só o Administrador acessa.
 *   **O que não pode fazer:** editar a descrição de uma pane já criada, abrir inspeções ou alterar configurações.
 
 ### 🛡️ Inspetor
-*   **O que faz:** abre, acompanha, conclui e cancela inspeções; prorroga vencimentos; cuida de pedidos, dos manuais e das publicações avulsas.
+*   **O que faz:** abre, acompanha, finaliza e cancela inspeções; prorroga vencimentos; cuida de pedidos, dos manuais e das publicações avulsas.
 *   **O que é esperado:** rigor na conferência. É a última barreira de segurança antes do voo.
 *   **Atenção:** pode executar tarefas do checklist, porque o efetivo é reduzido. O nome de quem executou fica registrado.
 
@@ -104,8 +116,8 @@ A tabela completa está em [`RBAC.md`](../architecture/RBAC.md).
 ### "Preciso liberar uma aeronave que saiu de inspeção"
 1.  Em **Inspeções**, abra a inspeção da aeronave.
 2.  Confira se as tarefas obrigatórias estão **Concluídas** ou marcadas como **N/A**.
-3.  Conclua a inspeção.
-4.  A aeronave volta a **Disponível** somente se não houver pane aberta nem outra inspeção ativa. Com pane aberta, ela fica **Indisponível**. O sistema informa a situação ao concluir.
+3.  Aperte **Finalizar**. Se a outra oficina participa, a aeronave só é liberada quando ela também finalizar.
+4.  A aeronave volta a **Disponível** somente se não houver pane aberta nem outra inspeção ativa. Com pane aberta, ela fica **Indisponível**. O sistema informa a situação ao encerrar.
 
 ### "Fiz a calibração de um equipamento"
 1.  Em **Vencimentos**, localize a aeronave e o equipamento.

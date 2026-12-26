@@ -6,29 +6,32 @@ Camada de serviço para gestão de panes aeronáuticas.
 import logging
 import os
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 try:
     import magic
     _MAGIC_AVAILABLE = True
 except Exception:
     _MAGIC_AVAILABLE = False
-from sqlalchemy import Integer, Select, exists, func, or_, select
+from sqlalchemy import Integer, Select, cast, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.modules.panes.models import Pane, Anexo, PaneResponsavel, SistemaAta
+from app.modules.panes.models import Anexo, Pane, PaneMudanca, PaneOficina, PaneResponsavel, SistemaAta
 from app.modules.auth.models import Usuario
 from app.modules.aeronaves.models import Aeronave # Importar aqui para evitar InvalidRequestError
-from app.modules.panes.schemas import PaneCreate, PaneUpdate, FiltroPane, AdicionarResponsavel
-from app.shared.core.enums import StatusPane, StatusAeronave
+from app.modules.panes.schemas import (
+    AdicionarResponsavel, FiltroPane, PaneCreate, PaneMudarOficina, PaneUpdate,
+)
+from app.shared.core.enums import Janela, StatusPane, StatusAeronave
+from app.shared.core.escopo import Escopo
 from app.shared.core.db_utils import contem_texto
 from app.shared.core import exceptions as domain_exc
 from app.shared.core import file_validators
 from app.bootstrap.config import get_settings
 from app.shared.core.storage import get_storage_service
-from app.shared.core.tempo import inicio_do_dia_utc
+from app.shared.core.tempo import agora_utc, inicio_do_dia_utc, para_local
 
 
 # Extensões/MIMEs permitidos para upload — fonte única em
@@ -67,32 +70,64 @@ def _detectar_mime_real(conteudo: bytes) -> str | None:
     return file_validators._detect_mime_type_fallback(conteudo[:2048])
 
 
-async def _pane_existe_ativa(db: AsyncSession, pane_id: uuid.UUID) -> bool:
-    """Checagem de existência barata (MELHORIA-15) — evita carregar a pane
-    inteira com 5 `selectinload` (`_buscar_pane_por_id`) só para saber se
-    ela existe e está ativa."""
-    result = await db.execute(
-        select(exists().where(Pane.id == pane_id, Pane.ativo == True))  # noqa: E712
+NAO_ENCONTRADA = "Pane não encontrada."
+
+
+def _relacoes() -> tuple:
+    """Função, e não constante: montar o `selectinload` exige todos os modelos já importados."""
+    return (
+        selectinload(Pane.anexos),
+        selectinload(Pane.responsaveis).selectinload(PaneResponsavel.usuario),
+        selectinload(Pane.aeronave),
+        selectinload(Pane.criador),
+        selectinload(Pane.responsavel_conclusao),
+        selectinload(Pane.sistema_ata),
+        selectinload(Pane.mudancas).selectinload(PaneMudanca.usuario),
     )
-    return bool(result.scalar())
 
 
-def _get_ranking_subquery():
-    """Retorna a subquery de ranking para cálculo do código ddd/yy.
+async def _abrir(
+    db: AsyncSession,
+    pane_id: uuid.UUID,
+    escopo: Escopo,
+    *,
+    alterar: bool = False,
+    incluir_inativos: bool = False,
+    relacoes: bool = True,
+    mensagem: str = NAO_ENCONTRADA,
+) -> Pane:
+    """Porta única de acesso a uma pane (ADR-007).
 
-    Item #14 (relatorio_panes_service.md): função síncrona (não tem `await`
-    no corpo) — `listar_panes` chamava esta lógica duplicada inline em vez de
-    reutilizar este helper.
+    Veem a pane as oficinas que estão com ela e a de origem. Altera só quem atua em
+    uma das que estão com ela. Sem acesso, responde como se a pane não existisse.
+    `relacoes=False` evita carregar o que uma simples conferência não usa.
     """
-    ano = func.ano_local(Pane.data_abertura, type_=Integer)
-    return select(
-        Pane.id.label("pane_id"),
-        func.row_number().over(
-            partition_by=[ano],
-            order_by=[Pane.data_abertura.asc(), Pane.id.asc()],
-        ).label("sequencia"),
-        ano.label("ano"),
-    ).subquery()
+    query = select(Pane).where(Pane.id == pane_id).options(*(_relacoes() if relacoes else ()))
+    if not incluir_inativos:
+        query = query.where(Pane.ativo.is_(True))
+    pane = (await db.execute(query)).scalar_one_or_none()
+    if pane is None:
+        raise domain_exc.EntidadeNaoEncontradaError(mensagem)
+    if alterar:
+        escopo.exigir_atuacao(Janela.PANES, pane.oficinas, mensagem, tambem_veem=[pane.oficina_origem])
+    else:
+        escopo.exigir_visao(Janela.PANES, [*pane.oficinas, pane.oficina_origem], mensagem)
+    return pane
+
+
+def _proximo_codigo(oficina: str, ano: int):
+    """Código 001/ELT/27, calculado dentro do próprio INSERT.
+
+    O SQLite só tem um escritor por vez, e o INSERT lê a sequência já com a trava:
+    duas aberturas ao mesmo tempo não repetem número. O CAST lê os dígitos do começo.
+    """
+    sufixo = f"/{oficina}/{ano % 100:02d}"
+    maior = func.coalesce(func.max(cast(Pane.codigo, Integer)), 0)
+    return (
+        select(func.printf("%03d", maior + 1).op("||")(sufixo))
+        .where(Pane.codigo.like(f"%{sufixo}"))
+        .scalar_subquery()
+    )
 
 
 async def _validar_sistema_ata(db: AsyncSession, sistema_ata_id: uuid.UUID) -> None:
@@ -102,16 +137,20 @@ async def _validar_sistema_ata(db: AsyncSession, sistema_ata_id: uuid.UUID) -> N
         raise domain_exc.EntidadeNaoEncontradaError("Sistema ATA não encontrado.")
 
 
-async def _buscar_responsavel(db: AsyncSession, usuario_id: uuid.UUID) -> Usuario:
-    """Regra única de quem pode receber uma pane, na criação e depois dela:
-    qualquer militar ativo (LC-34)."""
-    from app.modules.auth.service import buscar_por_id
+async def _buscar_responsavel(db: AsyncSession, usuario_id: uuid.UUID, oficinas: list[str]) -> Usuario:
+    """Regra única de quem pode receber uma pane, na criação e depois dela: militar
+    ativo (LC-34) que atua em uma das oficinas que estão com a pane."""
+    from app.modules.auth.service import buscar_por_id, quem_atua
 
     usuario = await buscar_por_id(db, usuario_id)
     if usuario is None:
         raise domain_exc.EntidadeNaoEncontradaError("Militar não encontrado.")
     if not usuario.ativo:
         raise domain_exc.ConflitoNegocioError("Militar inativo. Escolha outro responsável.")
+    if not await quem_atua(db, [usuario.id], oficinas):
+        raise domain_exc.ConflitoNegocioError(
+            f"{usuario.trigrama or usuario.nome} não atua em {' nem em '.join(oficinas)}. Escolha outro responsável."
+        )
     return usuario
 
 
@@ -162,9 +201,11 @@ async def criar_pane(
     db: AsyncSession,
     dados: PaneCreate,
     criado_por_id: uuid.UUID,
+    escopo: Escopo,
 ) -> Pane:
     """
-    Abre uma nova pane no sistema.
+    Abre uma nova pane no sistema. A oficina de origem entra no código e precisa ser uma
+    em que a pessoa atua; as outras, na pane em conjunto, podem ser quaisquer ativas.
 
     Algoritmo (SPECS §3 – Nova Pane):
         1. Validar se a aeronave existe
@@ -178,10 +219,15 @@ async def criar_pane(
         db: sessão de banco de dados.
         dados: schema com dados da pane.
         criado_por_id: UUID do usuário autenticado.
+        escopo: oficinas de quem abre.
 
     Returns:
         Objeto Pane recém-criado.
     """
+    origem = escopo.oficina_do_registro(dados.oficina)
+    escopo.exigir_ativas(dados.em_conjunto_com)
+    oficinas = [origem, *sorted(set(dados.em_conjunto_com) - {origem})]
+
     # Validar existência da aeronave
     from app.modules.aeronaves.service import buscar_aeronave
     aeronave = await buscar_aeronave(db, dados.aeronave_id)
@@ -200,7 +246,16 @@ async def criar_pane(
     if not descricao:
         descricao = "AGUARDANDO EDICAO"
 
+    responsavel = None
+    if dados.mantenedor_responsavel_id:
+        responsavel = await _buscar_responsavel(db, dados.mantenedor_responsavel_id, oficinas)
+
+    agora = agora_utc()
     pane = Pane(
+        codigo=_proximo_codigo(origem, para_local(agora).year),
+        oficina_origem=origem,
+        vinculos_oficina=[PaneOficina(oficina=o) for o in oficinas],
+        data_abertura=agora,
         aeronave_id=dados.aeronave_id,
         status=StatusPane.ABERTA.value,
         sistema_ata_id=dados.sistema_ata_id,
@@ -210,12 +265,11 @@ async def criar_pane(
     db.add(pane)
     await db.flush()
 
-    if dados.mantenedor_responsavel_id:
-        usuario_responsavel = await _buscar_responsavel(db, dados.mantenedor_responsavel_id)
+    if responsavel:
         resp = PaneResponsavel(
             pane_id=pane.id,
-            usuario_id=usuario_responsavel.id,
-            papel=usuario_responsavel.funcao,
+            usuario_id=responsavel.id,
+            papel=responsavel.funcao,
         )
         db.add(resp)
         await db.flush()
@@ -234,16 +288,68 @@ async def criar_pane(
     # not-loaded de verdade; acessá-las fora de um refresh dispara lazy-load
     # síncrono, que quebra em contexto async (`MissingGreenlet`). Confirmado
     # com um teste direto antes de decidir reverter. Mantido como estava.
-    await db.refresh(pane, ["aeronave", "anexos", "responsaveis", "sistema_ata"])
+    await db.refresh(pane, ["codigo", "aeronave", "anexos", "responsaveis", "sistema_ata", "mudancas"])
 
     return pane
 
 
-def _filtrar_panes(query: Select, filtros: FiltroPane) -> Select:
-    """Aplica os filtros da lista (RF-06), sem ordem nem página.
+async def registrar_pane_antiga(
+    db: AsyncSession,
+    *,
+    oficina: str,
+    aeronave_id: uuid.UUID,
+    sistema_ata_id: uuid.UUID | None,
+    descricao: str,
+    abertura: date,
+    conclusao: date,
+    solucao: str | None,
+    comentarios: str | None,
+    criado_por_id: uuid.UUID,
+    resolveu: Usuario | None = None,
+) -> uuid.UUID:
+    """
+    Pane anterior ao sistema, da carga inicial de uma oficina (scripts/oficinas/carga.py).
+    Nasce resolvida, com o número do ano da abertura, e não mexe na situação da aeronave.
+    O número segue a ordem das chamadas: a carga chama por data.
+    """
+    pane = Pane(
+        codigo=_proximo_codigo(oficina, abertura.year),
+        oficina_origem=oficina,
+        oficina_resolveu=oficina,
+        vinculos_oficina=[PaneOficina(oficina=oficina)],
+        aeronave_id=aeronave_id,
+        status=StatusPane.RESOLVIDA.value,
+        sistema_ata_id=sistema_ata_id,
+        descricao=descricao,
+        data_abertura=inicio_do_dia_utc(abertura),
+        data_conclusao=inicio_do_dia_utc(conclusao),
+        observacao_conclusao=solucao,
+        comentarios=comentarios,
+        criado_por_id=criado_por_id,
+        concluido_por_id=resolveu.id if resolveu else None,
+        responsaveis=[PaneResponsavel(usuario_id=resolveu.id, papel=resolveu.funcao)] if resolveu else [],
+    )
+    db.add(pane)
+    await db.flush()
+    return pane.id
+
+
+def _filtrar_panes(query: Select, filtros: FiltroPane, escopo: Escopo) -> Select:
+    """Aplica o acesso por oficina e os filtros da lista (RF-06), sem ordem nem página.
+
+    Entram as panes que estão com uma das oficinas visíveis. As que a oficina passou
+    adiante só aparecem com `passadas`.
 
     COR-01: o filtro ativo/inativo é SEMPRE aplicado.
     """
+    oficinas = escopo.visiveis(Janela.PANES)
+    if filtros.passadas:
+        query = query.where(
+            Pane.oficina_origem.in_(oficinas),
+            ~Pane.vinculos_oficina.any(PaneOficina.oficina == Pane.oficina_origem),
+        )
+    else:
+        query = query.where(Pane.vinculos_oficina.any(PaneOficina.oficina.in_(oficinas)))
     query = query.where(Pane.ativo.is_(not filtros.excluidas))
 
     if filtros.status:
@@ -275,16 +381,17 @@ def _filtrar_panes(query: Select, filtros: FiltroPane) -> Select:
     return query
 
 
-async def contar_panes(db: AsyncSession, filtros: FiltroPane) -> int:
+async def contar_panes(db: AsyncSession, filtros: FiltroPane, escopo: Escopo) -> int:
     """Total de panes do filtro, para a paginação da lista (LC-37)."""
-    query = _filtrar_panes(select(func.count(Pane.id)).select_from(Pane), filtros)
+    query = _filtrar_panes(select(func.count(Pane.id)).select_from(Pane), filtros, escopo)
     return (await db.execute(query)).scalar_one()
 
 
 async def listar_panes(
     db: AsyncSession,
-    filtros: FiltroPane | None = None,
-) -> list[tuple[Pane, int, int]]:
+    filtros: FiltroPane,
+    escopo: Escopo,
+) -> list[Pane]:
     """
     Lista panes com filtros opcionais (RF-06).
 
@@ -293,24 +400,18 @@ async def listar_panes(
         2. Construir query dinâmica com AND condicional
         3. Executar busca ordenada por data_abertura DESC
 
-    Sem filtros, vale o padrão de `FiltroPane`: só ativas, no máximo 100 (AUD-14).
+    O padrão de `FiltroPane` traz só as ativas, no máximo 100 (AUD-14).
 
     Args:
         db: sessão de banco de dados.
         filtros: schema com os filtros a aplicar.
+        escopo: oficinas de quem consulta, já com o seletor da tela.
 
     Returns:
         Lista de Panes filtradas.
     """
-    filtros = filtros or FiltroPane()
-    ranking_subquery = _get_ranking_subquery()
-
-    query = (
-        select(Pane, ranking_subquery.c.sequencia, ranking_subquery.c.ano)
-        .join(ranking_subquery, ranking_subquery.c.pane_id == Pane.id)
-        .order_by(Pane.data_abertura.desc(), Pane.id)
-    )
-    query = _filtrar_panes(query, filtros).offset(filtros.skip).limit(filtros.limit)
+    query = select(Pane).order_by(Pane.data_abertura.desc(), Pane.id)
+    query = _filtrar_panes(query, filtros, escopo).offset(filtros.skip).limit(filtros.limit)
 
     # Eager-load aeronave para exibir matricula no frontend e responsaveis para o dashboard
     query = query.options(
@@ -320,88 +421,29 @@ async def listar_panes(
         selectinload(Pane.responsaveis).selectinload(PaneResponsavel.usuario)
     )
 
-    result = await db.execute(query)
-    return [
-        (row[0], int(row[1]), int(row[2]))
-        for row in result.all()
-    ]
+    return list((await db.scalars(query)).all())
 
 
 async def buscar_pane(
     db: AsyncSession,
     pane_id: uuid.UUID,
+    escopo: Escopo,
     incluir_inativos: bool = False,
-) -> tuple[Pane, int, int] | None:
+) -> Pane:
     """
-    Busca uma pane pelo ID com seus anexos e responsáveis carregados.
-    Também calcula sequencia e ano para o código ddd/yy.
+    Busca uma pane pelo ID, com anexos, responsáveis e mudanças de oficina carregados.
 
-    Args:
-        db: sessão de banco de dados.
-        pane_id: UUID da pane.
-        incluir_inativos: se True, inclui panes soft-deleted.
-
-    Returns:
-        Tupla (Pane, sequencia, ano) ou None.
+    Raises:
+        EntidadeNaoEncontradaError: pane inexistente ou de oficina sem acesso (404).
     """
-    ranking_sub = _get_ranking_subquery()
-
-    query = (
-        select(Pane, ranking_sub.c.sequencia, ranking_sub.c.ano)
-        .join(ranking_sub, ranking_sub.c.pane_id == Pane.id)
-        .where(Pane.id == pane_id)
-        .options(
-            selectinload(Pane.anexos),
-            selectinload(Pane.responsaveis).selectinload(PaneResponsavel.usuario),
-            selectinload(Pane.aeronave),
-            selectinload(Pane.criador),
-            selectinload(Pane.responsavel_conclusao),
-            selectinload(Pane.sistema_ata),
-        )
-    )
-    if not incluir_inativos:
-        query = query.where(Pane.ativo == True)  # noqa: E712
-    
-    result = await db.execute(query)
-    row = result.first()
-    if not row:
-        return None
-    
-    return (row[0], int(row[1]), int(row[2]))
-
-
-async def _buscar_pane_por_id(
-    db: AsyncSession,
-    pane_id: uuid.UUID,
-    incluir_inativos: bool = False,
-) -> Pane | None:
-    """
-    Busca apenas o objeto Pane pelo ID sem ranking (usado em operações de escrita).
-    """
-    query = (
-        select(Pane)
-        .where(Pane.id == pane_id)
-        .options(
-            selectinload(Pane.anexos),
-            selectinload(Pane.responsaveis).selectinload(PaneResponsavel.usuario),
-            selectinload(Pane.aeronave),
-            selectinload(Pane.criador),
-            selectinload(Pane.responsavel_conclusao),
-            selectinload(Pane.sistema_ata),
-        )
-    )
-    if not incluir_inativos:
-        query = query.where(Pane.ativo == True)  # noqa: E712
-    
-    result = await db.execute(query)
-    return result.scalar_one_or_none()
+    return await _abrir(db, pane_id, escopo, incluir_inativos=incluir_inativos)
 
 
 async def editar_pane(
     db: AsyncSession,
     pane_id: uuid.UUID,
     dados: PaneUpdate,
-    usuario_id: uuid.UUID | None = None,
+    escopo: Escopo,
 ) -> Pane:
     """
     Edita descrição, comentários e/ou sistema ATA de uma pane.
@@ -422,9 +464,7 @@ async def editar_pane(
         ConflitoNegocioError: pane não está aberta, ou tentativa de resolver
             via PUT (409) — usar POST /{pane_id}/concluir.
     """
-    pane = await _buscar_pane_por_id(db, pane_id)
-    if not pane:
-        raise domain_exc.EntidadeNaoEncontradaError("Pane não encontrada.")
+    pane = await _abrir(db, pane_id, escopo, alterar=True)
 
     status_atual = StatusPane(pane.status)
 
@@ -456,7 +496,9 @@ async def concluir_pane(
     db: AsyncSession,
     pane_id: uuid.UUID,
     concluido_por_id: uuid.UUID,
-    observacao_conclusao: str | None = None
+    observacao_conclusao: str | None,
+    escopo: Escopo,
+    oficina: str | None = None,
 ) -> Pane:
     """
     Conclui uma pane e armazena a acao corretiva.
@@ -466,19 +508,26 @@ async def concluir_pane(
         2. status = RESOLVIDA
         3. data_conclusao = NOW() (RN-04)
         4. concluido_por = usuário logado
-        5. Salvar alterações
+        5. oficina_resolveu = a da pane em que a pessoa atua. Se forem mais de uma,
+           `oficina` precisa vir preenchida
+        6. Salvar alterações
 
     Raises:
         EntidadeNaoEncontradaError: pane inexistente (404).
         ConflitoNegocioError: pane já está resolvida (409).
     """
-    pane = await _buscar_pane_por_id(db, pane_id)
-    if not pane:
-        raise domain_exc.EntidadeNaoEncontradaError("Pane não encontrada.")
+    pane = await _abrir(db, pane_id, escopo, alterar=True)
 
     if StatusPane(pane.status) == StatusPane.RESOLVIDA:
         raise domain_exc.ConflitoNegocioError("Pane já está resolvida.")
 
+    candidatas = [o for o in pane.oficinas if escopo.pode_atuar(o)]
+    if oficina is None and len(candidatas) > 1:
+        raise domain_exc.ConflitoNegocioError(f"Informe qual oficina resolveu a pane: {' ou '.join(candidatas)}.")
+    if oficina is not None and oficina not in candidatas:
+        raise domain_exc.ConflitoNegocioError(f"{oficina} não está com esta pane, ou você não atua nela.")
+
+    pane.oficina_resolveu = oficina or candidatas[0]
     pane.status = StatusPane.RESOLVIDA.value
     pane.data_conclusao = datetime.now(timezone.utc)
     pane.concluido_por_id = concluido_por_id
@@ -487,7 +536,7 @@ async def concluir_pane(
     # RN: Se o usuário que concluiu não é um dos responsáveis, adicioná-lo.
     # Isso garante que ele apareça na listagem de panes como responsável.
     # Item #16 (relatorio_panes_service.md): `pane.responsaveis` já foi
-    # carregado por `_buscar_pane_por_id` linhas acima e nada o invalidou
+    # carregado por `_abrir` linhas acima e nada o invalidou
     # desde então — dispensa um refresh só para reler o que já temos.
     ja_responsavel = any(r.usuario_id == concluido_por_id for r in pane.responsaveis)
     tentou_inserir_responsavel = not ja_responsavel
@@ -528,16 +577,51 @@ async def concluir_pane(
     return pane
 
 
-async def excluir_pane(db: AsyncSession, pane_id: uuid.UUID) -> Pane:
+async def mudar_oficinas(
+    db: AsyncSession, pane_id: uuid.UUID, dados: PaneMudarOficina, usuario_id: uuid.UUID, escopo: Escopo
+) -> PaneMudanca:
+    """
+    Passa a pane para outra oficina, ou deixa mais de uma com ela.
+
+    O código não muda, e a oficina de origem continua podendo consultá-la. Sai da pane o
+    responsável que não atua em nenhuma das novas.
+
+    Raises:
+        EntidadeNaoEncontradaError: pane inexistente ou de oficina sem acesso (404).
+        ConflitoNegocioError: pane resolvida, oficina inativa ou nenhuma mudança (409).
+    """
+    from app.modules.auth.service import quem_atua
+
+    pane = await _abrir(db, pane_id, escopo, alterar=True)
+    if StatusPane(pane.status) != StatusPane.ABERTA:
+        raise domain_exc.ConflitoNegocioError("Só a pane aberta muda de oficina.")
+    escopo.exigir_ativas(dados.oficinas)
+    antes, depois = pane.oficinas, set(dados.oficinas)
+    if set(antes) == depois:
+        raise domain_exc.ConflitoNegocioError(f"A pane já está com {' e '.join(antes)}.")
+
+    pane.vinculos_oficina = [
+        *(v for v in pane.vinculos_oficina if v.oficina in depois),
+        *(PaneOficina(oficina=o) for o in sorted(depois - set(antes))),
+    ]
+    ficam = await quem_atua(db, [r.usuario_id for r in pane.responsaveis], depois)
+    pane.responsaveis = [r for r in pane.responsaveis if r.usuario_id in ficam]
+    mudanca = PaneMudanca(
+        pane_id=pane.id, de=",".join(antes), para=",".join(pane.oficinas), motivo=dados.motivo, usuario_id=usuario_id
+    )
+    pane.mudancas.append(mudanca)
+    await db.flush()
+    await db.refresh(mudanca, ["usuario", "created_at"])
+    return mudanca
+
+
+async def excluir_pane(db: AsyncSession, pane_id: uuid.UUID, escopo: Escopo) -> Pane:
     """
     Realiza Soft Delete inativando a pane.
 
     COR-02: Verifica idempotência (pane já inativa).
     """
-    pane = await _buscar_pane_por_id(db, pane_id, incluir_inativos=True)
-    if not pane:
-        raise domain_exc.EntidadeNaoEncontradaError("Pane não encontrada.")
-
+    pane = await _abrir(db, pane_id, escopo, alterar=True, incluir_inativos=True)
     if not pane.ativo:
         raise domain_exc.ConflitoNegocioError("Pane já está inativa.")
     pane.ativo = False
@@ -546,14 +630,11 @@ async def excluir_pane(db: AsyncSession, pane_id: uuid.UUID) -> Pane:
     return pane
 
 
-async def restaurar_pane(db: AsyncSession, pane_id: uuid.UUID) -> Pane:
+async def restaurar_pane(db: AsyncSession, pane_id: uuid.UUID, escopo: Escopo) -> Pane:
     """
     Restaura uma pane que foi inativada via Soft Delete.
     """
-    pane = await _buscar_pane_por_id(db, pane_id, incluir_inativos=True)
-    if not pane:
-        raise domain_exc.EntidadeNaoEncontradaError("Pane não encontrada.")
-
+    pane = await _abrir(db, pane_id, escopo, alterar=True, incluir_inativos=True)
     if pane.ativo:
         raise domain_exc.ConflitoNegocioError("Pane já está ativa.")
     pane.ativo = True
@@ -567,6 +648,7 @@ async def restaurar_pane(db: AsyncSession, pane_id: uuid.UUID) -> Pane:
 async def upload_anexo(
     db: AsyncSession,
     pane_id: uuid.UUID,
+    escopo: Escopo,
     arquivo_bytes: bytes,
     nome_original: str,
     tipo_mime: str,
@@ -591,8 +673,7 @@ async def upload_anexo(
         ValueError: tipo ou tamanho inválidos (422, tratado no router).
     """
     settings = get_settings()
-    if not await _pane_existe_ativa(db, pane_id):
-        raise domain_exc.EntidadeNaoEncontradaError("Pane não encontrada.")
+    await _abrir(db, pane_id, escopo, alterar=True, relacoes=False)
 
     # Validar extensão
     nome_original = nome_original or "arquivo"
@@ -793,7 +874,7 @@ async def limpar_anexos_processando_antigos(db: AsyncSession, minutos_limite: in
     return len(travados)
 
 
-async def listar_anexos(db: AsyncSession, pane_id: uuid.UUID) -> list[Anexo]:
+async def listar_anexos(db: AsyncSession, pane_id: uuid.UUID, escopo: Escopo) -> list[Anexo]:
     """Lista todos os anexos de uma pane ativa.
 
     MELHORIA-17: antes não validava existência/estado da pane — um
@@ -803,8 +884,7 @@ async def listar_anexos(db: AsyncSession, pane_id: uuid.UUID) -> list[Anexo]:
     Raises:
         EntidadeNaoEncontradaError: pane inexistente ou inativa (404).
     """
-    if not await _pane_existe_ativa(db, pane_id):
-        raise domain_exc.EntidadeNaoEncontradaError("Pane não encontrada.")
+    await _abrir(db, pane_id, escopo, relacoes=False)
 
     result = await db.execute(
         select(Anexo).where(Anexo.pane_id == pane_id).order_by(Anexo.created_at)
@@ -816,28 +896,31 @@ async def buscar_anexo(
     db: AsyncSession,
     pane_id: uuid.UUID,
     anexo_id: uuid.UUID,
+    escopo: Escopo,
+    *,
+    alterar: bool = False,
     incluir_inativos: bool = False,
-) -> Anexo | None:
-    """Busca um anexo de uma pane, opcionalmente incluindo panes inativas."""
-    query = (
-        select(Anexo)
-        .join(Pane, Pane.id == Anexo.pane_id)
-        .where(
-            Anexo.id == anexo_id,
-            Anexo.pane_id == pane_id,
-        )
-    )
-    if not incluir_inativos:
-        query = query.where(Pane.ativo == True)  # noqa: E712
+) -> Anexo:
+    """Busca um anexo de uma pane, opcionalmente incluindo panes inativas.
 
-    result = await db.execute(query)
-    return result.scalar_one_or_none()
+    Raises:
+        EntidadeNaoEncontradaError: anexo ou pane inexistente, ou de oficina sem acesso (404).
+    """
+    mensagem = "Anexo não encontrado."
+    await _abrir(
+        db, pane_id, escopo, alterar=alterar, incluir_inativos=incluir_inativos, relacoes=False, mensagem=mensagem
+    )
+    anexo = await db.scalar(select(Anexo).where(Anexo.id == anexo_id, Anexo.pane_id == pane_id))
+    if anexo is None:
+        raise domain_exc.EntidadeNaoEncontradaError(mensagem)
+    return anexo
 
 
 async def excluir_anexo(
     db: AsyncSession,
     pane_id: uuid.UUID,
     anexo_id: uuid.UUID,
+    escopo: Escopo,
 ) -> bool:
     """
     Remove um anexo do banco e deleta o arquivo físico.
@@ -848,10 +931,7 @@ async def excluir_anexo(
     preferível a um registro no banco apontando para um arquivo que o usuário
     já não pode ver nem re-tentar excluir pela UI.
     """
-    anexo = await buscar_anexo(db, pane_id, anexo_id)
-    if not anexo:
-        raise ValueError("Anexo não encontrado.")
-
+    anexo = await buscar_anexo(db, pane_id, anexo_id, escopo, alterar=True)
     caminho_arquivo = anexo.caminho_arquivo
 
     await db.delete(anexo)
@@ -898,6 +978,7 @@ async def adicionar_responsavel(
     db: AsyncSession,
     pane_id: uuid.UUID,
     dados: AdicionarResponsavel,
+    escopo: Escopo,
 ) -> PaneResponsavel:
     """
     Vincula um responsável a uma pane com papel definido.
@@ -906,17 +987,17 @@ async def adicionar_responsavel(
         EntidadeNaoEncontradaError: pane ou usuário inexistente (404).
         ConflitoNegocioError: usuário já é responsável por esta pane (409) —
             verificação prévia ou, em caso de requisições concorrentes,
-            violação da constraint UNIQUE.
+            violação da constraint UNIQUE; ou militar que não atua em
+            nenhuma das oficinas que estão com a pane.
     """
-    if not await _pane_existe_ativa(db, pane_id):
-        raise domain_exc.EntidadeNaoEncontradaError("Pane não encontrada.")
+    pane = await _abrir(db, pane_id, escopo, alterar=True, relacoes=False)
 
     # Verificar duplicidade (mensagem amigável no caso comum; a constraint
     # UNIQUE(pane_id, usuario_id) é a rede de segurança para o caso concorrente)
     if await _ja_e_responsavel(db, pane_id, dados.usuario_id):
         raise domain_exc.ConflitoNegocioError("Usuário já é responsável por esta pane.")
 
-    usuario = await _buscar_responsavel(db, dados.usuario_id)
+    usuario = await _buscar_responsavel(db, dados.usuario_id, pane.oficinas)
 
     responsavel = PaneResponsavel(
         pane_id=pane_id,
@@ -938,10 +1019,41 @@ async def adicionar_responsavel(
     return responsavel
 
 
-async def listar_sistemas_ata(db: AsyncSession) -> list[SistemaAta]:
-    """Lista todos os Sistemas ATA ativos."""
-    result = await db.execute(
-        select(SistemaAta).where(SistemaAta.ativo.is_(True)).order_by(SistemaAta.codigo)
+async def listar_sistemas_ata(db: AsyncSession, escopo: Escopo) -> list[tuple[SistemaAta, bool]]:
+    """Sistemas ATA ativos, com a marca de mais usado: primeiro os cinco que a oficina
+    mais usou nas panes que abriu, depois os outros, por número."""
+    sistemas = (
+        await db.scalars(select(SistemaAta).where(SistemaAta.ativo.is_(True)).order_by(SistemaAta.codigo))
+    ).all()
+    mais_usados = (
+        await db.scalars(
+            select(Pane.sistema_ata_id)
+            .join(SistemaAta, SistemaAta.id == Pane.sistema_ata_id)
+            .where(
+                Pane.oficina_origem.in_(escopo.atuacao_visivel), Pane.ativo.is_(True), SistemaAta.ativo.is_(True)
+            )
+            .group_by(Pane.sistema_ata_id, SistemaAta.codigo)
+            .order_by(func.count().desc(), SistemaAta.codigo)
+            .limit(5)
+        )
+    ).all()
+    por_id = {s.id: s for s in sistemas}
+    return [(por_id[i], True) for i in mais_usados] + [(s, False) for s in sistemas if s.id not in mais_usados]
+
+
+async def oficinas_com_pane_aberta(db: AsyncSession, escopo: Escopo) -> dict[uuid.UUID, tuple[list[str], bool]]:
+    """
+    Por aeronave: as oficinas com pane aberta que a pessoa pode ver, e se há pane aberta
+    só com oficinas que ela não vê. O seletor da tela não entra: a aeronave é das duas.
+    """
+    permitidas = escopo.permitidas(Janela.PANES)
+    panes = await db.scalars(
+        select(Pane).where(Pane.status == StatusPane.ABERTA.value, Pane.ativo.is_(True))
     )
-    return list(result.scalars().all())
+    achadas: dict[uuid.UUID, tuple[set[str], bool]] = {}
+    for pane in panes:
+        oficinas, em_outra = achadas.get(pane.aeronave_id, (set(), False))
+        vistas = {o for o in pane.oficinas if o in permitidas}
+        achadas[pane.aeronave_id] = (oficinas | vistas, em_outra or not vistas)
+    return {id_: ([o for o in permitidas if o in vistas], em_outra) for id_, (vistas, em_outra) in achadas.items()}
 

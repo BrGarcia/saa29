@@ -126,7 +126,7 @@ async def login(
         access_token="hidden",  # noqa: S106
         refresh_token="hidden",  # noqa: S106
         token_type="bearer",  # noqa: S106
-        usuario=schemas.UsuarioOut.model_validate(usuario),
+        usuario=await service.sessao(db, usuario),
     )
 
 
@@ -294,7 +294,7 @@ async def refresh_access_token(
             access_token="hidden",  # noqa: S106
             refresh_token="hidden",  # noqa: S106
             token_type="bearer",  # noqa: S106
-            usuario=schemas.UsuarioOut.model_validate(usuario),
+            usuario=await service.sessao(db, usuario),
         )
         
     except HTTPException:
@@ -360,12 +360,12 @@ def _ler_token_para_encerrar(token: str | None, tipo: str) -> dict | None:
 
 @router.get(
     "/me",
-    response_model=schemas.UsuarioOut,
+    response_model=schemas.SessaoOut,
     summary="Dados do usuário autenticado",
 )
-async def me(usuario_atual: CurrentUser) -> schemas.UsuarioOut:
-    """Retorna os dados do usuário autenticado via token JWT."""
-    return schemas.UsuarioOut.model_validate(usuario_atual)
+async def me(usuario_atual: CurrentUser, db: DBSession) -> schemas.SessaoOut:
+    """Retorna os dados do usuário autenticado via token JWT, com as oficinas dele."""
+    return await service.sessao(db, usuario_atual)
 
 
 # ------------------------------------------------------------------ #
@@ -374,7 +374,7 @@ async def me(usuario_atual: CurrentUser) -> schemas.UsuarioOut:
 
 @router.post(
     "/usuarios",
-    response_model=schemas.UsuarioOut,
+    response_model=schemas.UsuarioContaOut,
     status_code=status.HTTP_201_CREATED,
     summary="Criar novo usuário no efetivo",
 )
@@ -382,15 +382,15 @@ async def criar_usuario(
     dados: schemas.UsuarioCreate,
     db: DBSession,
     _: AdminRequired,
-) -> schemas.UsuarioOut:
+) -> schemas.UsuarioContaOut:
     """Cria um novo membro do efetivo. Restrito a Administradores."""
     usuario = await service.criar_usuario(db, dados)
-    return schemas.UsuarioOut.model_validate(usuario)
+    return await service.conta(db, usuario)
 
 
 @router.get(
     "/usuarios",
-    response_model=list[schemas.UsuarioOut],
+    response_model=list[schemas.UsuarioContaOut],
     summary="Listar efetivo",
 )
 async def listar_usuarios(
@@ -399,10 +399,10 @@ async def listar_usuarios(
     inativos: bool = False,
     limit: int | None = Query(default=None, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
-) -> list[schemas.UsuarioOut]:
+) -> list[schemas.UsuarioContaOut]:
     """Retorna a lista de usuários cadastrados. `limit`/`offset` são opcionais."""
     usuarios = await service.listar_usuarios(db, incluir_inativos=inativos, limit=limit, offset=offset)
-    return [schemas.UsuarioOut.model_validate(u) for u in usuarios]
+    return await service.contas(db, usuarios)
 
 
 @router.put(
@@ -445,7 +445,7 @@ async def admin_resetar_senha(
 
 @router.put(
     "/usuarios/{usuario_id}",
-    response_model=schemas.UsuarioOut,
+    response_model=schemas.UsuarioContaOut,
     summary="Atualizar dados de um usuário (Admin)",
 )
 async def atualizar_usuario(
@@ -453,10 +453,10 @@ async def atualizar_usuario(
     dados: schemas.UsuarioUpdate,
     db: DBSession,
     _: AdminRequired,
-) -> schemas.UsuarioOut:
+) -> schemas.UsuarioContaOut:
     """Atualiza os dados de um membro do efetivo. Restrito a Administradores."""
     usuario = await service.atualizar_usuario(db, usuario_id, dados)
-    return schemas.UsuarioOut.model_validate(usuario)
+    return await service.conta(db, usuario)
 
 
 @router.delete(
@@ -475,14 +475,14 @@ async def excluir_usuario(
 
 @router.post(
     "/usuarios/{usuario_id}/restaurar",
-    response_model=schemas.UsuarioOut,
+    response_model=schemas.UsuarioContaOut,
     summary="Reativar usuário do efetivo (Admin)",
 )
 async def restaurar_usuario(
     usuario_id: uuid.UUID,
     db: DBSession,
     _: AdminRequired,
-) -> schemas.UsuarioOut:
+) -> schemas.UsuarioContaOut:
     """Reativa um membro do efetivo que foi desativado. Restrito a Administradores."""
     usuario = await service.restaurar_usuario(db, usuario_id)
-    return schemas.UsuarioOut.model_validate(usuario)
+    return await service.conta(db, usuario)

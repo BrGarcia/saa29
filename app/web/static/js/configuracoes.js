@@ -139,6 +139,13 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('btn-config-calendario-tipos')?.addEventListener('click', openModalCalendarioTipos);
     document.getElementById('btn-close-modal-calendario-tipos')?.addEventListener('click', closeModalCalendarioTipos);
     document.getElementById('btn-close-calendario-tipos')?.addEventListener('click', closeModalCalendarioTipos);
+
+    // Oficinas
+    document.getElementById('btn-oficinas')?.addEventListener('click', () => {
+        mostrarModalOficinas(true);
+        carregarOficinas();
+    });
+    document.getElementById('btn-close-oficinas')?.addEventListener('click', () => mostrarModalOficinas(false));
     
     document.getElementById('btn-novo-tipo-evento')?.addEventListener('click', () => openModalFormTipoEvento());
     document.getElementById('btn-close-form-tipo-evento')?.addEventListener('click', closeModalFormTipoEvento);
@@ -376,7 +383,8 @@ async function salvarTipoControle(e) {
             method: "POST",
             body: {
                 nome: nome,
-                descricao: descricao
+                descricao: descricao,
+                dias_aviso: diasDeAviso("diasAvisoInput")
             }
         });
         showToast("Tipo de controle cadastrado com sucesso!", "success");
@@ -391,6 +399,14 @@ async function salvarTipoControle(e) {
 
 /** @type {any} */ (window).openModalTipoControle = openModalTipoControle;
 /** @type {any} */ (window).closeModalTipoControle = closeModalTipoControle;
+
+/**
+ * @param {string} id
+ * @returns {number} Dias digitados; o campo é obrigatório no formulário.
+ */
+function diasDeAviso(id) {
+    return Number(/** @type {HTMLInputElement} */ (document.getElementById(id)).value);
+}
 
 // ---- Editar Tipo de Controle ----
 
@@ -439,6 +455,7 @@ async function openModalEditarTipo() {
         if(tipo) {
             if (editarCodigoInput) editarCodigoInput.value = tipo.nome;
             if (editarDescInput) editarDescInput.value = tipo.descricao || '';
+            /** @type {HTMLInputElement} */ (document.getElementById('editarDiasAvisoInput')).value = String(tipo.dias_aviso);
         }
     };
 }
@@ -480,7 +497,7 @@ async function salvarEditarTipo(e) {
     try {
         await apiFetch(`/vencimentos/tipos-controle/${tipoId}`, {
             method: 'PUT',
-            body: { nome, descricao }
+            body: { nome, descricao, dias_aviso: diasDeAviso('editarDiasAvisoInput') }
         });
         showToast('Tipo de controle atualizado com sucesso!', 'success');
         closeModalEditarTipo();
@@ -582,7 +599,7 @@ async function carregarListaRegras() {
             const tr = document.createElement('tr');
             tr.style.borderBottom = '1px solid var(--border-color)';
             tr.innerHTML = `
-                <td style="padding: 0.75rem;">${escapeHtml(r.pn) || '---'}</td>
+                <td style="padding: 0.75rem;">${escapeHtml(r.pn) || '---'}${etiquetaOficina(r.oficina)}</td>
                 <td style="padding: 0.75rem; text-align: center;"><strong>${escapeHtml(r.tipo_nome) || '---'}</strong></td>
                 <td style="padding: 0.75rem; text-align: center;">${r.periodicidade_meses} meses</td>
                 <td style="padding: 0.75rem; text-align: right;">
@@ -677,6 +694,39 @@ window.closeModalRegras = closeModalRegras;
 // ==========================================
 
 /**
+ * Etiqueta da oficina nas tabelas desta tela. Com uma só oficina ativa, nada aparece.
+ * @param {string} oficina
+ * @returns {string} HTML
+ */
+function etiquetaOficina(oficina) {
+    return Oficinas.varias() ? ` ${Oficinas.etiquetas([oficina])}` : '';
+}
+
+/**
+ * Prepara o campo "Oficina" de um formulário. Com uma só ativa, ele fica escondido e o
+ * servidor usa a única que existe.
+ * @param {string} id
+ * @param {string} [atual] Oficina do registro; sem ela, a pessoa precisa escolher.
+ * @returns {void}
+ */
+function prepararOficina(id, atual) {
+    const select = /** @type {HTMLSelectElement} */ (document.getElementById(id));
+    const varias = Oficinas.varias();
+    /** @type {HTMLElement} */ (select.closest('.form-group')).hidden = !varias;
+    select.required = varias;
+    Oficinas.preencherSelect(select, Oficinas.atua(), atual ? undefined : 'Escolha a oficina');
+    if (atual) select.value = atual;
+}
+
+/**
+ * @param {string} id
+ * @returns {string | undefined} Oficina escolhida, ou undefined com uma só ativa.
+ */
+function oficinaEscolhida(id) {
+    return Oficinas.varias() ? /** @type {HTMLSelectElement} */ (document.getElementById(id)).value : undefined;
+}
+
+/**
  * Abre o modal do catálogo de Part Numbers e lista os itens.
  * @returns {void}
  */
@@ -700,6 +750,7 @@ function closeModalCatalogo() {
  * @returns {void}
  */
 function openModalNovoPN() {
+    prepararOficina('oficinaPnInput');
     const modal = document.getElementById('modal-novo-pn');
     if (modal) modal.style.display = 'flex';
 }
@@ -740,7 +791,7 @@ async function carregarListaCatalogo() {
             const tr = document.createElement('tr');
             tr.style.borderBottom = '1px solid var(--border-color)';
             tr.innerHTML = `
-                <td style="padding: 0.75rem;"><strong>${escapeHtml(m.part_number)}</strong></td>
+                <td style="padding: 0.75rem;"><strong>${escapeHtml(m.part_number)}</strong>${etiquetaOficina(m.oficina)}</td>
                 <td style="padding: 0.75rem;">${escapeHtml(m.nome_generico)}</td>
                 <td style="padding: 0.75rem; color: var(--text-secondary); font-size: 0.85rem;">${escapeHtml(m.descricao) || '---'}</td>
                 <td style="padding: 0.75rem; text-align: right; display: flex; gap: 0.5rem; justify-content: flex-end;">
@@ -787,7 +838,7 @@ async function salvarNovoPN(e) {
     try {
         await apiFetch('/equipamentos/', {
             method: 'POST',
-            body: { part_number, nome_generico, descricao }
+            body: { part_number, nome_generico, descricao, oficina: oficinaEscolhida('oficinaPnInput') }
         });
         showToast("Part Number cadastrado com sucesso!", "success");
         closeModalNovoPN();
@@ -821,7 +872,8 @@ function openModalEditarPN(id) {
     if (inputPn) inputPn.value = pn.part_number;
     if (inputNome) inputNome.value = pn.nome_generico;
     if (inputDesc) inputDesc.value = pn.descricao || '';
-    
+    prepararOficina('editarOficinaPnInput', pn.oficina);
+
     const modal = document.getElementById('modal-editar-pn');
     if (modal) modal.style.display = 'flex';
 }
@@ -859,11 +911,14 @@ async function salvarEditarPN(e) {
     const descricao = inputDesc ? inputDesc.value.trim() : "";
 
     try {
-        await apiFetch(`/equipamentos/${id}`, {
+        const salvo = await apiFetch(`/equipamentos/${id}`, {
             method: 'PATCH',
-            body: { part_number, nome_generico, descricao }
+            body: { part_number, nome_generico, descricao, oficina: oficinaEscolhida('editarOficinaPnInput') }
         });
-        showToast("Part Number atualizado.", "success");
+        const juntos = salvo.equivalentes_movidos;
+        showToast(juntos.length
+            ? `Part Number atualizado. Também mudaram de oficina: ${juntos.join(', ')}.`
+            : "Part Number atualizado.", "success");
         closeModalEditarPN();
         carregarListaCatalogo();
     } catch(err) {
@@ -1143,14 +1198,14 @@ async function carregarListaTarefasTemplate() {
         tarefasTemplateCache = await apiFetch(`/inspecoes/tipos/${tipoInspecaoAtualId}/tarefas`);
         tbody.innerHTML = '';
         
+        // A posição é única entre todas as oficinas, até as inativas, e a tela pode não ver
+        // todas as ocupadas: em branco, o servidor põe a tarefa no fim.
+        if (inputOrdem) inputOrdem.value = "";
+
         if(tarefasTemplateCache.length === 0) {
             tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 1rem; color: var(--text-secondary);">Nenhuma tarefa cadastrada para este tipo.</td></tr>';
-            if (inputOrdem) inputOrdem.value = "1";
             return;
         }
-
-        const maxOrdem = Math.max(...tarefasTemplateCache.map(t => t.ordem));
-        if (inputOrdem) inputOrdem.value = String(maxOrdem + 1);
 
         tarefasTemplateCache.forEach(t => {
             const tr = document.createElement('tr');
@@ -1159,16 +1214,17 @@ async function carregarListaTarefasTemplate() {
                 <td style="padding: 0.75rem; text-align: center; font-weight: 600;">${t.ordem}</td>
                 <td style="padding: 0.75rem;">${escapeHtml(t.tarefa_catalogo?.codigo_tarefa || '---')}</td>
                 <td style="padding: 0.75rem;">
-                    <div style="font-weight: 500;">${escapeHtml(t.tarefa_catalogo?.titulo || '')}</div>
+                    <div style="font-weight: 500;">${escapeHtml(t.tarefa_catalogo?.titulo || '')}${etiquetaOficina(t.tarefa_catalogo?.oficina)}</div>
                     <div style="font-size: 0.8rem; color: var(--text-secondary);">${escapeHtml(t.tarefa_catalogo?.descricao || '')}</div>
                 </td>
                 <td style="padding: 0.75rem; text-align: center;">
                     ${t.obrigatoria ? '<span style="color:var(--status-danger); font-weight:bold;">Sim</span>' : '<span style="color:var(--text-secondary);">Não</span>'}
                 </td>
                 <td style="padding: 0.75rem; text-align: right;">
+                    ${Oficinas.podeAlterar(t.tarefa_catalogo?.oficina) ? `
                     <button type="button" class="btn-icon btn-remover-tarefa" data-id="${t.id}" title="Remover" style="color: var(--status-danger);">
                         <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                    </button>
+                    </button>` : 'Só consulta'}
                 </td>
             `;
             
@@ -1296,13 +1352,14 @@ async function carregarListaCatalogoTarefas() {
             tr.innerHTML = `
                 <td style="padding: 0.75rem;">${escapeHtml(t.codigo_tarefa || '---')}</td>
                 <td style="padding: 0.75rem;">
-                    <div style="font-weight: 500;">${escapeHtml(t.titulo)}</div>
+                    <div style="font-weight: 500;">${escapeHtml(t.titulo)}${etiquetaOficina(t.oficina)}</div>
                     <div style="font-size: 0.8rem; color: var(--text-secondary);">${escapeHtml(t.descricao || '')}</div>
                 </td>
                 <td style="padding: 0.75rem; text-align: center;">
                     <span style="display: inline-block; padding: 0.2rem 0.5rem; border-radius: 12px; font-size: 0.8rem; font-weight: 600; background: ${t.ativa ? 'rgba(46, 204, 113, 0.1)' : 'rgba(231, 76, 60, 0.1)'}; color: ${t.ativa ? 'var(--status-ok)' : 'var(--status-danger)'};">${t.ativa ? 'Ativa' : 'Inativa'}</span>
                 </td>
                 <td style="padding: 0.75rem; text-align: right; display: flex; gap: 0.5rem; justify-content: flex-end;">
+                    ${Oficinas.podeAlterar(t.oficina) ? '' : 'Só consulta'}
                     <button type="button" class="btn-icon btn-editar-tarefa-catalogo" data-id="${t.id}" title="Editar Tarefa" style="color: var(--text-color);">
                         <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                     </button>
@@ -1316,6 +1373,7 @@ async function carregarListaCatalogoTarefas() {
             
             const btnEdit = tr.querySelector('.btn-editar-tarefa-catalogo');
             if (btnEdit) btnEdit.addEventListener('click', () => openModalFormTarefaCatalogo(t.id));
+            if (!Oficinas.podeAlterar(t.oficina)) tr.querySelectorAll('button').forEach(b => b.remove());
             
             const btnDesativar = tr.querySelector('.btn-desativar-tarefa-catalogo');
             if (btnDesativar) {
@@ -1362,8 +1420,10 @@ function openModalFormTarefaCatalogo(id = null) {
             if (inputDesc) inputDesc.value = t.descricao || '';
             if (containerStatus) containerStatus.style.display = 'block';
             if (selectAtivo) selectAtivo.value = t.ativa ? 'true' : 'false';
+            prepararOficina('oficinaTarefaCatalogoInput', t.oficina);
         }
     } else {
+        prepararOficina('oficinaTarefaCatalogoInput');
         if (title) title.innerText = 'Nova Tarefa no Catálogo';
         if (inputId) inputId.value = '';
         if (containerStatus) containerStatus.style.display = 'none';
@@ -1403,6 +1463,7 @@ async function salvarTarefaCatalogo(e) {
 
     const body = {
         titulo: inputTitulo ? inputTitulo.value.trim() : "",
+        oficina: oficinaEscolhida('oficinaTarefaCatalogoInput'),
         manual: inputManual ? (inputManual.value.trim() || null) : null,
         codigo_tarefa: inputCodigoTarefa ? (inputCodigoTarefa.value.trim() || null) : null,
         descricao: inputDesc ? (inputDesc.value.trim() || null) : null,
@@ -1444,6 +1505,63 @@ function openModalCalendarioTipos() {
     const modal = document.getElementById('modal-calendario-tipos');
     if (modal) modal.style.display = 'flex';
     carregarListaTiposEvento();
+}
+
+/**
+ * @param {boolean} aberto
+ * @returns {void}
+ */
+function mostrarModalOficinas(aberto) {
+    const modal = document.getElementById('modal-oficinas');
+    if (modal) modal.style.display = aberto ? 'flex' : 'none';
+}
+
+/**
+ * Lista todas as oficinas, inclusive as inativas, com o botão de cada uma.
+ * @returns {Promise<void>}
+ */
+async function carregarOficinas() {
+    const lista = document.getElementById('lista-oficinas');
+    if (!lista) return;
+    /** @type {{sigla: string, nome: string, ativa: boolean}[]} */
+    const oficinas = await apiFetch('/oficinas/?todas=true');
+    const ativas = oficinas.filter((o) => o.ativa).length;
+    lista.replaceChildren(...oficinas.map((o) => {
+        const linha = document.createElement('div');
+        linha.className = 'linha-oficina';
+        linha.innerHTML = `${Oficinas.etiquetas([o.sigla])} <strong>${escapeHtml(o.nome)}</strong>
+            <span>${o.ativa ? 'Ativa' : 'Inativa'}</span>`;
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = `btn btn-compacto ${o.ativa ? 'btn-outline' : 'btn-primary'}`;
+        botao.textContent = o.ativa ? 'Desativar' : 'Ativar';
+        // Uma precisa ficar ativa.
+        botao.disabled = o.ativa && ativas === 1;
+        botao.addEventListener('click', () => definirOficinaAtiva(o, !o.ativa));
+        linha.appendChild(botao);
+        return linha;
+    }));
+}
+
+/**
+ * @param {{sigla: string, nome: string}} oficina
+ * @param {boolean} ativa
+ * @returns {Promise<void>}
+ */
+async function definirOficinaAtiva(oficina, ativa) {
+    const pergunta = ativa
+        ? `Ativar a oficina ${oficina.nome} (${oficina.sigla})? O seletor e as etiquetas passam a aparecer.`
+        : `Desativar a oficina ${oficina.nome} (${oficina.sigla})? Tudo dela some das telas de todos. Nada é apagado.`;
+    if (!confirm(pergunta)) return;
+    try {
+        await apiFetch(`/oficinas/${encodeURIComponent(oficina.sigla)}`, { method: 'PUT', body: { ativa } });
+    } catch (e) {
+        return; // apiFetch já mostrou o motivo, como a inspeção por finalizar
+    }
+    guardarSessao(await obterSessao()); // app.js
+    Oficinas.montarBarra();
+    showToast(`Oficina ${oficina.nome} ${ativa ? 'ativada' : 'desativada'}.`, 'success');
+    await carregarOficinas();
 }
 
 /**
@@ -1689,10 +1807,10 @@ async function carregarOpcoesCatalogoTarefas() {
     try {
         const tarefas = await apiFetch('/inspecoes/tarefas-catalogo');
         select.innerHTML = '<option value="" disabled selected>Selecione uma tarefa ativa</option>';
-        tarefas.forEach(t => {
+        tarefas.filter(t => Oficinas.podeAlterar(t.oficina)).forEach(t => {
             const opt = document.createElement('option');
             opt.value = t.id;
-            opt.text = `[${t.codigo_tarefa || 'Geral'}] ${t.titulo}`;
+            opt.text = `${Oficinas.varias() ? `${t.oficina} · ` : ''}[${t.codigo_tarefa || 'Geral'}] ${t.titulo}`;
             select.appendChild(opt);
         });
     } catch(e) {

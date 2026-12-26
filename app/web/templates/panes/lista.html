@@ -52,6 +52,7 @@
         <thead style="background-color: var(--bg-tertiary); border-bottom: 1px solid var(--border-color);">
             <tr>
                 <th style="padding: 1rem; font-weight: 600;">Aeronave</th>
+                <th style="padding: 1rem; font-weight: 600;">Seção</th>
                 <th style="padding: 1rem; font-weight: 600;">Pane</th>
                 <th style="padding: 1rem; font-weight: 600;">Status</th>
                 <th style="padding: 1rem; font-weight: 600;">Responsável</th>
@@ -59,7 +60,7 @@
             </tr>
         </thead>
         <tbody id="panes-table-body">
-            <tr><td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Recuperando telemetria...</td></tr>
+            <tr><td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Recuperando telemetria...</td></tr>
         </tbody>
     </table>
     <div class="pagination-bar">
@@ -84,6 +85,13 @@
                 </select>
             </div>
             
+            <fieldset class="acesso-oficinas" id="oficinaCampo" hidden>
+                <legend>Oficina</legend>
+                <select id="oficinaInput" class="form-input" aria-label="Oficina de origem" required></select>
+                <p>Em conjunto com:</p>
+                <div id="conjuntoCaixas"></div>
+            </fieldset>
+
             <div class="form-group">
                 <label class="form-label">Sistema / ATA (Opcional)</label>
                 <select id="sistemaInput" name="sistema_ata_id" class="form-input">

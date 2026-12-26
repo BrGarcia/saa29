@@ -1,6 +1,6 @@
 # CONTRIBUTING.md – Guia de Contribuição
 
-**Projeto:** SAA29 – Sistema de Gestão de Panes – Eletrônica A-29  
+**Projeto:** SAA29 – Sistema de Gestão de Panes – Manutenção A-29  
 **Metodologia:** Método Akita · **Fase atual:** v1.5.0, em correção de defeitos
 
 ---

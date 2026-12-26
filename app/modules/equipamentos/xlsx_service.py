@@ -21,6 +21,7 @@ from app.modules.equipamentos.models import ModeloEquipamento, SlotInventario
 from app.modules.equipamentos import schemas, service as equip_service
 from app.modules.equipamentos.part_number import pn_equivalente
 from app.shared.core import exceptions as domain_exc
+from app.shared.core.escopo import Escopo
 
 logger = logging.getLogger(__name__)
 
@@ -179,9 +180,13 @@ async def obter_previa_xlsx_inventario(
     db: AsyncSession,
     file_content: bytes,
     filename: str,
+    escopo: Escopo,
 ) -> XlsxPreviewResultado:
     """
     Lê o XLSX e gera uma prévia das alterações sem persistir no banco.
+
+    Só entram as posições das oficinas em que a pessoa atua. As das outras contam
+    apenas para reconhecer de quem é cada linha da planilha.
     """
     resultado = XlsxPreviewResultado()
 
@@ -225,7 +230,9 @@ async def obter_previa_xlsx_inventario(
     }
     for slot, modelo in slots_ativos:
         pn_sistema = modelo.part_number.upper()
-        
+        if modelo.oficina not in escopo.atuacao_visivel:
+            continue
+
         # Exceção: Beacon DK120 não costuma vir no XLSX e não deve ser alterado via carga automática
         if pn_sistema == PN_FORA_DA_PLANILHA:
             continue
@@ -277,6 +284,7 @@ async def processar_confirmacao_xlsx(
     itens: list[schemas.XlsxProcessConfirmItem],
     usuario_id: uuid.UUID,
     preview_token: str,
+    escopo: Escopo,
 ) -> XlsxResultado:
     """
     Processa a lista de itens confirmados e persiste no banco.
@@ -315,7 +323,7 @@ async def processar_confirmacao_xlsx(
                 forcar_transferencia=True,
             )
             resp = await equip_service.ajustar_inventario_item(
-                db, dados, usuario_id, pode_transferir=False
+                db, dados, escopo, usuario_id, pode_transferir=False
             )
             if resp.sucesso:
                 resultado.itens_atualizados += 1

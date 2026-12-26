@@ -73,11 +73,14 @@ class ModeloEquipamentoCreate(BaseModel):
     part_number: Identificador = Field(..., max_length=50)
     nome_generico: Texto = Field(..., max_length=100)
     descricao: str | None = None
+    # Sem ela, vale a única em que a pessoa atua; com mais de uma, é obrigatória.
+    oficina: str | None = None
 
 class ModeloEquipamentoUpdate(_AtualizacaoParcial):
     part_number: Identificador | None = Field(None, max_length=50)
     nome_generico: Texto | None = Field(None, max_length=100)
     descricao: str | None = None
+    oficina: str | None = Field(None, description="Leva junto posições, itens e vencimentos do P/N")
 
 class ModeloEquipamentoOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -85,7 +88,14 @@ class ModeloEquipamentoOut(BaseModel):
     part_number: str
     nome_generico: str
     descricao: str | None
+    oficina: str
     created_at: datetime
+
+
+class ModeloEquipamentoAtualizado(ModeloEquipamentoOut):
+    equivalentes_movidos: list[str] = Field(
+        default_factory=list, description="P/N equivalentes que mudaram de oficina junto."
+    )
 
 # ============================================================
 # SlotInventario (Posição na ANV)
@@ -222,6 +232,7 @@ class InventarioItemOut(BaseModel):
     ordem_exibicao: int | None = None
     part_number: str
     nome_generico: str
+    oficina: str
 
     # Compatibilidade Frontend (V1)
     equipamento_nome: str | None = None
@@ -269,6 +280,7 @@ class InventarioHistoricoOut(BaseModel):
     slot_nome: str
     usuario_trigrama: str | None
     tipo_acao: str # "INSTALAÇÃO" ou "REMOÇÃO"
+    oficina: str
 
 class AjusteInventarioResponse(BaseModel):
     sucesso: bool
@@ -314,6 +326,7 @@ class ConferenciaSilomsItem(BaseModel):
     sistema: str | None
     nome_posicao: str
     part_number: str
+    oficina: str
     sn_saa29: str | None
     sn_siloms: str | None
     resultado: ResultadoConferencia

@@ -13,6 +13,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 
 # --- Registro do SQLAlchemy (Ordem importa) ---
+import app.modules.oficinas.models
 import app.modules.inspecoes.models
 import app.modules.auth.models
 import app.modules.equipamentos.models
@@ -33,6 +34,7 @@ from app.shared.core.limiter import limiter
 
 # --- Routers ---
 from app.modules.auth.router import router as auth_router
+from app.modules.oficinas.router import router as oficinas_router
 from app.modules.aeronaves.router import router as aeronaves_router
 from app.modules.equipamentos.router import router as equipamentos_router
 from app.modules.vencimentos.router import router as vencimentos_router
@@ -76,6 +78,7 @@ API_PREFIXES = [
     # /encarregado (curto), a API JSON em /api/v1/encarregado (longo) — ver
     # feature_encarregado_ciencia.md §11.
     "/api/v1/encarregado/",
+    "/oficinas/",
 ]
 
 
@@ -88,7 +91,7 @@ def create_app() -> FastAPI:
         title="SAA29 – Sistema de Gestão de Panes",
         description=(
             "Sistema web para gestão de panes de manutenção aeronáutica "
-            "com foco na Eletrônica da aeronave A-29."
+            "da frota A-29, por oficina."
         ),
         version=__version__,
         # Telas automáticas desativadas: dependem de CDN e script inline, que a
@@ -162,10 +165,15 @@ def _register_middlewares(app: FastAPI) -> None:
     from app.shared.middleware.security import SecurityHeadersMiddleware
     app.add_middleware(SecurityHeadersMiddleware)
 
+    # Por fora de todos: troca o endereço do nginx pelo de quem fez o pedido (LC-18).
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=get_settings().trusted_proxies)
+
 
 def _register_routers(app: FastAPI) -> None:
     """Registra todos os routers de domínio na aplicação."""
     app.include_router(auth_router,         prefix="/auth",         tags=["Autenticação"])
+    app.include_router(oficinas_router,     prefix="/oficinas",     tags=["Oficinas"])
     app.include_router(aeronaves_router,    prefix="/aeronaves",    tags=["Aeronaves"])
     app.include_router(equipamentos_router, prefix="/equipamentos", tags=["Equipamentos"])
     app.include_router(vencimentos_router,  prefix="/vencimentos",  tags=["Vencimentos"])

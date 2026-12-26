@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Iterable
 from datetime import datetime, timezone, timedelta
 
-from sqlalchemy import Select, case, func, select
+from sqlalchemy import Select, and_, case, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -16,9 +17,13 @@ from sqlalchemy.orm import selectinload
 from app.modules.aeronaves.models import Aeronave
 from app.modules.auth.models import Usuario
 from app.modules.inspecoes import schemas
-from app.modules.inspecoes.models import Inspecao, InspecaoEventoTipo, InspecaoTarefa, TarefaTemplate, TipoInspecao, TarefaCatalogo
+from app.modules.inspecoes.models import (
+    Inspecao, InspecaoEventoTipo, InspecaoOficina, InspecaoTarefa, TarefaCatalogo, TarefaTemplate, TipoInspecao,
+)
+from app.modules.oficinas.models import Oficina
 from app.shared.core import exceptions as domain_exc
-from app.shared.core.enums import StatusAeronave, StatusInspecao, StatusTarefaInspecao
+from app.shared.core.enums import Janela, StatusAeronave, StatusInspecao, StatusTarefaInspecao
+from app.shared.core.escopo import Escopo
 from app.shared.core.tempo import agora_utc
 
 logger = logging.getLogger(__name__)
@@ -32,6 +37,11 @@ STATUS_ATIVOS = {
     StatusInspecao.ABERTA.value,
     StatusInspecao.EM_ANDAMENTO.value,
 }
+_STATUS_TAREFA_CONCLUIDA = {StatusTarefaInspecao.CONCLUIDA.value, StatusTarefaInspecao.NA.value}
+
+NAO_ENCONTRADA = "Inspeção não encontrada."
+CATALOGO_NAO_ENCONTRADO = "Tarefa do catálogo não encontrada."
+TEMPLATE_NAO_ENCONTRADO = "Tarefa template não encontrada."
 
 # Teto de segurança para listagens paginadas (mesmo padrão de equipamentos.service.LIMITE_MAXIMO_LISTAGEM)
 LIMITE_MAXIMO_LISTAGEM = 200
@@ -133,15 +143,19 @@ async def listar_tipos_inspecao(db: AsyncSession, incluir_inativos: bool = False
     return list(result.scalars().all())
 
 
-async def contar_tarefas_por_tipo(db: AsyncSession) -> dict[uuid.UUID, int]:
-    """Quantas tarefas ativas cada tipo de inspeção tem cadastradas (LC-62)."""
+async def contar_tarefas_por_tipo(db: AsyncSession, escopo: Escopo) -> dict[uuid.UUID, dict[str, int]]:
+    """Quantas tarefas ativas cada tipo tem em cada oficina que a pessoa vê (LC-62)."""
+    oficinas = escopo.permitidas(Janela.INSPECOES)
     result = await db.execute(
-        select(TarefaTemplate.tipo_inspecao_id, func.count())
+        select(TarefaTemplate.tipo_inspecao_id, TarefaCatalogo.oficina, func.count())
         .join(TarefaTemplate.tarefa_catalogo)
-        .where(TarefaCatalogo.ativa.is_(True))
-        .group_by(TarefaTemplate.tipo_inspecao_id)
+        .where(TarefaCatalogo.ativa.is_(True), TarefaCatalogo.oficina.in_(oficinas))
+        .group_by(TarefaTemplate.tipo_inspecao_id, TarefaCatalogo.oficina)
     )
-    return {tipo_id: total for tipo_id, total in result.all()}
+    totais: dict[uuid.UUID, dict[str, int]] = {}
+    for tipo_id, oficina, total in result.all():
+        totais.setdefault(tipo_id, dict.fromkeys(oficinas, 0))[oficina] = total
+    return totais
 
 
 async def buscar_tipo_inspecao(
@@ -202,8 +216,11 @@ async def desativar_tipo_inspecao(db: AsyncSession, tipo_id: uuid.UUID) -> None:
     await db.flush()
 
 
-async def criar_tarefa_catalogo(db: AsyncSession, dados: schemas.TarefaCatalogoCreate) -> TarefaCatalogo:
+async def criar_tarefa_catalogo(
+    db: AsyncSession, dados: schemas.TarefaCatalogoCreate, escopo: Escopo
+) -> TarefaCatalogo:
     tarefa = TarefaCatalogo(
+        oficina=escopo.oficina_do_registro(dados.oficina),
         titulo=dados.titulo.strip(),
         descricao=dados.descricao,
         sistema=dados.sistema,
@@ -217,28 +234,36 @@ async def criar_tarefa_catalogo(db: AsyncSession, dados: schemas.TarefaCatalogoC
     return tarefa
 
 
-async def listar_tarefas_catalogo(db: AsyncSession, incluir_inativos: bool = False) -> list[TarefaCatalogo]:
-    query = select(TarefaCatalogo).order_by(TarefaCatalogo.titulo)
+async def listar_tarefas_catalogo(
+    db: AsyncSession, escopo: Escopo, incluir_inativos: bool = False
+) -> list[TarefaCatalogo]:
+    query = (
+        select(TarefaCatalogo)
+        .where(TarefaCatalogo.oficina.in_(escopo.visiveis(Janela.INSPECOES)))
+        .order_by(TarefaCatalogo.titulo)
+    )
     if not incluir_inativos:
         query = query.where(TarefaCatalogo.ativa.is_(True))
     result = await db.execute(query)
     return list(result.scalars().all())
 
 
-async def buscar_tarefa_catalogo(db: AsyncSession, tarefa_id: uuid.UUID, incluir_inativos: bool = False) -> TarefaCatalogo | None:
-    query = select(TarefaCatalogo).where(TarefaCatalogo.id == tarefa_id)
-    if not incluir_inativos:
-        query = query.where(TarefaCatalogo.ativa.is_(True))
-    result = await db.execute(query)
-    return result.scalar_one_or_none()
+async def _abrir_tarefa_catalogo(db: AsyncSession, tarefa_id: uuid.UUID, escopo: Escopo) -> TarefaCatalogo:
+    """Tarefa do catálogo, inclusive a desativada, para quem atua na oficina dela."""
+    tarefa = await db.get(TarefaCatalogo, tarefa_id)
+    escopo.exigir_atuacao(Janela.INSPECOES, [tarefa and tarefa.oficina], CATALOGO_NAO_ENCONTRADO)
+    return tarefa
 
 
-async def atualizar_tarefa_catalogo(db: AsyncSession, tarefa_id: uuid.UUID, dados: schemas.TarefaCatalogoUpdate) -> TarefaCatalogo:
-    tarefa = await buscar_tarefa_catalogo(db, tarefa_id, incluir_inativos=True)
-    if not tarefa:
-        raise domain_exc.EntidadeNaoEncontradaError("Tarefa do catálogo não encontrada.")
+async def atualizar_tarefa_catalogo(
+    db: AsyncSession, tarefa_id: uuid.UUID, dados: schemas.TarefaCatalogoUpdate, escopo: Escopo
+) -> TarefaCatalogo:
+    """Trocar a oficina vale para as próximas inspeções. As já abertas guardam a de quando abriram."""
+    tarefa = await _abrir_tarefa_catalogo(db, tarefa_id, escopo)
 
     changes = dados.model_dump(exclude_unset=True)
+    if changes.get("oficina"):
+        tarefa.oficina = escopo.oficina_do_registro(changes["oficina"])
     _aplicar_mudancas(
         tarefa, changes,
         campos={"titulo", "ativa"},
@@ -251,41 +276,55 @@ async def atualizar_tarefa_catalogo(db: AsyncSession, tarefa_id: uuid.UUID, dado
     return tarefa
 
 
-async def desativar_tarefa_catalogo(db: AsyncSession, tarefa_id: uuid.UUID) -> None:
-    tarefa = await buscar_tarefa_catalogo(db, tarefa_id, incluir_inativos=True)
-    if not tarefa:
-        raise domain_exc.EntidadeNaoEncontradaError("Tarefa do catálogo não encontrada.")
+async def desativar_tarefa_catalogo(db: AsyncSession, tarefa_id: uuid.UUID, escopo: Escopo) -> None:
+    tarefa = await _abrir_tarefa_catalogo(db, tarefa_id, escopo)
     tarefa.ativa = False
     await db.flush()
 
 
-async def listar_tarefas_template(db: AsyncSession, tipo_id: uuid.UUID) -> list[TarefaTemplate]:
+async def _tarefas_do_tipo(db: AsyncSession, tipo_id: uuid.UUID, oficinas: Iterable[str]) -> list[TarefaTemplate]:
     result = await db.execute(
         select(TarefaTemplate)
         .options(selectinload(TarefaTemplate.tarefa_catalogo))
-        .where(TarefaTemplate.tipo_inspecao_id == tipo_id)
+        .where(
+            TarefaTemplate.tipo_inspecao_id == tipo_id,
+            TarefaTemplate.tarefa_catalogo.has(TarefaCatalogo.oficina.in_(oficinas)),
+        )
         .order_by(TarefaTemplate.ordem)
     )
     return list(result.scalars().all())
+
+
+async def listar_tarefas_template(db: AsyncSession, tipo_id: uuid.UUID, escopo: Escopo) -> list[TarefaTemplate]:
+    return await _tarefas_do_tipo(db, tipo_id, escopo.visiveis(Janela.INSPECOES))
 
 
 async def criar_tarefa_template(
     db: AsyncSession,
     tipo_id: uuid.UUID,
     dados: schemas.TarefaTemplateCreate,
+    escopo: Escopo,
 ) -> TarefaTemplate:
+    """Sem `ordem`, a tarefa entra no fim do tipo: a posição é única entre todas as oficinas."""
     tipo = await buscar_tipo_inspecao(db, tipo_id)
     if not tipo:
         raise domain_exc.EntidadeNaoEncontradaError("Tipo de inspeção não encontrado ou inativo.")
 
-    catalogo = await buscar_tarefa_catalogo(db, dados.tarefa_catalogo_id)
-    if not catalogo:
-        raise domain_exc.EntidadeNaoEncontradaError("Tarefa do catálogo não encontrada ou inativa.")
+    catalogo = await db.get(TarefaCatalogo, dados.tarefa_catalogo_id)
+    escopo.exigir_atuacao(
+        Janela.INSPECOES, [catalogo.oficina if catalogo and catalogo.ativa else None],
+        "Tarefa do catálogo não encontrada ou inativa.",
+    )
+
+    ordem = dados.ordem
+    if ordem is None:
+        ultima = await db.scalar(select(func.max(TarefaTemplate.ordem)).where(TarefaTemplate.tipo_inspecao_id == tipo_id))
+        ordem = (ultima or 0) + 1
 
     existente = await db.execute(
         select(TarefaTemplate).where(
             TarefaTemplate.tipo_inspecao_id == tipo_id,
-            TarefaTemplate.ordem == dados.ordem,
+            TarefaTemplate.ordem == ordem,
         )
     )
     if existente.scalar_one_or_none():
@@ -303,7 +342,7 @@ async def criar_tarefa_template(
     tarefa = TarefaTemplate(
         tipo_inspecao_id=tipo_id,
         tarefa_catalogo_id=dados.tarefa_catalogo_id,
-        ordem=dados.ordem,
+        ordem=ordem,
         obrigatoria=dados.obrigatoria,
     )
     try:
@@ -313,7 +352,7 @@ async def criar_tarefa_template(
     except IntegrityError as exc:
         logger.warning(
             "Conflito de UNIQUE ao criar tarefa template (tipo=%s, ordem=%s): %s",
-            tipo_id, dados.ordem, exc.orig,
+            tipo_id, ordem, exc.orig,
         )
         raise domain_exc.ConflitoNegocioError(
             "Já existe uma tarefa template com esta ordem ou esta tarefa já está vinculada a este tipo."
@@ -322,15 +361,22 @@ async def criar_tarefa_template(
     return tarefa
 
 
+async def _abrir_tarefa_template(db: AsyncSession, tarefa_id: uuid.UUID, escopo: Escopo) -> TarefaTemplate:
+    result = await db.execute(
+        select(TarefaTemplate).options(selectinload(TarefaTemplate.tarefa_catalogo)).where(TarefaTemplate.id == tarefa_id)
+    )
+    tarefa = result.scalar_one_or_none()
+    escopo.exigir_atuacao(Janela.INSPECOES, [tarefa and tarefa.tarefa_catalogo.oficina], TEMPLATE_NAO_ENCONTRADO)
+    return tarefa
+
+
 async def atualizar_tarefa_template(
     db: AsyncSession,
     tarefa_id: uuid.UUID,
     dados: schemas.TarefaTemplateUpdate,
+    escopo: Escopo,
 ) -> TarefaTemplate:
-    result = await db.execute(select(TarefaTemplate).options(selectinload(TarefaTemplate.tarefa_catalogo)).where(TarefaTemplate.id == tarefa_id))
-    tarefa = result.scalar_one_or_none()
-    if not tarefa:
-        raise domain_exc.EntidadeNaoEncontradaError("Tarefa template não encontrada.")
+    tarefa = await _abrir_tarefa_template(db, tarefa_id, escopo)
 
     changes = dados.model_dump(exclude_unset=True)
     if "ordem" in changes and changes["ordem"] is not None and changes["ordem"] != tarefa.ordem:
@@ -351,11 +397,8 @@ async def atualizar_tarefa_template(
     return tarefa
 
 
-async def remover_tarefa_template(db: AsyncSession, tarefa_id: uuid.UUID) -> None:
-    result = await db.execute(select(TarefaTemplate).where(TarefaTemplate.id == tarefa_id))
-    tarefa = result.scalar_one_or_none()
-    if not tarefa:
-        raise domain_exc.EntidadeNaoEncontradaError("Tarefa template não encontrada.")
+async def remover_tarefa_template(db: AsyncSession, tarefa_id: uuid.UUID, escopo: Escopo) -> None:
+    tarefa = await _abrir_tarefa_template(db, tarefa_id, escopo)
     await db.delete(tarefa)
     await db.flush()
 
@@ -364,25 +407,34 @@ async def reordenar_tarefas_template(
     db: AsyncSession,
     tipo_id: uuid.UUID,
     dados: schemas.ReordenarTarefas,
+    escopo: Escopo,
 ) -> list[TarefaTemplate]:
-    tarefas = await listar_tarefas_template(db, tipo_id)
-    tarefas_por_id = {tarefa.id: tarefa for tarefa in tarefas}
+    """
+    Põe as tarefas na sequência pedida, trocando entre si só as posições que elas já
+    ocupam. A posição é única por tipo no banco, e assim as da outra oficina não mudam.
+    """
     novas_ordens = {item.id: item.ordem for item in dados.tarefas}
+    escolhidas = [t for t in await _tarefas_do_tipo(db, tipo_id, escopo.atua) if t.id in novas_ordens]
+    oficinas = {t.tarefa_catalogo.oficina for t in escolhidas}
+    tarefas = await _tarefas_do_tipo(db, tipo_id, oficinas)
+    tarefas_por_id = {tarefa.id: tarefa for tarefa in tarefas}
 
     if set(novas_ordens) != set(tarefas_por_id):
-        raise domain_exc.ConflitoNegocioError("A reordenação deve conter exatamente todas as tarefas do tipo.")
+        raise domain_exc.ConflitoNegocioError("A reordenação deve conter exatamente todas as tarefas da oficina no tipo.")
     if len(set(novas_ordens.values())) != len(novas_ordens):
         raise domain_exc.ConflitoNegocioError("A nova ordem não pode conter posições duplicadas.")
+
+    posicoes = sorted(tarefa.ordem for tarefa in tarefas)
 
     # Evita colisao temporaria com a constraint unica durante a troca de ordens.
     for index, tarefa in enumerate(tarefas, start=1):
         tarefa.ordem = -index
     await db.flush()
 
-    for tarefa_id, nova_ordem in novas_ordens.items():
-        tarefas_por_id[tarefa_id].ordem = nova_ordem
+    for posicao, tarefa_id in zip(posicoes, sorted(novas_ordens, key=novas_ordens.__getitem__), strict=True):
+        tarefas_por_id[tarefa_id].ordem = posicao
     await db.flush()
-    return await listar_tarefas_template(db, tipo_id)
+    return await listar_tarefas_template(db, tipo_id, escopo)
 
 
 def _filtrar_inspecoes(query: Select, filtros: schemas.FiltroInspecao) -> Select:
@@ -416,12 +468,13 @@ async def listar_inspecoes(
     """
     filtros = filtros or schemas.FiltroInspecao()
     # RISCO-07: sem `Inspecao.tarefas` no eager-load — o único consumidor
-    # (calcular_progresso, via router) só precisa de duas contagens por
+    # (o progresso, no router) só precisa de duas contagens por
     # inspeção, não das linhas completas de tarefa (título, descrição,
     # observação, executor). Use `contar_tarefas_por_inspecao` para isso.
     query = select(Inspecao).options(
         selectinload(Inspecao.aeronave),
         selectinload(Inspecao.tipos_aplicados),
+        selectinload(Inspecao.vinculos_oficina).selectinload(InspecaoOficina.finalizada_por),
     )
     query = _filtrar_inspecoes(query, filtros)
     if not todas:
@@ -434,33 +487,54 @@ async def listar_inspecoes(
 
 
 async def contar_tarefas_por_inspecao(
-    db: AsyncSession, inspecao_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, tuple[int, int]]:
-    """Mapa inspecao_id -> (total_tarefas, tarefas_concluidas), via agregação
-    no banco — usado por `listar_inspecoes`/`exportar_inspecoes` em vez de
+    db: AsyncSession, inspecao_ids: list[uuid.UUID], escopo: Escopo, *, com_seletor: bool = True
+) -> dict[uuid.UUID, dict[str, tuple[int, int]]]:
+    """Mapa inspecao_id -> oficina -> (total_tarefas, tarefas_concluidas), só das
+    oficinas que a pessoa vê, via agregação no banco — usado por `listar_inspecoes`/`exportar_inspecoes` em vez de
     carregar as linhas completas de `InspecaoTarefa` só para contar (RISCO-07).
     """
     if not inspecao_ids:
         return {}
-    status_concluida = (
-        StatusTarefaInspecao.CONCLUIDA.value,
-        StatusTarefaInspecao.NA.value,
-    )
+    oficinas = (escopo.visiveis if com_seletor else escopo.permitidas)(Janela.INSPECOES)
     result = await db.execute(
         select(
             InspecaoTarefa.inspecao_id,
+            InspecaoTarefa.oficina,
             func.count().label("total"),
             func.sum(
-                case((InspecaoTarefa.status.in_(status_concluida), 1), else_=0)
+                case((InspecaoTarefa.status.in_(_STATUS_TAREFA_CONCLUIDA), 1), else_=0)
             ).label("concluidas"),
         )
-        .where(InspecaoTarefa.inspecao_id.in_(inspecao_ids))
-        .group_by(InspecaoTarefa.inspecao_id)
+        .where(InspecaoTarefa.inspecao_id.in_(inspecao_ids), InspecaoTarefa.oficina.in_(oficinas))
+        .group_by(InspecaoTarefa.inspecao_id, InspecaoTarefa.oficina)
     )
-    return {row.inspecao_id: (row.total, int(row.concluidas or 0)) for row in result.all()}
+    contagens = {id_: dict.fromkeys(oficinas, (0, 0)) for id_ in inspecao_ids}
+    for linha in result.all():
+        contagens[linha.inspecao_id][linha.oficina] = (linha.total, int(linha.concluidas or 0))
+    return contagens
+
+
+async def listar_cartoes(db: AsyncSession, inspecao_id: uuid.UUID, escopo: Escopo) -> list[InspecaoTarefa]:
+    """Cartões da inspeção que a pessoa vê, na ordem das oficinas e de cada uma.
+
+    É a única porta para os cartões: `Inspecao.tarefas` traz os de todas as oficinas, e
+    filtrar essa relação apagaria do banco os que saíssem dela.
+    """
+    result = await db.execute(
+        select(InspecaoTarefa)
+        .join(Oficina, Oficina.sigla == InspecaoTarefa.oficina)
+        .where(
+            InspecaoTarefa.inspecao_id == inspecao_id,
+            InspecaoTarefa.oficina.in_(escopo.permitidas(Janela.INSPECOES)),
+        )
+        .options(selectinload(InspecaoTarefa.executado_por), selectinload(InspecaoTarefa.lancado_por))
+        .order_by(Oficina.ordem, InspecaoTarefa.ordem)
+    )
+    return list(result.scalars().all())
 
 
 async def buscar_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> Inspecao | None:
+    """A inspeção é de todas as oficinas. Os cartões, não: veja `listar_cartoes`."""
     result = await db.execute(
         select(Inspecao)
         .where(Inspecao.id == inspecao_id)
@@ -470,18 +544,127 @@ async def buscar_inspecao(db: AsyncSession, inspecao_id: uuid.UUID) -> Inspecao 
             selectinload(Inspecao.aberto_por),
             selectinload(Inspecao.concluido_por),
             selectinload(Inspecao.cancelado_por),
-            selectinload(Inspecao.tarefas).selectinload(InspecaoTarefa.executado_por),
-            selectinload(Inspecao.tarefas).selectinload(InspecaoTarefa.lancado_por),
+            selectinload(Inspecao.vinculos_oficina).selectinload(InspecaoOficina.finalizada_por),
         )
     )
     return result.scalar_one_or_none()
+
+
+async def _abrir_para_alterar(db: AsyncSession, inspecao_id: uuid.UUID) -> Inspecao:
+    inspecao = await buscar_inspecao(db, inspecao_id)
+    if not inspecao:
+        raise domain_exc.EntidadeNaoEncontradaError(NAO_ENCONTRADA)
+    _garantir_inspecao_editavel(inspecao)
+    return inspecao
+
+
+async def _abrir_para_dar_trabalho(db: AsyncSession, inspecao_id: uuid.UUID) -> Inspecao:
+    """
+    Para quem devolve trabalho a uma oficina. Grava antes de ler: o SQLite deixa um gravar por
+    vez, então ninguém encerra a inspeção entre a leitura e o resto desta operação.
+    """
+    await db.execute(
+        update(Inspecao).where(Inspecao.id == inspecao_id).values(updated_at=func.now())
+        .execution_options(synchronize_session=False)
+    )
+    return await _abrir_para_alterar(db, inspecao_id)
+
+
+def _exigir_participacao(inspecao: Inspecao, escopo: Escopo, *outras: str) -> None:
+    if not escopo.pode_atuar(*inspecao.oficinas, *outras):
+        raise domain_exc.PermissaoNegadaError("Sua oficina não participa desta inspeção.")
+
+
+def _parte_da_pessoa(inspecao: Inspecao, informada: str | None, escopo: Escopo) -> InspecaoOficina:
+    """A parte da oficina informada ou da única da inspeção em que a pessoa atua."""
+    if informada:
+        escopo.oficina_do_registro(informada)
+    partes = [v for v in inspecao.vinculos_oficina if escopo.pode_atuar(v.oficina)]
+    if informada:
+        partes = [v for v in partes if v.oficina == informada]
+    if not partes:
+        raise domain_exc.PermissaoNegadaError(f"{informada or 'Sua oficina'} não participa desta inspeção.")
+    if len(partes) > 1:
+        raise domain_exc.ConflitoNegocioError(f"Informe a oficina: {', '.join(v.oficina for v in partes)}.")
+    return partes[0]
+
+
+async def _criar_cartoes(
+    db: AsyncSession, inspecao_id: uuid.UUID, tipos: list[TipoInspecao], oficinas: Iterable[str]
+) -> None:
+    """Cartões que cada oficina tem cadastrados nos tipos, numerados a partir de 1 em cada uma."""
+    # Tarefa desativada no catálogo não entra em inspeção nova. Tipo sem tarefas
+    # é permitido: a tela avisa, e as tarefas podem ser incluídas depois (LC-62).
+    res_templates = await db.execute(
+        select(TarefaTemplate)
+        .options(selectinload(TarefaTemplate.tarefa_catalogo))
+        .where(
+            TarefaTemplate.tipo_inspecao_id.in_([t.id for t in tipos]),
+            TarefaTemplate.tarefa_catalogo.has(
+                and_(TarefaCatalogo.ativa.is_(True), TarefaCatalogo.oficina.in_(oficinas))
+            ),
+        )
+        .order_by(TarefaTemplate.ordem)
+    )
+    templates_por_tipo: dict[uuid.UUID, list[TarefaTemplate]] = {}
+    for tmpl in res_templates.scalars().all():
+        templates_por_tipo.setdefault(tmpl.tipo_inspecao_id, []).append(tmpl)
+    # Preserva a mesma ordem de iteração original: por tipo (na ordem informada
+    # pelo cliente), depois por `ordem` dentro de cada tipo.
+    templates = [tmpl for tipo in tipos for tmpl in templates_por_tipo.get(tipo.id, [])]
+
+    # DÚVIDA-08 (achados_inspecoes.md), respondida pelo desenvolvedor: a
+    # deduplicação é por TÍTULO (case-insensitive), não por
+    # `tarefa_catalogo_id` — intencional e coberta por
+    # test_rn01_abrir_inspecao_com_multiplos_tipos_e_deduplicar_tarefas.
+    # Combinar dois tipos de inspeção que tenham, por coincidência, uma
+    # tarefa de catálogo com o mesmo título produz UMA tarefa na inspeção
+    # (obrigatória se qualquer um dos templates de origem for obrigatório),
+    # em vez de duas entradas repetidas — o `tarefa_catalogo_id` gravado é o
+    # do primeiro template visto na ordem de iteração (por tipo, depois por
+    # `ordem`), não uma escolha aleatória. Vale dentro de cada oficina: o mesmo
+    # título nas duas são dois cartões.
+    vistos: dict[str, dict[str, dict]] = {}  # oficina -> título -> {'template': t, 'obrigatoria': bool}
+    for t in templates:
+        da_oficina = vistos.setdefault(t.tarefa_catalogo.oficina, {})
+        cartao = da_oficina.setdefault(
+            t.tarefa_catalogo.titulo.strip().lower(), {"template": t, "obrigatoria": t.obrigatoria}
+        )
+        cartao["obrigatoria"] = cartao["obrigatoria"] or t.obrigatoria
+
+    for oficina, da_oficina in vistos.items():
+        for i, item in enumerate(da_oficina.values(), start=1):
+            catalogo = item["template"].tarefa_catalogo
+            db.add(
+                InspecaoTarefa(
+                    inspecao_id=inspecao_id,
+                    oficina=oficina,
+                    tarefa_catalogo_id=catalogo.id,
+                    ordem=i,
+                    titulo=catalogo.titulo,
+                    descricao=catalogo.descricao,
+                    sistema=catalogo.sistema,
+                    manual=catalogo.manual,
+                    codigo_tarefa=catalogo.codigo_tarefa,
+                    obrigatoria=item["obrigatoria"],
+                    status=StatusTarefaInspecao.PENDENTE.value,
+                )
+            )
+    await db.flush()
 
 
 async def abrir_inspecao(
     db: AsyncSession,
     dados: schemas.InspecaoCreate,
     aberto_por_id: uuid.UUID,
+    escopo: Escopo,
 ) -> Inspecao:
+    """Abre para as oficinas escolhidas, desde que a pessoa atue em uma delas."""
+    oficinas = list(dict.fromkeys(dados.oficinas)) or [escopo.oficina_do_registro(None)]
+    escopo.exigir_ativas(oficinas)
+    if not escopo.pode_atuar(*oficinas):
+        raise domain_exc.PermissaoNegadaError(f"Você não atua em {' nem em '.join(oficinas)}.")
+
     aeronave = await _buscar_aeronave(db, dados.aeronave_id)
     if not aeronave:
         raise domain_exc.EntidadeNaoEncontradaError("Aeronave não encontrada.")
@@ -514,6 +697,7 @@ async def abrir_inspecao(
 
     query_ativa = (
         select(Inspecao)
+        .options(selectinload(Inspecao.vinculos_oficina))
         .join(InspecaoEventoTipo)
         .where(
             Inspecao.aeronave_id == dados.aeronave_id,
@@ -521,27 +705,13 @@ async def abrir_inspecao(
             InspecaoEventoTipo.tipo_inspecao_id.in_(tipos_ids),
         )
     )
-    ativa = await db.execute(query_ativa)
-    if ativa.scalars().first():
-        raise domain_exc.ConflitoNegocioError("Já existe inspeção ativa com um dos tipos selecionados para esta aeronave.")
-
-    # Tarefa desativada no catálogo não entra em inspeção nova. Tipo sem tarefas
-    # é permitido: a tela avisa, e as tarefas podem ser incluídas depois (LC-62).
-    res_templates = await db.execute(
-        select(TarefaTemplate)
-        .options(selectinload(TarefaTemplate.tarefa_catalogo))
-        .where(
-            TarefaTemplate.tipo_inspecao_id.in_([t.id for t in tipos]),
-            TarefaTemplate.tarefa_catalogo.has(TarefaCatalogo.ativa.is_(True)),
-        )
-        .order_by(TarefaTemplate.ordem)
-    )
-    templates_por_tipo: dict[uuid.UUID, list[TarefaTemplate]] = {}
-    for tmpl in res_templates.scalars().all():
-        templates_por_tipo.setdefault(tmpl.tipo_inspecao_id, []).append(tmpl)
-    # Preserva a mesma ordem de iteração original: por tipo (na ordem informada
-    # pelo cliente), depois por `ordem` dentro de cada tipo.
-    templates = [tmpl for tipo in tipos for tmpl in templates_por_tipo.get(tipo.id, [])]
+    ativa = (await db.execute(query_ativa)).scalars().first()
+    if ativa:
+        mensagem = "Já existe inspeção ativa com um dos tipos selecionados para esta aeronave."
+        faltam = [o for o in oficinas if o not in ativa.oficinas]
+        if faltam:
+            mensagem += f' Para {" e ".join(faltam)} participar, abra essa inspeção e use "Incluir oficina".'
+        raise domain_exc.ConflitoNegocioError(mensagem)
 
     inspecao = Inspecao(
         aeronave_id=dados.aeronave_id,
@@ -550,6 +720,7 @@ async def abrir_inspecao(
         observacoes=dados.observacoes,
         aberto_por_id=aberto_por_id,
         aberto_por_trigrama=usuario.trigrama,
+        vinculos_oficina=[InspecaoOficina(oficina=o) for o in oficinas],
     )
 
     # Calculo da DPE (Data Prevista de Encerramento)
@@ -569,60 +740,41 @@ async def abrir_inspecao(
         aeronave.status_anterior_inspecao = aeronave.status
     aeronave.status = StatusAeronave.INSPECAO.value
 
-    # DÚVIDA-08 (achados_inspecoes.md), respondida pelo desenvolvedor: a
-    # deduplicação é por TÍTULO (case-insensitive), não por
-    # `tarefa_catalogo_id` — intencional e coberta por
-    # test_rn01_abrir_inspecao_com_multiplos_tipos_e_deduplicar_tarefas.
-    # Combinar dois tipos de inspeção que tenham, por coincidência, uma
-    # tarefa de catálogo com o mesmo título produz UMA tarefa na inspeção
-    # (obrigatória se qualquer um dos templates de origem for obrigatório),
-    # em vez de duas entradas repetidas — o `tarefa_catalogo_id` gravado é o
-    # do primeiro template visto na ordem de iteração (por tipo, depois por
-    # `ordem`), não uma escolha aleatória.
-    vistos = {}  # chave -> {'template': t, 'obrigatoria': bool}
-    for t in templates:
-        chave = t.tarefa_catalogo.titulo.strip().lower()
-        if chave not in vistos:
-            vistos[chave] = {
-                "template": t,
-                "obrigatoria": t.obrigatoria
-            }
-        else:
-            vistos[chave]["obrigatoria"] = vistos[chave]["obrigatoria"] or t.obrigatoria
-
-    for i, item in enumerate(vistos.values(), start=1):
-        template = item["template"]
-        db.add(
-            InspecaoTarefa(
-                inspecao_id=inspecao.id,
-                tarefa_catalogo_id=template.tarefa_catalogo_id,
-                ordem=i,
-                titulo=template.tarefa_catalogo.titulo,
-                descricao=template.tarefa_catalogo.descricao,
-                sistema=template.tarefa_catalogo.sistema,
-                manual=template.tarefa_catalogo.manual,
-                codigo_tarefa=template.tarefa_catalogo.codigo_tarefa,
-                obrigatoria=item["obrigatoria"],
-                status=StatusTarefaInspecao.PENDENTE.value,
-            )
-        )
-
-    await db.flush()
+    await _criar_cartoes(db, inspecao.id, tipos, oficinas)
     inspecao_carregada = await buscar_inspecao(db, inspecao.id)
     if not inspecao_carregada:
         raise domain_exc.ConflitoNegocioError("Falha ao carregar inspeção criada.")
     return inspecao_carregada
 
 
+async def incluir_oficina(db: AsyncSession, inspecao_id: uuid.UUID, oficina: str, escopo: Escopo) -> Inspecao:
+    """Traz para a inspeção uma oficina que não entrou na abertura, com os cartões dela nos mesmos tipos."""
+    inspecao = await _abrir_para_dar_trabalho(db, inspecao_id)
+    escopo.exigir_ativas([oficina])
+    _exigir_participacao(inspecao, escopo, oficina)
+    ja_participa = f"{oficina} já participa desta inspeção."
+    if oficina in inspecao.oficinas:
+        raise domain_exc.ConflitoNegocioError(ja_participa)
+    try:
+        async with db.begin_nested():
+            db.add(InspecaoOficina(inspecao_id=inspecao_id, oficina=oficina))
+            await db.flush()
+    except IntegrityError as exc:
+        raise domain_exc.ConflitoNegocioError(ja_participa) from exc
+    await _criar_cartoes(db, inspecao_id, inspecao.tipos_aplicados, [oficina])
+    db.expire(inspecao, ["vinculos_oficina"])
+    return await buscar_inspecao(db, inspecao_id)
+
+
 async def atualizar_inspecao(
     db: AsyncSession,
     inspecao_id: uuid.UUID,
     dados: schemas.InspecaoUpdate,
+    escopo: Escopo,
 ) -> Inspecao:
-    inspecao = await buscar_inspecao(db, inspecao_id)
-    if not inspecao:
-        raise domain_exc.EntidadeNaoEncontradaError("Inspeção não encontrada.")
-    _garantir_inspecao_editavel(inspecao)
+    """As observações são da inspeção: aparecem para todas as oficinas."""
+    inspecao = await _abrir_para_alterar(db, inspecao_id)
+    _exigir_participacao(inspecao, escopo)
 
     # BUG-03: exclude_unset — omitir `observacoes` no payload não deve mais
     # apagá-las (antes, `inspecao.observacoes = dados.observacoes` zerava o
@@ -633,8 +785,8 @@ async def atualizar_inspecao(
 
     await db.flush()
     # MELHORIA-12: esta função não cria/altera nenhuma relação (aeronave,
-    # tipos_aplicados, aberto_por, concluido_por, tarefas) — `inspecao` já
-    # está carregado e atualizado na mesma sessão, refazer os 5 selectinload
+    # tipos_aplicados, aberto_por, concluido_por) — `inspecao` já
+    # está carregado e atualizado na mesma sessão, refazer os selectinload
     # de buscar_inspecao() aqui seria uma consulta redundante. `updated_at`
     # (onupdate=func.now()) fica expirado após o flush — refresh pontual
     # evita MissingGreenlet num lazy-load implícito ao serializar a resposta.
@@ -646,21 +798,26 @@ async def adicionar_tarefa_avulsa(
     db: AsyncSession,
     inspecao_id: uuid.UUID,
     dados: schemas.InspecaoTarefaCreate,
+    escopo: Escopo,
 ) -> InspecaoTarefa:
-    inspecao = await buscar_inspecao(db, inspecao_id)
-    if not inspecao:
-        raise domain_exc.EntidadeNaoEncontradaError("Inspeção não encontrada.")
-    _garantir_inspecao_editavel(inspecao)
+    """Cartão extra. Se a oficina já tinha finalizado, a finalização dela é desfeita."""
+    inspecao = await _abrir_para_dar_trabalho(db, inspecao_id)
+    parte = _parte_da_pessoa(inspecao, dados.oficina, escopo)
 
     ordem = dados.ordem
     if ordem is None:
-        maior_ordem = await db.execute(
-            select(func.max(InspecaoTarefa.ordem)).where(InspecaoTarefa.inspecao_id == inspecao_id)
+        maior_ordem = await db.scalar(
+            select(func.max(InspecaoTarefa.ordem)).where(
+                InspecaoTarefa.inspecao_id == inspecao_id, InspecaoTarefa.oficina == parte.oficina
+            )
         )
-        ordem = (maior_ordem.scalar_one_or_none() or 0) + 1
+        ordem = (maior_ordem or 0) + 1
 
+    parte.finalizada_em = None
+    parte.finalizada_por = None
     tarefa = InspecaoTarefa(
         inspecao_id=inspecao_id,
+        oficina=parte.oficina,
         ordem=ordem,
         titulo=dados.titulo.strip(),
         descricao=dados.descricao,
@@ -680,9 +837,10 @@ async def atualizar_tarefa_inspecao(
     db: AsyncSession,
     tarefa_id: uuid.UUID,
     dados: schemas.InspecaoTarefaUpdate,
-    usuario_padrao_id: uuid.UUID | None = None,
+    usuario_padrao_id: uuid.UUID | None,
+    escopo: Escopo,
 ) -> InspecaoTarefa:
-    """Atualiza a execução de uma tarefa.
+    """Atualiza a execução de uma tarefa da oficina em que a pessoa atua.
 
     Um militar pode lançar a tarefa feita por outro, informando
     `executado_por_id`. Sem ele, o executor é `usuario_padrao_id`, o usuário da
@@ -691,13 +849,19 @@ async def atualizar_tarefa_inspecao(
     result = await db.execute(
         select(InspecaoTarefa)
         .where(InspecaoTarefa.id == tarefa_id)
-        .options(selectinload(InspecaoTarefa.inspecao), selectinload(InspecaoTarefa.executado_por))
+        .options(
+            selectinload(InspecaoTarefa.inspecao).selectinload(Inspecao.vinculos_oficina),
+            selectinload(InspecaoTarefa.executado_por),
+        )
     )
     tarefa = result.scalar_one_or_none()
-    if not tarefa:
-        raise domain_exc.EntidadeNaoEncontradaError("Tarefa de inspeção não encontrada.")
+    escopo.exigir_atuacao(Janela.INSPECOES, [tarefa and tarefa.oficina], "Tarefa de inspeção não encontrada.")
 
     _garantir_inspecao_editavel(tarefa.inspecao)
+    if any(v.oficina == tarefa.oficina and v.finalizada_em for v in tarefa.inspecao.vinculos_oficina):
+        raise domain_exc.ConflitoNegocioError(
+            f"{tarefa.oficina} já finalizou esta inspeção. Acrescente uma tarefa extra para reabrir a parte dela."
+        )
 
     changes = dados.model_dump(exclude_unset=True)
     status_novo = dados.status
@@ -714,8 +878,14 @@ async def atualizar_tarefa_inspecao(
         if transicionou or executor_id != tarefa.executado_por_id:
             # Só na mudança: reeditar a observação continua possível depois que
             # o executor deixa o efetivo.
-            if not await _buscar_usuario(db, executor_id):
+            executor = await _buscar_usuario(db, executor_id)
+            if not executor:
                 raise domain_exc.EntidadeNaoEncontradaError("Executor não encontrado ou inativo.")
+            from app.modules.auth.service import quem_atua
+            if not await quem_atua(db, [executor_id], [tarefa.oficina]):
+                raise domain_exc.ConflitoNegocioError(
+                    f"{executor.trigrama or executor.nome} não atua em {tarefa.oficina}. Escolha outro executor."
+                )
             tarefa.executado_por_id = executor_id
             tarefa.lancado_por_id = usuario_padrao_id
         if transicionou:
@@ -738,11 +908,10 @@ async def atualizar_tarefa_inspecao(
         if novo_pane_id is not None:
             # BUG-05: valida a existência da Pane antes de gravar — sem isso,
             # um pane_id inexistente (mas UUID válido) só falhava no flush()
-            # com IntegrityError cru, virando 500 em vez de 404.
-            from app.modules.panes.models import Pane
-            existe = await db.execute(select(Pane.id).where(Pane.id == novo_pane_id))
-            if existe.first() is None:
-                raise domain_exc.EntidadeNaoEncontradaError("Pane não encontrada.")
+            # com IntegrityError cru, virando 500 em vez de 404. A pane de uma
+            # oficina que a pessoa não vê responde do mesmo jeito.
+            from app.modules.panes.service import buscar_pane
+            await buscar_pane(db, novo_pane_id, escopo, incluir_inativos=True)
         # BUG-03: `if dados.pane_id:` (truthy) tornava impossível desvincular
         # uma pane já associada — enviar `pane_id: null` agora limpa o vínculo.
         tarefa.pane_id = novo_pane_id
@@ -769,27 +938,58 @@ async def _buscar_tarefa_com_relacoes(db: AsyncSession, tarefa_id: uuid.UUID) ->
     return result.scalar_one_or_none()
 
 
-async def concluir_inspecao(
+async def finalizar_inspecao(
     db: AsyncSession,
     inspecao_id: uuid.UUID,
-    concluido_por_id: uuid.UUID,
+    finalizada_por_id: uuid.UUID,
+    escopo: Escopo,
+    oficina: str | None = None,
 ) -> Inspecao:
-    inspecao = await buscar_inspecao(db, inspecao_id)
-    if not inspecao:
-        raise domain_exc.EntidadeNaoEncontradaError("Inspeção não encontrada.")
-    _garantir_inspecao_editavel(inspecao)
+    """Uma oficina encerra a parte dela. A última encerra a inspeção e libera a aeronave."""
+    inspecao = await _abrir_para_alterar(db, inspecao_id)
+    parte = _parte_da_pessoa(inspecao, oficina, escopo)
+    if parte.finalizada_em:
+        raise domain_exc.ConflitoNegocioError(f"{parte.oficina} já finalizou esta inspeção.")
 
-    usuario = await _buscar_usuario(db, concluido_por_id)
+    usuario = await _buscar_usuario(db, finalizada_por_id)
     if not usuario:
         raise domain_exc.EntidadeNaoEncontradaError("Usuário de conclusão não encontrado ou inativo.")
 
-    pendentes = [
-        tarefa
-        for tarefa in inspecao.tarefas
-        if tarefa.obrigatoria and tarefa.status == StatusTarefaInspecao.PENDENTE.value
-    ]
-    if pendentes:
+    pendentes = select(InspecaoTarefa.id).where(
+        InspecaoTarefa.inspecao_id == inspecao_id,
+        InspecaoTarefa.oficina == parte.oficina,
+        InspecaoTarefa.obrigatoria.is_(True),
+        InspecaoTarefa.status == StatusTarefaInspecao.PENDENTE.value,
+    )
+    if (await db.execute(pendentes.limit(1))).first():
         raise domain_exc.ConflitoNegocioError("Inspeção possui tarefas obrigatórias pendentes.")
+
+    # Grava a própria antes de conferir a outra: o SQLite deixa um gravar por vez, então
+    # quem chega depois já lê a de quem chegou antes, e a última sempre encerra. As
+    # condições vão na mesma instrução porque a inspeção pode ter mudado desde a leitura.
+    aberta = select(Inspecao.id).where(Inspecao.id == inspecao_id, Inspecao.status.in_(STATUS_ATIVOS))
+    gravou = await db.execute(
+        update(InspecaoOficina)
+        .where(
+            InspecaoOficina.inspecao_id == inspecao_id,
+            InspecaoOficina.oficina == parte.oficina,
+            InspecaoOficina.finalizada_em.is_(None),
+            aberta.exists(),
+            ~pendentes.exists(),
+        )
+        .values(finalizada_em=agora_utc(), finalizada_por_id=usuario.id)
+        .execution_options(synchronize_session=False)
+    )
+    if not gravou.rowcount:
+        raise domain_exc.ConflitoNegocioError("A inspeção mudou enquanto você finalizava. Atualize a página e confira.")
+    partes = (await db.scalars(
+        select(InspecaoOficina)
+        .where(InspecaoOficina.inspecao_id == inspecao_id)
+        .options(selectinload(InspecaoOficina.finalizada_por))
+        .execution_options(populate_existing=True)
+    )).all()
+    if any(p.finalizada_em is None for p in partes if p.oficina in escopo.ativas):
+        return inspecao
 
     inspecao.status = StatusInspecao.CONCLUIDA.value
     inspecao.data_conclusao = agora_utc()
@@ -804,9 +1004,9 @@ async def concluir_inspecao(
         await _sincronizar_status_aeronave(db, inspecao.aeronave_id)
 
     # MELHORIA-12: nenhuma das relações eager-loaded por buscar_inspecao()
-    # (aeronave, tipos_aplicados, aberto_por, tarefas) muda aqui; `aeronave`
+    # (aeronave, tipos_aplicados, aberto_por) muda aqui; `aeronave`
     # é o mesmo objeto do identity map, já refletindo o status sincronizado
-    # acima; `concluido_por` foi atribuído diretamente. Refazer os 5
+    # acima; `concluido_por` foi atribuído diretamente. Refazer os
     # selectinload seria uma consulta redundante. `updated_at` é refrescado
     # à parte (onupdate=func.now() fica expirado após o flush).
     await db.refresh(inspecao, attribute_names=["updated_at"])
@@ -814,12 +1014,16 @@ async def concluir_inspecao(
 
 
 async def cancelar_inspecao(
-    db: AsyncSession, inspecao_id: uuid.UUID, cancelado_por_id: uuid.UUID
+    db: AsyncSession, inspecao_id: uuid.UUID, cancelado_por_id: uuid.UUID, escopo: Escopo
 ) -> Inspecao:
-    inspecao = await buscar_inspecao(db, inspecao_id)
-    if not inspecao:
-        raise domain_exc.EntidadeNaoEncontradaError("Inspeção não encontrada.")
-    _garantir_inspecao_editavel(inspecao)
+    """Cancela para todas as oficinas: só quem atua em todas as que participam."""
+    inspecao = await _abrir_para_alterar(db, inspecao_id)
+    outras = [o for o in inspecao.oficinas if o in escopo.ativas and o not in escopo.atua]
+    if outras:
+        raise domain_exc.PermissaoNegadaError(
+            f"Esta inspeção também é de {' e '.join(outras)}. Só cancela quem atua em todas as oficinas dela, "
+            "ou o Administrador."
+        )
 
     usuario = await _buscar_usuario(db, cancelado_por_id)
     if not usuario:
@@ -835,16 +1039,6 @@ async def cancelar_inspecao(
         await _sincronizar_status_aeronave(db, inspecao.aeronave_id)
 
     # MELHORIA-12: nenhuma relação eager-loaded muda aqui — ver nota em
-    # concluir_inspecao. `updated_at` refrescado pelo mesmo motivo.
+    # finalizar_inspecao. `updated_at` refrescado pelo mesmo motivo.
     await db.refresh(inspecao, attribute_names=["updated_at"])
     return inspecao
-
-
-_STATUS_TAREFA_CONCLUIDA = {StatusTarefaInspecao.CONCLUIDA.value, StatusTarefaInspecao.NA.value}
-
-
-def calcular_progresso(inspecao: Inspecao) -> tuple[int, int, int]:
-    total = len(inspecao.tarefas)
-    concluidas = sum(1 for tarefa in inspecao.tarefas if tarefa.status in _STATUS_TAREFA_CONCLUIDA)
-    percentual = round((concluidas / total) * 100) if total else 0
-    return total, concluidas, percentual

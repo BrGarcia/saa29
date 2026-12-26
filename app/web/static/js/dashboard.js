@@ -7,11 +7,15 @@
  */
 
 /**
+ * `por_oficina` traz a parte de cada oficina que a pessoa vê. A pane em conjunto conta uma
+ * vez no total e aparece na parte das duas.
+ *
  * @typedef {Object} DashboardPane
  * @property {string} id
  * @property {string} matricula
  * @property {string} sistema
  * @property {string} data_abertura
+ * @property {string[]} oficinas
  */
 
 /**
@@ -19,6 +23,7 @@
  * @property {number} total_abertas
  * @property {number} total_resolvidas_mes
  * @property {DashboardPane[]} panes_criticas
+ * @property {Record<string, {abertas: number, resolvidas_mes: number}>} por_oficina
  */
 
 /**
@@ -27,6 +32,7 @@
  * @property {number} vencendo
  * @property {number} vencido
  * @property {number} prorrogado
+ * @property {Record<string, Record<string, number>>} [por_oficina]
  */
 
 /**
@@ -35,6 +41,7 @@
  * @property {string} status
  * @property {string} matricula
  * @property {string[]} [tipos]
+ * @property {{oficina: string, situacao: keyof typeof SITUACAO_DA_PARTE}[]} oficinas
  */
 
 /**
@@ -43,6 +50,7 @@
  * @property {string} aeronave_matricula
  * @property {string} descricao
  * @property {string} data
+ * @property {string} oficina
  */
 
 /**
@@ -128,6 +136,25 @@ function configurarEventos() {
  */
 
 /**
+ * A parte de cada oficina, embaixo do total. Some se a pessoa vê uma só.
+ * @param {string} idDoTotal
+ * @param {Record<string, any>} porOficina
+ * @param {string} campo
+ * @returns {void}
+ */
+function mostrarPartes(idDoTotal, porOficina, campo) {
+    const total = document.getElementById(idDoTotal);
+    if (!total) return;
+    total.parentElement?.querySelector('.partes-oficinas')?.remove();
+    const siglas = Object.keys(porOficina || {});
+    if (siglas.length < 2) return;
+    const partes = document.createElement('span');
+    partes.className = 'partes-oficinas';
+    partes.innerHTML = siglas.map((s) => `<span class="parte-oficina">${Oficinas.etiquetas([s])} ${porOficina[s][campo]}</span>`).join('');
+    total.after(partes);
+}
+
+/**
  * @param {DashboardResumoPanes} data
  * @returns {void}
  */
@@ -146,6 +173,9 @@ function renderPanes(data) {
         valResolvidas.textContent = String(data.total_resolvidas_mes);
     }
 
+    mostrarPartes('val-panes-abertas', data.por_oficina, 'abertas');
+    mostrarPartes('val-panes-resolvidas', data.por_oficina, 'resolvidas_mes');
+
     if (!listContainer) return;
 
     if (!data.panes_criticas || data.panes_criticas.length === 0) {
@@ -157,6 +187,7 @@ function renderPanes(data) {
         <a href="/panes/${pane.id}/detalhes" class="list-item">
             <div class="item-main">
                 <span class="item-tag">${escapeHtml(pane.matricula)}</span>
+                ${Oficinas.mostrarEtiquetas('PANES') ? Oficinas.etiquetas(pane.oficinas) : ''}
                 <span class="item-desc">${escapeHtml(pane.sistema || 'Geral')}</span>
             </div>
             <span class="item-meta">${formatarDataRelativa(pane.data_abertura)}</span>
@@ -184,7 +215,18 @@ function renderVencimentos(data) {
     if (elWarning) elWarning.textContent = String(data.vencendo || 0);
     if (elDanger) elDanger.textContent = String(data.vencido || 0);
     if (elProrrogado) elProrrogado.textContent = String(data.prorrogado || 0);
+
+    [['val-venc-ok', 'ok'], ['val-venc-avencer', 'vencendo'], ['val-venc-vencido', 'vencido'], ['val-venc-prorrogado', 'prorrogado']]
+        .forEach(([id, campo]) => mostrarPartes(id, data.por_oficina || {}, campo));
 }
+
+/** O que falta na parte de uma oficina, para a dica do item. */
+const SITUACAO_DA_PARTE = {
+    PENDENTE: 'cartões pendentes',
+    SEM_CARTOES: 'sem cartões, falta finalizar',
+    A_FINALIZAR: 'cartões cumpridos, falta finalizar',
+    FINALIZADA: 'finalizada',
+};
 
 /**
  * @param {DashboardInspecao[]} inspecoes
@@ -195,17 +237,20 @@ function renderInspecoes(inspecoes) {
     if (!list) return;
 
     if (!inspecoes || inspecoes.length === 0) {
-        list.innerHTML = '<div class="loading-placeholder">Sem inspeções em andamento.</div>';
+        list.innerHTML = '<div class="loading-placeholder">Nenhuma inspeção para mostrar.</div>';
         return;
     }
 
     list.innerHTML = inspecoes.map(insp => {
         const tipos = (insp.tipos && insp.tipos.length > 0) ? insp.tipos.join(' + ') : 'Inspeção';
         const color = insp.status === 'EM_ANDAMENTO' ? 'var(--status-ok)' : 'var(--status-warning)';
+        const cumprida = (/** @type {{situacao: string}} */ o) => ['A_FINALIZAR', 'FINALIZADA'].includes(o.situacao);
+        const dica = insp.oficinas.map((o) => `${o.oficina}: ${SITUACAO_DA_PARTE[o.situacao]}`).join(' · ');
         return `
-            <a href="/inspecoes/${insp.inspecao_id}/detalhes" class="chip">
+            <a href="/inspecoes/${insp.inspecao_id}/detalhes" class="chip${insp.oficinas.every(cumprida) ? ' chip-cumprida' : ''}" title="${escapeHtml(dica)}">
                 <span class="chip-status" style="background: ${color}"></span>
                 ${escapeHtml(insp.matricula)} — ${escapeHtml(tipos)}
+                ${Oficinas.mostrarEtiquetas('INSPECOES') ? insp.oficinas.map((o) => `<span class="${cumprida(o) ? 'parte-cumprida' : ''}">${Oficinas.etiquetas([o.oficina])}</span>`).join(' ') : ''}
             </a>
         `;
     }).join('');
@@ -230,6 +275,7 @@ function renderInventario(movimentacoes) {
             <div class="feed-content">
                 <span class="feed-title">
                     <strong>${escapeHtml(mov.aeronave_matricula || 'Item')}</strong>: ${escapeHtml(mov.descricao)}
+                    ${Oficinas.mostrarEtiquetas('INVENTARIO') ? Oficinas.etiquetas([mov.oficina]) : ''}
                 </span>
                 <span class="feed-date">${formatarDataSimples(mov.data)}</span>
             </div>
@@ -274,7 +320,8 @@ function renderFrota(data) {
 }
 
 /**
- * Cartão "Efetivo hoje": todos os militares ativos, com os indisponíveis primeiro.
+ * Cartão "Efetivo hoje": os militares ativos das oficinas marcadas na barra superior, ou
+ * todos sem nenhuma marcada, com os indisponíveis primeiro.
  * @returns {Promise<void>}
  */
 async function carregarEfetivo() {
@@ -286,7 +333,11 @@ async function carregarEfetivo() {
         // @ts-ignore
         const [usuarios] = await Promise.all([apiFetch('/auth/usuarios'), carregarIndisponiveis()]);
         // @ts-ignore
-        const militares = usuarios.map((u) => ({ ...u, ...situacaoHoje(u) }));
+        const marcadas = Oficinas.selecionadas();
+        // @ts-ignore
+        const militares = usuarios.filter((u) => !marcadas.length || u.oficinas.some((o) => marcadas.includes(o)))
+            // @ts-ignore
+            .map((u) => ({ ...u, ...situacaoHoje(u) }));
         // A API já devolve em ordem alfabética, que a ordenação preserva.
         // @ts-ignore
         militares.sort((a, b) => Number(b.indisponivel) - Number(a.indisponivel));
@@ -463,7 +514,8 @@ async function renderCalendarView() {
                 if (e.source === 'vencimento') {
                     // "Venc. 5902 (2 itens)" vira "Venc. 5902: ELT CRI, VADR CRI".
                     const [prefixo, matricula] = e.title.split(' ');
-                    const texto = e.notes ? `${prefixo} ${matricula}: ${e.notes}` : e.title;
+                    const oficina = Oficinas.mostrarEtiquetas('VENCIMENTOS') ? `${e.oficina} · ` : '';
+                    const texto = oficina + (e.notes ? `${prefixo} ${matricula}: ${e.notes}` : e.title);
                     indicatorsHtml += `
                         <a class="calendar-event-chip chip-vencimento" style="border-left-color: ${bgColor};"
                            href="/vencimentos?aeronave=${encodeURIComponent(matricula)}"

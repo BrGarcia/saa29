@@ -8,31 +8,40 @@ import uuid
 from fastapi import APIRouter, HTTPException, Query, status
 
 from app.modules.aeronaves import schemas, service
-from app.bootstrap.dependencies import AdminRequired, CurrentUser, DBSession, EncarregadoOuAdmin
+from app.bootstrap.dependencies import AdminRequired, CurrentUser, DBSession, EncarregadoOuAdmin, EscopoAtual
 
 router = APIRouter()
 
 
 @router.get(
     "/",
-    response_model=list[schemas.AeronaveListItem],
+    response_model=list[schemas.AeronaveFrota],
     summary="Listar aeronaves",
     description="Retorna a lista de aeronaves cadastradas. (RF-15)",
 )
 async def listar_aeronaves(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=1000),
     incluir_inativas: bool = Query(default=False),
-) -> list[schemas.AeronaveListItem]:
+) -> list[schemas.AeronaveFrota]:
+    from app.modules.panes.service import oficinas_com_pane_aberta
+
     aeronaves = await service.listar_aeronaves(
         db,
         skip=skip,
         limit=limit,
         incluir_inativas=incluir_inativas,
     )
-    return [schemas.AeronaveListItem.model_validate(a) for a in aeronaves]
+    com_pane = await oficinas_com_pane_aberta(db, escopo)
+    resposta = []
+    for aeronave in aeronaves:
+        item = schemas.AeronaveFrota.model_validate(aeronave)
+        item.oficinas_com_pane, item.pendencia_em_outra_oficina = com_pane.get(aeronave.id, ([], False))
+        resposta.append(item)
+    return resposta
 
 
 @router.post(
@@ -48,6 +57,41 @@ async def criar_aeronave(
 ) -> schemas.AeronaveOut:
     aeronave = await service.criar_aeronave(db, dados)
     return schemas.AeronaveOut.model_validate(aeronave)
+
+
+# As horas de voo vêm antes de /{aeronave_id}: "horas" seria lido como o id da aeronave.
+@router.get("/horas", response_model=list[schemas.HorasFrotaOut], summary="Última leitura de horas de voo da frota")
+async def listar_horas(db: DBSession, _: CurrentUser) -> list[schemas.HorasFrotaOut]:
+    return [
+        schemas.HorasFrotaOut(
+            aeronave_id=aeronave.id, matricula=aeronave.matricula,
+            horas=ultimo.horas if ultimo else aeronave.horas_voo_total or None, data=ultimo and ultimo.data, trigrama=ultimo and ultimo.trigrama,
+        )
+        for aeronave, ultimo in await service.listar_horas_da_frota(db)
+    ]
+
+
+@router.post(
+    "/horas",
+    response_model=list[schemas.HorasFrotaOut],
+    status_code=status.HTTP_201_CREATED,
+    summary="Lançar horas de voo",
+    description="Grava as leituras de um dia, de uma ou mais aeronaves. Número menor que o anterior pede confirmação.",
+)
+async def lancar_horas(
+    dados: schemas.HorasLancamentos, db: DBSession, usuario: EncarregadoOuAdmin
+) -> list[schemas.HorasFrotaOut]:
+    await service.lancar_horas(db, dados, usuario.id)
+    return await listar_horas(db, usuario)
+
+
+@router.get(
+    "/{aeronave_id}/horas",
+    response_model=list[schemas.HorasHistoricoOut],
+    summary="Histórico das horas de voo da aeronave",
+)
+async def historico_horas(aeronave_id: uuid.UUID, db: DBSession, _: CurrentUser) -> list[schemas.HorasHistoricoOut]:
+    return [schemas.HorasHistoricoOut.model_validate(h) for h in await service.listar_historico_horas(db, aeronave_id)]
 
 
 @router.get(

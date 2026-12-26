@@ -5,7 +5,7 @@ root:
 - app/: source_code
 - config/manuais/: categorias.toml, impressao.toml (manuals catalog and print notice)
 - docs/: documentation
-- migrations/: alembic (51 revisions)
+- migrations/: alembic
 - scripts/: run, seed, maintenance, manuals
 - tests/: automated_tests
 - var/: runtime (out of Git): manuais/{acervo,indice,preparo,substituidos,atualizacoes}, uploads, logs, tmp
@@ -22,18 +22,18 @@ app/modules (models, schemas, service, router, except as noted):
 - aeronaves, calendario, encarregado, panes, pedidos, vencimentos
 - auth: + roles.py, security.py
 - dashboard: no models
-- equipamentos: + xlsx_service, conferencia_service, auditoria_service, part_number
+- equipamentos: + oficina, xlsx_service, conferencia_service, auditoria_service, part_number
 - inspecoes: + pdf_service
 - publicacoes: avulsas.py instead of service.py
 - manuais: see modules.ctx
 
-app/shared: core/, middleware/, services/image/, exporter.py, contracts.py (unused)
+app/shared: core/, middleware/, services/image/, exporter.py, contracts.py (OficinaDoPnLookup: pedidos -> equipamentos)
 
 app/web:
 - pages/: router.py (desktop), mobile_router.py (/m)
 - templates/: one per page; panes/, inspecoes/, manuais/, publicacoes/avulsas.html, mobile/
 - static/js/ shared: app (apiFetch, escapeHtml, dates), auth_check, paginacao, panes_comum, inspecoes_comum, pdf_anexo, situacao_efetivo
-- static/js/ per page: aeronaves, calendario, conferencia_siloms, configuracoes, configuracoes_inventario, dashboard, efetivo, encarregado, inspecao_detalhe, inspecoes, inventario, login, panes_detalhe, panes_lista, pedidos, publicacoes_avulsas, vencimentos
+- static/js/ per page: aeronaves, calendario, conferencia_siloms, configuracoes, configuracoes_inventario, dashboard, efetivo, encarregado, horas_voo, inspecao_detalhe, inspecoes, inventario, login, panes_detalhe, panes_lista, pedidos, publicacoes_avulsas, vencimentos
 - static/js/manuais/: anotacoes, atualizar, busca, impressao, integracao, lado, moldura, pessoal, referencias
 - static/js/mobile/: *_mobile
 - static/css/: index, conferencia_siloms, manuais, manuais_visualizador, mobile
@@ -43,8 +43,9 @@ app/web:
 scripts:
 - run_app.py, init_local.py (DANGER), start.sh (container), backup_r2.py
 - db/init_db.py, seed/seed.py (calls seed_*.py)
-- maintenance/: r2_manager (restore is DANGER), reset_admin, sanear_identificadores_equipamentos, limpar_dados_producao (DANGER)
+- maintenance/: r2_manager (restore --substituir is DANGER), reset_admin, sanear_identificadores_equipamentos, limpar_dados_producao (DANGER)
 - manuais/: varrer, r2, operar (called by the server)
+- oficinas/: banco_teste (test copy), carga (initial load from spreadsheets: planilhas_carga reads, gravacao_carga writes), registros_teste
 - gerar_pdf_checklist_delineamento.py, gerar_pdf_checklist_liberacao_eexd.py
 
 tests:

@@ -32,11 +32,16 @@ async function loadFrota() {
             const canEdit = window.hasPermission('ENCARREGADO');
             const tituloEditar = window.hasPermission('ADMINISTRADOR') ? 'Editar Aeronave' : 'Mudar Situação';
             
+            const etiquetas = Oficinas.mostrarEtiquetas("PANES") && acft.oficinas_com_pane.length
+                ? ` <span title="Oficinas com pane aberta">${Oficinas.etiquetas(acft.oficinas_com_pane)}</span>` : '';
+            const emOutra = acft.pendencia_em_outra_oficina
+                ? '<small class="pendencia-outra">Há pendência em outra oficina</small>' : '';
+
             tr.innerHTML = `
                 <td style="padding: 1rem; font-weight: 600; font-size: 1.1rem; color: var(--primary-color)">${escapeHtml(acft.matricula)}</td>
                 <td style="padding: 1rem;">${escapeHtml(acft.serial_number)}</td>
                 <td style="padding: 1rem;">
-                    <span class="badge ${mapStatusAcftBadge(acft.status)}" style="border: 1px solid rgba(255,255,255,0.1)">${escapeHtml(acft.status)}</span>
+                    <span class="badge ${mapStatusAcftBadge(acft.status)}" style="border: 1px solid rgba(255,255,255,0.1)">${escapeHtml(acft.status)}</span>${etiquetas}${emOutra}
                 </td>
                 <td style="padding: 1rem; display: flex; gap: 0.5rem; align-items: center;">
                     <button class="btn-icon btn-ver-panes" style="color: var(--primary-color); display: flex; justify-content: center; align-items: center; cursor: pointer; background: transparent; border: none; padding: 0.25rem;" title="Ver Panes">

@@ -20,7 +20,8 @@ from app.modules.calendario.models import CalendarEvent, EventType
 from app.modules.calendario import schemas
 from app.modules.vencimentos.service import SituacaoVencimento, listar_situacoes
 from app.shared.core import exceptions as domain_exc
-from app.shared.core.enums import StatusVencimento
+from app.shared.core.enums import Janela, StatusVencimento
+from app.shared.core.escopo import Escopo
 from app.shared.core.tempo import agora_utc, fuso_local, hoje_local, inicio_do_dia_utc, para_local
 
 logger = logging.getLogger(__name__)
@@ -92,10 +93,12 @@ async def get_events(
     start_date: datetime,
     end_date: datetime,
     current_user: Usuario,
+    escopo: Escopo,
 ) -> list[schemas.CalendarEventPayload]:
+    """Férias, serviços e previsões de inspeção são de todos. Os vencimentos, só das oficinas que a pessoa vê."""
     events = await _get_calendar_events(db, start_date, end_date, current_user)
     events.extend(await _get_inspection_events(db, start_date, end_date))
-    events.extend(await _get_vencimento_events(db, start_date, end_date))
+    events.extend(await _get_vencimento_events(db, start_date, end_date, escopo.visiveis(Janela.VENCIMENTOS)))
     return sorted(events, key=lambda event: event.start)
 
 
@@ -248,17 +251,18 @@ async def _get_vencimento_events(
     db: AsyncSession,
     start_date: datetime,
     end_date: datetime,
+    oficinas: tuple[str, ...],
 ) -> list[schemas.CalendarEventPayload]:
-    """Um evento por aeronave e dia, no prazo que está valendo. Nada é gravado:
+    """Um evento por aeronave, dia e oficina, no prazo que está valendo. Nada é gravado:
     o evento muda junto com a execução ou a prorrogação do item."""
-    def chave(s: SituacaoVencimento) -> tuple[str, uuid.UUID, date]:
-        return s.matricula, s.aeronave_id, s.prazo
+    def chave(s: SituacaoVencimento) -> tuple[str, uuid.UUID, date, str]:
+        return s.matricula, s.aeronave_id, s.prazo, s.oficina
 
-    situacoes = sorted((s for s in await listar_situacoes(db) if s.prazo), key=chave)
+    situacoes = sorted((s for s in await listar_situacoes(db, oficinas) if s.prazo), key=chave)
     inicio, fim = para_local(start_date), para_local(end_date)
 
     payloads: list[schemas.CalendarEventPayload] = []
-    for (matricula, aeronave_id, prazo), grupo in groupby(situacoes, key=chave):
+    for (matricula, aeronave_id, prazo, oficina), grupo in groupby(situacoes, key=chave):
         # Meio-dia, para cair no dia certo em qualquer fuso do navegador.
         momento = datetime.combine(prazo, time(12), tzinfo=fuso_local())
         if not inicio <= momento <= fim:
@@ -268,7 +272,7 @@ async def _get_vencimento_events(
         status = {s.status for s in itens}
         payloads.append(
             schemas.CalendarEventPayload(
-                id=uuid.uuid5(aeronave_id, prazo.isoformat()),
+                id=uuid.uuid5(aeronave_id, f"{prazo.isoformat()} {oficina}"),
                 title=f"Venc. {matricula} " + (nomes[0] if len(itens) == 1 else f"({len(itens)} itens)"),
                 start=momento,
                 end=momento,
@@ -277,6 +281,7 @@ async def _get_vencimento_events(
                 # Com um item só, o título já diz tudo.
                 notes=", ".join(nomes) if len(itens) > 1 else None,
                 source="vencimento",
+                oficina=oficina,
             )
         )
     return payloads

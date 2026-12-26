@@ -7,7 +7,7 @@ Contexto:
 - Python 3.12, FastAPI, SQLAlchemy assíncrono, SQLite, Jinja2 e JavaScript puro.
 - O banco é só SQLite e o sistema continua em Python: não proponha trocar nenhum dos dois.
 - Uso de um esquadrão, com efetivo reduzido. Prefira a solução mais simples.
-- Sem servidor desde dezembro de 2026: roda em localhost. O Docker não deve ser iniciado (LC-05).
+- Sem servidor desde dezembro de 2026: roda em localhost. O Docker não é usado aqui.
 - Defeitos já conhecidos: docs/backlog/achados_leitura_completa_2026-12.md e docs/backlog/revisao_dos_achados_2026-12-23.md. Não os repita.
 - Não altere código nem o banco em uso, e não exponha valores do .env.
 

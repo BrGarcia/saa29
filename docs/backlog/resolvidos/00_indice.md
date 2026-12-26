@@ -169,6 +169,10 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [RV-08_anexos_dos_testes.md](core_infra/RV-08_anexos_dos_testes.md) — A suíte grava os anexos em pasta temporária.
 - [LC-117_campo_so_com_espacos.md](core_infra/LC-117_campo_so_com_espacos.md) — Uma regra única recusa o campo em branco.
 - [LC-118_login_fora_de_hora.md](core_infra/LC-118_login_fora_de_hora.md) — Conexão cortada não encerra mais a sessão.
+- [LC-05_restauracao_do_r2.md](core_infra/LC-05_restauracao_do_r2.md) — A partida não troca o banco do disco, e o backup é conferido.
+- [LC-17_partida_do_servidor.md](core_infra/LC-17_partida_do_servidor.md) — Ambiente repassado ao aplicativo e pacotes só na imagem.
+- [LC-18_endereco_atras_do_proxy.md](core_infra/LC-18_endereco_atras_do_proxy.md) — Endereço real de quem acessa, atrás do nginx.
+- [LC-19_limpezas_uma_vez.md](core_infra/LC-19_limpezas_uma_vez.md) — Limpezas em um processo só.
 
 ### 8. `auditorias_relatorios/` (Pareceres Técnicos e Relatórios de Auditoria Externa)
 #### Achados Específicos Resolvidos (`achado_*`)
@@ -211,3 +215,13 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [relatorio_claude.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/auditorias_relatorios/relatorio_claude.md)
 - [relatorio_explicacao.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/auditorias_relatorios/relatorio_explicacao.md)
 - [relatorio_final_resumo.md](file:///c:/Users/brgar/Projetos/SAA29/docs/backlog/resolvidos/auditorias_relatorios/relatorio_final_resumo.md)
+
+### 9. `modulo_oficinas/` (Duas oficinas: BET e BEI)
+- [etapa_1_estrutura.md](modulo_oficinas/etapa_1_estrutura.md) — Cadastro de oficinas, acesso por oficina na conta, escopo, varredura de rotas, banco de teste e 42 capítulos ATA.
+- [etapa_2_panes.md](modulo_oficinas/etapa_2_panes.md) — Código por oficina, pane em conjunto, mudança de oficina, etiquetas e pendência da outra oficina na Frota.
+- [etapa_3_vencimentos_inventario.md](modulo_oficinas/etapa_3_vencimentos_inventario.md) — Oficina no P/N, aviso por tipo de controle, planilhas do SILOMS por oficina e horas de voo com histórico.
+- [etapa_4_inspecoes.md](modulo_oficinas/etapa_4_inspecoes.md) — Tarefas por oficina, abertura para uma ou duas, "Finalizar" por oficina, Ordem e checklist de cada uma.
+- [etapa_5_pedidos_dashboard_ciencia.md](modulo_oficinas/etapa_5_pedidos_dashboard_ciencia.md) — Oficina do pedido pelo P/N, vencimentos do Calendário, partes no Dashboard e Ciência por oficina.
+- [etapa_6_telas.md](modulo_oficinas/etapa_6_telas.md) — Seletor "Ambas, BET, BEI", nomes, ativação de oficina e teste de vazamento em todas as rotas.
+- [etapa_7_servidor.md](modulo_oficinas/etapa_7_servidor.md) — Correções de servidor (LC-05, LC-17, LC-18 e LC-19) e ensaio da limpeza dos registros de teste.
+- [etapa_8_carga.md](modulo_oficinas/etapa_8_carga.md) — Programa de carga da Elétrica, com prévia, erros por linha e gravação tudo ou nada.

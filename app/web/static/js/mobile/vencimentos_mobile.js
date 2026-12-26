@@ -9,6 +9,7 @@ window.carregarAbaVencimentos = async function carregarAbaVencimentos(aeronaveId
     container.innerHTML = '<div class="mobile-loading">Buscando vencimentos da aeronave...</div>';
 
     try {
+        await Oficinas.garantir();
         const matriz = await apiFetch(`/vencimentos/matriz?aeronave_id=${aeronaveId}`);
         const aeronave = (matriz && Array.isArray(matriz.aeronaves)) ? matriz.aeronaves[0] : null;
         renderizarVencimentos(aeronave, container);
@@ -66,7 +67,7 @@ function montarLinhaVencimento(slot, controle, aeronaveId) {
             <span class="badge-status ${statusClasse}">${escapeHtml(controle.status || '—')}</span>
             <span class="mobile-task-card-meta">${slot.numero_serie ? `S/N ${escapeHtml(slot.numero_serie)}` : ''}</span>
         </div>
-        <p class="mobile-task-card-title">${escapeHtml(slot.nome_posicao || slot.sistema)} · ${escapeHtml(controle.tipo_controle_nome)}</p>
+        <p class="mobile-task-card-title">${escapeHtml(slot.nome_posicao || slot.sistema)} · ${escapeHtml(controle.tipo_controle_nome)}${Oficinas.mostrarEtiquetas('VENCIMENTOS') ? ` ${Oficinas.etiquetas([slot.oficina])}` : ''}</p>
         <p class="mobile-task-card-meta">${escapeHtml(metaPartes.join(' · '))}</p>
     `;
 
@@ -91,7 +92,7 @@ function montarLinhaVencimento(slot, controle, aeronaveId) {
         btnRegistrar.addEventListener('click', () => abrirSheetExecucao(controle, slot, aeronaveId));
 
         acoes.appendChild(btnHistorico);
-        acoes.appendChild(btnRegistrar);
+        if (Oficinas.podeAlterar(slot.oficina)) acoes.appendChild(btnRegistrar);
         card.appendChild(acoes);
     }
 

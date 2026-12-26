@@ -16,6 +16,10 @@
  * @property {string} status
  * @property {string} [observacao_conclusao]
  * @property {{posto?: string, nome?: string, trigrama?: string, username?: string}} [concluido_por]
+ * @property {string[]} oficinas - Oficinas que estão com a pane.
+ * @property {string} [oficina_resolveu]
+ * @property {boolean} pode_atuar
+ * @property {{de: string[], para: string[], motivo: string, trigrama?: string, created_at: string}[]} mudancas
  */
 
 /**
@@ -33,6 +37,8 @@ let paneSomenteLeitura = false;
 let sistemaAtual = null;
 /** @type {{trigrama?: string}[]} */
 let responsaveis = [];
+/** @type {string[]} */
+let oficinasDaPane = [];
 
 /**
  * @returns {void}
@@ -47,7 +53,48 @@ function mostrarResponsaveis() {
  */
 function acaoBloqueadaPaneInativa() {
     // @ts-ignore
-    showToast("Pane excluída: ação indisponível enquanto estiver na lixeira.", "info");
+    showToast("Pane só para consulta.", "info");
+}
+
+/**
+ * Etiquetas, mudanças de oficina e a escolha de quem resolveu, na pane em conjunto.
+ *
+ * @param {PaneDetalheDTO} pane
+ * @returns {void}
+ */
+function mostrarOficinas(pane) {
+    oficinasDaPane = pane.oficinas;
+    const etiquetas = document.getElementById("det-oficinas");
+    if (etiquetas) etiquetas.innerHTML = etiquetasDaPane(pane);
+
+    const aviso = document.getElementById("det-consulta-alerta");
+    if (aviso) {
+        aviso.hidden = pane.pode_atuar || !pane.ativo;
+        aviso.textContent = `Esta pane está com ${pane.oficinas.map(Oficinas.nome).join(" e ")}. Você só consulta.`;
+    }
+
+    const cartao = document.getElementById("card-mudancas");
+    const lista = document.getElementById("lista-mudancas");
+    if (cartao && lista) {
+        cartao.hidden = !pane.mudancas.length;
+        lista.replaceChildren(...pane.mudancas.map((m) => {
+            const item = document.createElement("li");
+            const quando = new Date(m.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+            const texto = document.createElement("p");
+            texto.textContent = m.motivo;
+            const rodape = document.createElement("small");
+            rodape.textContent = `${m.de.join(" e ")} → ${m.para.join(" e ")} · ${m.trigrama || "S/T"} · ${quando}`;
+            item.append(texto, rodape);
+            return item;
+        }));
+    }
+
+    const quemResolveu = /** @type {HTMLSelectElement | null} */ (document.querySelector("#oficina-resolveu"));
+    if (quemResolveu) {
+        const minhas = pane.oficinas.filter((o) => Oficinas.atua().includes(o));
+        quemResolveu.hidden = pane.status !== "ABERTA" || !pane.ativo || minhas.length < 2;
+        Oficinas.preencherSelect(quemResolveu, minhas, "Resolvida por...");
+    }
 }
 
 /**
@@ -58,11 +105,12 @@ async function carregarDetalhe() {
         /** @type {PaneDetalheDTO} */
         // @ts-ignore
         const pane = await apiFetch(`/panes/${PANE_ID}`);
-        paneSomenteLeitura = !pane.ativo;
+        paneSomenteLeitura = !pane.ativo || !pane.pode_atuar;
+        mostrarOficinas(pane);
 
         // Textos base e Cabeçalho (Matrícula)
         const detId = document.getElementById("det-id");
-        if(detId) detId.innerText = pane.codigo || "---/--";
+        if(detId) detId.innerText = pane.codigo;
         
         const detSistema = document.getElementById("det-sistema");
         if(detSistema) {
@@ -117,6 +165,7 @@ async function carregarDetalhe() {
         const btnDelegar = document.querySelector("#btn-delegar");
         /** @type {HTMLButtonElement | null} */
         const btnEditOcorrencia = document.querySelector("#btn-edit-ocorrencia");
+        const btnMudarOficina = document.getElementById("btn-mudar-oficina");
         const spanSts = document.getElementById("det-status");
         /** @type {HTMLFormElement | null} */
         const formUp = document.querySelector("#formUpload");
@@ -134,6 +183,7 @@ async function carregarDetalhe() {
         if(btnConc) btnConc.style.display = "none";
         if(btnDelegar) btnDelegar.style.display = "none";
         if(btnEditOcorrencia) btnEditOcorrencia.style.display = "none";
+        if(btnMudarOficina) btnMudarOficina.hidden = true;
         if(formUp) formUp.style.display = "flex";
         if(resInput) resInput.disabled = false;
         if(resStatus) resStatus.style.display = "none";
@@ -156,8 +206,8 @@ async function carregarDetalhe() {
         let bClass = "badge-aberta";
         let statusLabel = (pane.status || "").replace("_", " ");
         if (paneSomenteLeitura) {
-            bClass = "badge-resolvida";
-            statusLabel = "EXCLUIDA";
+            if (!pane.ativo || pane.status === "RESOLVIDA") bClass = "badge-resolvida";
+            if (!pane.ativo) statusLabel = "EXCLUIDA";
             if(formUp) formUp.style.display = "none";
             if(resInput) {
                 resInput.disabled = true;
@@ -165,12 +215,23 @@ async function carregarDetalhe() {
             }
             if(comInput) comInput.disabled = true;
             if(btnSalvarComentarios) btnSalvarComentarios.style.display = "none";
-            if(alertaInativa) alertaInativa.style.display = "block";
+            if(alertaInativa && !pane.ativo) alertaInativa.style.display = "block";
         } else if (pane.status === "RESOLVIDA") {
             bClass = "badge-resolvida";
             if(formUp) formUp.style.display = "none";
             if(resInput) resInput.disabled = true;
+        } else if (pane.status === "ABERTA") {
+            if(btnConc) btnConc.style.display = "block";
+            if(btnDelegar) btnDelegar.style.display = "block";
+            if(ehGestorGlobal && btnEditOcorrencia) btnEditOcorrencia.style.display = "block";
+            // @ts-ignore
+            const podeMudar = ehGestorGlobal || window.hasPermission("INSPETOR");
+            if(btnMudarOficina) btnMudarOficina.hidden = !(podeMudar && Oficinas.varias());
+            if(resInput) resInput.value = pane.observacao_conclusao || "";
+        }
 
+        // Quem só consulta também vê quem concluiu.
+        if (pane.ativo && pane.status === "RESOLVIDA") {
             if (pane.observacao_conclusao && resInput && resStatus) {
                 resInput.value = pane.observacao_conclusao;
                 resStatus.style.display = "block";
@@ -182,13 +243,9 @@ async function carregarDetalhe() {
                 const u = pane.concluido_por;
                 const postoNome = [u.posto, u.nome].filter(Boolean).join(" ");
                 // @ts-ignore
-                divAssinatura.innerHTML = `<strong>Finalizado por:</strong> ${escapeHtml(postoNome)} (${escapeHtml(u.trigrama || u.username || '')})`;
+                divAssinatura.innerHTML = `<strong>Finalizado por:</strong> ${escapeHtml(postoNome)} (${escapeHtml(u.trigrama || u.username || '')})`
+                    + (pane.oficina_resolveu && etiquetasDaPane(pane) ? ` ${Oficinas.etiquetas([pane.oficina_resolveu])}` : '');
             }
-        } else if (pane.status === "ABERTA") {
-            if(btnConc) btnConc.style.display = "block";
-            if(btnDelegar) btnDelegar.style.display = "block";
-            if(ehGestorGlobal && btnEditOcorrencia) btnEditOcorrencia.style.display = "block";
-            if(resInput) resInput.value = pane.observacao_conclusao || "";
         }
 
         if(spanSts) spanSts.innerHTML = `<span class="badge ${bClass}">${statusLabel}</span>`;
@@ -198,7 +255,7 @@ async function carregarDetalhe() {
     } catch (e) {
         console.error(e);
         // @ts-ignore
-        showToast("Falha ao recuperar informações da Pane.", "error");
+        if (e.status === 404) mostrarRegistroNaoEncontrado("Pane não encontrada", "/panes", "Voltar para Panes");
     }
 }
 
@@ -267,6 +324,13 @@ async function handleConcluirDireto() {
         if(resInput) resInput.focus();
         return;
     }
+    const quemResolveu = /** @type {HTMLSelectElement | null} */ (document.querySelector("#oficina-resolveu"));
+    if (quemResolveu && !quemResolveu.hidden && !quemResolveu.value) {
+        // @ts-ignore
+        showToast("Diga qual oficina resolveu a pane.", "error");
+        quemResolveu.focus();
+        return;
+    }
 
     /** @type {HTMLButtonElement | null} */
     const btn = document.querySelector("#btn-concluir");
@@ -279,7 +343,7 @@ async function handleConcluirDireto() {
         // @ts-ignore
         await apiFetch(`/panes/${PANE_ID}/concluir`, {
             method: "POST",
-            body: { observacao_conclusao: obs }
+            body: { observacao_conclusao: obs, oficina: quemResolveu?.value || null }
         });
 
         // @ts-ignore
@@ -354,7 +418,7 @@ async function openDelegarModal() {
     select.innerHTML = '<option value="">Carregando...</option>';
     try {
         // @ts-ignore
-        await preencherResponsaveis(select, "-- Selecione o militar --");
+        await preencherResponsaveis(select, "-- Selecione o militar --", oficinasDaPane);
     } catch (e) {
         select.innerHTML = '<option value="">Falha ao carregar o efetivo.</option>';
     }
@@ -395,6 +459,50 @@ async function enviarDelegacao(e) {
         showToast("Pane delegada com sucesso.", "success");
         closeDelegarModal();
     } catch (e) { }
+}
+
+/**
+ * @returns {void}
+ */
+function abrirMudarOficina() {
+    Oficinas.preencherCaixas(
+        /** @type {HTMLElement} */ (document.getElementById("mudar-caixas")),
+        Oficinas.ativas().map((o) => o.sigla),
+        oficinasDaPane,
+    );
+    /** @type {HTMLElement} */ (document.getElementById("modal-mudar-oficina")).style.display = "flex";
+}
+
+/**
+ * @returns {void}
+ */
+function fecharMudarOficina() {
+    /** @type {HTMLElement} */ (document.getElementById("modal-mudar-oficina")).style.display = "none";
+}
+
+/**
+ * @param {Event} e
+ * @returns {Promise<void>}
+ */
+async function salvarMudancaDeOficina(e) {
+    e.preventDefault();
+    const oficinas = Oficinas.caixasMarcadas(/** @type {HTMLElement} */ (document.getElementById("mudar-caixas")));
+    if (!oficinas.length) {
+        // @ts-ignore
+        showToast("Marque com qual oficina a pane fica.", "error");
+        return;
+    }
+    const motivo = /** @type {HTMLTextAreaElement} */ (document.getElementById("mudar-motivo"));
+    try {
+        // @ts-ignore
+        await apiFetch(`/panes/${PANE_ID}/oficinas`, { method: "POST", body: { oficinas, motivo: motivo.value } });
+        // @ts-ignore
+        showToast(`A pane agora está com ${oficinas.map(Oficinas.nome).join(" e ")}.`, "success");
+        motivo.value = "";
+        fecharMudarOficina();
+        // Quem passou a pane adiante pode deixar de vê-la; aí a tela diz que ela não foi encontrada.
+        carregarDetalhe();
+    } catch (err) { }
 }
 
 /**
@@ -819,6 +927,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const btnEditOcorr = document.getElementById('btn-edit-ocorrencia');
     if(btnEditOcorr) btnEditOcorr.addEventListener('click', openEditarModal);
+
+    document.getElementById("btn-mudar-oficina")?.addEventListener("click", abrirMudarOficina);
+    document.getElementById("btn-cancel-mudar-oficina")?.addEventListener("click", fecharMudarOficina);
+    document.getElementById("formMudarOficina")?.addEventListener("submit", salvarMudancaDeOficina);
 
     const btnFimMensagem = document.getElementById('fim-mensagem-btn');
     if(btnFimMensagem) btnFimMensagem.addEventListener('click', buscarFimPorMensagemNaPane);

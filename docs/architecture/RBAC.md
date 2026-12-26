@@ -14,6 +14,19 @@ Os nomes canônicos ficam em `app/modules/auth/roles.py`. O enum `TipoPapel` (`a
 | **INSPETOR** | Fiscaliza: gerencia inspeções, prorrogações, pedidos e publicações |
 | **ADMINISTRADOR** | Administra o sistema e possui todas as permissões. Não deve ser usado na operação diária |
 
+### 1.1 Oficinas
+
+O perfil diz o que a pessoa pode fazer; a oficina diz em quais registros ([ADR-007](adr/007-oficinas.md)). A matriz abaixo vale dentro da oficina em que o militar atua.
+
+| Cadastro | O que permite |
+|---|---|
+| **Atua em** | Ver e trabalhar nos registros da oficina, conforme o perfil |
+| **Só consulta** | Ver a janela liberada de outra oficina (Panes, Inspeções, Inventário, Vencimentos, Pedidos ou Ciência), sem alterar |
+| Nada marcado | O registro responde `404`, como se não existisse |
+
+- Toda conta nova começa só com a própria oficina. Só o Administrador altera, e ele atua em todas as ativas.
+- São de todos: Frota, Efetivo, férias, serviços e previsões do Calendário, manuais e publicações avulsas.
+
 ## 2. Matriz de permissões
 
 ### Geral e efetivo
@@ -38,7 +51,8 @@ Os nomes canônicos ficam em `app/modules/auth/roles.py`. O enum `TipoPapel` (`a
 
 | Função | Man | Enc | Insp | Adm |
 |---|:--:|:--:|:--:|:--:|
-| Consultar a frota | ✅ | ✅ | ✅ | ✅ |
+| Consultar a frota e as horas de voo | ✅ | ✅ | ✅ | ✅ |
+| Lançar horas de voo | ❌ | ✅ | ❌ | ✅ |
 | Mudar a situação da aeronave, inclusive ativar e inativar | ❌ | ✅ | ❌ | ✅ |
 | Cadastrar e editar aeronave | ❌ | ❌ | ❌ | ✅ |
 
@@ -72,10 +86,15 @@ A prorrogação exige o número do documento. A execução com data anterior à 
 | Consultar, emitir PDFs e exportar | ✅ | ✅ | ✅ | ✅ |
 | Executar tarefa do checklist, inclusive em nome de outro militar | ✅ | ✅ | ✅ | ✅ |
 | Adicionar tarefa avulsa | ✅ | ✅ | ✅ | ✅ |
-| Abrir, editar, concluir e cancelar inspeção | ❌ | ✅ | ✅ | ✅ |
+| Abrir, editar e finalizar a inspeção; incluir outra oficina | ❌ | ✅ | ✅ | ✅ |
+| Cancelar a inspeção ³ | ❌ | ✅ | ✅ | ✅ |
 | Gerenciar tipos, modelos e catálogo de tarefas ¹ | ❌ | ✅ | ❌ | ✅ |
 
 A tarefa avulsa é liberada a todos por ser requisito de segurança de voo.
+
+Cada tarefa tem oficina: só altera quem atua nela, e cada oficina finaliza a sua parte.
+
+³ Inspeção de duas oficinas só é cancelada por quem atua nas duas, ou pelo Administrador.
 
 ### Calendário
 
@@ -106,6 +125,8 @@ Em `/manuais`, favoritos, histórico e anotações são de cada militar: ningué
 | Ver alterações pendentes de ciência | ✅ | ✅ | ✅ | ✅ |
 | Registrar ou desfazer ciência | ❌ | ✅ | ❌ | ✅ |
 
+Pedido e ciência seguem a oficina do registro. O "Dar ciência em todos" vale para uma oficina por vez.
+
 ² Entrar, renovar a sessão e sair não exigem sessão válida.
 
 ¹ A tela fica em `/configuracoes`, que só abre para o Administrador; ao Encarregado resta a API. Decisões sobre permissões em [`LC-108`](../backlog/resolvidos/core_infra/LC-108_permissoes_por_perfil.md).
@@ -125,6 +146,7 @@ O backend é a fonte de verdade. As dependências ficam em `app/bootstrap/depend
 | `EncarregadoInspetorOuAdmin` | Encarregado, Inspetor e Administrador |
 | `AdminRequired` | Administrador |
 | `ensure_role(...)` | Os perfis informados, em regra que depende do registro |
+| `EscopoAtual` | Não barra ninguém: entrega as oficinas da pessoa. Obrigatória em rota com registro de oficina |
 
 ```python
 @router.post("/")
@@ -154,6 +176,7 @@ As rotas de `app/web/pages/` exigem sessão antes de renderizar. Só `/configura
 | Execução de vencimento | `execucoes_vencimento_historico` |
 | Prorrogação | `prorrogacoes_vencimento.registrado_por_id` |
 | Abertura, conclusão e cancelamento de inspeção | `inspecoes.aberto_por_id`, `concluido_por_id` e `cancelado_por_id`, com as datas |
+| Finalização por oficina | `inspecao_oficinas.finalizada_por_id` e `finalizada_em` |
 | Execução de tarefa de inspeção | `inspecao_tarefas.executado_por_id` (quem executou) e `lancado_por_id` (quem registrou) |
 | Exclusão e restauração de pedido | `pedidos.excluido_por_id` e `restaurado_por_id`, com as datas |
 | Ciência de alteração | `encarregado_ciencias.usuario_id` |

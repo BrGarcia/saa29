@@ -6,6 +6,8 @@ Entidades:
     - Pane: ocorrência de falha/pane em uma aeronave
     - Anexo: arquivo (imagem/documento) vinculado a uma pane
     - PaneResponsavel: relação N:N entre Pane e Usuário com papel definido
+    - PaneOficina: oficinas que estão com a pane (ADR-007)
+    - PaneMudanca: cada troca de oficina, com o que já foi testado
 """
 
 from __future__ import annotations
@@ -55,6 +57,25 @@ class Pane(Base):
 
     # --- Chave primária ---
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+
+    # --- Oficina (ADR-007) ---
+    codigo: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        unique=True,
+        comment="001/ELT/27: sequência por oficina de origem e por ano. Não muda",
+    )
+    oficina_origem: Mapped[str] = mapped_column(
+        ForeignKey("oficinas.sigla", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+        comment="Oficina que abriu a pane; continua podendo consultá-la",
+    )
+    oficina_resolveu: Mapped[str | None] = mapped_column(
+        ForeignKey("oficinas.sigla", ondelete="RESTRICT"),
+        nullable=True,
+        comment="Oficina que resolveu a pane",
+    )
 
     # --- Aeronave vinculada ---
     aeronave_id: Mapped[uuid.UUID] = mapped_column(
@@ -170,9 +191,56 @@ class Pane(Base):
         lazy="select",
         cascade="all, delete-orphan",
     )
+    # Sempre carregada: todo acesso à pane depende dela.
+    vinculos_oficina: Mapped[list["PaneOficina"]] = relationship(
+        lazy="selectin",
+        cascade="all, delete-orphan",
+    )
+    mudancas: Mapped[list["PaneMudanca"]] = relationship(
+        lazy="select",
+        cascade="all, delete-orphan",
+        order_by="PaneMudanca.created_at",
+    )
+
+    @property
+    def oficinas(self) -> list[str]:
+        """Oficinas que estão com a pane agora, a de origem primeiro."""
+        return sorted((v.oficina for v in self.vinculos_oficina), key=lambda s: (s != self.oficina_origem, s))
 
     def __repr__(self) -> str:
         return f"<Pane id={self.id} status={self.status!r} aeronave={self.aeronave_id}>"
+
+
+class PaneOficina(Base):
+    """Oficina que está com a pane. Duas linhas são uma pane em conjunto."""
+
+    __tablename__ = "pane_oficinas"
+
+    pane_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("panes.id", ondelete="CASCADE"), primary_key=True)
+    oficina: Mapped[str] = mapped_column(
+        ForeignKey("oficinas.sigla", ondelete="RESTRICT"), primary_key=True, index=True
+    )
+
+
+class PaneMudanca(Base):
+    """Troca das oficinas que estão com a pane. `de` e `para` guardam as siglas, separadas por vírgula."""
+
+    __tablename__ = "pane_mudancas"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    pane_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("panes.id", ondelete="CASCADE"), nullable=False, index=True)
+    de: Mapped[str] = mapped_column(String(60), nullable=False)
+    para: Mapped[str] = mapped_column(String(60), nullable=False)
+    motivo: Mapped[str] = mapped_column(Text, nullable=False, comment="O que já foi testado")
+    usuario_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now(), nullable=False)
+
+    usuario: Mapped["Usuario"] = relationship(lazy="select")  # type: ignore[name-defined]
+
+    @property
+    def trigrama(self) -> str | None:
+        """Exige `usuario` já carregado, como em `PaneResponsavel.trigrama`."""
+        return self.usuario.trigrama if self.usuario else None
 
 
 class Anexo(Base):

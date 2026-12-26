@@ -24,7 +24,7 @@ from app.modules.panes.router import router as panes_router
 from app.modules.aeronaves.router import router as aeronaves_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.aeronaves.models import Aeronave
-from app.modules.panes.models import Pane
+from tests.apoio import nova_pane
 from app.modules.auth.models import Usuario
 from app.modules.auth.security import hash_senha
 from app.shared.core.enums import StatusAeronave, StatusPane
@@ -85,7 +85,7 @@ async def test_fluxo_integ_completo_mantenedor_pista(db: AsyncSession):
     db.add(aeronave)
     await db.flush()
 
-    pane = Pane(
+    pane = nova_pane(
         aeronave_id=aeronave.id,
         descricao="Falha no indicador V/UHF 1 na pista",
         status=StatusPane.ABERTA.value if hasattr(StatusPane.ABERTA, 'value') else StatusPane.ABERTA,

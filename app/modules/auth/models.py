@@ -107,6 +107,15 @@ class Usuario(Base):
         comment="Atualizado automaticamente em cada modificação",
     )
 
+    # --- Oficinas (ADR-007) ---
+    # Carregados só por quem edita o cadastro: o acesso vem de `get_escopo`.
+    vinculos_oficina: Mapped[list["UsuarioOficina"]] = relationship(
+        lazy="select", cascade="all, delete-orphan", passive_deletes=True,
+    )
+    vinculos_consulta: Mapped[list["UsuarioConsulta"]] = relationship(
+        lazy="select", cascade="all, delete-orphan", passive_deletes=True,
+    )
+
     # --- Relacionamentos (definidos nos módulos dependentes) ---
     # RISCO-21: lazy="select" é carregamento lazy SÍNCRONO — sob AsyncSession,
     # acessar qualquer um destes atributos fora de um contexto já resolvido
@@ -152,6 +161,36 @@ class Usuario(Base):
 
     def __repr__(self) -> str:
         return f"<Usuario id={self.id} username={self.username!r} funcao={self.funcao!r}>"
+
+
+class UsuarioOficina(Base):
+    """Oficina em que o militar atua: ele trabalha nos registros dela, dentro do
+    que o perfil permite."""
+
+    __tablename__ = "usuario_oficinas"
+
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True,
+    )
+    oficina: Mapped[str] = mapped_column(
+        ForeignKey("oficinas.sigla", ondelete="RESTRICT"), primary_key=True, index=True,
+    )
+
+
+class UsuarioConsulta(Base):
+    """Janela de outra oficina que o militar só consulta, sem alterar nada."""
+
+    __tablename__ = "usuario_consultas"
+
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True,
+    )
+    oficina: Mapped[str] = mapped_column(
+        ForeignKey("oficinas.sigla", ondelete="RESTRICT"), primary_key=True,
+    )
+    janela: Mapped[str] = mapped_column(
+        String(20), primary_key=True, comment="Janela liberada (enum Janela)",
+    )
 
 
 class TokenBlacklist(Base):

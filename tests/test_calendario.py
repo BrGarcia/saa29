@@ -18,6 +18,7 @@ from app.modules.calendario.router import router as calendario_router
 from app.modules.inspecoes.models import Inspecao, InspecaoEventoTipo, TipoInspecao
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusAeronave, StatusInspecao
+from tests.apoio import ELT
 
 
 CALENDARIO_URL = "/api/v1/calendario"
@@ -547,6 +548,7 @@ async def test_get_events_ordena_datetimes_mistas_sem_typeerror(db: AsyncSession
         start_date=datetime(2026, 5, 1, 0, 0, tzinfo=timezone.utc),
         end_date=datetime(2026, 5, 31, 23, 59, tzinfo=timezone.utc),
         current_user=usuario,
+        escopo=ELT,
     )
     assert len(eventos) >= 2
 

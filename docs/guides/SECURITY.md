@@ -78,7 +78,7 @@ Diferente de SPAs tradicionais que protegem rotas apenas no client-side, o SAA29
 ## Pendências conhecidas (24/12/2026)
 
 - **Histórico do Git:** ainda contém credenciais antigas, já sem uso (LC-106). A limpeza fica para antes do lançamento final.
-- **Hospedagem:** LC-05, LC-17, LC-18 e LC-19, a resolver antes de contratar um servidor.
+- **Hospedagem:** LC-05, LC-17, LC-18 e LC-19 corrigidos no código; falta conferir em um servidor ([roteiro](../backlog/oficinas/ROTEIRO_SERVIDOR.md)).
 - **CSP:** só o LC-09, no celular.
 - **Demais achados:** [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
 

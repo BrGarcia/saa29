@@ -21,6 +21,7 @@ class AlteracaoPendenteItem(BaseModel):
     titulo: str
     detalhe: str | None
     responsavel_trigrama: str | None
+    oficina: str
     data_evento: DataHoraLocal
 
 
@@ -69,6 +70,7 @@ class DarCienciaEmLoteRequest(BaseModel):
     o usuário tinha na tela: o que chegou depois não recebe ciência sem ser visto."""
 
     categoria: CategoriaCiencia
+    oficina: str | None = Field(None, description="Dispensável para quem atua em uma só.")
     ate: AwareDatetime
 
 

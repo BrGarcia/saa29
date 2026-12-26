@@ -42,17 +42,20 @@ Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RB
 - RF-17: editar panes abertas.
 - RF-18: concluir panes.
 - RF-19: anexar imagens e PDFs.
+- RF-19a: abrir a pane para uma oficina ou em conjunto, e mudá-la de oficina com o motivo.
 - RF-20: listar, baixar e remover anexos, conforme permissão.
 - RF-21: adicionar responsáveis.
 - RF-22: excluir logicamente e restaurar panes.
 
 ### 3.4 Equipamentos e inventário
 
-- RF-23: cadastrar modelos de equipamento (PN).
+- RF-23: cadastrar modelos de equipamento (PN), com a oficina que controla cada um.
+- RF-23a: lançar as horas de voo da frota, com data, autor e histórico.
 - RF-24: cadastrar, inativar e reativar slots.
 - RF-25: cadastrar itens físicos por modelo e número de série.
 - RF-26: vincular tipos de controle a um modelo, com periodicidade.
 - RF-27: criar os controles de vencimento do item conforme o seu modelo.
+- RF-27a: definir, por tipo de controle, quantos dias antes do prazo avisar.
 - RF-28: registrar execução de controle.
 - RF-29: consultar controles por item.
 - RF-30: instalar e remover itens.
@@ -71,17 +74,17 @@ Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RB
 - RF-38a: conferir o inventário de uma aeronave com a planilha do SILOMS, sem gravar nada, com impressão.
 - RF-39: registrar alterações de PNs, slots e itens em trilha de auditoria.
 - RF-40: prorrogar vencimento com documento e motivo, e manter histórico de execuções.
-- RF-41: abrir inspeção com um ou mais tipos, gerando as tarefas do catálogo.
-- RF-42: executar, acrescentar e reordenar tarefas; concluir ou cancelar a inspeção.
-- RF-43: emitir em PDF a Ordem de Inspeção e o checklist.
+- RF-41: abrir inspeção com um ou mais tipos, para uma ou mais oficinas, gerando as tarefas do catálogo de cada uma.
+- RF-42: executar, acrescentar e reordenar tarefas; finalizar a parte de cada oficina ou cancelar a inspeção.
+- RF-43: emitir em PDF a Ordem de Inspeção e o checklist de cada oficina.
 - RF-44: manter calendário do efetivo, com proteção de eventos particulares, datas previstas de entrega e vencimentos.
-- RF-45: resumir a situação da frota em um dashboard.
+- RF-45: resumir a situação da frota em um dashboard, com a parte de cada oficina.
 - RF-46: consultar o acervo técnico por navegação e busca no conteúdo, e abrir os PDFs.
 - RF-47: localizar o procedimento do FIM a partir da mensagem de falha.
 - RF-48: cadastrar publicações avulsas com anexos e aplicabilidade.
 - RF-49: atualizar os manuais pela tela, com comparação antes, volta à revisão anterior e consulta às edições antigas.
-- RF-50: controlar pedidos de material, normais e de emergência.
-- RF-51: permitir ao encarregado dar ciência das alterações recentes.
+- RF-50: controlar pedidos de material, normais e de emergência, com a oficina definida pelo P/N.
+- RF-51: permitir ao encarregado dar ciência das alterações recentes, por oficina.
 - RF-52: oferecer interface móvel para a linha de voo.
 - RF-53: exportar panes, inventário, inspeções e pedidos em CSV ou XLSX.
 - RF-54: guardar favoritos, histórico e anotações dos manuais, por militar.
@@ -106,7 +109,7 @@ Mantenedor, Encarregado, Inspetor e Administrador. As permissões estão em [`RB
 - RN-04: a conclusão preenche a data automaticamente.
 - RN-05: descrição vazia vira `AGUARDANDO EDICAO`.
 - RN-06: as operações administrativas seguem a matriz de permissões.
-- RN-07: qualquer perfil atribui a pane a si ou a outro militar ativo.
+- RN-07: qualquer perfil atribui a pane a si ou a outro militar ativo que atue em uma das oficinas dela.
 - RN-08: campos únicos definidos no banco não aceitam repetição.
 - RN-09: a autenticação aceita o header `Authorization` e o cookie `saa29_token`.
 - RN-10: o logout invalida o token atual.

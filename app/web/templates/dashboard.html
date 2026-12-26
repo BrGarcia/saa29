@@ -332,9 +332,28 @@
         margin-bottom: 1.5rem;
     }
 
+    /* Total e etiquetas das oficinas lado a lado; o rótulo ocupa a linha de baixo. */
     .stat-item {
-        display: flex;
+        align-items: center;
+        display: grid;
+        gap: 0.25rem 0.75rem;
+        grid-template-columns: auto 1fr;
+    }
+
+    .stat-item .partes-oficinas {
         flex-direction: column;
+        justify-self: start;
+    }
+
+    .stat-item .parte-oficina {
+        display: flex;
+        gap: 0.4rem;
+        justify-content: space-between;
+        white-space: nowrap;
+    }
+
+    .stat-item .stat-label {
+        grid-column: 1 / -1;
     }
 
     .stat-value {
@@ -488,6 +507,16 @@
     .chip:hover {
         border-color: var(--primary-color);
         color: var(--primary-color);
+    }
+
+    /* Cartões cumpridos: só falta a oficina finalizar. */
+    .chip-cumprida,
+    .parte-cumprida .oficina-pill {
+        background: var(--status-ok-bg);
+    }
+
+    .chip-cumprida {
+        border-color: var(--status-ok);
     }
 
     .chip-status {

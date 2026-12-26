@@ -7,9 +7,8 @@ import uuid
 
 from fastapi import APIRouter, Query, Request, Response, status
 
-from app.bootstrap.dependencies import CurrentUser, DBSession, EncarregadoInspetorOuAdmin
+from app.bootstrap.dependencies import CurrentUser, DBSession, EncarregadoInspetorOuAdmin, EscopoAtual, OficinaDoPn
 from app.modules.pedidos import schemas, service
-from app.shared.core import exceptions as domain_exc
 from app.shared.core.limiter import limiter
 from app.shared.exporter import gerar_csv, gerar_xlsx
 
@@ -24,6 +23,7 @@ router = APIRouter()
 async def listar_pedidos(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     response: Response,
     texto: str | None = Query(default=None),
     # `status_filtro` evita sombrear `fastapi.status`, importado neste
@@ -44,7 +44,7 @@ async def listar_pedidos(
         skip=skip,
         limit=limit,
     )
-    pedidos, total = await service.listar_pedidos(db, filtros)
+    pedidos, total = await service.listar_pedidos(db, filtros, escopo)
     response.headers["X-Total-Count"] = str(total)
     return [service._to_out(p) for p in pedidos]
 
@@ -57,6 +57,7 @@ async def listar_pedidos(
 async def obter_resumo(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     texto: str | None = Query(default=None),
     status_filtro: schemas.StatusPedido | None = Query(default=None, alias="status"),
     tipo_pedido: schemas.TipoPedido | None = Query(default=None),
@@ -70,7 +71,7 @@ async def obter_resumo(
         aeronave_id=aeronave_id,
         excluidos=excluidos,
     )
-    return await service.obter_resumo(db, filtros)
+    return await service.obter_resumo(db, filtros, escopo)
 
 
 @router.get(
@@ -82,6 +83,7 @@ async def exportar_pedidos(
     request: Request,
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     fmt: str = Query("csv", alias="format", pattern="^(csv|xlsx)$"),
     texto: str | None = Query(default=None),
     status_filtro: schemas.StatusPedido | None = Query(default=None, alias="status"),
@@ -97,11 +99,11 @@ async def exportar_pedidos(
         skip=0,
         limit=limit_export,
     )
-    pedidos, total = await service.listar_pedidos(db, filtros)
+    pedidos, total = await service.listar_pedidos(db, filtros, escopo)
 
     headers = [
         "Nº Pedido", "Aeronave", "Status", "Tipo", "Nº Emergência",
-        "Part Number", "Nomenclatura", "Quantidade", "Data Pedido", "Data Atendimento",
+        "Part Number", "Nomenclatura", "Quantidade", "Data Pedido", "Data Atendimento", "Oficina",
     ]
     rows = []
     for p in pedidos:
@@ -117,6 +119,7 @@ async def exportar_pedidos(
             out.quantidade,
             out.data_pedido.strftime("%d/%m/%Y") if out.data_pedido else "",
             out.data_atendimento.strftime("%d/%m/%Y %H:%M") if out.data_atendimento else "",
+            out.oficina or "",
         ])
 
     extra_headers = {}
@@ -155,8 +158,10 @@ async def criar_pedido(
     dados: schemas.PedidoCreate,
     db: DBSession,
     usuario_atual: EncarregadoInspetorOuAdmin,
+    escopo: EscopoAtual,
+    oficina_do_pn: OficinaDoPn,
 ) -> schemas.PedidoOut:
-    pedido = await service.criar_pedido(db, dados, usuario_atual.id)
+    pedido = await service.criar_pedido(db, dados, usuario_atual.id, escopo, oficina_do_pn)
     return service._to_out(pedido)
 
 
@@ -169,11 +174,9 @@ async def buscar_pedido(
     pedido_id: uuid.UUID,
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
 ) -> schemas.PedidoOut:
-    pedido = await service.buscar_pedido(db, pedido_id, incluir_inativos=True)
-    if not pedido:
-        raise domain_exc.EntidadeNaoEncontradaError("Pedido não encontrado.")
-    return service._to_out(pedido)
+    return service._to_out(await service.buscar_pedido(db, pedido_id, escopo, incluir_inativos=True))
 
 
 @router.put(
@@ -186,8 +189,10 @@ async def editar_pedido(
     dados: schemas.PedidoUpdate,
     db: DBSession,
     usuario_atual: EncarregadoInspetorOuAdmin,
+    escopo: EscopoAtual,
+    oficina_do_pn: OficinaDoPn,
 ) -> schemas.PedidoOut:
-    pedido = await service.editar_pedido(db, pedido_id, dados)
+    pedido = await service.editar_pedido(db, pedido_id, dados, escopo, oficina_do_pn)
     return service._to_out(pedido)
 
 
@@ -200,8 +205,9 @@ async def atender_pedido(
     pedido_id: uuid.UUID,
     db: DBSession,
     usuario_atual: EncarregadoInspetorOuAdmin,
+    escopo: EscopoAtual,
 ) -> schemas.PedidoOut:
-    pedido = await service.atender_pedido(db, pedido_id, usuario_atual.id)
+    pedido = await service.atender_pedido(db, pedido_id, usuario_atual.id, escopo)
     return service._to_out(pedido)
 
 
@@ -215,8 +221,9 @@ async def cancelar_pedido(
     dados: schemas.PedidoCancelar,
     db: DBSession,
     usuario_atual: EncarregadoInspetorOuAdmin,
+    escopo: EscopoAtual,
 ) -> schemas.PedidoOut:
-    pedido = await service.cancelar_pedido(db, pedido_id, usuario_atual.id, dados)
+    pedido = await service.cancelar_pedido(db, pedido_id, usuario_atual.id, dados, escopo)
     return service._to_out(pedido)
 
 
@@ -229,8 +236,9 @@ async def deletar_pedido(
     pedido_id: uuid.UUID,
     db: DBSession,
     usuario_atual: EncarregadoInspetorOuAdmin,
+    escopo: EscopoAtual,
 ) -> None:
-    await service.excluir_pedido(db, pedido_id, usuario_atual.id)
+    await service.excluir_pedido(db, pedido_id, usuario_atual.id, escopo)
 
 
 @router.post(
@@ -242,6 +250,7 @@ async def restaurar_pedido(
     pedido_id: uuid.UUID,
     db: DBSession,
     usuario_atual: EncarregadoInspetorOuAdmin,
+    escopo: EscopoAtual,
 ) -> schemas.PedidoOut:
-    pedido = await service.restaurar_pedido(db, pedido_id, usuario_atual.id)
+    pedido = await service.restaurar_pedido(db, pedido_id, usuario_atual.id, escopo)
     return service._to_out(pedido)

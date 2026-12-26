@@ -6,6 +6,53 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ---
 
+## [Não lançado] — duas oficinas (v1.7)
+
+Duas oficinas, ELT (Eletrônica) e ELE (Elétrica), na branch `feature/oficinas-bet-bei` ([ADR-007](../architecture/adr/007-oficinas.md)). A Elétrica fica inativa até a entrada dela.
+
+### Added
+- **Oficinas:** cadastro com ELT ativa e ELE inativa. Exige `alembic upgrade head` (`c1a7e5d3b901`).
+- **Efetivo:** especialidade em lista, oficinas em que o militar atua e janelas que ele só consulta. Os Encarregados começam nas duas.
+- **Panes:** os 42 capítulos ATA do AMM Parte 1 (1651), no lugar dos 8 de antes.
+- **Banco de teste das duas oficinas:** `python -m scripts.oficinas.banco_teste` e `python scripts/run_app.py --teste`.
+- **Panes:** abertura para uma oficina ou em conjunto, "Mudar oficina" com o que já foi testado, filtro das passadas e etiquetas ELT e ELE. Exige `alembic upgrade head` (`d4e8b2f7a603`).
+- **Frota:** oficinas com pane aberta e aviso de pendência na outra oficina.
+- **Equipamentos:** cada P/N tem a oficina que o controla, e posições, itens e vencimentos seguem a dele. Exige `alembic upgrade head` (`e7f1c4a9b206`).
+- **Vencimentos:** antecedência do aviso por tipo de controle, em Configurações. Os que existem ficam com 30 dias.
+- **Frota:** janela "Horas de voo", com lançamento por data, autor e histórico.
+- **Inspeções:** cada tarefa tem oficina, a inspeção é aberta para uma ou para as duas, e a outra pode ser incluída depois. Ordem de Inspeção e checklist saem por oficina. Exige `alembic upgrade head` (`f3a9d6b1c874`).
+- **Pedidos:** oficina definida pelo P/N, escolhida por quem cadastra ou em branco ("Sem oficina"), quando o pedido é das duas. Exige `alembic upgrade head` (`a7c2e5b8d914`).
+- **Dashboard:** a parte de cada oficina ao lado do total, só com mais de uma à vista. Inspeções Ativas vai da DPE mais próxima para a mais distante: o Mantenedor vê até 7, só com cartão pendente da oficina; Encarregado, Inspetor e Administrador veem todas, em verde as que já têm tudo cumprido. **Ciência:** um bloco por oficina.
+- **Pills ELT e ELE** na barra superior, para quem vê mais de uma oficina. Pode marcar mais de uma; nenhuma ou todas marcadas mostra tudo, e cada login começa sem nenhuma. No Dashboard, "Efetivo hoje" também segue a escolha.
+- **Configurações:** janela "Oficinas", para ativar ou desativar.
+- **Carga inicial de uma oficina:** `python -m scripts.oficinas.carga`, com as planilhas de `docs/modelos_carga`. Confere, mostra a prévia e grava tudo ou nada.
+
+### Changed
+- **Siglas das oficinas:** ELT (Eletrônica) e ELE (Elétrica) no lugar de BET e BEI, que continuam só como especialidade do militar. O código das panes acompanha. Exige `alembic upgrade head` (`b2d9f4a6c731`).
+- **Panes:** a lista ganhou a coluna "Seção", visível para todos, com as etiquetas das oficinas empilhadas, até três por coluna. A descrição ficou sem elas.
+- **Nome:** "MANUTENÇÃO A-29" no login e para quem atua nas duas oficinas; quem atua em uma lê o nome dela.
+- **Panes:** o código leva a oficina e fica gravado na abertura: `012/ELT/26` no lugar de `012/26`, com uma sequência por oficina.
+- **Panes:** a lista de sistemas ATA traz primeiro os cinco mais usados pela oficina, e a de responsáveis, só quem atua na pane.
+- **Inventário e Pedidos:** as exportações ganharam a coluna "Oficina", no fim.
+- **Ciência:** "Dar ciência em todos" vale para uma oficina por vez.
+- **Calendário:** os vencimentos do dia ficam separados por oficina.
+- **Inspeções:** "Finalizar", por oficina, no lugar de "Concluir Inspeção". A última encerra a inspeção e libera a aeronave. A rota `/inspecoes/{id}/concluir` deu lugar a `/inspecoes/{id}/finalizar`.
+- **Aeronaves:** o cadastro não aceita mais horas de voo; elas entram pela janela da Frota.
+- **Telas:** registro que não existe ou é de outra oficina mostra "Pane não encontrada", no lugar da tela vazia.
+
+### Fixed
+- **Panes:** o detalhe volta a dizer quem concluiu a pane, também para quem só consulta.
+- **P/N:** os equivalentes mudam de oficina juntos, para a posição e o vencimento não ficarem em oficinas diferentes. A instalação recusada pela oficina diz a causa.
+- **Oficinas:** a que tem inspeção por finalizar não pode ser desativada: a outra encerraria a inspeção sem ela.
+- **Inspeções:** incluir oficina ou tarefa extra no instante em que a inspeção se encerra é recusado. A posição de uma tarefa nova no tipo fica em branco e vai para o fim.
+- **Pedidos:** trocar o P/N na edição muda a oficina sem pedir que a pessoa a corrija, e quem não atua em nenhuma oficina não cria pedido.
+- **Celular:** a mudança de acesso vale sem novo login, e a pane nova não trava para quem não atua em nenhuma oficina.
+- **Banco:** voltar à versão anterior às oficinas mantém os capítulos ATA usados em publicações avulsas.
+- **Servidor:** reiniciar não troca mais o banco pela cópia do R2, e o backup só vale com a confirmação de lá (LC-05). `r2_manager.py restore` agora pede `--se-ausente` ou `--substituir`, que também troca um banco danificado e o guarda como estava.
+- **Servidor:** ambiente repassado ao aplicativo (LC-17), endereço real atrás do nginx, com `TRUSTED_PROXIES` (LC-18), e limpezas em um processo só (LC-19). A porta 8000 do contêiner só atende o próprio servidor.
+
+---
+
 ## [Não lançado]
 
 Mudanças desde a 1.5.0, já na `main` em 24/12/2026 e ainda sem número de versão nem servidor.

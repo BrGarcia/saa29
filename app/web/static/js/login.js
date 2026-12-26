@@ -99,17 +99,8 @@ async function handleLogin(e) {
 
         const data = await response.json();
 
-        // Grava APENAS metadados mínimos necessários para renderização UI condicional
-        if (data.usuario) {
-            const minUser = {
-                id: data.usuario.id,
-                nome: data.usuario.nome,
-                funcao: data.usuario.funcao,
-                username: data.usuario.username,
-                posto: data.usuario.posto
-            };
-            localStorage.setItem("saa29_user", JSON.stringify(minUser));
-        }
+        if (data.usuario) guardarSessao(data.usuario); // app.js
+        localStorage.removeItem("saa29_oficina"); // cada login começa sem oficina marcada
         if (typeof showToast === "function") showToast("Acesso autorizado. Carregando Painel...", "success");
         else alert("Acesso autorizado");
 

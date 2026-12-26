@@ -33,7 +33,7 @@ Base: `/auth`
 | POST | `/auth/login` | Público | Login de usuário |
 | POST | `/auth/refresh` | Público | Refresh access token |
 | POST | `/auth/logout` | Público | Sair, mesmo com a sessão vencida (`204`) |
-| GET | `/auth/me` | Todos | Dados do usuário autenticado |
+| GET | `/auth/me` | Todos | Dados do usuário autenticado, com as oficinas dele |
 | POST | `/auth/usuarios` | Adm | Criar novo usuário no efetivo |
 | GET | `/auth/usuarios` | Todos | Listar efetivo |
 | PUT | `/auth/usuarios/senha` | Todos | Alterar senha do usuário autenticado |
@@ -48,6 +48,17 @@ Base: `/auth`
 - O refresh token é rotacionado a cada uso. O reuso de um token já trocado revoga todas as sessões do usuário; nos primeiros 30 segundos responde só 409, porque pode ser outra aba.
 - Trocar ou redefinir a senha invalida na hora os access tokens emitidos com a anterior.
 
+### Oficinas
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/oficinas/` | Todos | Oficinas ativas. `?todas=true` inclui as inativas (Adm) |
+| PUT | `/oficinas/{sigla}` | Adm | Ativar ou desativar. Uma precisa ficar ativa, e a que tem inspeção por finalizar não sai (`409`) |
+
+- Criar e editar usuário aceitam `oficinas` (onde atua) e `consultas` (`[{oficina, janela}]`). Com mais de uma oficina ativa, `oficinas` é obrigatório ao criar.
+
+**Acesso por oficina.** O registro de outra oficina responde `404`; quem só consulta recebe `403` ao alterar. As listas aceitam `?oficina=ELT`, que pode repetir (`?oficina=ELT&oficina=ELE`) e só estreita o resultado ([ADR-007](adr/007-oficinas.md)).
+
 ## 3. Efetivo (indisponibilidades)
 
 Lançadas no Calendário. Consulta: `GET /api/v1/calendario/indisponiveis`.
@@ -58,8 +69,11 @@ Base: `/aeronaves`
 
 | Método | Rota | Permissão | Descrição |
 |---|---|---|---|
-| GET | `/aeronaves/` | Todos | Listar aeronaves |
+| GET | `/aeronaves/` | Todos | Listar aeronaves, com as oficinas que têm pane aberta |
 | POST | `/aeronaves/` | Adm | Cadastrar aeronave |
+| GET | `/aeronaves/horas` | Todos | Última leitura de horas de voo de cada aeronave em uso |
+| POST | `/aeronaves/horas` | Enc, Adm | Lançar as leituras de um dia, de uma ou mais aeronaves |
+| GET | `/aeronaves/{aeronave_id}/horas` | Todos | Histórico das leituras da aeronave |
 | GET | `/aeronaves/{aeronave_id}` | Todos | Detalhar aeronave |
 | PUT | `/aeronaves/{aeronave_id}` | Adm | Atualizar aeronave |
 | PATCH | `/aeronaves/{aeronave_id}/status` | Enc, Adm | Mudar a situação da aeronave, inclusive inativar e reativar |
@@ -68,6 +82,7 @@ Base: `/aeronaves`
 - `data_inicio_operacao` é opcional e só informativa.
 - `PUT` com `status`: `409` se houver inspeção ativa, ou se a situação atual ou a nova for `INATIVA`.
 - `PATCH .../status`: ao reativar, vale a situação pedida, exceto com inspeção ativa, quando volta em `INSPEÇÃO`. As telas usam esta rota.
+- `POST /aeronaves/horas` grava todas as leituras ou nenhuma. Número menor que o anterior exige `confirmar_menor`; data anterior à última leitura responde `409`. O cadastro da aeronave não aceita horas.
 - `toggle-status` não tem corpo: inativa a aeronave, mesmo em inspeção, ou a reativa com a situação recalculada.
 
 ## 5. Equipamentos e inventário
@@ -103,6 +118,8 @@ Base: `/equipamentos`
 | POST | `/equipamentos/inventario/upload-xlsx/preview` | Enc, Adm | Obter prévia do inventário via XLSX |
 | POST | `/equipamentos/inventario/upload-xlsx/process` | Enc, Adm | Processar e persistir inventário via XLSX |
 
+- **Oficina:** é a do P/N; posição, item e instalação seguem a dele. `PATCH /equipamentos/{equipamento_id}` com `oficina` leva tudo junto, inclusive os P/N equivalentes, listados em `equivalentes_movidos`. Item de uma oficina não entra em posição de outra.
+- **Planilha do SILOMS:** cada um confere as posições das oficinas que vê e carrega só as das oficinas em que atua.
 - As exclusões de slot e de item usam `POST` porque exigem justificativa no corpo.
 - Toda alteração de slot, PN e item grava uma linha em `auditoria_dados_mestres`.
 - A importação XLSX tem duas etapas: `preview` devolve um `preview_token` assinado (15 min) e `process` só aceita as posições daquela prévia que estavam na planilha.
@@ -127,7 +144,8 @@ Base: `/vencimentos`
 | DELETE | `/vencimentos/{vencimento_id}/prorrogar` | Enc, Insp, Adm | Cancelar prorrogação ativa |
 | GET | `/vencimentos/matriz` | Todos | Visão matricial de vencimentos (Frota x Slot x Controle) |
 
-- O status é calculado na leitura: `VENCENDO` a partir de 30 dias do vencimento ou de 7 dias do fim da prorrogação.
+- O status é calculado na leitura: `VENCENDO` a partir de `dias_aviso` do tipo de controle (padrão 30) ou de 7 dias do fim da prorrogação.
+- O controle segue a oficina do P/N. O histórico e os controles de um item de outra oficina respondem com lista vazia, como os de um id que não existe.
 - `executar` com data anterior à última execução exige `confirmar_retroativa` e `observacao`; sem eles, responde `409`.
 - `prorrogar` soma os dias (1 a 365) ao prazo que está valendo. O `DELETE` devolve em `prorrogado_ate` a prorrogação anterior, se ela voltar a valer.
 - Registrar uma execução desativa a prorrogação ativa e grava o histórico, que não é alterado depois.
@@ -138,13 +156,14 @@ Base: `/panes`
 
 | Método | Rota | Permissão | Descrição |
 |---|---|---|---|
-| GET | `/panes/sistemas` | Todos | Listar Sistemas ATA ativos |
+| GET | `/panes/sistemas` | Todos | Sistemas ATA ativos, primeiro os cinco mais usados pela oficina |
 | POST | `/panes/` | Todos | Registrar nova pane |
 | GET | `/panes/` | Todos | Listar panes |
 | GET | `/panes/export` | Todos | Exportar relatório de panes (CSV/XLSX) |
 | GET | `/panes/{pane_id}` | Todos | Detalhar pane |
 | PUT | `/panes/{pane_id}` | Todos | Editar pane |
 | POST | `/panes/{pane_id}/concluir` | Todos | Concluir pane |
+| POST | `/panes/{pane_id}/oficinas` | Enc, Insp, Adm | Mudar as oficinas que estão com a pane |
 | POST | `/panes/{pane_id}/anexos` | Todos | Upload de anexo com processamento em background |
 | GET | `/panes/{pane_id}/anexos` | Todos | Listar anexos da pane |
 | DELETE | `/panes/{pane_id}/anexos/{anexo_id}` | Enc, Adm | Remover anexo da pane |
@@ -158,6 +177,11 @@ Base: `/panes`
 - O responsável é informado só por `usuario_id` e precisa estar ativo (`409`).
 - `GET /panes/` devolve o total do filtro em `X-Total-Count`. `data_inicio` e `data_fim` são dias da unidade.
 - Exportação limitada a 10/min. O sistema afetado é informado por `sistema_ata_id`, da lista `GET /panes/sistemas`.
+- **Oficinas:** veem a pane a oficina que está com ela, a de origem e quem tem consulta. Só altera quem atua na que está com ela.
+  - Abrir aceita `oficina` e `em_conjunto_com`. Quem atua em uma só não precisa informar; quem atua em duas, sim (`422`).
+  - Mudar pede `oficinas` e `motivo`. O código não muda, e sai o responsável que não atua em nenhuma das novas.
+  - Concluir pede `oficina` a quem atua nas duas que estão com a pane.
+  - `?passadas=true` lista as que a oficina abriu e passou à outra.
 
 ## 8. Inspeções
 
@@ -187,7 +211,8 @@ Base: `/inspecoes`
 | GET | `/inspecoes/{inspecao_id}` | Todos | Detalhar inspeção |
 | POST | `/inspecoes/` | Enc, Insp, Adm | Abrir inspeção |
 | PUT | `/inspecoes/{inspecao_id}` | Enc, Insp, Adm | Atualizar observações da inspeção |
-| POST | `/inspecoes/{inspecao_id}/concluir` | Enc, Insp, Adm | Concluir inspeção |
+| POST | `/inspecoes/{inspecao_id}/oficinas` | Enc, Insp, Adm | Incluir outra oficina na inspeção |
+| POST | `/inspecoes/{inspecao_id}/finalizar` | Enc, Insp, Adm | Finalizar a parte de uma oficina |
 | POST | `/inspecoes/{inspecao_id}/cancelar` | Enc, Insp, Adm | Cancelar inspeção |
 | GET | `/inspecoes/{inspecao_id}/tarefas` | Todos | Listar tarefas de uma inspeção |
 | POST | `/inspecoes/{inspecao_id}/tarefas` | Todos | Adicionar tarefa avulsa a inspeção |
@@ -196,7 +221,10 @@ Base: `/inspecoes`
 - `GET /inspecoes/tipos` informa em `total_tarefas` quantas tarefas ativas cada tipo tem.
 - `GET /inspecoes/` devolve até 200 por página e o total do filtro em `X-Total-Count`. `/inspecoes/export` traz todas.
 - `PUT /inspecoes/tarefas/{tarefa_id}` atualiza a execução; a primeira tarefa resolvida leva a inspeção a `EM_ANDAMENTO`.
-- `executado_por_id` é opcional e vale o usuário da sessão. Quem registrou aparece em `lancado_por`.
+- `executado_por_id` é opcional e vale o usuário da sessão. Quem registrou aparece em `lancado_por`. O executor precisa atuar na oficina da tarefa.
+- **Oficinas:** toda inspeção aparece para todas as oficinas, mas `tarefas` traz só as que a pessoa vê. `partes` lista as oficinas da inspeção: `finalizada_em`, `finalizada_por` e, para quem vê, `total_tarefas` e `tarefas_concluidas`.
+- `POST /inspecoes/` recebe `oficinas`; com uma só ativa, pode faltar. `POST .../finalizar` recebe `{"oficina": "ELT"}`, dispensável para quem atua em uma só. A última a finalizar encerra a inspeção.
+- `pdf` e `checklist` são de uma oficina por vez. Quem vê mais de uma informa `?oficina=`; sem isso, `409`.
 
 ## 9. Calendário
 
@@ -209,7 +237,7 @@ Base: `/api/v1/calendario`
 | PUT | `/api/v1/calendario/tipos/{type_id}` | Adm | Atualizar tipo de evento |
 | DELETE | `/api/v1/calendario/tipos/{type_id}` | Adm | Excluir tipo de evento |
 | GET | `/api/v1/calendario/indisponiveis` | Todos | Militares indisponíveis hoje (oculta eventos particulares de terceiros para Man e Insp) |
-| GET | `/api/v1/calendario/eventos` | Todos | Listar eventos do período (censura eventos privados; agrega DPE e vencimentos) |
+| GET | `/api/v1/calendario/eventos` | Todos | Listar eventos do período (censura eventos privados; agrega DPE e os vencimentos das oficinas que a pessoa vê) |
 | POST | `/api/v1/calendario/eventos` | Todos | Criar evento |
 | PUT | `/api/v1/calendario/eventos/{event_id}` | Todos | Atualizar evento (dono, Enc ou Adm) |
 | DELETE | `/api/v1/calendario/eventos/{event_id}` | Todos | Excluir evento, com exclusão lógica (dono, Enc ou Adm) |
@@ -226,6 +254,7 @@ Base: `/dashboard`
 | GET | `/dashboard/resumo` | Todos | Resumo do Dashboard Central |
 | GET | `/dashboard/frota` | Todos | Frota agregada para o mobile |
 
+- Cada card conta só as oficinas que a pessoa vê na janela dele. `panes` e `vencimentos` trazem `por_oficina`; a pane em conjunto conta uma vez no total e aparece nas duas partes.
 - `/dashboard/frota` alimenta a tela inicial do mobile em uma única chamada.
 
 ## 11. Publicações
@@ -305,6 +334,7 @@ Base: `/pedidos`
 | POST | `/pedidos/{pedido_id}/restaurar` | Enc, Insp, Adm | Restaurar pedido excluído |
 
 - `numero_pedido` é digitado pelo usuário e único; repetição devolve 409.
+- **Oficina:** P/N do cadastro define a do pedido, e `oficina` só vale para os demais. P/N de oficina em que a pessoa não atua dá `403`. Pedido sem oficina aparece para todas, com o seletor em qualquer posição.
 - `EMERGENCIA` exige `numero_emergencia`. Cancelar exige motivo. Só pedidos `PENDENTE` podem ser editados, atendidos ou cancelados.
 - Aeronave inativa é aceita; a tela avisa.
 - A lista devolve o total no cabeçalho `X-Total-Count`. Exportação limitada a 10/min.
@@ -322,6 +352,8 @@ Base: `/api/v1/encarregado`
 | DELETE | `/api/v1/encarregado/ciencia/{ciencia_id}` | Enc, Adm | Desfazer uma ciência já registrada |
 
 - `/pendentes` traz até 100 itens por categoria e o total real de cada uma. Não há prazo.
+- **Oficina:** da pane, a que resolveu; da tarefa, a dela; do inventário e dos vencimentos, a do P/N. A tela consulta uma por vez, com `?oficina=`.
+- O lote vale para uma oficina: `oficina` é obrigatória para quem atua em mais de uma. Desfazer ignora as ciências de oficina em que a pessoa não atua.
 - O lote recebe em `ate` o `consultado_em` de `/pendentes`: o que foi registrado depois continua pendente.
 - A ciência vale para todos os usuários e pode ser desfeita.
 

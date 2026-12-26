@@ -88,7 +88,7 @@ function renderizarSlots(slots) {
         tr.innerHTML = `
             <td style="padding: 0.75rem;">${escapeHtml(slot.sistema || '---')}</td>
             <td style="padding: 0.75rem;">${escapeHtml(slot.nome_posicao)}</td>
-            <td style="padding: 0.75rem;">${escapeHtml(nomePn(slot.modelo_id))}</td>
+            <td style="padding: 0.75rem;">${escapeHtml(nomePn(slot.modelo_id))}${etiquetaOficina(oficinaPn(slot.modelo_id))}</td>
             <td style="padding: 0.75rem;">${escapeHtml(slot.posicao_xlsx || '---')}</td>
             <td style="padding: 0.75rem;">${slot.ordem_exibicao ?? '---'}</td>
             <td style="padding: 0.75rem;">${slot.ativo ? 'Ativo' : 'Inativo'}</td>
@@ -118,6 +118,11 @@ function botao(rotulo, handler, cor) {
     b.textContent = rotulo;
     b.addEventListener('click', handler);
     return b;
+}
+
+/** Oficina do P/N da posição; a posição herda a dele. */
+function oficinaPn(modeloId) {
+    return modelosCache.find((m) => m.id === modeloId)?.oficina;
 }
 
 function nomePn(modeloId) {

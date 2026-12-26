@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
-> **Sincronizado com o código em 23/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `b8e4d2c6a913` · **34 tabelas de domínio** · 51 migrations em cadeia linear.
+> **Sincronizado com o código em 24/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
+> **Revisão do Alembic (head):** `b2d9f4a6c731` · **41 tabelas de domínio** · 57 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -19,12 +19,13 @@
 
 | Domínio | Módulo | Tabelas |
 |---|---|---|
-| Autenticação | `app/modules/auth` | `usuarios`, `token_blacklist`, `token_refresh` |
+| Oficinas | `app/modules/oficinas` | `oficinas` |
+| Autenticação | `app/modules/auth` | `usuarios`, `usuario_oficinas`, `usuario_consultas`, `token_blacklist`, `token_refresh` |
 | Aeronaves | `app/modules/aeronaves` | `aeronaves` |
-| Panes | `app/modules/panes` | `sistemas_ata`, `panes`, `anexos`, `pane_responsaveis` |
+| Panes | `app/modules/panes` | `sistemas_ata`, `panes`, `pane_oficinas`, `pane_mudancas`, `anexos`, `pane_responsaveis` |
 | Equipamentos | `app/modules/equipamentos` | `modelos_equipamento`, `slots_inventario`, `itens_equipamento`, `instalacoes`, `auditoria_dados_mestres` |
 | Vencimentos | `app/modules/vencimentos` | `tipos_controle`, `equipamento_controles`, `controle_vencimentos`, `execucoes_vencimento_historico`, `prorrogacoes_vencimento` |
-| Inspeções | `app/modules/inspecoes` | `tipos_inspecao`, `tarefas_catalogo`, `tarefas_template`, `inspecoes`, `inspecao_evento_tipos`, `inspecao_tarefas` |
+| Inspeções | `app/modules/inspecoes` | `tipos_inspecao`, `tarefas_catalogo`, `tarefas_template`, `inspecoes`, `inspecao_evento_tipos`, `inspecao_oficinas`, `inspecao_tarefas` |
 | Calendário | `app/modules/calendario` | `event_types`, `calendar_events` |
 | Pedidos | `app/modules/pedidos` | `pedidos` |
 | Encarregado | `app/modules/encarregado` | `encarregado_ciencias` |
@@ -54,6 +55,28 @@ Militares e credenciais. `funcao` guarda o perfil de acesso.
 | `locked_until` | DateTime tz | — |
 | `created_at` | DateTime tz | NN |
 | `updated_at` | DateTime tz | — |
+
+### 3.1.1 `oficinas`
+
+Oficinas que dividem a frota (ADR-007). A inativa não aparece para ninguém.
+
+| Coluna | Tipo | Restrições |
+|---|---|---|
+| `sigla` | String(10) | PK |
+| `nome` | String(60) | UNIQUE · NN |
+| `ativa` | bool | NN · =False |
+| `ordem` | int | NN · =0 |
+| `created_at` | DateTime tz | NN |
+
+### 3.1.2 `usuario_oficinas` e `usuario_consultas`
+
+Onde o militar atua e quais janelas de outra oficina ele só consulta. Sem linha, não há acesso.
+
+| Coluna | Tipo | Restrições |
+|---|---|---|
+| `usuario_id` | UUID | PK · FK→`usuarios` (CASCADE) |
+| `oficina` | String(10) | PK · FK→`oficinas` (RESTRICT) |
+| `janela` | String(20) | PK, só em `usuario_consultas`: `PANES`, `INSPECOES`, `INVENTARIO`, `VENCIMENTOS`, `PEDIDOS` ou `CIENCIA` |
 
 ### 3.2 `token_blacklist`
 
@@ -98,11 +121,24 @@ Células da frota.
 | `status` | Enum(20) | NN · =DISPONIVEL |
 | `status_anterior_inativacao` | Enum(20) | — |
 | `status_anterior_inspecao` | Enum(20) | — |
-| `horas_voo_total` | Float | NN · =0.0 |
+| `horas_voo_total` | Float | NN · =0.0 · último lançamento de `aeronave_horas` |
 | `data_inicio_operacao` | Date | — |
 | `horas_atualizadas_em` | DateTime tz | — |
 | `created_at` | DateTime tz | NN |
 | `updated_at` | DateTime tz | — |
+
+### 5.2 `aeronave_horas`
+
+Lançamentos de horas de voo. Nenhum é alterado ou apagado.
+
+| Coluna | Tipo | Restrições |
+|---|---|---|
+| `id` | UUID | PK |
+| `aeronave_id` | UUID | FK→aeronaves.id(RESTRICT) · NN · índice |
+| `horas` | Float | NN · total acumulado no dia |
+| `data` | Date | NN |
+| `usuario_id` | UUID | FK→usuarios.id(RESTRICT) · NN |
+| `created_at` | DateTime tz | NN |
 
 ## 6. Panes
 
@@ -124,6 +160,9 @@ Discrepâncias registradas. `ativo=false` é a lixeira.
 | Coluna | Tipo | Restrições |
 |---|---|---|
 | `id` | UUID | PK |
+| `codigo` | String(20) | UNIQUE · NN. Exemplo: `012/ELT/26` |
+| `oficina_origem` | String(10) | FK→oficinas.sigla(RESTRICT) · NN |
+| `oficina_resolveu` | String(10) | FK→oficinas.sigla(RESTRICT) |
 | `aeronave_id` | UUID | FK→aeronaves.id(RESTRICT) · NN |
 | `status` | String(20) | NN · =ABERTA |
 | `sistema_ata_id` | UUID | FK→sistemas_ata.id(RESTRICT) |
@@ -137,6 +176,21 @@ Discrepâncias registradas. `ativo=false` é a lixeira.
 | `concluido_por_id` | UUID | FK→usuarios.id(RESTRICT) |
 | `created_at` | DateTime tz | NN |
 | `updated_at` | DateTime tz | — |
+
+O número do código é gravado na abertura, com uma sequência por oficina e por ano (`APP_TIMEZONE`). A pane excluída conta, e a mudança de oficina não altera o código.
+
+### 6.2.1 `pane_oficinas` e `pane_mudancas`
+
+`pane_oficinas` (`pane_id` + `oficina`, PK) diz quais oficinas estão com a pane: uma, ou as duas quando ela é em conjunto. `pane_mudancas` guarda cada troca e não é alterada depois.
+
+| Coluna de `pane_mudancas` | Tipo | Restrições |
+|---|---|---|
+| `id` | UUID | PK |
+| `pane_id` | UUID | FK→panes.id(CASCADE) · NN |
+| `de`, `para` | String(60) | NN. Siglas separadas por vírgula |
+| `motivo` | Text | NN. O que já foi testado |
+| `usuario_id` | UUID | FK→usuarios.id(RESTRICT) · NN |
+| `created_at` | DateTime tz | NN |
 
 ### 6.3 `anexos`
 
@@ -176,6 +230,7 @@ Catálogo de Part Numbers.
 | `part_number` | String(50) | UNIQUE · NN |
 | `nome_generico` | String(100) | NN |
 | `descricao` | String(500) | — |
+| `oficina` | String(10) | FK→oficinas.sigla(RESTRICT) · NN · índice. Posições, itens, instalações e vencimentos herdam |
 | `created_at` | DateTime tz | NN |
 
 ### 7.2 `slots_inventario`
@@ -260,6 +315,7 @@ Tipos de controle periódico (CRI, TBV etc.).
 | `id` | UUID | PK |
 | `nome` | String(10) | UNIQUE · NN |
 | `descricao` | String(300) | — |
+| `dias_aviso` | Integer | NN · =30 · dias antes do prazo para `VENCENDO` |
 | `created_at` | DateTime tz | NN |
 
 ### 8.2 `equipamento_controles`
@@ -358,6 +414,7 @@ Catálogo global de tarefas.
 |---|---|---|
 | `id` | UUID | PK |
 | `titulo` | String(200) | NN |
+| `oficina` | String(10) | FK→oficinas.sigla(RESTRICT) · IX · NN |
 | `descricao` | Text | — |
 | `sistema` | String(100) | — |
 | `manual` | String(100) | — |
@@ -380,6 +437,8 @@ Tarefas que compõem cada tipo de inspeção.
 | `created_at` | DateTime tz | NN |
 
 Restrições: UNIQUE(tipo_inspecao_id, ordem); UNIQUE(tipo_inspecao_id, tarefa_catalogo_id).
+
+A ordem é única entre as tarefas de todas as oficinas. Reordenar as de uma usa só as posições que elas já ocupam.
 
 ### 9.4 `inspecoes`
 
@@ -415,14 +474,26 @@ Tipos aplicados a cada inspeção.
 | `inspecao_id` | UUID | FK→inspecoes.id(CASCADE) · NN |
 | `tipo_inspecao_id` | UUID | FK→tipos_inspecao.id(CASCADE) · NN |
 
-### 9.6 `inspecao_tarefas`
+### 9.6 `inspecao_oficinas`
 
-Cópia das tarefas no momento da abertura, com a execução.
+Oficinas que participam da inspeção e quando cada uma finalizou. A inspeção só passa a `CONCLUIDA` quando a última finaliza.
+
+| Coluna | Tipo | Restrições |
+|---|---|---|
+| `inspecao_id` | UUID | PK · FK→inspecoes.id(CASCADE) |
+| `oficina` | String(10) | PK · FK→oficinas.sigla(RESTRICT) |
+| `finalizada_em` | DateTime tz | — |
+| `finalizada_por_id` | UUID | FK→usuarios.id(RESTRICT) |
+
+### 9.7 `inspecao_tarefas`
+
+Cópia das tarefas no momento da abertura, com a execução. A ordem recomeça em 1 em cada oficina.
 
 | Coluna | Tipo | Restrições |
 |---|---|---|
 | `id` | UUID | PK |
 | `inspecao_id` | UUID | FK→inspecoes.id(CASCADE) · NN |
+| `oficina` | String(10) | FK→oficinas.sigla(RESTRICT) · IX · NN |
 | `tarefa_catalogo_id` | UUID | FK→tarefas_catalogo.id(SET NULL) |
 | `ordem` | int | NN |
 | `titulo` | String(200) | NN |
@@ -479,7 +550,7 @@ Eventos do efetivo. Exclusão lógica por `deleted_at`.
 
 ### 11.1 `pedidos`
 
-Pedidos de material. Sem vínculo com o catálogo de equipamentos, por decisão de projeto.
+Pedidos de material. Sem vínculo com o catálogo de equipamentos, por decisão de projeto. A oficina vem do P/N ou da escolha de quem cadastra; em branco, o pedido é das duas.
 
 | Coluna | Tipo | Restrições |
 |---|---|---|
@@ -488,6 +559,7 @@ Pedidos de material. Sem vínculo com o catálogo de equipamentos, por decisão 
 | `aeronave_id` | UUID | FK→aeronaves.id(RESTRICT) · NN |
 | `part_number` | String(50) | NN |
 | `nomenclatura` | String(100) | NN |
+| `oficina` | String(10) | FK→oficinas.sigla(RESTRICT) · IX |
 | `tipo_pedido` | String(20) | NN · =NORMAL |
 | `numero_emergencia` | String(50) | — |
 | `quantidade` | int | NN · =1 |
@@ -635,13 +707,13 @@ Uma linha por realce, nota ou desenho.
 - **Status da aeronave (RN-15):** `INATIVA` só muda pela reativação. Fora dela, inspeção ativa prevalece. Abrir pane grava `INDISPONIVEL`, mas a aeronave pode ser liberada à mão com a pane aberta. `ESTOCADA` é preservada quando uma pane é aberta e volta ao fim da inspeção. Regras completas em [`SPECS.md`](../core/SPECS.md).
 - **Status de vencimento:** a coluna `controle_vencimentos.status` só é atualizada quando há execução. Todas as telas e PDFs usam o valor calculado na leitura, pela data e pela prorrogação ativa. Não use a coluna.
 - **Herança de controles:** criar uma regra para um PN cria o controle nos itens existentes; um item novo herda as regras do seu PN.
-- **Inspeção:** a abertura une as tarefas dos tipos escolhidos, sem repetir, e copia o conteúdo para `inspecao_tarefas`. Tarefa desativada no catálogo não entra. Mudanças posteriores no catálogo não alteram inspeções abertas.
+- **Inspeção:** a abertura une as tarefas dos tipos escolhidos, das oficinas que participam, sem repetir título dentro da mesma oficina, e copia o conteúdo para `inspecao_tarefas`. Tarefa desativada no catálogo não entra. Mudanças posteriores no catálogo não alteram inspeções abertas.
 - **DPE:** data de início mais a maior duração entre os tipos aplicados, com ajuste manual permitido.
 - **Autoria da remoção:** `usuario_id` é quem instalou e `removido_por_id`, quem removeu. Nas remoções anteriores a 22/12/2026 só existe `usuario_id`, que pode ser qualquer um dos dois.
 
 ## 16. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar b8e4d2c6a913
+python -m alembic heads       # deve mostrar b2d9f4a6c731
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```

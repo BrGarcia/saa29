@@ -40,7 +40,8 @@ from app.modules.vencimentos.models import (
     TipoControle,
 )
 from app.shared.core import exceptions as domain_exc
-from app.shared.core.enums import CategoriaCiencia, EventoCiencia, StatusPane, StatusTarefaInspecao
+from app.shared.core.enums import CategoriaCiencia, EventoCiencia, Janela, StatusPane, StatusTarefaInspecao
+from app.shared.core.escopo import Escopo
 from app.shared.core.tempo import agora_utc
 
 # RN-ENC-02: quantos itens a tela mostra por categoria. O total é sempre informado.
@@ -50,6 +51,9 @@ LIMITE_POR_CATEGORIA = 100
 TAMANHO_LOTE = 500
 
 ESTOQUE_LABEL = "ESTOQUE"
+
+FORA_DA_LISTA = "Esta alteração não está mais na lista. Atualize a página."
+CIENCIA_NAO_ENCONTRADA = "Registro de ciência não encontrado."
 
 
 def _sem_ciencia(categoria: CategoriaCiencia, evento: EventoCiencia, registro_id_col):
@@ -71,54 +75,99 @@ def _sem_ciencia(categoria: CategoriaCiencia, evento: EventoCiencia, registro_id
 
 
 class _Origem(NamedTuple):
-    """De onde vem um evento: chave, momento em que foi registrado e quais
-    linhas contam como alteração."""
+    """De onde vem um evento: chave, momento em que foi registrado, a oficina
+    que dá ciência (ADR-007) e quais linhas contam como alteração."""
 
     id: ColumnElement
     data: ColumnElement
+    oficina: ColumnElement
     condicoes: tuple[ColumnElement[bool], ...]
+
+
+def _oficina_do_item(item_id: ColumnElement, origem: type) -> ColumnElement:
+    """A oficina do P/N do item. `correlate` prende a subconsulta à linha de origem,
+    mesmo quando a consulta de fora também usa itens e P/N."""
+    return (
+        select(ModeloEquipamento.oficina)
+        .join(ItemEquipamento, ItemEquipamento.modelo_id == ModeloEquipamento.id)
+        .where(ItemEquipamento.id == item_id)
+        .correlate(origem)
+        .scalar_subquery()
+    )
+
+
+def _oficina_do_controle(controle_id: ColumnElement, origem: type) -> ColumnElement:
+    return (
+        select(ModeloEquipamento.oficina)
+        .join(ItemEquipamento, ItemEquipamento.modelo_id == ModeloEquipamento.id)
+        .join(ControleVencimento, ControleVencimento.item_id == ItemEquipamento.id)
+        .where(ControleVencimento.id == controle_id)
+        .correlate(origem)
+        .scalar_subquery()
+    )
 
 
 # Todos os pares (categoria, evento) que existem. O que não está aqui não
 # pode receber ciência (LC-74).
 _ORIGENS: dict[tuple[CategoriaCiencia, EventoCiencia], _Origem] = {
     (CategoriaCiencia.PANES, EventoCiencia.CONCLUSAO): _Origem(
-        Pane.id, Pane.data_conclusao,
+        Pane.id, Pane.data_conclusao, Pane.oficina_resolveu,
         (Pane.status == StatusPane.RESOLVIDA.value, Pane.ativo.is_(True)),  # RN-ENC-06
     ),
     (CategoriaCiencia.INSPECAO, EventoCiencia.EXECUCAO): _Origem(
-        InspecaoTarefa.id, InspecaoTarefa.data_execucao,
+        InspecaoTarefa.id, InspecaoTarefa.data_execucao, InspecaoTarefa.oficina,
         (InspecaoTarefa.status == StatusTarefaInspecao.CONCLUIDA.value,),
     ),
     # Instalação sem autor é da carga inicial, feita com dados do próprio
     # SILOMS: não há o que transcrever.
     (CategoriaCiencia.INVENTARIO, EventoCiencia.INSTALACAO): _Origem(
-        Instalacao.id, Instalacao.created_at, (Instalacao.usuario_id.is_not(None),),
+        Instalacao.id, Instalacao.created_at, _oficina_do_item(Instalacao.item_id, Instalacao),
+        (Instalacao.usuario_id.is_not(None),),
     ),
     (CategoriaCiencia.INVENTARIO, EventoCiencia.REMOCAO): _Origem(
-        Instalacao.id, Instalacao.removido_em, (Instalacao.data_remocao.is_not(None),),
+        Instalacao.id, Instalacao.removido_em, _oficina_do_item(Instalacao.item_id, Instalacao),
+        (Instalacao.data_remocao.is_not(None),),
     ),
     (CategoriaCiencia.VENCIMENTOS, EventoCiencia.EXECUCAO): _Origem(
-        ExecucaoVencimentoHistorico.id, ExecucaoVencimentoHistorico.registrado_em, (),
+        ExecucaoVencimentoHistorico.id, ExecucaoVencimentoHistorico.registrado_em,
+        _oficina_do_controle(ExecucaoVencimentoHistorico.controle_id, ExecucaoVencimentoHistorico), (),
     ),
     (CategoriaCiencia.VENCIMENTOS, EventoCiencia.PRORROGACAO): _Origem(
-        ProrrogacaoVencimento.id, ProrrogacaoVencimento.created_at, (ProrrogacaoVencimento.ativo.is_(True),),
+        ProrrogacaoVencimento.id, ProrrogacaoVencimento.created_at,
+        _oficina_do_controle(ProrrogacaoVencimento.controle_id, ProrrogacaoVencimento),
+        (ProrrogacaoVencimento.ativo.is_(True),),
     ),
 }
 
 
-def _pendente(categoria: CategoriaCiencia, evento: EventoCiencia) -> ColumnElement[bool]:
+def _pendente(
+    categoria: CategoriaCiencia, evento: EventoCiencia, oficinas: tuple[str, ...]
+) -> ColumnElement[bool]:
     """Condição única de "ainda sem ciência", usada na lista, na contagem e no
     lote. Não há prazo: o item só sai quando alguém dá ciência (LC-73)."""
     origem = _ORIGENS[categoria, evento]
-    return and_(origem.data.is_not(None), *origem.condicoes, _sem_ciencia(categoria, evento, origem.id))
+    return and_(
+        origem.data.is_not(None),
+        origem.oficina.in_(oficinas),
+        *origem.condicoes,
+        _sem_ciencia(categoria, evento, origem.id),
+    )
+
+
+async def _oficina_do_registro(
+    db: AsyncSession, categoria: CategoriaCiencia, evento: EventoCiencia, registro_id: str
+) -> str | None:
+    origem = _ORIGENS[categoria, evento]
+    return await db.scalar(select(origem.oficina).where(origem.id == uuid.UUID(hex=registro_id)))
 
 
 # --------------------------------------------------------------------- #
 # PANES — pane resolvida
 # --------------------------------------------------------------------- #
 
-async def _pendentes_panes(db: AsyncSession, limite: int) -> list[AlteracaoPendenteItem]:
+async def _pendentes_panes(
+    db: AsyncSession, limite: int, oficinas: tuple[str, ...]
+) -> list[AlteracaoPendenteItem]:
     """Card: `[AERONAVE] [DESCRICAO] [OBSERVACAO_CONCLUSAO] [TRIGRAMA]`."""
     stmt = (
         select(
@@ -128,11 +177,12 @@ async def _pendentes_panes(db: AsyncSession, limite: int) -> list[AlteracaoPende
             Pane.data_conclusao,
             Aeronave.matricula,
             Usuario.trigrama,
+            _ORIGENS[CategoriaCiencia.PANES, EventoCiencia.CONCLUSAO].oficina,
         )
         .join(Aeronave, Pane.aeronave_id == Aeronave.id)
         .outerjoin(Usuario, Pane.concluido_por_id == Usuario.id)
         .where(
-            _pendente(CategoriaCiencia.PANES, EventoCiencia.CONCLUSAO),
+            _pendente(CategoriaCiencia.PANES, EventoCiencia.CONCLUSAO, oficinas),
         )
         .order_by(Pane.data_conclusao.desc())
         .limit(limite)
@@ -147,9 +197,10 @@ async def _pendentes_panes(db: AsyncSession, limite: int) -> list[AlteracaoPende
             titulo=descricao,
             detalhe=observacao_conclusao,
             responsavel_trigrama=trigrama,
+            oficina=oficina,
             data_evento=data_conclusao,
         )
-        for pane_id, descricao, observacao_conclusao, data_conclusao, matricula, trigrama in rows
+        for pane_id, descricao, observacao_conclusao, data_conclusao, matricula, trigrama, oficina in rows
     ]
 
 
@@ -157,7 +208,9 @@ async def _pendentes_panes(db: AsyncSession, limite: int) -> list[AlteracaoPende
 # INSPECAO — tarefa concluída
 # --------------------------------------------------------------------- #
 
-async def _pendentes_inspecao(db: AsyncSession, limite: int) -> list[AlteracaoPendenteItem]:
+async def _pendentes_inspecao(
+    db: AsyncSession, limite: int, oficinas: tuple[str, ...]
+) -> list[AlteracaoPendenteItem]:
     """Card: `[AERONAVE] [TITULO] [TRIGRAMA]`."""
     stmt = (
         select(
@@ -166,12 +219,13 @@ async def _pendentes_inspecao(db: AsyncSession, limite: int) -> list[AlteracaoPe
             InspecaoTarefa.data_execucao,
             Aeronave.matricula,
             Usuario.trigrama,
+            _ORIGENS[CategoriaCiencia.INSPECAO, EventoCiencia.EXECUCAO].oficina,
         )
         .join(Inspecao, InspecaoTarefa.inspecao_id == Inspecao.id)
         .join(Aeronave, Inspecao.aeronave_id == Aeronave.id)
         .outerjoin(Usuario, InspecaoTarefa.executado_por_id == Usuario.id)
         .where(
-            _pendente(CategoriaCiencia.INSPECAO, EventoCiencia.EXECUCAO),
+            _pendente(CategoriaCiencia.INSPECAO, EventoCiencia.EXECUCAO, oficinas),
         )
         .order_by(InspecaoTarefa.data_execucao.desc())
         .limit(limite)
@@ -186,9 +240,10 @@ async def _pendentes_inspecao(db: AsyncSession, limite: int) -> list[AlteracaoPe
             titulo=titulo,
             detalhe=None,
             responsavel_trigrama=trigrama,
+            oficina=oficina,
             data_evento=data_execucao,
         )
-        for tarefa_id, titulo, data_execucao, matricula, trigrama in rows
+        for tarefa_id, titulo, data_execucao, matricula, trigrama, oficina in rows
     ]
 
 
@@ -196,7 +251,9 @@ async def _pendentes_inspecao(db: AsyncSession, limite: int) -> list[AlteracaoPe
 # INVENTARIO — instalação e remoção (2 eventos por linha, esclarecimento §2.2)
 # --------------------------------------------------------------------- #
 
-async def _pendentes_inventario(db: AsyncSession, limite: int) -> list[AlteracaoPendenteItem]:
+async def _pendentes_inventario(
+    db: AsyncSession, limite: int, oficinas: tuple[str, ...]
+) -> list[AlteracaoPendenteItem]:
     """Card: `[AERONAVE] [SLOT] [SN SAIU] [SN ENTROU] [TRIGRAMA]`."""
     InstalacaoAnterior = aliased(Instalacao)
     ItemAnterior = aliased(ItemEquipamento)
@@ -243,13 +300,14 @@ async def _pendentes_inventario(db: AsyncSession, limite: int) -> list[Alteracao
             ItemEquipamento.numero_serie,
             sn_saiu_subq,
             Usuario.trigrama,
+            _ORIGENS[CategoriaCiencia.INVENTARIO, EventoCiencia.INSTALACAO].oficina,
         )
         .join(ItemEquipamento, Instalacao.item_id == ItemEquipamento.id)
         .join(Aeronave, Instalacao.aeronave_id == Aeronave.id)
         .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
         .outerjoin(Usuario, Instalacao.usuario_id == Usuario.id)
         .where(
-            _pendente(CategoriaCiencia.INVENTARIO, EventoCiencia.INSTALACAO),
+            _pendente(CategoriaCiencia.INVENTARIO, EventoCiencia.INSTALACAO, oficinas),
         )
         .order_by(Instalacao.created_at.desc())
         .limit(limite)
@@ -262,13 +320,14 @@ async def _pendentes_inventario(db: AsyncSession, limite: int) -> list[Alteracao
             SlotInventario.nome_posicao,
             ItemEquipamento.numero_serie,
             Usuario.trigrama,
+            _ORIGENS[CategoriaCiencia.INVENTARIO, EventoCiencia.REMOCAO].oficina,
         )
         .join(ItemEquipamento, Instalacao.item_id == ItemEquipamento.id)
         .join(Aeronave, Instalacao.aeronave_id == Aeronave.id)
         .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
         .outerjoin(Usuario, REMOVIDO_POR == Usuario.id)
         .where(
-            _pendente(CategoriaCiencia.INVENTARIO, EventoCiencia.REMOCAO),
+            _pendente(CategoriaCiencia.INVENTARIO, EventoCiencia.REMOCAO, oficinas),
         )
         .order_by(Instalacao.removido_em.desc())
         .limit(limite)
@@ -278,7 +337,7 @@ async def _pendentes_inventario(db: AsyncSession, limite: int) -> list[Alteracao
     linhas_remocao = (await db.execute(stmt_remocao)).all()
 
     itens: list[AlteracaoPendenteItem] = []
-    for inst_id, data_evento, matricula, slot_nome, sn_entrou, sn_saiu, trigrama in linhas_instalacao:
+    for inst_id, data_evento, matricula, slot_nome, sn_entrou, sn_saiu, trigrama, oficina in linhas_instalacao:
         itens.append(
             AlteracaoPendenteItem(
                 categoria=CategoriaCiencia.INVENTARIO,
@@ -288,10 +347,11 @@ async def _pendentes_inventario(db: AsyncSession, limite: int) -> list[Alteracao
                 titulo=slot_nome,
                 detalhe=f"{sn_saiu or '—'} → {sn_entrou}",
                 responsavel_trigrama=trigrama,
+                oficina=oficina,
                 data_evento=data_evento,
             )
         )
-    for inst_id, data_evento, matricula, slot_nome, sn_saiu, trigrama in linhas_remocao:
+    for inst_id, data_evento, matricula, slot_nome, sn_saiu, trigrama, oficina in linhas_remocao:
         itens.append(
             AlteracaoPendenteItem(
                 categoria=CategoriaCiencia.INVENTARIO,
@@ -301,6 +361,7 @@ async def _pendentes_inventario(db: AsyncSession, limite: int) -> list[Alteracao
                 titulo=slot_nome,
                 detalhe=f"{sn_saiu} → —",
                 responsavel_trigrama=trigrama,
+                oficina=oficina,
                 data_evento=data_evento,
             )
         )
@@ -313,7 +374,9 @@ async def _pendentes_inventario(db: AsyncSession, limite: int) -> list[Alteracao
 # VENCIMENTOS — execução e prorrogação
 # --------------------------------------------------------------------- #
 
-async def _pendentes_vencimentos(db: AsyncSession, limite: int) -> list[AlteracaoPendenteItem]:
+async def _pendentes_vencimentos(
+    db: AsyncSession, limite: int, oficinas: tuple[str, ...]
+) -> list[AlteracaoPendenteItem]:
     """Card: `[AERONAVE] [EQUIPAMENTO] [TIPO CONTROLE] [NOVO VENCIMENTO] [TRIGRAMA]`."""
     # Aeronave é indireta (esclarecimento §4): item -> instalação ativa
     # (data_remocao IS NULL) -> aeronave. Sem instalação ativa => ESTOQUE.
@@ -342,6 +405,7 @@ async def _pendentes_vencimentos(db: AsyncSession, limite: int) -> list[Alteraca
             TipoControle.nome,
             aeronave_ou_estoque,
             Usuario.trigrama,
+            _ORIGENS[CategoriaCiencia.VENCIMENTOS, EventoCiencia.EXECUCAO].oficina,
         )
         .join(ControleVencimento, ExecucaoVencimentoHistorico.controle_id == ControleVencimento.id)
         .join(ItemEquipamento, ControleVencimento.item_id == ItemEquipamento.id)
@@ -349,7 +413,7 @@ async def _pendentes_vencimentos(db: AsyncSession, limite: int) -> list[Alteraca
         .join(TipoControle, ControleVencimento.tipo_controle_id == TipoControle.id)
         .outerjoin(Usuario, ExecucaoVencimentoHistorico.executado_por_id == Usuario.id)
         .where(
-            _pendente(CategoriaCiencia.VENCIMENTOS, EventoCiencia.EXECUCAO),
+            _pendente(CategoriaCiencia.VENCIMENTOS, EventoCiencia.EXECUCAO, oficinas),
         )
         .order_by(ExecucaoVencimentoHistorico.registrado_em.desc())
         .limit(limite)
@@ -363,6 +427,7 @@ async def _pendentes_vencimentos(db: AsyncSession, limite: int) -> list[Alteraca
             TipoControle.nome,
             aeronave_ou_estoque,
             Usuario.trigrama,
+            _ORIGENS[CategoriaCiencia.VENCIMENTOS, EventoCiencia.PRORROGACAO].oficina,
         )
         .join(ControleVencimento, ProrrogacaoVencimento.controle_id == ControleVencimento.id)
         .join(ItemEquipamento, ControleVencimento.item_id == ItemEquipamento.id)
@@ -370,7 +435,7 @@ async def _pendentes_vencimentos(db: AsyncSession, limite: int) -> list[Alteraca
         .join(TipoControle, ControleVencimento.tipo_controle_id == TipoControle.id)
         .outerjoin(Usuario, ProrrogacaoVencimento.registrado_por_id == Usuario.id)
         .where(
-            _pendente(CategoriaCiencia.VENCIMENTOS, EventoCiencia.PRORROGACAO),
+            _pendente(CategoriaCiencia.VENCIMENTOS, EventoCiencia.PRORROGACAO, oficinas),
         )
         .order_by(ProrrogacaoVencimento.created_at.desc())
         .limit(limite)
@@ -380,7 +445,7 @@ async def _pendentes_vencimentos(db: AsyncSession, limite: int) -> list[Alteraca
     linhas_prorrogacao = (await db.execute(stmt_prorrogacao)).all()
 
     itens: list[AlteracaoPendenteItem] = []
-    for reg_id, data_evento, nova_data, executado_em, motivo, equipamento, tipo_controle, matricula, trigrama in linhas_execucao:
+    for reg_id, data_evento, nova_data, executado_em, motivo, equipamento, tipo_controle, matricula, trigrama, oficina in linhas_execucao:
         detalhe = f"Novo vencimento: {nova_data:%d/%m/%Y}"
         if motivo:
             detalhe += f". Executado em {executado_em:%d/%m/%Y}: {motivo}"
@@ -393,10 +458,11 @@ async def _pendentes_vencimentos(db: AsyncSession, limite: int) -> list[Alteraca
                 titulo=f"{equipamento} ({tipo_controle})",
                 detalhe=detalhe,
                 responsavel_trigrama=trigrama,
+                oficina=oficina,
                 data_evento=data_evento,
             )
         )
-    for reg_id, data_evento, nova_data, equipamento, tipo_controle, matricula, trigrama in linhas_prorrogacao:
+    for reg_id, data_evento, nova_data, equipamento, tipo_controle, matricula, trigrama, oficina in linhas_prorrogacao:
         itens.append(
             AlteracaoPendenteItem(
                 categoria=CategoriaCiencia.VENCIMENTOS,
@@ -406,6 +472,7 @@ async def _pendentes_vencimentos(db: AsyncSession, limite: int) -> list[Alteraca
                 titulo=f"{equipamento} ({tipo_controle})",
                 detalhe=f"Prorrogado até: {nova_data:%d/%m/%Y}",
                 responsavel_trigrama=trigrama,
+                oficina=oficina,
                 data_evento=data_evento,
             )
         )
@@ -418,29 +485,30 @@ async def _pendentes_vencimentos(db: AsyncSession, limite: int) -> list[Alteraca
 # Agregador
 # --------------------------------------------------------------------- #
 
-async def _contar_pendentes(db: AsyncSession, categoria: CategoriaCiencia) -> int:
+async def _contar_pendentes(db: AsyncSession, categoria: CategoriaCiencia, oficinas: tuple[str, ...]) -> int:
     total = 0
     for cat, evento in _ORIGENS:
         if cat == categoria:
-            stmt = select(func.count(_ORIGENS[cat, evento].id)).where(_pendente(cat, evento))
+            stmt = select(func.count(_ORIGENS[cat, evento].id)).where(_pendente(cat, evento, oficinas))
             total += (await db.execute(stmt)).scalar_one()
     return total
 
 
-async def listar_pendentes(db: AsyncSession) -> ListaPendentesResponse:
-    """RN-ENC-01/02: agrega as 4 categorias. Mostra até 100 itens de cada uma e
+async def listar_pendentes(db: AsyncSession, escopo: Escopo) -> ListaPendentesResponse:
+    """RN-ENC-01/02: agrega as 4 categorias, só das oficinas visíveis. A tela pede uma oficina por vez. Mostra até 100 itens de cada uma e
     informa sempre o total real. As consultas usam a mesma `AsyncSession`:
     rodam em sequência (uma `AsyncSession` não é segura para uso concorrente)."""
     consultado_em = agora_utc()
+    oficinas = escopo.visiveis(Janela.CIENCIA)
     buscas = {
         CategoriaCiencia.PANES: _pendentes_panes,
         CategoriaCiencia.INSPECAO: _pendentes_inspecao,
         CategoriaCiencia.INVENTARIO: _pendentes_inventario,
         CategoriaCiencia.VENCIMENTOS: _pendentes_vencimentos,
     }
-    itens = {cat: await buscar(db, LIMITE_POR_CATEGORIA) for cat, buscar in buscas.items()}
+    itens = {cat: await buscar(db, LIMITE_POR_CATEGORIA, oficinas) for cat, buscar in buscas.items()}
     totais = {
-        cat: len(lista) if len(lista) < LIMITE_POR_CATEGORIA else await _contar_pendentes(db, cat)
+        cat: len(lista) if len(lista) < LIMITE_POR_CATEGORIA else await _contar_pendentes(db, cat, oficinas)
         for cat, lista in itens.items()
     }
     return ListaPendentesResponse(
@@ -455,10 +523,11 @@ async def listar_pendentes(db: AsyncSession) -> ListaPendentesResponse:
 # Ciência — única escrita do módulo
 # --------------------------------------------------------------------- #
 
-async def _registrar(
+async def registrar_ciencias(
     db: AsyncSession, chaves: Iterable[tuple[CategoriaCiencia, EventoCiencia, str]], usuario_id: uuid.UUID
 ) -> list[uuid.UUID]:
-    """Grava uma ciência por chave. Quem já tem ciência fica como está, mesmo
+    """Grava uma ciência por chave, sem conferir de quem é o registro: isso fica com quem
+    chama (a rota ou a carga inicial). Quem já tem ciência fica como está, mesmo
     que outra pessoa a registre no mesmo instante."""
     agora = agora_utc()
     linhas = [
@@ -475,7 +544,7 @@ async def _registrar(
 
 
 async def dar_ciencia(
-    db: AsyncSession, dados: DarCienciaRequest, usuario_id: uuid.UUID
+    db: AsyncSession, dados: DarCienciaRequest, usuario_id: uuid.UUID, escopo: Escopo
 ) -> CienciaOut:
     """RN-ENC-03: idempotente — repetir para o mesmo (categoria, evento,
     registro_id) devolve o registro já existente em vez de 409.
@@ -483,11 +552,15 @@ async def dar_ciencia(
     Raises:
         ConflitoNegocioError: o evento não existe nessa categoria.
         EntidadeNaoEncontradaError: a alteração não existe ou deixou de valer
-            (por exemplo, a pane foi excluída).
+            (por exemplo, a pane foi excluída), ou é de oficina que a pessoa não vê.
+        PermissaoNegadaError: a pessoa só consulta a Ciência da oficina.
     """
     origem = _ORIGENS.get((dados.categoria, dados.evento))
     if origem is None:
         raise domain_exc.ConflitoNegocioError("Este tipo de alteração não existe nessa categoria.")
+
+    oficina = await _oficina_do_registro(db, dados.categoria, dados.evento, dados.registro_id)
+    escopo.exigir_atuacao(Janela.CIENCIA, [oficina], FORA_DA_LISTA)
 
     stmt = (
         select(EncarregadoCiencia)
@@ -501,13 +574,11 @@ async def dar_ciencia(
     ciencia = (await db.execute(stmt)).scalar_one_or_none()
     if ciencia is None:
         existe = select(origem.id).where(
-            origem.id == uuid.UUID(hex=dados.registro_id), _pendente(dados.categoria, dados.evento)
+            origem.id == uuid.UUID(hex=dados.registro_id), _pendente(dados.categoria, dados.evento, (oficina,))
         )
         if (await db.execute(existe)).first() is None:
-            raise domain_exc.EntidadeNaoEncontradaError(
-                "Esta alteração não está mais na lista. Atualize a página."
-            )
-        await _registrar(db, [(dados.categoria, dados.evento, dados.registro_id)], usuario_id)
+            raise domain_exc.EntidadeNaoEncontradaError(FORA_DA_LISTA)
+        await registrar_ciencias(db, [(dados.categoria, dados.evento, dados.registro_id)], usuario_id)
         ciencia = (await db.execute(stmt)).scalar_one()
 
     return CienciaOut(
@@ -521,30 +592,49 @@ async def dar_ciencia(
 
 
 async def dar_ciencia_em_lote(
-    db: AsyncSession, dados: DarCienciaEmLoteRequest, usuario_id: uuid.UUID
+    db: AsyncSession, dados: DarCienciaEmLoteRequest, usuario_id: uuid.UUID, escopo: Escopo
 ) -> CienciaEmLoteOut:
-    """Dá ciência em tudo o que está pendente numa categoria, inclusive no que
-    passa dos 100 itens exibidos. O que foi registrado depois de `ate`, o
+    """Dá ciência em tudo o que está pendente numa categoria de uma oficina, inclusive no
+    que passa dos 100 itens exibidos. Nunca em duas oficinas de uma vez. O que foi registrado depois de `ate`, o
     momento em que a tela foi carregada, continua na lista."""
+    oficina = escopo.oficina_do_registro(dados.oficina)
     ate = dados.ate.astimezone(timezone.utc)
     chaves = []
     for (categoria, evento), origem in _ORIGENS.items():
         if categoria == dados.categoria:
-            ids = await db.execute(select(origem.id).where(_pendente(categoria, evento), origem.data <= ate))
+            ids = await db.execute(select(origem.id).where(_pendente(categoria, evento, (oficina,)), origem.data <= ate))
             chaves += [(categoria, evento, registro_id.hex) for registro_id in ids.scalars()]
-    return CienciaEmLoteOut(ids=await _registrar(db, chaves, usuario_id))
+    return CienciaEmLoteOut(ids=await registrar_ciencias(db, chaves, usuario_id))
 
 
-async def desfazer_ciencia(db: AsyncSession, ciencia_id: uuid.UUID) -> None:
+async def desfazer_ciencia(db: AsyncSession, ciencia_id: uuid.UUID, escopo: Escopo) -> None:
     """RN-ENC-04: o item volta a aparecer como pendente."""
     ciencia = await db.get(EncarregadoCiencia, ciencia_id)
     if not ciencia:
-        raise domain_exc.EntidadeNaoEncontradaError("Registro de ciência não encontrado.")
+        raise domain_exc.EntidadeNaoEncontradaError(CIENCIA_NAO_ENCONTRADA)
+    oficina = await _oficina_do_registro(
+        db, CategoriaCiencia(ciencia.categoria), EventoCiencia(ciencia.evento), ciencia.registro_id
+    )
+    escopo.exigir_atuacao(Janela.CIENCIA, [oficina], CIENCIA_NAO_ENCONTRADA)
     await db.delete(ciencia)
     await db.flush()
 
 
-async def desfazer_ciencias(db: AsyncSession, ids: list[uuid.UUID]) -> None:
-    """Desfaz um lote. Ciência já desfeita é ignorada."""
+async def desfazer_ciencias(db: AsyncSession, ids: list[uuid.UUID], escopo: Escopo) -> None:
+    """Desfaz um lote. A que já foi desfeita e a de oficina em que a pessoa não atua são ignoradas."""
+    das_oficinas = or_(*(
+        and_(
+            EncarregadoCiencia.categoria == categoria.value,
+            EncarregadoCiencia.evento == evento.value,
+            EncarregadoCiencia.registro_id.in_(
+                select(cast(origem.id, String)).where(origem.oficina.in_(escopo.atua))
+            ),
+        )
+        for (categoria, evento), origem in _ORIGENS.items()
+    ))
     for i in range(0, len(ids), TAMANHO_LOTE):
-        await db.execute(delete(EncarregadoCiencia).where(EncarregadoCiencia.id.in_(ids[i:i + TAMANHO_LOTE])))
+        await db.execute(
+            delete(EncarregadoCiencia)
+            .where(EncarregadoCiencia.id.in_(ids[i:i + TAMANHO_LOTE]), das_oficinas)
+            .execution_options(synchronize_session=False)
+        )

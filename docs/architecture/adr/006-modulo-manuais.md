@@ -32,7 +32,7 @@ Ele lê os PDFs com o PyMuPDF, de licença AGPL-3.0. Essa licença exige entrega
     O que o sumário novo cita e a mídia não trouxe é completado com a revisão anterior, marcado por um arquivo `.anterior` ao lado do PDF (RV-07).
 12. **A troca e a leitura rodam em processo separado** (`scripts/manuais/operar.py`). Assim não param o servidor e terminam mesmo se ele reiniciar.
 13. **O andamento e o histórico das atualizações ficam em arquivos JSON**, em `atualizacoes/`, e não no banco. Eles descrevem as pastas do disco e são lidos por processos diferentes; restaurar o banco não pode contradizê-los.
-14. **As travas são do sistema operacional** (`app/modules/manuais/trava.py`), e não um arquivo de PID: se o processo morre, soltam-se sozinhas.
+14. **As travas são do sistema operacional** (`app/shared/core/trava.py`), e não um arquivo de PID: se o processo morre, soltam-se sozinhas.
 15. **No R2, um `.tar` por manual.** São 52 pacotes em vez de 12.727 arquivos, e a unidade é a mesma da atualização.
 
 Continuam valendo do ADR-004 o índice separado do banco e a leitura do acervo fora do servidor. Edições inteiras e índice por edição deixaram de existir em 23/12/2026, com a retirada do módulo antigo (etapa 10.6). A etiqueta Git `modulo-publicacoes-antigo` marca a última versão dele.

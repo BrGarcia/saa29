@@ -7,7 +7,8 @@ panes:
 - RN-02: Pane nasce ABERTA. Descrição vazia vira AGUARDANDO EDICAO.
 - RN-03: Descrição e sistema ATA só mudam com a pane ABERTA. Comentários podem mudar depois.
 - RN-04: Concluir grava data e autor, e inclui o autor entre os responsáveis. Pane resolvida não é concluída de novo (409).
-- RN-13: Qualquer perfil atribui a pane a qualquer militar ativo, ao criar e depois. O papel gravado é o do cadastro. Militar indisponível só gera aviso.
+- Oficinas (ADR-007): a pane tem oficina de origem e uma ou duas oficinas com ela. Todas as outras regras de status da aeronave olham as panes das duas.
+- RN-13: Qualquer perfil atribui a pane a qualquer militar ativo que atue em uma das oficinas dela, ao criar e depois. O papel gravado é o do cadastro. Militar indisponível só gera aviso.
 
 perfis:
 - RN-05 (matriz completa: docs/architecture/RBAC.md):
@@ -25,31 +26,36 @@ aeronaves:
   - última pane resolvida ou excluída -> DISPONIVEL, se estava INDISPONIVEL.
   - fim da última inspeção -> ESTOCADA se já era; INDISPONIVEL com pane aberta; senão DISPONIVEL.
   - Encarregado e Administrador escolhem à mão, mesmo com pane aberta; podem inativar em inspeção; reativar recalcula.
+- RN-A01: Horas de voo entram por lançamento (data, autor), nunca pelo cadastro. Encarregado e Administrador. Data anterior à última é recusada; número menor pede confirmação.
 
 inventario:
-- RN-08: O P/N do item precisa ser compatível com o da posição: igual, ou diferente só depois do último "-". Posição inativa não recebe equipamento. Uma instalação ativa por item e por posição.
+- RN-INV00: A oficina é a do P/N; posição, item, instalação e vencimento herdam. Filtro único: equipamentos/oficina.py. Trocar a do P/N leva tudo.
+- RN-08: O P/N do item precisa ser da mesma oficina e compatível com o da posição: igual, ou diferente só depois do último "-". Posição inativa não recebe equipamento. Uma instalação ativa por item e por posição.
 - RN-INV01: Transferir item instalado em outro lugar exige confirmação. A planilha não tira item de outra aeronave.
 - RN-INV02: Planilha: posição ausente não muda; DK120 fica fora; só valem as posições da prévia, por 15 minutos.
-- RN-INV03: Conferência com o SILOMS não grava nada.
+- RN-INV03: Conferência com o SILOMS não grava nada. Cada um confere as oficinas que vê e carrega as em que atua, mas as posições de todas são conhecidas na comparação.
 - RN-INV04: Remoção não pode ser anterior à instalação. Quem instalou e quem removeu ficam em campos separados.
 - RN-INV05: Alteração de PN, posição e item grava antes e depois, com o autor da sessão. Excluir posição ou item exige justificativa e não vale para o que tem histórico.
 
 vencimentos:
 - RN-V01: Periodicidade em meses por par PN e tipo de controle. Regra nova alcança os itens existentes; item novo herda; mudar a periodicidade recalcula. Regra em uso não é removida.
-- RN-V02: Situação calculada pela data: VENCENDO com 30 dias ou menos (7 na prorrogação); sem execução = VENCIDO; posição vazia = DESINSTALADO.
+- RN-V02: Situação calculada pela data: VENCENDO com tipos_controle.dias_aviso ou menos (padrão 30; 7 na prorrogação); sem execução = VENCIDO; posição vazia = DESINSTALADO.
 - RN-06: Execução calcula o novo prazo, encerra a prorrogação e grava o histórico. Data anterior à última exige confirmação e motivo. Prorrogação exige documento e soma 1 a 365 dias ao prazo em vigor; cancelar volta à anterior.
 - RN-V03: Aeronave INATIVA e posição inativa ficam fora da matriz.
 
 inspecoes:
-- RN-07: Abrir copia as tarefas ativas dos tipos, sem repetir. Tipo sem tarefas só avisa. Não há duas inspeções ativas do mesmo tipo na mesma aeronave.
+- RN-07: Abrir copia as tarefas ativas dos tipos, das oficinas escolhidas, sem repetir título na mesma oficina. Tipo sem tarefas só avisa. Não há duas inspeções ativas do mesmo tipo na mesma aeronave: a outra oficina entra na que já existe.
 - RN-I01: DPE = início + maior duração dos tipos, com ajuste manual na abertura.
-- RN-I02: Primeira tarefa resolvida -> EM_ANDAMENTO. Concluir exige as obrigatórias em CONCLUIDA ou N/A.
+- RN-I02: Primeira tarefa resolvida -> EM_ANDAMENTO. Cada oficina finaliza a sua parte, com as obrigatórias dela em CONCLUIDA ou N/A. A última encerra a inspeção (CONCLUIDA).
 - RN-I03: Tarefa concluída guarda quem executou e quem lançou, que podem ser pessoas diferentes.
 - RN-I04: Inspeção concluída ou cancelada não é editada. Autor, trigrama e data ficam gravados.
+- RN-I05: Toda oficina vê a inspeção, mas só os próprios cartões. Cartões vêm sempre de listar_cartoes; Inspecao.tarefas nunca recebe lista filtrada (delete-orphan).
+- RN-I06: Finalizada a oficina, os cartões dela travam. Tarefa extra desfaz a finalização.
+- RN-I07: Cancelar vale para todas: só quem atua em todas as oficinas da inspeção.
 
 calendario:
 - RN-C01: Evento particular de terceiro aparece como "Particular", sem notas, dono nem tipo, para quem não é Encarregado nem Administrador.
-- RN-C02: O calendário também mostra, só para leitura, a DPE das inspeções ativas (source=inspecao) e os vencimentos (source=vencimento, um por aeronave e dia).
+- RN-C02: O calendário também mostra, só para leitura, a DPE das inspeções ativas (source=inspecao) e os vencimentos (source=vencimento, um por aeronave, dia e oficina, só das que a pessoa vê).
 - RN-C03: Data de entrada sem fuso = hora da unidade, convertida para UTC.
 - RN-C04: O dono, o Encarregado e o Administrador editam e excluem. As indisponibilidades do efetivo vêm só daqui.
 
@@ -64,6 +70,7 @@ manuais_e_avulsas:
 
 pedidos:
 - RN-PED01: Independente do catálogo e do inventário: P/N e nomenclatura são texto livre.
+- RN-PED07: P/N do cadastro (ou outra versão dele) define a oficina; de oficina em que a pessoa não atua, 403. Fora do cadastro, a pessoa escolhe ou deixa em branco, e o pedido é das duas.
 - RN-PED02: numero_pedido é o emitido pelo sistema da FAB, digitado e único (409).
 - RN-PED03: EMERGENCIA exige numero_emergencia; NORMAL grava nulo.
 - RN-PED04: Só PENDENTE é editado, atendido ou cancelado. ATENDIDO e CANCELADO são finais.
@@ -72,6 +79,7 @@ pedidos:
 
 encarregado:
 - RN-ENC01: Encarregado e Administrador dão ciência, por item ou categoria, e podem desfazer; todos consultam. Vale para todos, sem prazo. Até 100 itens por categoria na tela, com o total real. Instalação sem autor (carga inicial) não entra.
+- RN-ENC02: A oficina é a da pane que resolveu, a da tarefa ou a do P/N. Lote sempre de uma oficina. Origem nova entra em _ORIGENS com a coluna da oficina.
 
 sessao:
 - RN-11: Refresh token trocado a cada uso. Reuso depois de 30 s encerra todas as sessões do usuário.

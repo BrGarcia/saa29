@@ -209,13 +209,50 @@ async function obterSessao() {
 }
 
 /**
+ * Guarda o mínimo que as telas usam para decidir o que mostrar. Não guarda token.
+ * @param {any} dados Resposta de `/auth/me` ou do login.
+ * @returns {void}
+ */
+function guardarSessao(dados) {
+    const { id, nome, funcao, username, posto, oficinas, consultas, oficinas_ativas } = dados;
+    localStorage.setItem("saa29_user", JSON.stringify({
+        id, nome, funcao, username, posto, oficinas, consultas, oficinas_ativas,
+    }));
+}
+
+/**
+ * Troca o conteúdo da página por um aviso, quando o registro do endereço não existe
+ * ou é de outra oficina. As duas situações dão a mesma mensagem, a do servidor.
+ *
+ * @param {string} mensagem
+ * @param {string} endereco - Para onde o botão leva.
+ * @param {string} rotulo
+ * @returns {void}
+ */
+function mostrarRegistroNaoEncontrado(mensagem, endereco, rotulo) {
+    const area = document.querySelector("main .registro-area") || document.querySelector("main.mobile-content");
+    if (!area) return;
+    const aviso = document.createElement("div");
+    aviso.className = "card glass-panel registro-nao-encontrado";
+    const texto = document.createElement("h2");
+    texto.textContent = mensagem;
+    const link = document.createElement("a");
+    link.href = endereco;
+    link.className = "btn btn-primary";
+    link.textContent = rotulo;
+    aviso.append(texto, link);
+    area.replaceChildren(aviso);
+}
+
+/**
  * Limpa a sessão local do usuário e redireciona para a tela de login.
  * @returns {Promise<void>}
  */
 async function clearAuth() {
     // 1. Limpeza Local imediata para garantir que a UI deslogue
     localStorage.removeItem("saa29_user");
-    
+    localStorage.removeItem("saa29_oficina");
+
     // 2. Tenta notificar o servidor (opcional para o cliente, mas bom para segurança)
     try {
         await postSessao("/auth/logout");
@@ -252,6 +289,19 @@ function hojeLocalIso() {
 }
 
 /**
+ * Acrescenta as oficinas marcadas no seletor (oficinas.js) a uma leitura. O leitor de manuais não o tem.
+ *
+ * @param {string} endpoint
+ * @param {string} metodo
+ * @returns {string}
+ */
+function comOficinaDoSeletor(endpoint, metodo) {
+    const oficinas = typeof Oficinas === "undefined" || metodo !== "GET" ? [] : Oficinas.selecionadas();
+    if (!oficinas.length || /[?&]oficina=/.test(endpoint)) return endpoint;
+    return `${endpoint}${endpoint.includes("?") ? "&" : "?"}${oficinas.map((o) => `oficina=${encodeURIComponent(o)}`).join("&")}`;
+}
+
+/**
  * Função utilitária para chamadas à API com suporte a CSRF e tratamento de erros automático.
  *
  * @param {string} endpoint - O endpoint da API (ex: "/aeronaves/")
@@ -259,6 +309,8 @@ function hojeLocalIso() {
  * @returns {Promise<any>} O payload retornado em formato JSON
  */
 async function apiFetch(endpoint, options = {}) {
+    endpoint = comOficinaDoSeletor(endpoint, (options.method || "GET").toUpperCase());
+
     // Para endpoints na mesma origem, envia os Cookies de sessão (HttpOnly)
     options.credentials = 'same-origin';
     
@@ -335,7 +387,7 @@ async function apiFetch(endpoint, options = {}) {
                 }).join("; ");
             }
             if (typeof errMsg !== 'string') errMsg = JSON.stringify(errMsg);
-            throw new Error(errMsg);
+            throw Object.assign(new Error(errMsg), { status: response.status });
         }
 
         // Total de registros das listas paginadas, para quem pediu.

@@ -11,8 +11,7 @@
             <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
         </button>
     </div>
-
-
+    <button type="button" class="btn btn-outline" id="btn-horas-voo">Horas de voo</button>
 </div>
 
 <!-- Tabela de Aeronaves -->
@@ -69,8 +68,39 @@
         </form>
     </div>
 </div>
+
+<!-- Horas de voo da frota: última leitura, lançamento e histórico -->
+<div id="modal-horas" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center;">
+    <div class="card glass-panel" style="width: 100%; max-width: 640px; margin: 1rem; max-height: 90vh; display: flex; flex-direction: column;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1rem;">
+            <h3 style="margin: 0; font-size: 1.25rem;">Horas de voo</h3>
+            <button class="btn-icon" type="button" id="btn-fechar-horas" aria-label="Fechar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+        </div>
+        <form id="form-horas" style="display: flex; flex-direction: column; min-height: 0;">
+            <div style="overflow-y: auto; min-height: 0;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                    <thead style="background-color: var(--bg-tertiary);">
+                        <tr>
+                            <th style="padding: 0.6rem;">Matrícula</th>
+                            <th style="padding: 0.6rem;">Última leitura</th>
+                            <th style="padding: 0.6rem;" class="so-lancamento">Nova leitura</th>
+                            <th style="padding: 0.6rem;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="horas-linhas"></tbody>
+                </table>
+            </div>
+            <div class="so-lancamento" style="display: flex; gap: 1rem; justify-content: flex-end; align-items: center; margin-top: 1rem;">
+                <label class="form-label" for="horas-data" style="margin: 0;">Data da leitura</label>
+                <input type="date" id="horas-data" class="form-input" style="width: auto;" required>
+                <button type="submit" class="btn btn-primary" id="btn-salvar-horas">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/horas_voo.js"></script>
 <script src="/static/js/aeronaves.js"></script>
 {% endblock %}

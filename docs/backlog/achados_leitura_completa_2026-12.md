@@ -59,6 +59,7 @@
 - **Sugestão:** não enviar linhas `NOT_FOUND`, recusar o prefixo no servidor e mostrar `detalhes` na tela.
 
 ### LC-05 · Restauração do R2 pode sobrescrever dados mais novos 🌐 🟠
+- **✅ Resolvido (24/12/2026, etapa 12):** A partida só restaura sem banco no disco, e o backup é conferido. [Registro](resolvidos/core_infra/LC-05_restauracao_do_r2.md).
 - **Onde:** `scripts/start.sh:23`; `scripts/maintenance/r2_manager.py:96-136`; `app/bootstrap/tasks.py:58-59`; `app/bootstrap/events.py:37`
 - **O que acontece:** a cada partida o banco local é trocado pelo do R2 sem comparar data nem versão. Além disso, o backup é dado como feito mesmo quando falha, e cada requisição, inclusive de leitura, reinicia a espera de 120 s.
 - **Impacto:** com uso contínuo ou falha no envio, reiniciar o contêiner volta o banco no tempo.
@@ -109,9 +110,9 @@ A varredura de templates e JavaScript próprio **não encontrou** script inline,
 |---|---|---|---|---|
 | LC-15 | 🔴 | MÉDIA | rotas `/panes/{id}/detalhes` e `/inspecoes/{id}/detalhes` | **✅ Resolvido (etapa 1):** Páginas de detalhe sem sessão levam ao login; a API segue com JSON 401. [Registro](resolvidos/core_infra/LC-15_pagina_sem_sessao.md). *Antes:* Sem sessão, mostram JSON 401 em vez de ir para `/login`; as demais páginas redirecionam |
 | LC-16 | 🟠 | MÉDIA | `.env.example:11,30,37,38` | **✅ Resolvido (etapa 1):** Modelo de configuração igual aos padrões reais, com teste. [Registro](resolvidos/core_infra/LC-16_env_example.md). *Antes:* Sugere sessão de 480 min (padrão 15), upload de 10 MB (padrão 0,5), pasta `uploads` (padrão `var/uploads`) e PostgreSQL, que a RN-14 proíbe |
-| LC-17 | 🟠 | MÉDIA 🌐 | `scripts/start.sh:5,18` | `APP_ENV` recebe padrão `production` sem `export`; `pip install` a cada partida |
-| LC-18 | ⚪ | MÉDIA 🌐 | limitador e auditoria | Atrás de proxy, o IP gravado e limitado pode ser o do proxy; a contagem é por worker, em memória |
-| LC-19 | ⚪ | MÉDIA 🌐 | `tasks.py:205-250` | Tarefas de fundo rodam em cada worker; o job noturno de publicações pode disparar duas vezes |
+| LC-17 | 🟠 | MÉDIA 🌐 | `scripts/start.sh:5,18` | **✅ Resolvido (etapa 12):** `APP_ENV` repassado e pacotes só na imagem. [Registro](resolvidos/core_infra/LC-17_partida_do_servidor.md). |
+| LC-18 | ⚪ | MÉDIA 🌐 | limitador e auditoria | **✅ Resolvido (etapa 12):** Endereço real, informado só pelo nginx. [Registro](resolvidos/core_infra/LC-18_endereco_atras_do_proxy.md). |
+| LC-19 | ⚪ | MÉDIA 🌐 | `tasks.py:205-250` | **✅ Resolvido (etapa 12):** Limpezas em um processo só. [Registro](resolvidos/core_infra/LC-19_limpezas_uma_vez.md). |
 | LC-20 | 🟠 | MÉDIA | `tests/conftest.py` | **✅ Resolvido (etapa 1):** Chaves estrangeiras ligadas na suíte; nenhum erro novo na aplicação. [Registro](resolvidos/core_infra/LC-20_chaves_estrangeiras_nos_testes.md). *Antes:* A suíte não liga `PRAGMA foreign_keys`, como a aplicação faz. Por isso não pega erros como o LC-32 |
 | LC-21 | 🟠 | BAIXA | `main.py:90` | **✅ Resolvido (etapa 1):** Versão em um só lugar, conferida com o CHANGELOG por teste. [Registro](resolvidos/core_infra/LC-21_versao_da_api.md). *Antes:* API informa versão 1.0.0; o projeto está na 1.5.0 |
 | LC-22 | 🟠 | BAIXA | `scripts/run_app.py:16` | **✅ Resolvido (etapa 1):** `run_app.py` usa o mesmo banco padrão da aplicação. [Registro](resolvidos/core_infra/LC-22_banco_padrao_do_run_app.md). *Antes:* Banco padrão (`./var/db`) difere do da aplicação (`./saa29_local.db`) |

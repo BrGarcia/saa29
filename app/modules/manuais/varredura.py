@@ -32,9 +32,10 @@ from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wai
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.shared.core.trava import Trava, trava
+
 from . import catalogo, extracao, indice, links
 from .config import Categorias
-from .trava import Trava, trava
 
 log = logging.getLogger("manuais")
 # meta.links_pendentes = "1": o catálogo mudou e os links ainda não foram resolvidos de novo.

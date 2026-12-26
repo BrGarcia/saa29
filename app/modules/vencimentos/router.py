@@ -6,7 +6,9 @@ Endpoints para a inteligência temporal de manutenções e vencimentos.
 import uuid
 from fastapi import APIRouter, Query, status
 from app.modules.vencimentos import schemas, service
-from app.bootstrap.dependencies import DBSession, CurrentUser, AdminRequired, EncarregadoInspetorOuAdmin, ExecucaoPermitida
+from app.bootstrap.dependencies import (
+    AdminRequired, CurrentUser, DBSession, EncarregadoInspetorOuAdmin, EscopoAtual, ExecucaoPermitida,
+)
 from app.shared.core.enums import StatusVencimento
 
 router = APIRouter()
@@ -57,13 +59,14 @@ async def atualizar_tipo_controle(
     response_model=list[schemas.EquipamentoControleOut],
     summary="Listar todas as regras de periodicidade por equipamento",
 )
-async def listar_regras_periodicidade(db: DBSession, _: CurrentUser):
-    regras = await service.listar_equipamento_controles(db)
+async def listar_regras_periodicidade(db: DBSession, _: CurrentUser, escopo: EscopoAtual):
+    regras = await service.listar_equipamento_controles(db, escopo)
     out = []
     for r in regras:
         item = schemas.EquipamentoControleOut.model_validate(r)
         item.pn = r.modelo.part_number
         item.tipo_nome = r.tipo_controle.nome
+        item.oficina = r.modelo.oficina
         out.append(item)
     return out
 
@@ -108,8 +111,9 @@ async def listar_controles_item(
     item_id: uuid.UUID,
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
 ):
-    vencimentos = await service.listar_vencimentos_por_item(db, item_id)
+    vencimentos = await service.listar_vencimentos_por_item(db, item_id, escopo)
     out = []
     for v in vencimentos:
         item = schemas.ControleVencimentoOut.model_validate(v)
@@ -117,7 +121,9 @@ async def listar_controles_item(
         item.data_nova_vencimento = service.prazo_prorrogado(v)
         item.prorrogado = item.data_nova_vencimento is not None
         item.status = StatusVencimento(
-            service.calcular_status_vencimento(v.data_vencimento, prorrogado_ate=item.data_nova_vencimento)
+            service.calcular_status_vencimento(
+                v.data_vencimento, dias_aviso=v.tipo_controle.dias_aviso, prorrogado_ate=item.data_nova_vencimento
+            )
         )
         out.append(item)
     return out
@@ -132,9 +138,10 @@ async def registrar_execucao(
     dados: schemas.ControleVencimentoUpdate,
     db: DBSession,
     current_user: ExecucaoPermitida,
+    escopo: EscopoAtual,
 ):
     vencimento = await service.registrar_execucao(
-        db, vencimento_id, dados.data_ultima_exec, current_user.id, dados.observacao,
+        db, vencimento_id, dados.data_ultima_exec, current_user.id, escopo, dados.observacao,
         confirmar_retroativa=dados.confirmar_retroativa,
     )
     return schemas.ControleVencimentoOut.model_validate(vencimento)
@@ -148,8 +155,9 @@ async def historico_execucao(
     vencimento_id: uuid.UUID,
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
 ):
-    historico = await service.listar_historico_execucao(db, vencimento_id)
+    historico = await service.listar_historico_execucao(db, vencimento_id, escopo)
     return [schemas.ExecucaoVencimentoHistoricoOut.model_validate(h) for h in historico]
 
 @router.post(
@@ -162,8 +170,9 @@ async def prorrogar_prazo(
     dados: schemas.ProrrogacaoVencimentoCreate,
     db: DBSession,
     user: EncarregadoInspetorOuAdmin,
+    escopo: EscopoAtual,
 ):
-    prorrogacao = await service.prorrogar_vencimento(db, vencimento_id, dados, user.id)
+    prorrogacao = await service.prorrogar_vencimento(db, vencimento_id, dados, escopo, user.id)
     return schemas.ProrrogacaoVencimentoOut.model_validate(prorrogacao)
 
 @router.delete(
@@ -174,8 +183,9 @@ async def cancelar_prorrogacao(
     vencimento_id: uuid.UUID,
     db: DBSession,
     _: EncarregadoInspetorOuAdmin,
+    escopo: EscopoAtual,
 ):
-    prorrogado_ate = await service.cancelar_prorrogacao(db, vencimento_id)
+    prorrogado_ate = await service.cancelar_prorrogacao(db, vencimento_id, escopo)
     return {"success": True, "prorrogado_ate": prorrogado_ate}
 
 @router.get(
@@ -186,6 +196,7 @@ async def cancelar_prorrogacao(
 async def matriz_vencimentos(
     db: DBSession,
     _: CurrentUser,
+    escopo: EscopoAtual,
     aeronave_id: uuid.UUID | None = Query(default=None),
 ):
-    return await service.montar_matriz_vencimentos(db, aeronave_id=aeronave_id)
+    return await service.montar_matriz_vencimentos(db, escopo, aeronave_id=aeronave_id)

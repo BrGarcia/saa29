@@ -48,6 +48,8 @@ python scripts/run_app.py
 | `scripts/maintenance/limpar_dados_producao.py` | Apaga panes e inspeções de teste antes de o sistema entrar em uso. Copia o banco e pede confirmação |
 | `scripts/maintenance/reset_admin.py` | Redefine a senha do administrador indicado, desfaz o bloqueio e encerra as sessões |
 | `scripts/maintenance/sanear_identificadores_equipamentos.py` | Normaliza identificadores de equipamentos |
+| `python -m scripts.oficinas.banco_teste` | Cria o banco de teste das duas oficinas, uma cópia com contas fictícias. Abra com `run_app.py --teste` |
+| `python -m scripts.oficinas.carga` | Carga inicial de uma oficina, pelas planilhas. Copia o banco e pede confirmação ([roteiro](../backlog/oficinas/ROTEIRO_ELETRICA.md)) |
 | `python -m scripts.manuais.varrer` | Lê os PDFs dos manuais e refaz a busca, os links e os códigos de falha |
 | `python -m scripts.manuais.r2` | Copia os manuais para o R2 (`enviar`) ou traz de volta (`baixar`) |
 | `scripts/gerar_pdf_checklist_*.py` | Geram os checklists em PDF, em `docs/legacy/` |
@@ -57,7 +59,7 @@ python scripts/run_app.py
 > - `scripts/init_local.py`: apaga todos os dados.
 > - `scripts/maintenance/limpar_dados_producao.py`: apaga todas as panes e inspeções.
 > - `scripts/seed/seed.py`: carrega dados de teste nos assuntos ainda vazios.
-> - `scripts/maintenance/r2_manager.py restore`: troca o banco por uma cópia antiga (LC-05). Iniciar pelo Docker faz o mesmo.
+> - `scripts/maintenance/r2_manager.py restore --substituir`: troca o banco pela cópia do R2, que está antiga. O anterior fica guardado ao lado.
 
 ## 3. Banco de Dados
 
@@ -130,6 +132,7 @@ Variaveis relevantes do `.env.example`:
 - `JWT_EXPIRE_MINUTES`
 - `AUTH_LOGIN_RATE_LIMIT`
 - `FORCE_SECURE_COOKIES`
+- `TRUSTED_PROXIES` (servidor): de onde vem o nginx
 - `ENABLE_DEV_SEEDS`, `ENABLE_TEST_USERS`
 - `MANUAIS_ACERVO_DIR`, `MANUAIS_INDICE_DIR` e `PUBLICACOES_AVULSAS_MAX_UPLOAD_MB`
 - `UPLOAD_DIR`

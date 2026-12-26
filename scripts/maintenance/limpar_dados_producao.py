@@ -6,7 +6,7 @@ Apaga as panes e as inspeções, para começar a usar o sistema sem os registros
 Feche o sistema antes. O script mostra o que vai sair, guarda uma cópia do banco e só
 continua se for digitada a palavra LIMPAR.
 
-Sai: panes, com anexos e responsáveis; inspeções, com as tarefas; e a ciência dada a elas.
+Sai: panes, com anexos, responsáveis e mudanças de oficina; inspeções, com as tarefas e as oficinas; e a ciência dada a elas.
 Fica: todo o resto, inclusive os tipos de inspeção, o catálogo de tarefas, os modelos,
 o inventário, os vencimentos e os pedidos.
 """
@@ -27,11 +27,11 @@ if str(ROOT_DIR) not in sys.path:
 
 import app.bootstrap.main  # noqa: E402, F401  registra todos os modelos
 from app.bootstrap.config import get_settings  # noqa: E402
-from app.bootstrap.database import dispose_engine, get_session_factory  # noqa: E402
+from app.bootstrap.database import dispose_engine, get_engine, get_session_factory  # noqa: E402
 from app.modules.aeronaves.models import Aeronave  # noqa: E402
 from app.modules.encarregado.models import EncarregadoCiencia  # noqa: E402
-from app.modules.inspecoes.models import Inspecao, InspecaoEventoTipo, InspecaoTarefa  # noqa: E402
-from app.modules.panes.models import Anexo, Pane, PaneResponsavel  # noqa: E402
+from app.modules.inspecoes.models import Inspecao, InspecaoEventoTipo, InspecaoOficina, InspecaoTarefa  # noqa: E402
+from app.modules.panes.models import Anexo, Pane, PaneMudanca, PaneOficina, PaneResponsavel  # noqa: E402
 from app.modules.panes.service import sincronizar_status_aeronave  # noqa: E402
 from app.shared.core.enums import CategoriaCiencia, StatusAeronave, StatusPane  # noqa: E402
 from app.shared.core.storage import get_storage_service  # noqa: E402
@@ -61,7 +61,10 @@ async def limpar(db: AsyncSession) -> list[str]:
             EncarregadoCiencia.categoria.in_([CategoriaCiencia.PANES.value, CategoriaCiencia.INSPECAO.value])
         )
     )
-    for tabela in (InspecaoTarefa, InspecaoEventoTipo, Inspecao, Anexo, PaneResponsavel, Pane):
+    for tabela in (
+        InspecaoTarefa, InspecaoEventoTipo, InspecaoOficina, Inspecao,
+        Anexo, PaneResponsavel, PaneMudanca, PaneOficina, Pane,
+    ):
         await db.execute(delete(tabela))
     for aeronave_id in aeronaves:
         await sincronizar_status_aeronave(db, aeronave_id)
@@ -82,11 +85,11 @@ async def apagar_arquivos(arquivos: list[str]) -> list[str]:
     return falhas
 
 
-def copiar_banco(url: str) -> Path:
+def copiar_banco(url: str, motivo: str = "pre_limpeza") -> Path:
     origem = Path(make_url(url).database or "")
     if not origem.is_file():
         raise FileNotFoundError(f"Banco não encontrado: {origem}")
-    copia = origem.with_name(f"{origem.name}.bak_{datetime.now():%Y%m%d_%H%M%S}_pre_limpeza")
+    copia = origem.with_name(f"{origem.name}.bak_{datetime.now():%Y%m%d_%H%M%S}_{motivo}")
     de, para = sqlite3.connect(origem), sqlite3.connect(copia)
     try:
         de.backup(para)
@@ -100,6 +103,7 @@ def copiar_banco(url: str) -> Path:
 
 async def main() -> int:
     url = get_settings().database_url
+    get_engine().sync_engine.echo = False  # com APP_DEBUG ligado, o SQL esconderia a lista
     async with get_session_factory()() as db:
         quantos = await contar(db)
         print(f"Banco: {make_url(url).database}\nVai apagar:")

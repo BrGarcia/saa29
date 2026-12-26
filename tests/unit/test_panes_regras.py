@@ -5,7 +5,7 @@ isso cada teste tem no máximo uma recusa, sempre no fim.
 """
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 import pytest
 from httpx import AsyncClient
@@ -16,6 +16,7 @@ from app.modules.auth.models import Usuario
 from app.modules.panes import service
 from app.modules.panes.models import Pane, SistemaAta
 from app.modules.panes.schemas import FiltroPane
+from tests.apoio import ELT
 from tests.unit.test_panes import PANES_URL, criar_aeronave, criar_pane
 
 
@@ -196,15 +197,13 @@ class TestHorarioDaUnidade:
         await _abrir_em(db, await criar_pane(client, h, aeronave["id"]), datetime(2026, 5, 5, 1, 30))
         for dia, total in ((date(2026, 5, 3), 0), (date(2026, 5, 4), 1), (date(2026, 5, 5), 0)):
             filtros = FiltroPane(aeronave_id=uuid.UUID(aeronave["id"]), data_inicio=dia, data_fim=dia)
-            assert await service.contar_panes(db, filtros) == total, dia
+            assert await service.contar_panes(db, filtros, ELT) == total, dia
 
     @pytest.mark.asyncio
     async def test_codigo_usa_o_ano_da_unidade(
-        self, client: AsyncClient, db: AsyncSession, usuario_e_token: dict, aeronave: dict
+        self, client: AsyncClient, usuario_e_token: dict, aeronave: dict, monkeypatch: pytest.MonkeyPatch
     ):
         """31/12 às 22h já é 01/01 em UTC, mas a pane é do ano que está acabando."""
-        h = usuario_e_token["headers"]
-        pane = await criar_pane(client, h, aeronave["id"])
-        await _abrir_em(db, pane, datetime(2031, 1, 1, 1, 0))
-        codigo = (await client.get(f"{PANES_URL}{pane['id']}", headers=h)).json()["codigo"]
-        assert codigo.endswith("/30")
+        monkeypatch.setattr(service, "agora_utc", lambda: datetime(2031, 1, 1, 1, 0, tzinfo=timezone.utc))
+        pane = await criar_pane(client, usuario_e_token["headers"], aeronave["id"])
+        assert pane["codigo"] == "001/ELT/30"

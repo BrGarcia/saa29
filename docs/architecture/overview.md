@@ -46,7 +46,7 @@ app/
     ├── templates/      # Jinja2
     └── static/         # CSS, JS, PDF.js e Service Worker
 config/manuais/         # Categorias e aviso de impressão dos manuais
-migrations/             # Alembic: 51 revisões, head b8e4d2c6a913
+migrations/             # Alembic: 57 revisões, head b2d9f4a6c731
 scripts/                # Banco, carga inicial, manutenção, manuais e PDFs
 tests/                  # Unidade, integração, segurança, arquitetura e manuais
 var/                    # Uploads, acervo e índice dos manuais (fora do Git)
@@ -77,7 +77,7 @@ As tabelas de cada domínio estão em [`Database.md`](Database.md) e as rotas em
 - `panes` e `inspecoes` atualizam o status da aeronave por `sincronizar_status_aeronave`.
 - `equipamentos` chama `vencimentos` para que um item novo herde os controles do seu PN.
 - `aeronaves`, `inspecoes` e `panes` formam um ciclo, contido por imports dentro de funções. Mover um deles para o topo do arquivo quebra a inicialização.
-- `pedidos` é independente do catálogo de equipamentos, por decisão de projeto.
+- `pedidos` é independente do catálogo de equipamentos, por decisão de projeto. A oficina do P/N chega pelo contrato `OficinaDoPnLookup` (`app/shared/contracts.py`), ligado em `bootstrap/dependencies.py`.
 
 ## 4. Inicialização e tarefas de fundo
 
@@ -86,9 +86,9 @@ As tabelas de cada domínio estão em [`Database.md`](Database.md) e as rotas em
 - limpeza de tokens expirados, a cada hora;
 - anexos presos há mais de 30 minutos no tratamento de imagem passam a `ERRO`, a cada 15 minutos;
 - recuperação de uma atualização dos manuais interrompida, só na partida;
-- backup do banco no Cloudflare R2, com `STORAGE_BACKEND=r2`, 120 s após a última atividade e no encerramento.
+- backup do banco no Cloudflare R2, com `STORAGE_BACKEND=r2`, até 2 minutos depois de uma gravação e no encerramento. O disco é o que vale: a partida só restaura se não houver banco.
 
-A leitura e a troca dos manuais rodam em processo separado (`scripts/manuais/operar.py`), com trava do sistema operacional.
+A leitura e a troca dos manuais rodam em processo separado (`scripts/manuais/operar.py`), com trava do sistema operacional (`app/shared/core/trava.py`). As limpezas periódicas usam a mesma trava para rodar em um processo só.
 
 Use **um único processo**: com mais de um, as limpezas e o backup se repetem em cada um (LC-19).
 
@@ -169,8 +169,8 @@ O banco é **SQLite por decisão definitiva** (RN-14). Trechos de documentos ant
 | Segurança | CSP estrita, CSRF, cookies HttpOnly, JWT de 15 min, limites de requisição, validação do conteúdo dos arquivos |
 | Rastreabilidade | Exclusão lógica, auditoria de dados mestres, histórico de execuções, ciência do encarregado |
 | Arquivos | Disco local ou Cloudflare R2, pela mesma interface (`StorageService`) |
-| Testes | 1.275 testes e mais 77 no Chrome; banco em memória, com chaves estrangeiras ligadas e cada teste desfeito por inteiro |
+| Testes | 1.468 testes e mais 113 no Chrome; banco em memória, com chaves estrangeiras ligadas e cada teste desfeito por inteiro |
 
 ## 10. Ambiente atual
 
-Desde dezembro de 2026 a VPS e a hospedagem estão inativas: o sistema roda apenas em `localhost`. Antes de reativar uma hospedagem, resolva LC-05, LC-17, LC-18 e LC-19 de [`achados_leitura_completa_2026-12.md`](../backlog/achados_leitura_completa_2026-12.md).
+Desde dezembro de 2026 a VPS e a hospedagem estão inativas: o sistema roda apenas em `localhost`. O código está pronto para um servidor novo (LC-05, LC-17, LC-18 e LC-19); os passos estão em [`ROTEIRO_SERVIDOR.md`](../backlog/oficinas/ROTEIRO_SERVIDOR.md).

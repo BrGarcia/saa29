@@ -1,6 +1,6 @@
 # ROADMAP.md – Roteiro de Entregas e Evolução SAA29
 
-**Projeto:** SAA29 – Sistema de Gestão de Panes – Eletrônica A-29
+**Projeto:** SAA29 – Sistema de Gestão de Panes – Manutenção A-29
 
 ---
 
@@ -9,6 +9,7 @@
 ```
 v1.x: Estabilização e UX   ██ Concluído (v1.5.0)
 v1.6: Correções            ▓░ Etapas 0 a 11 concluídas; 12 e 13 adiadas
+v1.7: Duas oficinas        ▓░ Código pronto (ELT e ELE)
 v2.0: Pedidos e Hangar     ▓░ Parcial (pedidos e mobile entregues)
 v3.0: Inteligência e Dados ░░ Planejado (Analytics)
 v4.0: Conformidade Legal   ░░ Planejado (Oficialização)
@@ -31,6 +32,16 @@ Correção dos achados LC-01 a LC-118, **por módulo e uma etapa por vez**. As e
 
 ---
 
+## 🔧 v1.7 — Duas oficinas (ELT e ELE)
+
+O sistema passa a atender a Eletrônica (ELT) e a Elétrica (ELE) com a mesma frota e o mesmo login. Vai ao servidor só com a Eletrônica e recebe a Elétrica depois do período de testes.
+
+- **Etapas, por módulo:** [`backlog/oficinas/ROADMAP_OFICINAS.md`](backlog/oficinas/ROADMAP_OFICINAS.md)
+- **Pendências e problemas:** [`backlog/oficinas/PENDENCIAS.md`](backlog/oficinas/PENDENCIAS.md)
+- **Decisões do responsável:** [`plano_oficinas_bet_bei.md`](plano_oficinas_bet_bei.md) e [ADR-007](architecture/adr/007-oficinas.md)
+
+---
+
 ## ✅ Histórico de Versões Concluídas (v1.x)
 
 - [x] **v1.0.0**: Lançamento estável com CRUD de Panes, Frota e Efetivo.
@@ -50,6 +61,7 @@ Correção dos achados LC-01 a LC-118, **por módulo e uma etapa por vez**. As e
 - [x] **Central de Pedidos (interface)**: página `/pedidos` com resumo, filtros, criação, atendimento e cancelamento. Histórico em `backlog/resolvidos/modulo_pedidos/`.
 - [x] **Mobile instalável (PWA)**: frota, página da aeronave com quatro abas e atalho para os manuais. Gravar sem rede está fora do escopo. Falta testar em aparelho físico.
 - [ ] **API de consulta e conector para o Claude**: perguntar pela frota, panes, vencimentos e manuais no computador ou no celular, sem entrar no site. Somente leitura, com chave vinculada ao login. O uso no celular depende da VPS (etapa 12 das correções). Plano em [`backlog/Melhorias Futuras/api_consulta_claude.md`](backlog/Melhorias%20Futuras/api_consulta_claude.md).
+- [ ] **Subsistema da pane**: segundo filtro, opcional, depois do sistema ATA, para encurtar a lista de procedimentos do FIM. Especificado em [`backlog/subsistema_da_pane.md`](backlog/subsistema_da_pane.md).
 - [ ] **Tela para TV e tablet**: especificada em `backlog/modulo_display/`.
 - [ ] **Scanner de QR Code**: Identificação instantânea de aeronaves e caixas pretas via câmera do dispositivo.
 - [ ] **Gestão de Evidências Pro**: Upload múltiplo de fotos com ferramentas de anotação (desenhar círculos em falhas físicas) diretamente na imagem.

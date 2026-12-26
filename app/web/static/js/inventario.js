@@ -13,6 +13,7 @@
  * @property {string} item_sn
  * @property {string} [usuario_trigrama]
  * @property {string} tipo_acao
+ * @property {string} oficina
  */
 
 /**
@@ -27,6 +28,7 @@
  * @property {string} [data_atualizacao]
  * @property {string} [usuario_trigrama]
  * @property {string} [aeronave_anterior]
+ * @property {string} oficina
  */
 
 /** Número do último pedido feito: resposta de um pedido anterior é descartada. */
@@ -155,13 +157,14 @@ function renderHistorico(logs) {
     if (!logs || logs.length === 0) {
         html += `<tr><td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Nenhuma movimentação registrada recentemente.</td></tr>`;
     } else {
+        const comEtiqueta = Oficinas.mostrarEtiquetas("INVENTARIO");
         logs.forEach(log => {
             const dataFormatada = new Date(log.created_at).toLocaleString('pt-BR');
             html += `
                 <tr style="border-bottom: 1px solid var(--border-color);">
                     <td style="padding: 0.8rem 1rem; font-size: 0.85rem; color: var(--text-secondary);">${escapeHtml(dataFormatada)}</td>
                     <td style="padding: 0.8rem 1rem; font-weight: 700; color: var(--primary-color);">${escapeHtml(log.aeronave_matricula)}</td>
-                    <td style="padding: 0.8rem 1rem;">${escapeHtml(log.slot_nome)}</td>
+                    <td style="padding: 0.8rem 1rem;">${escapeHtml(log.slot_nome)}${comEtiqueta ? ` ${Oficinas.etiquetas([log.oficina])}` : ''}</td>
                     <td style="padding: 0.8rem 1rem; font-family: monospace; font-weight: 500;">${escapeHtml(log.item_sn)}</td>
                     <td style="padding: 0.8rem 1rem; text-align: center;">
                         <span class="badge" style="background: var(--bg-tertiary); color: var(--text-primary); font-weight: 700;">${escapeHtml(log.usuario_trigrama || 'SYS')}</span>
@@ -302,15 +305,19 @@ function renderInventario(items) {
     `;
 
     const tbody = section.querySelector('#inventory-tbody');
+    const comEtiqueta = Oficinas.mostrarEtiquetas("INVENTARIO");
     
     // A ordem vem pronta do servidor: a definida em Configurações e, sem ela, Loc e nome.
     items.forEach(item => {
         const tr = document.createElement('tr');
         tr.style.borderBottom = "1px solid var(--border-color)";
         const inputId = `real-${item.equipamento_id}`;
+        // Só consulta: vê a posição, sem o campo e sem o clique para desinstalar.
+        const altera = Oficinas.podeAlterar(item.oficina);
+        if (comEtiqueta) Oficinas.faixa(tr, [item.oficina]);
         
         const snSilomsHtml = item.numero_serie ? 
-            `<span class="badge badge-sn-siloms" style="background-color: var(--status-ok); color: #fff; border: 1px solid var(--border-color); cursor: pointer; padding: 0.4rem 0.8rem; font-family: monospace;" title="Clique para desinstalar">${escapeHtml(item.numero_serie)}</span>` :
+            `<span class="badge ${altera ? 'badge-sn-siloms' : ''}" style="background-color: var(--status-ok); color: #fff; border: 1px solid var(--border-color); ${altera ? 'cursor: pointer; ' : ''}padding: 0.4rem 0.8rem; font-family: monospace;" ${altera ? 'title="Clique para desinstalar"' : ''}>${escapeHtml(item.numero_serie)}</span>` :
             `<span class="badge" style="background-color: var(--status-danger); color: #fff; border: 1px solid var(--border-color); font-weight: 700; font-size: 0.7rem; padding: 0.4rem 0.6rem;">DESINSTALADO</span>`;
 
         let rastreabilidade = '<span style="color: var(--text-secondary); opacity: 0.5;">-</span>';
@@ -332,12 +339,13 @@ function renderInventario(items) {
         // @ts-ignore
         tr.innerHTML = `
             <td style="padding: 0.8rem 1rem;"><span class="badge" style="background: rgba(var(--primary-rgb), 0.1); color: var(--primary-color); font-weight: 600; font-size: 0.75rem;">${escapeHtml(item.sistema || '-')}</span></td>
-            <td style="padding: 0.8rem 1rem;"><div style="font-weight: 600;">${escapeHtml(item.nome_posicao)}</div><div style="font-size: 0.75rem; color: var(--text-secondary);">${escapeHtml(item.status_item || '') || 'NÃO INSTALADO'}</div></td>
+            <td style="padding: 0.8rem 1rem;"><div style="font-weight: 600;">${escapeHtml(item.nome_posicao)}${comEtiqueta ? ` ${Oficinas.etiquetas([item.oficina])}` : ''}</div><div style="font-size: 0.75rem; color: var(--text-secondary);">${escapeHtml(item.status_item || '') || 'NÃO INSTALADO'}</div></td>
             <td style="padding: 0.8rem 1rem; font-family: monospace; font-size: 0.9rem;">${escapeHtml(item.part_number)}</td>
             <td style="padding: 0.8rem 1rem;" class="td-sn-siloms">${snSilomsHtml}</td>
             <td style="padding: 0.8rem 1rem;">${rastreabilidade}</td>
             <td style="padding: 0.6rem 1rem;">
-                <div class="real-input-container">
+                ${altera ? '' : '<small style="color: var(--text-secondary);">Só consulta</small>'}
+                <div class="real-input-container" ${altera ? '' : 'hidden'}>
                     <input type="text" id="${inputId}" class="real-input status-pending" placeholder="S/N real...">
                     <button id="btn-sync-${item.equipamento_id}" class="btn-sync" title="Sincronizar">
                         <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
@@ -354,7 +362,8 @@ function renderInventario(items) {
         
         /** @type {HTMLInputElement | null} */
         const input = tr.querySelector('.real-input');
-        if (input) {
+        if (input && !altera) input.closest('.real-input-container')?.remove();
+        if (input && altera) {
             input.addEventListener('input', () => compareSN(input, item.numero_serie || '', item.equipamento_id));
             
             const btnSync = tr.querySelector('.btn-sync');
@@ -367,7 +376,7 @@ function renderInventario(items) {
     });
 
     container.appendChild(section);
-    updateStats(items);
+    updateStats(items.filter(item => Oficinas.podeAlterar(item.oficina)));
 }
 
 /**

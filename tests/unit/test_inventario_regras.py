@@ -21,6 +21,7 @@ from app.modules.equipamentos.part_number import pn_equivalente
 from app.modules.equipamentos.schemas import AjusteInventarioCreate, XlsxProcessConfirmItem
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.tempo import agora_utc, hoje_local, para_local
+from tests.apoio import ELT
 
 URL = "/equipamentos"
 
@@ -43,7 +44,7 @@ class Cenario:
 
     async def modelo(self, final: str = "X-01") -> ModeloEquipamento:
         return await self._salvar(ModeloEquipamento(
-            id=uuid.uuid4(), part_number=f"{self.sufixo}{final}", nome_generico="RADIO"))
+            id=uuid.uuid4(), part_number=f"{self.sufixo}{final}", nome_generico="RADIO", oficina="ELT"))
 
     async def slot(self, modelo: ModeloEquipamento, nome: str = "POS", ativo: bool = True) -> SlotInventario:
         return await self._salvar(SlotInventario(
@@ -62,7 +63,7 @@ class Cenario:
     async def instalar(self, anv: Aeronave, slot: SlotInventario, sn: str, usuario_id=None, **extra):
         return await service.ajustar_inventario_item(
             self.db, AjusteInventarioCreate(aeronave_id=anv.id, slot_id=slot.id, numero_serie_real=sn, **extra),
-            usuario_id)
+            ELT, usuario_id)
 
     async def sn_no_slot(self, anv: Aeronave, slot: SlotInventario) -> str | None:
         return (await self.db.execute(
@@ -78,13 +79,13 @@ class Cenario:
             wb.active.append([None, pn, None, None, posicao, sn])
         buf = io.BytesIO()
         wb.save(buf)
-        previa = await xlsx_service.obter_previa_xlsx_inventario(self.db, buf.getvalue(), f"{anv.matricula}.xlsx")
+        previa = await xlsx_service.obter_previa_xlsx_inventario(self.db, buf.getvalue(), f"{anv.matricula}.xlsx", escopo=ELT)
         nossos = [i for i in previa.itens if i.nome_posicao.endswith(self.sufixo)]
         itens = [
             XlsxProcessConfirmItem(slot_id=i.slot_id, sn_final=i.sn_encontrado)
             for i in nossos if i.status != "NOT_FOUND"
         ]
-        resultado = await xlsx_service.processar_confirmacao_xlsx(self.db, anv.id, itens, None, previa.preview_token)
+        resultado = await xlsx_service.processar_confirmacao_xlsx(self.db, anv.id, itens, None, previa.preview_token, escopo=ELT)
         return previa, {i.nome_posicao.split("-")[0]: i for i in nossos}, resultado
 
 
@@ -117,7 +118,7 @@ async def test_remocao_preserva_quem_instalou_e_registra_quem_removeu(db: AsyncS
     inst = (await db.execute(select(Instalacao).where(Instalacao.aeronave_id == anv.id))).scalar_one()
 
     if como == "remover":
-        await service.remover_item(db, inst.id, hoje_local(), removeu.id)
+        await service.remover_item(db, inst.id, hoje_local(), ELT, removeu.id)
     elif como == "ajuste":
         await c.instalar(anv, slot, "", removeu.id)
     elif como == "troca":
@@ -131,7 +132,7 @@ async def test_remocao_preserva_quem_instalou_e_registra_quem_removeu(db: AsyncS
     assert (inst.usuario_id, inst.removido_por_id) == (instalou.id, removeu.id)
     eventos = {
         e["tipo_acao"]: e["usuario_trigrama"]
-        for e in await service.listar_historico_recente(db, limit=200) if e["id"] == inst.id
+        for e in await service.listar_historico_recente(db, limit=200, escopo=ELT) if e["id"] == inst.id
     }
     assert eventos == {"INSTALAÇÃO": "INS", "REMOÇÃO": "REM"}
 
@@ -143,7 +144,7 @@ async def test_slot_vazio_mostra_quem_removeu(db: AsyncSession):
     await c.instalar(anv, slot, "100", (await c.usuario("INS")).id)
     await c.instalar(anv, slot, "", (await c.usuario("REM")).id)
     await db.flush()
-    linha = next(i for i in await service.listar_inventario_aeronave(db, anv.id) if i.slot_id == slot.id)
+    linha = next(i for i in await service.listar_inventario_aeronave(db, anv.id, escopo=ELT) if i.slot_id == slot.id)
     assert (linha.numero_serie, linha.usuario_trigrama) == (None, "REM")
 
 
@@ -155,12 +156,12 @@ async def test_remocao_recusa_data_anterior_e_repeticao(db: AsyncSession):
     inst = (await db.execute(select(Instalacao).where(Instalacao.aeronave_id == anv.id))).scalar_one()
 
     with pytest.raises(domain_exc.ConflitoNegocioError, match="anterior à instalação"):
-        await service.remover_item(db, inst.id, hoje_local() - timedelta(days=1))
+        await service.remover_item(db, inst.id, hoje_local() - timedelta(days=1), escopo=ELT)
     assert inst.data_remocao is None
 
-    await service.remover_item(db, inst.id, hoje_local())
+    await service.remover_item(db, inst.id, hoje_local(), escopo=ELT)
     with pytest.raises(domain_exc.ConflitoNegocioError, match="já foi removido"):
-        await service.remover_item(db, inst.id, hoje_local() + timedelta(days=3))
+        await service.remover_item(db, inst.id, hoje_local() + timedelta(days=3), escopo=ELT)
     assert inst.data_remocao == hoje_local()
 
 
@@ -176,7 +177,7 @@ async def test_instalar_item_confere_pn_slot_e_existencia(db: AsyncSession, usua
     hoje, nada = hoje_local(), uuid.uuid4()
 
     async def instalar(item_id, anv_id, slot_id):
-        return await service.instalar_item(db, item_id, anv_id, slot_id, hoje, usuario_id)
+        return await service.instalar_item(db, item_id, anv_id, slot_id, hoje, usuario_id, escopo=ELT)
 
     with pytest.raises(domain_exc.ConflitoNegocioError, match="P/N incompatível"):
         await instalar(errado.id, anv.id, slot.id)
@@ -184,7 +185,7 @@ async def test_instalar_item_confere_pn_slot_e_existencia(db: AsyncSession, usua
         await instalar(certo.id, anv.id, inativo.id)
     with pytest.raises(domain_exc.EntidadeNaoEncontradaError, match="Item"):
         await instalar(nada, anv.id, slot.id)
-    with pytest.raises(domain_exc.EntidadeNaoEncontradaError, match="Slot"):
+    with pytest.raises(domain_exc.EntidadeNaoEncontradaError, match="Posição"):
         await instalar(certo.id, anv.id, nada)
     with pytest.raises(domain_exc.EntidadeNaoEncontradaError, match="Aeronave"):
         await instalar(certo.id, nada, slot.id)
@@ -228,7 +229,7 @@ async def test_carga_nao_altera_posicao_fora_da_planilha(db: AsyncSession):
     # Uma tela antiga, que ainda mandasse a posição, é recusada pelo servidor.
     with pytest.raises(domain_exc.ConflitoNegocioError):
         await xlsx_service.processar_confirmacao_xlsx(
-            db, anv.id, [XlsxProcessConfirmItem(slot_id=ocupada.id, sn_final="1")], None, previa.preview_token)
+            db, anv.id, [XlsxProcessConfirmItem(slot_id=ocupada.id, sn_final="1")], None, previa.preview_token, escopo=ELT)
 
 
 @pytest.mark.asyncio
@@ -405,7 +406,7 @@ async def test_slots_vazios_do_dashboard_ignora_posicao_inativa(db: AsyncSession
     await c.slot(modelo, "P2")
 
     async def vazios() -> int:
-        return next(a.slots_vazios for a in await get_frota_agregada(db) if a.aeronave_id == str(anv.id))
+        return next(a.slots_vazios for a in await get_frota_agregada(db, ELT) if a.aeronave_id == str(anv.id))
 
     antes = await vazios()
     await c.instalar(anv, s1, "1")

@@ -35,7 +35,7 @@ steps:
 - git push origin main
 
 post_deploy:
-- monitor_deploy_logs: scripts/start.sh (R2 restore check)
+- monitor_deploy_logs: scripts/start.sh (o banco do disco nunca é trocado; o backup precisa sair confirmado)
 - check_alembic: alembic upgrade head success
 - verify_data_persistence: UI check
 - vps_redeploy_instructions: "Sempre que finalizar o merge da main, forneça uma explicação rápida ao usuário e oriente a execução do comando único de redeploy na VPS:"

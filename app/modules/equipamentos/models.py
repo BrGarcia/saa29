@@ -37,6 +37,10 @@ class ModeloEquipamento(Base):
     part_number: Mapped[str] = mapped_column(String(50), nullable=False, unique=True, index=True)
     nome_generico: Mapped[str] = mapped_column(String(100), nullable=False)
     descricao: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Quem controla o P/N. Posições, itens, instalações e vencimentos herdam (oficina.py).
+    oficina: Mapped[str] = mapped_column(
+        String(10), ForeignKey("oficinas.sigla", ondelete="RESTRICT"), nullable=False, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
 
     # --- Relacionamentos ---

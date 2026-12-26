@@ -6,9 +6,9 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 11 concluída. Próximas: 12 (hospedagem) e 13 (celular), adiadas |
+| **Etapa atual** | 12 (hospedagem) com o código pronto; falta validar em um servidor. A 13 (celular) segue adiada |
 | **Branch** | `development` |
-| **Resolvidos** | 109 de 118. Os nove restantes são das etapas 12 e 13 |
+| **Resolvidos** | 113 de 118. Os cinco restantes são da etapa 13 |
 | **Testes** | 1275 (1274 passam, 1 pulado) e mais 77 no Chrome |
 
 ## 2. Próximos passos
@@ -83,3 +83,4 @@
 | 9 | 23/12/2026 | 23/12/2026 | 23/12/2026 | LC-69 a LC-71 e LC-114 resolvidos; LC-93 encerrado. Tem duas migrations (`f2b8d4a63c57` e `a6c1e9d27b84`) |
 | 10 | 23/12/2026 | 23/12/2026 | 23/12/2026 | `manuais-a29` incorporado e módulo antigo retirado; 19 achados resolvidos. LC-92 segue para a etapa 13. Tem duas migrations (`c7f3a1e84d62` e `b8e4d2c6a913`) |
 | 11 | 23/12/2026 | 24/12/2026 | 24/12/2026 | LC-98, LC-101, LC-103 a LC-105, LC-115 a LC-118 e RV-07 resolvidos, com a atualização dos manuais pelo DVD. LC-106 depende do responsável |
+| 12 | 24/12/2026 | 24/12/2026 | — | LC-05, LC-17, LC-18 e LC-19 resolvidos, na branch das oficinas. Validação no servidor: [`ROTEIRO_SERVIDOR.md`](../oficinas/ROTEIRO_SERVIDOR.md) |

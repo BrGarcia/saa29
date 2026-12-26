@@ -11,11 +11,92 @@
  * @property {string} [especialidade]
  * @property {string} [ramal]
  * @property {boolean} ativo
+ * @property {string[]} oficinas
+ * @property {{oficina: string, janela: string}[]} consultas
  */
 
 /** @type {EfetivoUsuario[]} */
 let usuariosCache = [];
 let isAdmin = false;
+
+// A especialidade é a formação do militar; a oficina é onde ele trabalha.
+const ESPECIALIDADES = { BET: "BET - Eletrônica", BEI: "BEI - Eletricidade e Instrumentos" };
+/** @type {Record<string, string>} */
+const OFICINA_DA_ESPECIALIDADE = { BET: "ELT", BEI: "ELE" };
+
+/**
+ * @param {HTMLSelectElement | null} select
+ * @param {string | null | undefined} atual Valor do cadastro, mantido mesmo fora da lista.
+ * @returns {void}
+ */
+function preencherEspecialidades(select, atual) {
+    if (!select) return;
+    const opcoes = Object.entries(ESPECIALIDADES).map(([valor, texto]) => new Option(texto, valor));
+    if (atual && !(atual in ESPECIALIDADES)) opcoes.push(new Option(atual, atual));
+    select.replaceChildren(new Option("Não informada", ""), ...opcoes);
+    select.value = atual || "";
+}
+
+/**
+ * Monta "Atua em" e "Só consulta". Com uma só oficina ativa não há o que escolher.
+ * @param {string} id
+ * @param {string[]} oficinas
+ * @param {{oficina: string, janela: string}[]} consultas
+ * @returns {void}
+ */
+function montarAcesso(id, oficinas, consultas) {
+    const caixa = document.getElementById(id);
+    if (!caixa) return;
+    if (!Oficinas.varias()) {
+        caixa.replaceChildren();
+        return;
+    }
+    const marca = (/** @type {boolean} */ sim) => sim ? "checked" : "";
+    caixa.innerHTML = `
+        <fieldset class="acesso-oficinas">
+            <legend>Atua em</legend>
+            ${Oficinas.ativas().map((o) => `<label><input type="checkbox" data-atua="${escapeHtml(o.sigla)}" ${marca(oficinas.includes(o.sigla))}> ${escapeHtml(o.nome)}</label>`).join("")}
+            ${Oficinas.ativas().map((o) => `
+                <div data-consulta-de="${escapeHtml(o.sigla)}">
+                    <p>Só consulta na ${escapeHtml(o.nome)}:</p>
+                    ${Object.entries(Oficinas.JANELAS).map(([janela, texto]) => `<label><input type="checkbox" data-janela="${janela}" ${marca(consultas.some((c) => c.oficina === o.sigla && c.janela === janela))}> ${texto}</label>`).join("")}
+                </div>`).join("")}
+        </fieldset>`;
+    caixa.querySelectorAll("[data-atua]").forEach((el) => el.addEventListener("change", () => mostrarConsultas(caixa)));
+    mostrarConsultas(caixa);
+}
+
+/**
+ * Quem atua na oficina já vê tudo dela: a consulta só faz sentido nas outras.
+ * @param {HTMLElement} caixa
+ * @returns {void}
+ */
+function mostrarConsultas(caixa) {
+    caixa.querySelectorAll("[data-atua]").forEach((el) => {
+        const campo = /** @type {HTMLInputElement} */ (el);
+        const bloco = /** @type {HTMLElement | null} */ (caixa.querySelector(`[data-consulta-de="${campo.dataset.atua}"]`));
+        if (bloco) bloco.hidden = campo.checked;
+    });
+}
+
+/**
+ * @param {string} id
+ * @returns {{oficinas?: string[], consultas?: {oficina: string, janela: string}[]}} Vazio se a
+ *   tela não pergunta: o servidor usa a única oficina ativa, ou mantém o que está gravado.
+ */
+function lerAcesso(id) {
+    const caixa = document.getElementById(id);
+    if (!caixa?.firstElementChild) return {};
+    const marcados = (/** @type {ParentNode} */ onde, /** @type {string} */ campo) => [...onde.querySelectorAll(`[data-${campo}]`)]
+        .map((el) => /** @type {HTMLInputElement} */ (el)).filter((el) => el.checked).map((el) => el.dataset[campo] || "");
+    const oficinas = marcados(caixa, "atua");
+    if (!oficinas.length) throw new Error("Marque em qual oficina o militar atua.");
+    const consultas = [...caixa.querySelectorAll("[data-consulta-de]")].flatMap((bloco) => {
+        const oficina = /** @type {HTMLElement} */ (bloco).dataset.consultaDe || "";
+        return oficinas.includes(oficina) ? [] : marcados(bloco, "janela").map((janela) => ({ oficina, janela }));
+    });
+    return { oficinas, consultas };
+}
 
 /**
  * Preenche a coluna "Situação hoje".
@@ -88,7 +169,7 @@ async function loadEfetivo(forceRefresh = false) {
         
         // @ts-ignore
         tr.innerHTML = `
-            <td style="padding: 1rem; font-weight: 500;">${escapeHtml(u.posto)} ${escapeHtml(u.nome)} ${u.trigrama ? `<span style="font-size:0.75rem; font-family:monospace; background:var(--bg-tertiary); padding:0.1rem 0.4rem; border-radius:4px; margin-left:0.25rem;">${escapeHtml(u.trigrama)}</span>` : ''}</td>
+            <td style="padding: 1rem; font-weight: 500;">${escapeHtml(u.posto)} ${escapeHtml(u.nome)} ${u.trigrama ? `<span style="font-size:0.75rem; font-family:monospace; background:var(--bg-tertiary); padding:0.1rem 0.4rem; border-radius:4px; margin-left:0.25rem;">${escapeHtml(u.trigrama)}</span>` : ''} ${Oficinas.varias() ? Oficinas.etiquetas(u.oficinas) : ''}</td>
             <td style="padding: 1rem; font-family: monospace;">${escapeHtml(u.username)}</td>
             <td style="padding: 1rem;"><span style="color: var(${roleColor}); font-weight: 600; font-size: 0.85rem;">${escapeHtml(u.funcao)}</span></td>
             <td class="td-situacao" style="padding: 1rem; font-size: 0.85rem;"></td>
@@ -152,6 +233,8 @@ async function loadEfetivo(forceRefresh = false) {
  * @returns {void}
  */
 function openModalMembro() { 
+    preencherEspecialidades(document.querySelector("#espInput"), "");
+    montarAcesso("acessoNovo", [], []);
     const modal = document.getElementById("modal-membro");
     if (modal) modal.style.display = "flex"; 
 }
@@ -175,6 +258,14 @@ async function criarMembro(e) {
     e.preventDefault();
     /** @type {HTMLButtonElement | null} */
     const btn = document.querySelector("#btnSalvarMembro");
+    let acesso;
+    try {
+        acesso = lerAcesso("acessoNovo");
+    } catch (err) {
+        // @ts-ignore
+        showToast(err.message, "error");
+        return;
+    }
     if (btn) btn.disabled = true;
 
     /** @type {HTMLInputElement | null} */
@@ -202,7 +293,8 @@ async function criarMembro(e) {
         ramal: ramalInput?.value || null,
         trigrama: trigramaInput?.value.toUpperCase() || null,
         username: nipInput?.value,
-        password: passInput?.value
+        password: passInput?.value,
+        ...acesso
     };
 
     try {
@@ -237,7 +329,7 @@ function openEditarMembro(u) {
     const editNomeInput = document.querySelector('#editNomeInput');
     /** @type {HTMLInputElement | null} */
     const editTrigramaInput = document.querySelector('#editTrigramaInput');
-    /** @type {HTMLInputElement | null} */
+    /** @type {HTMLSelectElement | null} */
     const editEspInput = document.querySelector('#editEspInput');
     /** @type {HTMLSelectElement | null} */
     const editFuncaoInput = document.querySelector('#editFuncaoInput');
@@ -248,7 +340,8 @@ function openEditarMembro(u) {
     if (editPostoInput) editPostoInput.value = u.posto || '';
     if (editNomeInput) editNomeInput.value = u.nome || '';
     if (editTrigramaInput) editTrigramaInput.value = u.trigrama || '';
-    if (editEspInput) editEspInput.value = u.especialidade || '';
+    preencherEspecialidades(editEspInput, u.especialidade);
+    montarAcesso("acessoEditar", u.oficinas, u.consultas);
     if (editFuncaoInput) editFuncaoInput.value = u.funcao || 'MANTENEDOR';
     if (editRamalInput) editRamalInput.value = u.ramal || '';
     
@@ -302,6 +395,14 @@ async function salvarEdicaoMembro(e) {
     e.preventDefault();
     /** @type {HTMLButtonElement | null} */
     const btn = document.querySelector('#btnSalvarEdicao');
+    let acesso;
+    try {
+        acesso = lerAcesso("acessoEditar");
+    } catch (err) {
+        // @ts-ignore
+        showToast(err.message, "error");
+        return;
+    }
     if (btn) btn.disabled = true;
     
     /** @type {HTMLInputElement | null} */
@@ -328,6 +429,7 @@ async function salvarEdicaoMembro(e) {
         funcao:       editFuncaoInput?.value || undefined,
         ramal:        editRamalInput?.value || null,
         trigrama:     editTrigramaInput?.value.toUpperCase() || null,
+        ...acesso
     };
     try {
         // @ts-ignore
@@ -446,6 +548,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const formMembro = document.getElementById('formMembro');
     if(formMembro) formMembro.addEventListener('submit', criarMembro);
+
+    // A especialidade sugere a oficina da conta nova; quem cadastra pode trocar.
+    document.getElementById('espInput')?.addEventListener('change', (e) => {
+        const sigla = OFICINA_DA_ESPECIALIDADE[/** @type {HTMLSelectElement} */ (e.target).value];
+        if (Oficinas.ativas().some((o) => o.sigla === sigla)) montarAcesso("acessoNovo", [sigla], []);
+    });
 
     const formEditar = document.getElementById('formEditarMembro');
     if(formEditar) formEditar.addEventListener('submit', salvarEdicaoMembro);

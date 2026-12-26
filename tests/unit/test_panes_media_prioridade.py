@@ -27,6 +27,7 @@ from app.modules.panes.models import Anexo, Pane
 from app.modules.panes.schemas import FiltroPane, PaneCreate, PaneUpdate
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusAeronave
+from tests.apoio import ELT
 
 
 # ------------------------------------------------------------------ #
@@ -114,7 +115,7 @@ class TestAnexoOrfaoNoStorage:
         aeronave = await _criar_aeronave(db, f"O{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane upload com falha"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane upload com falha"), usuario.id, ELT
         )
 
         fake_storage = _FakeStorage()
@@ -133,7 +134,7 @@ class TestAnexoOrfaoNoStorage:
 
         with pytest.raises(RuntimeError, match="Falha simulada"):
             await service.upload_anexo(
-                db, pane.id, JPEG_MINIMO, "foto.jpg", "image/jpeg", is_background=False
+                db, pane.id, ELT, JPEG_MINIMO, "foto.jpg", "image/jpeg", is_background=False
             )
 
         assert len(fake_storage.uploads) == 1
@@ -148,7 +149,7 @@ class TestAnexoOrfaoNoStorage:
         aeronave = await _criar_aeronave(db, f"E{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane exclusão de anexo"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane exclusão de anexo"), usuario.id, ELT
         )
         anexo = Anexo(id=uuid.uuid4(), pane_id=pane.id, caminho_arquivo="algum/caminho.jpg", tipo="IMAGEM")
         db.add(anexo)
@@ -157,7 +158,7 @@ class TestAnexoOrfaoNoStorage:
         fake_storage = _FakeStorage(falhar_no_delete=True)
         monkeypatch.setattr(service, "get_storage_service", lambda: fake_storage)
 
-        resultado = await service.excluir_anexo(db, pane.id, anexo.id)
+        resultado = await service.excluir_anexo(db, pane.id, anexo.id, ELT)
         assert resultado is True
 
         res = await db.execute(select(Anexo).where(Anexo.id == anexo.id))
@@ -171,7 +172,7 @@ class TestAnexoOrfaoNoStorage:
         aeronave = await _criar_aeronave(db, f"N{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane exclusão normal"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane exclusão normal"), usuario.id, ELT
         )
         anexo = Anexo(id=uuid.uuid4(), pane_id=pane.id, caminho_arquivo="algum/caminho2.jpg", tipo="IMAGEM")
         db.add(anexo)
@@ -180,7 +181,7 @@ class TestAnexoOrfaoNoStorage:
         fake_storage = _FakeStorage()
         monkeypatch.setattr(service, "get_storage_service", lambda: fake_storage)
 
-        await service.excluir_anexo(db, pane.id, anexo.id)
+        await service.excluir_anexo(db, pane.id, anexo.id, ELT)
         assert fake_storage.deletados == ["algum/caminho2.jpg"]
 
 
@@ -195,7 +196,7 @@ class TestFiltroDataFim:
         aeronave = await _criar_aeronave(db, f"F{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane tarde {prefixo}"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane tarde {prefixo}"), usuario.id, ELT
         )
 
         hoje = date.today()
@@ -209,8 +210,8 @@ class TestFiltroDataFim:
         await db.flush()
 
         filtros = FiltroPane(data_fim=hoje)
-        resultados = await service.listar_panes(db, filtros)
-        ids = {p[0].id for p in resultados}
+        resultados = await service.listar_panes(db, filtros, ELT)
+        ids = {p.id for p in resultados}
         assert pane.id in ids
 
     @pytest.mark.asyncio
@@ -220,7 +221,7 @@ class TestFiltroDataFim:
         aeronave = await _criar_aeronave(db, f"G{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane amanhã {prefixo}"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao=f"Pane amanhã {prefixo}"), usuario.id, ELT
         )
 
         hoje = date.today()
@@ -229,8 +230,8 @@ class TestFiltroDataFim:
         await db.flush()
 
         filtros = FiltroPane(data_fim=hoje)
-        resultados = await service.listar_panes(db, filtros)
-        ids = {p[0].id for p in resultados}
+        resultados = await service.listar_panes(db, filtros, ELT)
+        ids = {p.id for p in resultados}
         assert pane.id not in ids
 
 
@@ -245,12 +246,12 @@ class TestCoerenciaExtensaoMime:
         aeronave = await _criar_aeronave(db, f"M{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane upload incoerente"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane upload incoerente"), usuario.id, ELT
         )
 
         with pytest.raises(ValueError, match="não corresponde"):
             await service.upload_anexo(
-                db, pane.id, PNG_MINIMO, "foto.pdf", "application/pdf", is_background=False
+                db, pane.id, ELT, PNG_MINIMO, "foto.pdf", "application/pdf", is_background=False
             )
 
     @pytest.mark.asyncio
@@ -259,11 +260,11 @@ class TestCoerenciaExtensaoMime:
         aeronave = await _criar_aeronave(db, f"C{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane upload coerente"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane upload coerente"), usuario.id, ELT
         )
 
         anexo, precisa_bg = await service.upload_anexo(
-            db, pane.id, JPEG_MINIMO, "foto.jpg", "image/jpeg", is_background=False
+            db, pane.id, ELT, JPEG_MINIMO, "foto.jpg", "image/jpeg", is_background=False
         )
         assert anexo.id is not None
         assert precisa_bg is False
@@ -277,7 +278,7 @@ class TestExcecoesDeDominio:
     @pytest.mark.asyncio
     async def test_editar_pane_inexistente_levanta_nao_encontrada(self, db: AsyncSession):
         with pytest.raises(domain_exc.EntidadeNaoEncontradaError) as exc_info:
-            await service.editar_pane(db, uuid.uuid4(), PaneUpdate(descricao="x"), uuid.uuid4())
+            await service.editar_pane(db, uuid.uuid4(), PaneUpdate(descricao="x"), ELT)
         assert exc_info.value.status_code == 404
 
     @pytest.mark.asyncio
@@ -286,12 +287,12 @@ class TestExcecoesDeDominio:
         aeronave = await _criar_aeronave(db, f"X{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane já resolvida"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane já resolvida"), usuario.id, ELT
         )
-        await service.concluir_pane(db, pane.id, usuario.id, "Resolvido")
+        await service.concluir_pane(db, pane.id, usuario.id, "Resolvido", ELT)
 
         with pytest.raises(domain_exc.ConflitoNegocioError) as exc_info:
-            await service.editar_pane(db, pane.id, PaneUpdate(descricao="Nova"), usuario.id)
+            await service.editar_pane(db, pane.id, PaneUpdate(descricao="Nova"), ELT)
         assert exc_info.value.status_code == 409
 
     @pytest.mark.asyncio
@@ -300,12 +301,12 @@ class TestExcecoesDeDominio:
         aeronave = await _criar_aeronave(db, f"Y{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane transição inválida"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane transição inválida"), usuario.id, ELT
         )
-        await service.concluir_pane(db, pane.id, usuario.id, "Resolvido")
+        await service.concluir_pane(db, pane.id, usuario.id, "Resolvido", ELT)
 
         with pytest.raises(domain_exc.ConflitoNegocioError) as exc_info:
-            await service.editar_pane(db, pane.id, PaneUpdate(descricao="Tentativa em concluída"), usuario.id)
+            await service.editar_pane(db, pane.id, PaneUpdate(descricao="Tentativa em concluída"), ELT)
         assert exc_info.value.status_code == 409
 
     @pytest.mark.asyncio
@@ -314,16 +315,16 @@ class TestExcecoesDeDominio:
         aeronave = await _criar_aeronave(db, f"Z{prefixo}")
         usuario = await _criar_usuario(db, prefixo)
         pane = await service.criar_pane(
-            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane concluída 2x"), usuario.id
+            db, PaneCreate(aeronave_id=aeronave.id, descricao="Pane concluída 2x"), usuario.id, ELT
         )
-        await service.concluir_pane(db, pane.id, usuario.id, "Resolvido")
+        await service.concluir_pane(db, pane.id, usuario.id, "Resolvido", ELT)
 
         with pytest.raises(domain_exc.ConflitoNegocioError) as exc_info:
-            await service.concluir_pane(db, pane.id, usuario.id, "De novo")
+            await service.concluir_pane(db, pane.id, usuario.id, "De novo", ELT)
         assert exc_info.value.status_code == 409
 
     @pytest.mark.asyncio
     async def test_concluir_pane_inexistente_levanta_nao_encontrada(self, db: AsyncSession):
         with pytest.raises(domain_exc.EntidadeNaoEncontradaError) as exc_info:
-            await service.concluir_pane(db, uuid.uuid4(), uuid.uuid4(), None)
+            await service.concluir_pane(db, uuid.uuid4(), uuid.uuid4(), None, ELT)
         assert exc_info.value.status_code == 404

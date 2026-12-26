@@ -21,6 +21,7 @@ from app.bootstrap.database import Base  # noqa: F401 – Base com metadata
 from app.bootstrap.config import get_settings
 
 # Módulos de models (garante que as tabelas estejam no metadata)
+import app.modules.oficinas.models     # noqa: F401
 import app.modules.auth.models         # noqa: F401
 import app.modules.aeronaves.models    # noqa: F401
 import app.modules.equipamentos.models # noqa: F401

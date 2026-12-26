@@ -11,6 +11,8 @@
  * @property {string} [observacao_conclusao]
  * @property {{matricula: string}} [aeronave]
  * @property {{papel: string, trigrama?: string}[]} responsaveis
+ * @property {string[]} oficinas - Oficinas que estão com a pane.
+ * @property {boolean} pode_atuar
  */
 
 const paginacao = { skip: 0, limit: 25, total: 0 };
@@ -37,6 +39,8 @@ async function loadPanes() {
     
     if (sts === 'EXCLUIDAS') {
         query += `&excluidas=true`;
+    } else if (sts === 'PASSADAS') {
+        query += `&passadas=true`;
     } else if (sts) {
         query += `&status=${sts}`;
     }
@@ -56,7 +60,7 @@ async function loadPanes() {
         body.innerHTML = '';
 
         if (panes.length === 0) {
-            body.innerHTML = `<tr><td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Nenhum registro encontrado.</td></tr>`;
+            body.innerHTML = `<tr><td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-secondary);">Nenhum registro encontrado.</td></tr>`;
             return;
         }
 
@@ -77,16 +81,20 @@ async function loadPanes() {
                 : `<span class="badge" style="background: var(--bg-tertiary); color: var(--text-secondary); border: 1px solid var(--border-color); font-family: monospace; font-size: 0.75rem;">${escapeHtml(responsavelTrigrama)}</span>`;
             
             // @ts-ignore
-            const showAdminActions = window.hasPermission ? window.hasPermission('ENCARREGADO') : false;
+            const showAdminActions = pane.pode_atuar && (window.hasPermission ? window.hasPermission('ENCARREGADO') : false);
+
+            const secoes = pane.oficinas.filter(s => Oficinas.ativas().some(o => o.sigla === s));
 
             const tr = document.createElement("tr");
             tr.style.borderBottom = "1px solid var(--border-color)";
             tr.dataset.id = pane.id;
+            if (etiquetasDaPane(pane)) Oficinas.faixa(tr, pane.oficinas);
             
             // @ts-ignore
             tr.innerHTML = `
                 <td style="padding: 1rem; font-weight: 500;">${escapeHtml(matriculaAeronave)}</td>
-                <td style="padding: 1rem; max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(pane.descricao)}</td>
+                <td style="padding: 0.5rem 1rem;"><div class="oficina-pilha">${Oficinas.etiquetas(secoes)}</div></td>
+                <td style="padding: 1rem; max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(pane.codigo)}">${escapeHtml(pane.descricao)}</td>
                 <td style="padding: 1rem;"><span class="badge ${badgeClass}" title="${escapeHtml(obsConclusao)}">${escapeHtml(statusName)}</span></td>
                 <td style="padding: 1rem; color: var(--text-secondary); font-size: 0.85rem;">${responsavelBadge}</td>
                 <td style="padding: 1rem; text-align: center; display: flex; gap: 0.5rem; justify-content: center;">
@@ -116,7 +124,7 @@ async function loadPanes() {
     } catch (e) {
         console.error("Erro na busca de panes:", e);
         // @ts-ignore
-        body.innerHTML = `<tr><td colspan="5" style="padding: 2rem; text-align: center; color: var(--status-danger);">Falha na comunicação com a API: ${escapeHtml(e.message)}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="6" style="padding: 2rem; text-align: center; color: var(--status-danger);">Falha na comunicação com a API: ${escapeHtml(e.message)}</td></tr>`;
     }
 }
 
@@ -230,19 +238,48 @@ async function openNuevaPaneModal(aeronaveId, matricula) {
         });
     } catch(e) { console.error(e) }
 
-    // Hydrate Sistemas ATA
-    try {
-        /** @type {HTMLSelectElement | null} */
-        const sistemasInput = document.querySelector('#sistemaInput');
-        // @ts-ignore
-        if(sistemasInput) await preencherSistemasAta(sistemasInput);
-    } catch(e) { console.error("Falha ao carregar sistemas", e) }
+    const origem = /** @type {HTMLSelectElement} */ (document.getElementById('oficinaInput'));
+    Oficinas.preencherSelect(origem, Oficinas.atua(), Oficinas.atua().length > 1 ? "-- Escolha a oficina --" : undefined);
+    const [escolhida, outra] = Oficinas.selecionadas();
+    if (escolhida && !outra && Oficinas.podeAlterar(escolhida)) origem.value = escolhida;
+    // @ts-ignore
+    document.getElementById('oficinaCampo').hidden = !Oficinas.varias();
+    await mudouOficinaDaPane();
+}
 
-    // Hydrate Mantenedores
+/** Oficinas da pane que está sendo aberta: a de origem e as marcadas em conjunto. */
+const oficinasDaNovaPane = () => [
+    /** @type {HTMLSelectElement} */ (document.getElementById('oficinaInput')).value,
+    ...Oficinas.caixasMarcadas(/** @type {HTMLElement} */ (document.getElementById('conjuntoCaixas'))),
+].filter(Boolean);
+
+/**
+ * A oficina de origem decide a lista de ATA, com quem a pane pode ser em conjunto e quem pode recebê-la.
+ * @returns {Promise<void>}
+ */
+async function mudouOficinaDaPane() {
+    const origem = /** @type {HTMLSelectElement} */ (document.getElementById('oficinaInput')).value;
+    const sistema = /** @type {HTMLSelectElement} */ (document.getElementById('sistemaInput'));
+    const escolhido = sistema.value;
+    Oficinas.preencherCaixas(
+        /** @type {HTMLElement} */ (document.getElementById('conjuntoCaixas')),
+        Oficinas.ativas().map((o) => o.sigla).filter((s) => s !== origem),
+    );
     try {
-        // @ts-ignore
-        await preencherResponsaveis(mantenedorResponsavelSelect, "-- Não atribuir responsável --");
-    } catch(e) { console.error(e) }
+        await preencherSistemasAta(sistema, null, origem);
+        sistema.value = escolhido;
+    } catch (e) { console.error("Falha ao carregar sistemas", e); }
+    await atualizarResponsaveisDaNovaPane();
+}
+
+/** @returns {Promise<void>} */
+async function atualizarResponsaveisDaNovaPane() {
+    const select = /** @type {HTMLSelectElement} */ (document.getElementById('mantenedorResponsavelSelect'));
+    const escolhido = select.value;
+    try {
+        await preencherResponsaveis(select, "-- Não atribuir responsável --", oficinasDaNovaPane());
+        if ([...select.options].some((o) => o.value === escolhido)) select.value = escolhido;
+    } catch (e) { console.error(e); }
 }
 
 /**
@@ -385,6 +422,8 @@ async function handleCriarPane(e) {
         aeronave_id: aeronaveSelect.value,
         sistema_ata_id: sistema || null,
         descricao: descricao,
+        oficina: oficinasDaNovaPane()[0],
+        em_conjunto_com: oficinasDaNovaPane().slice(1),
         mantenedor_responsavel_id: mantenedorResponsavelSelect.value || undefined
     };
 
@@ -500,6 +539,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (formNovaPane) {
         formNovaPane.addEventListener('submit', handleCriarPane);
+    }
+    document.getElementById('oficinaInput')?.addEventListener('change', mudouOficinaDaPane);
+    document.getElementById('conjuntoCaixas')?.addEventListener('change', atualizarResponsaveisDaNovaPane);
+    if (filterStatus && Oficinas.varias()) {
+        filterStatus.add(new Option("PASSADAS A OUTRA OFICINA", "PASSADAS"));
     }
     if (formEditarPane) {
         formEditarPane.addEventListener('submit', handleSalvarEdicao);

@@ -1,13 +1,14 @@
 # dashboard.ctx
 # module: app/modules/dashboard (router, schemas, service) | no tables | read-only | checked on 2026-12-24
 - GET /dashboard/resumo (ALL) -> DashboardResumo:
-  - panes: total_abertas, total_resolvidas_mes (month in APP_TIMEZONE), panes_criticas (5 oldest open)
-  - vencimentos: ok, vencendo, vencido, prorrogado; counted by vencimentos.service.listar_situacoes, never by the status column
-  - inspecoes_ativas: up to 5 (matricula, tipos, status, data_fim_prevista)
-  - movimentacoes_recentes: 5 latest installs or removals, tipo INSTALACAO | REMOCAO
+  - panes: total_abertas, total_resolvidas_mes (month in APP_TIMEZONE), panes_criticas (5 oldest open), por_oficina {sigla: abertas, resolvidas_mes}; joint pane counts once in the total and in both parts
+  - vencimentos: ok, vencendo, vencido, prorrogado; counted by vencimentos.service.listar_situacoes, never by the status column; por_oficina with the same four
+  - inspecoes_ativas: nearest data_fim_prevista (DPE) first, null last (matricula, tipos, status, data_fim_prevista, oficinas [oficina, situacao PENDENTE | SEM_CARTOES | A_FINALIZAR | FINALIZADA]). MANTENEDOR: up to 7, only parts PENDENTE (optional cards count). roles.FINALIZA_INSPECAO: every active one, no limit. Both: only workshops visible in INSPECOES
+  - movimentacoes_recentes: 5 latest installs or removals, tipo INSTALACAO | REMOCAO, oficina of the PN
   - frota: counters per status + aeronaves (matricula, status)
 - GET /dashboard/frota (ALL) -> one line per aircraft with counters, for the mobile home
+- each card counts only the workshops the person sees in its window (PANES, VENCIMENTOS, INSPECOES, INVENTARIO); fleet status is for all
 - aircraft status: the stored one; active inspection prevails, except over INATIVA
 - page: /dashboard, app/web/templates/dashboard.html, app/web/static/js/dashboard.js. The week and "Efetivo hoje" come from the calendario API
 - tests: tests/unit/test_dashboard.py
-- known: data_fim_prevista has no timezone and no screen uses it (RV-04)
+- known: data_fim_prevista has no timezone (RV-04)

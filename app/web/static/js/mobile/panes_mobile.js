@@ -62,7 +62,7 @@ function montarCardPane(pane) {
             <span class="mobile-pill">${escapeHtml(codigo)} · ABERTA</span>
             <span class="mobile-task-card-meta">${escapeHtml(dataAbertura)}</span>
         </div>
-        <p class="mobile-task-card-title">${escapeHtml(pane.descricao || 'Pane de Linha de Voo')}</p>
+        <p class="mobile-task-card-title">${Oficinas.mostrarNoRegistro('PANES', pane.oficinas) ? Oficinas.etiquetas(pane.oficinas) : ''} ${escapeHtml(pane.descricao || 'Pane de Linha de Voo')}</p>
         <p class="mobile-task-card-meta">${escapeHtml(sistemaTexto)} · relator ${escapeHtml(trigrama)}</p>
     `;
     return card;
@@ -107,6 +107,14 @@ async function inicializarFormNovaPane(form) {
         }
     }
 
+    // Só pergunta a oficina a quem atua em mais de uma.
+    const selectOficina = document.getElementById('pane-nova-oficina');
+    await Oficinas.garantir();
+    Oficinas.preencherSelect(selectOficina, Oficinas.atua(), Oficinas.atua().length > 1 ? 'Escolha a oficina' : undefined);
+    // Escondido, não pode ser obrigatório: o navegador barraria o envio sem dizer nada.
+    selectOficina.required = Oficinas.atua().length > 1;
+    document.getElementById('pane-nova-oficina-campo').hidden = !selectOficina.required;
+
     try {
         const sistemas = await apiFetch('/panes/sistemas');
         if (Array.isArray(sistemas) && selectSistema) {
@@ -147,6 +155,7 @@ async function inicializarFormNovaPane(form) {
                 aeronave_id: aeronaveId,
                 sistema_ata_id: selectSistema && selectSistema.value ? selectSistema.value : null,
                 descricao: descricao || undefined,
+                oficina: selectOficina.value || null,
             };
 
             const pane = await apiFetch('/panes/', { method: 'POST', body: payload });
@@ -207,11 +216,12 @@ async function inicializarPaneDetalhe(paneId) {
 
 async function carregarPaneDetalhe() {
     try {
+        await Oficinas.garantir();
         const pane = await apiFetch(`/panes/${paneIdAtual}`);
         renderizarPaneDetalhe(pane);
     } catch (err) {
         console.error('Erro ao carregar detalhe da pane:', err);
-        showToast('Erro ao carregar a pane.', 'error');
+        if (err.status === 404) mostrarRegistroNaoEncontrado('Pane não encontrada', '/m/', 'Voltar para a frota');
     }
 }
 
@@ -238,6 +248,10 @@ function renderizarPaneDetalhe(pane) {
         const sistema = pane.sistema_ata ? pane.sistema_ata.codigo : 'Sem sistema ATA';
         const relator = pane.criador && pane.criador.trigrama ? pane.criador.trigrama : '—';
         infoEl.textContent = `${sistema} · relator ${relator}`;
+    }
+    const oficinasEl = document.getElementById('pane-detalhe-oficinas');
+    if (oficinasEl) {
+        oficinasEl.innerHTML = Oficinas.mostrarNoRegistro('PANES', pane.oficinas) ? Oficinas.etiquetas(pane.oficinas) : '';
     }
     if (descricaoEl) descricaoEl.textContent = pane.descricao || '';
 
@@ -268,7 +282,7 @@ function renderizarPaneDetalhe(pane) {
     const btnAssumir = document.getElementById('btn-pane-assumir');
     if (btnAssumir) {
         const jaAssumido = (pane.responsaveis || []).some((r) => r.usuario_id === usuarioIdAtual);
-        btnAssumir.hidden = jaAssumido;
+        btnAssumir.hidden = jaAssumido || !pane.pode_atuar;
     }
 
     if (comentariosInput && document.activeElement !== comentariosInput) {
@@ -276,7 +290,17 @@ function renderizarPaneDetalhe(pane) {
     }
 
     const paneAberta = pane.status === 'ABERTA';
-    if (areaConcluir) areaConcluir.hidden = !paneAberta;
+    if (areaConcluir) areaConcluir.hidden = !paneAberta || !pane.pode_atuar;
+    // Quem só consulta a pane não vê botão de alterar.
+    ['btn-pane-tirar-foto', 'btn-pane-comentarios-salvar'].forEach((id) => {
+        const botao = document.getElementById(id);
+        if (botao) botao.hidden = !pane.pode_atuar;
+    });
+    if (comentariosInput) comentariosInput.disabled = !pane.pode_atuar;
+    const quemResolveu = document.getElementById('pane-concluir-oficina');
+    const minhas = pane.oficinas.filter((o) => Oficinas.atua().includes(o));
+    Oficinas.preencherSelect(quemResolveu, minhas, 'Qual oficina resolveu?');
+    quemResolveu.hidden = quemResolveu.disabled = minhas.length < 2;
     if (observacaoConcluida) {
         observacaoConcluida.hidden = paneAberta;
         observacaoConcluida.textContent = pane.observacao_conclusao
@@ -334,7 +358,10 @@ async function handleConcluirPane(ev) {
     try {
         await apiFetch(`/panes/${paneIdAtual}/concluir`, {
             method: 'POST',
-            body: { observacao_conclusao: textarea ? textarea.value.trim() || null : null },
+            body: {
+                observacao_conclusao: textarea ? textarea.value.trim() || null : null,
+                oficina: document.getElementById('pane-concluir-oficina').value || null,
+            },
         });
         showToast('Pane concluída com sucesso!', 'success');
         await carregarPaneDetalhe();

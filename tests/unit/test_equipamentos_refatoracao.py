@@ -42,6 +42,7 @@ from app.modules.vencimentos.models import (
 )
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusItem, StatusVencimento
+from tests.apoio import ELT
 
 
 # ------------------------------------------------------------------ #
@@ -62,7 +63,7 @@ async def _criar_aeronave(db: AsyncSession, matricula: str) -> Aeronave:
 
 
 async def _criar_modelo(db: AsyncSession, pn: str) -> ModeloEquipamento:
-    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO")
+    modelo = ModeloEquipamento(id=uuid.uuid4(), part_number=pn, nome_generico="RADIO", oficina="ELT")
     db.add(modelo)
     await db.flush()
     return modelo
@@ -134,6 +135,7 @@ class TestHerancaDeControles:
             AjusteInventarioCreate(
                 aeronave_id=aeronave.id, slot_id=slot.id, numero_serie_real=f"SN-H2-{prefixo}"
             ),
+            escopo=ELT,
         )
         assert resp.sucesso is True
 
@@ -162,10 +164,10 @@ class TestExcecoesDeDominio:
     @pytest.mark.asyncio
     async def test_pn_duplicado_levanta_conflito_409(self, db: AsyncSession):
         pn = f"PN-DOM-{uuid.uuid4().hex[:6].upper()}"
-        await service.criar_modelo(db, ModeloEquipamentoCreate(part_number=pn, nome_generico="A"))
+        await service.criar_modelo(db, ModeloEquipamentoCreate(part_number=pn, nome_generico="A"), escopo=ELT)
 
         with pytest.raises(domain_exc.ConflitoNegocioError) as exc_info:
-            await service.criar_modelo(db, ModeloEquipamentoCreate(part_number=pn, nome_generico="B"))
+            await service.criar_modelo(db, ModeloEquipamentoCreate(part_number=pn, nome_generico="B"), escopo=ELT)
         assert exc_info.value.status_code == 409
 
     @pytest.mark.asyncio
@@ -193,7 +195,7 @@ class TestExcecoesDeDominio:
     @pytest.mark.asyncio
     async def test_pn_inexistente_levanta_nao_encontrado_404(self, db: AsyncSession):
         with pytest.raises(domain_exc.EntidadeNaoEncontradaError) as exc_info:
-            await service.buscar_modelo(db, uuid.uuid4())
+            await service.buscar_modelo(db, uuid.uuid4(), escopo=ELT)
         assert exc_info.value.status_code == 404
 
     @pytest.mark.asyncio
@@ -257,11 +259,13 @@ class TestTimestampDeRemocao:
             AjusteInventarioCreate(
                 aeronave_id=aeronave.id, slot_id=slot.id, numero_serie_real=f"SN-T-{prefixo}"
             ),
+            escopo=ELT,
         )
         # S/N vazio = remoção
         await service.ajustar_inventario_item(
             db,
             AjusteInventarioCreate(aeronave_id=aeronave.id, slot_id=slot.id, numero_serie_real=""),
+            escopo=ELT,
         )
         await db.flush()
 
@@ -294,7 +298,7 @@ class TestTimestampDeRemocao:
         db.add(instalacao)
         await db.flush()
 
-        await service.remover_item(db, instalacao.id, date.today())
+        await service.remover_item(db, instalacao.id, date.today(), escopo=ELT)
         await db.refresh(instalacao)
         removido_em_original = instalacao.removido_em
         assert removido_em_original is not None
@@ -323,6 +327,7 @@ class TestTimestampDeRemocao:
                 AjusteInventarioCreate(
                     aeronave_id=aeronave.id, slot_id=slot.id, numero_serie_real=numero_serie
                 ),
+                escopo=ELT,
             )
         await db.flush()
 
@@ -343,13 +348,13 @@ class TestPaginacao:
         for i in range(3):
             await _criar_modelo(db, f"PN-PAG-{prefixo}-{i}")
 
-        pagina = await service.listar_modelos(db, limit=2)
+        pagina = await service.listar_modelos(db, limit=2, escopo=ELT)
         assert len(pagina) == 2
 
-        todos = await service.listar_modelos(db)
+        todos = await service.listar_modelos(db, escopo=ELT)
         assert len(todos) >= 3  # sem limit, catálogo completo
 
-        segunda_pagina = await service.listar_modelos(db, limit=2, offset=2)
+        segunda_pagina = await service.listar_modelos(db, limit=2, offset=2, escopo=ELT)
         assert [m.id for m in segunda_pagina] != [m.id for m in pagina]
 
     @pytest.mark.asyncio
@@ -361,13 +366,13 @@ class TestPaginacao:
                 db, ItemEquipamentoCreate(modelo_id=modelo.id, numero_serie=f"SN-{prefixo}-{i}")
             )
 
-        assert len(await service.listar_itens(db, modelo.id, limit=2)) == 2
-        assert len(await service.listar_itens(db, modelo.id)) == 3
+        assert len(await service.listar_itens(db, ELT, modelo.id, limit=2)) == 2
+        assert len(await service.listar_itens(db, ELT, modelo.id)) == 3
 
     @pytest.mark.asyncio
     async def test_limit_acima_do_teto_e_truncado(self, db: AsyncSession):
         """O teto protege o banco mesmo se o chamador pedir mais."""
-        pagina = await service.listar_modelos(db, limit=10_000)
+        pagina = await service.listar_modelos(db, limit=10_000, escopo=ELT)
         assert len(pagina) <= service.LIMITE_MAXIMO_LISTAGEM
 
 
@@ -426,6 +431,7 @@ class TestExportInventario:
             AjusteInventarioCreate(
                 aeronave_id=aeronave.id, slot_id=slot.id, numero_serie_real=f"SN-X-{prefixo}"
             ),
+            escopo=ELT,
         )
         await db.flush()
 

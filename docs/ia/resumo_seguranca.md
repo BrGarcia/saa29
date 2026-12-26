@@ -37,12 +37,11 @@ files_of_interest:
 - app/bootstrap/dependencies.py, app/bootstrap/main.py, app/bootstrap/config/__init__.py
 - app/shared/middleware/csrf.py, security.py
 - app/shared/core/file_validators.py, storage.py, limiter.py
-- app/modules/manuais/atualizacao.py, origem.py, trava.py
+- app/modules/manuais/atualizacao.py, origem.py; app/shared/core/trava.py
 
 open_issues:
 - LC-106: closed for the keys; git history cleanup only before the final launch
-- LC-05, RV-01: R2 restore may replace newer data; do not run restore nor start by Docker
-- LC-17, LC-18, LC-19: before any hosting
+- LC-05, LC-17, LC-18, LC-19: fixed in code, still to be checked on a real server (docs/backlog/oficinas/ROTEIRO_SERVIDOR.md)
 - LC-09: mobile photo preview uses blob: (postponed)
 - details: docs/backlog/achados_leitura_completa_2026-12.md, docs/backlog/revisao_dos_achados_2026-12-23.md
 

@@ -5,15 +5,17 @@
 - Auth: Authorization: Bearer, or cookie saa29_token
 - CSRF: every POST, PUT, PATCH and DELETE needs cookie fastapi-csrf-token + header X-CSRF-Token, also with Bearer and on login, refresh and logout -> 403 without it
 - /auth: login, refresh, logout (PUBLIC; logout works with an expired session, 204); me, usuarios GET, PUT usuarios/senha (own password) (ALL); usuarios POST, PUT, DELETE, restaurar, senha of others (ADM)
-- /aeronaves: GET (ALL); POST, PUT (ADM); PATCH /{id}/status, POST /{id}/toggle-status (EA)
-- /panes: sistemas, list, create, detail, export, PUT, concluir, anexos (POST, GET, download), responsaveis (POST; there is no removal route) (ALL); PUT of descricao or sistema_ata_id (EIA); DELETE anexo, DELETE pane, restaurar (EA)
+- /oficinas: GET active ones (ALL; ?todas=true ADM), PUT /{sigla} {ativa} (ADM)
+- Workshop access (ADR-007): record of another workshop -> 404 like a missing one; read-only -> 403 on write; lists accept repeatable ?oficina= (none = all; apiFetch sends the pills marked in the top bar on every GET, only in pages that show them)
+- /aeronaves: GET, horas, {id}/horas (ALL); POST horas (EA); POST, PUT (ADM); PATCH /{id}/status, POST /{id}/toggle-status (EA)
+- /panes: sistemas, list, create, detail, export, PUT, concluir, anexos (POST, GET, download), responsaveis (POST; there is no removal route) (ALL); PUT of descricao or sistema_ata_id (EIA); DELETE anexo, DELETE pane, restaurar (EA); POST /{id}/oficinas {oficinas, motivo} (EIA); ?passadas=true
 - /equipamentos:
   - PN /, slots/, itens/: GET (ALL); write, slots remover|inativar|reativar|ocupacao, itens excluir, auditoria (ADM)
   - itens/{id}/instalar, instalacoes/{id}/remover, inventario/ajuste (MEA)
   - inventario/{aeronave_id}, historico, export, conferencia-siloms (read-only) (ALL)
   - inventario/upload-xlsx/preview, process (EA)
 - /vencimentos: tipos-controle, regras, itens/{id}, {id}/historico, matriz GET (ALL); tipos-controle and regras write (ADM); {id}/executar PATCH (MEA); {id}/prorrogar POST, DELETE (EIA)
-- /inspecoes: list, detail, tarefas, export, {id}/pdf, {id}/checklist, PUT tarefas/{id}, POST {id}/tarefas (ALL); create, PUT, concluir, cancelar (EIA); tipos, tarefas-catalogo, tarefas-template, reordenar write (EA)
+- /inspecoes: list, detail, tarefas, export, {id}/pdf, {id}/checklist, PUT tarefas/{id}, POST {id}/tarefas (ALL); create, PUT, {id}/oficinas, {id}/finalizar (per workshop, last one closes), cancelar (EIA); pdf and checklist take ?oficina=; tipos, tarefas-catalogo, tarefas-template, reordenar write (EA)
 - /dashboard: resumo, frota (ALL)
 - /api/v1/calendario: eventos (ALL; PUT, DELETE = owner or EA), indisponiveis (ALL); tipos GET (ALL), write (ADM)
 - /api/v1/encarregado: pendentes (ALL); ciencia, ciencia/lote, ciencia/lote/desfazer, DELETE ciencia/{id} (EA)

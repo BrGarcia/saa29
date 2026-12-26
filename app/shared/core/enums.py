@@ -55,6 +55,19 @@ class TipoPapel(str, enum.Enum):
     ADMINISTRADOR = "ADMINISTRADOR"
 
 
+class Janela(str, enum.Enum):
+    """
+    Janela que o Administrador pode liberar para consulta em outra oficina
+    (ADR-007). Frota, Efetivo, Calendário, manuais e publicações são de todos.
+    """
+    PANES = "PANES"
+    INSPECOES = "INSPECOES"
+    INVENTARIO = "INVENTARIO"
+    VENCIMENTOS = "VENCIMENTOS"
+    PEDIDOS = "PEDIDOS"
+    CIENCIA = "CIENCIA"
+
+
 class StatusAeronave(str, enum.Enum):
     """Status operacional de uma aeronave."""
     DISPONIVEL = "DISPONIVEL"

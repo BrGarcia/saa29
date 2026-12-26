@@ -5,16 +5,18 @@ Camada de serviço para a inteligência temporal de manutenções e vencimentos.
 
 import logging
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from dateutil.relativedelta import relativedelta
 from sqlalchemy import select, and_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import contains_eager, selectinload
 
 from app.modules.aeronaves.models import Aeronave
 from app.modules.equipamentos.models import ModeloEquipamento, ItemEquipamento, Instalacao, SlotInventario
+from app.modules.equipamentos.oficina import modelos_de
 from app.modules.vencimentos.models import (
     TipoControle,
     EquipamentoControle,
@@ -27,20 +29,23 @@ from app.modules.vencimentos.schemas import (
     ProrrogacaoVencimentoCreate,
 )
 from app.shared.core import exceptions as domain_exc
-from app.shared.core.enums import StatusVencimento, StatusAeronave
+from app.shared.core.enums import Janela, StatusVencimento, StatusAeronave
+from app.shared.core.escopo import Escopo
 from app.shared.core.tempo import hoje_local
 
 logger = logging.getLogger(__name__)
 
 
-# Antecedência do aviso "a vencer". A prorrogação costuma ser de 30 dias; uma
-# semana é o prazo para pedir outra (decisão do responsável, LC-02).
-DIAS_AVISO_VENCIMENTO = 30
+# Antecedência do aviso "a vencer". A do controle vem de `TipoControle.dias_aviso`. A
+# prorrogação costuma ser de 30 dias; uma semana é o prazo para pedir outra (decisão
+# do responsável, LC-02).
 DIAS_AVISO_PRORROGACAO = 7
+
+NAO_ENCONTRADO = "Vencimento não encontrado."
 
 
 def calcular_status_vencimento(
-    data_vencimento: date | None, hoje: date | None = None, *, prorrogado_ate: date | None = None
+    data_vencimento: date | None, hoje: date | None = None, *, dias_aviso: int, prorrogado_ate: date | None = None
 ) -> str:
     """Deriva o status do controle a partir das datas.
 
@@ -50,6 +55,7 @@ def calcular_status_vencimento(
     confiar no valor gravado.
 
     Args:
+        dias_aviso: Antecedência do tipo de controle, em dias.
         prorrogado_ate: Prazo da prorrogação ativa, que substitui o original.
     """
     if hoje is None:
@@ -64,7 +70,7 @@ def calcular_status_vencimento(
         return StatusVencimento.VENCIDO.value
     if data_vencimento < hoje:
         return StatusVencimento.VENCIDO.value
-    if (data_vencimento - hoje).days <= DIAS_AVISO_VENCIMENTO:
+    if (data_vencimento - hoje).days <= dias_aviso:
         return StatusVencimento.VENCENDO.value
     return StatusVencimento.OK.value
 
@@ -84,21 +90,24 @@ class SituacaoVencimento:
     prazo: date | None
     prorrogado: bool
     status: str
+    oficina: str
 
 
-async def listar_situacoes(db: AsyncSession) -> list[SituacaoVencimento]:
-    """Situação de todos os controles instalados, com o mesmo recorte da matriz:
+async def listar_situacoes(db: AsyncSession, oficinas: Iterable[str]) -> list[SituacaoVencimento]:
+    """Situação dos controles instalados das oficinas, com o mesmo recorte da matriz:
     aeronaves não inativas, posições ativas e os controles que o P/N da posição
     exige. Controle exigido que o item não tem conta como vencido.
     """
-    linhas = await db.execute(
+    consulta = (
         select(
             Aeronave.id, Aeronave.matricula, SlotInventario.nome_posicao, TipoControle.nome,
+            TipoControle.dias_aviso, ModeloEquipamento.oficina,
             ControleVencimento.data_vencimento, ProrrogacaoVencimento.data_nova_vencimento,
         )
         .select_from(Instalacao)
         .join(Aeronave, Aeronave.id == Instalacao.aeronave_id)
         .join(SlotInventario, SlotInventario.id == Instalacao.slot_id)
+        .join(ModeloEquipamento, ModeloEquipamento.id == SlotInventario.modelo_id)
         .join(EquipamentoControle, EquipamentoControle.modelo_id == SlotInventario.modelo_id)
         .join(TipoControle, TipoControle.id == EquipamentoControle.tipo_controle_id)
         .outerjoin(ControleVencimento, and_(
@@ -113,6 +122,7 @@ async def listar_situacoes(db: AsyncSession) -> list[SituacaoVencimento]:
             Instalacao.data_remocao.is_(None),
             SlotInventario.ativo.is_(True),
             Aeronave.status != StatusAeronave.INATIVA,
+            ModeloEquipamento.oficina.in_(tuple(oficinas)),
         )
         .order_by(Aeronave.matricula, SlotInventario.nome_posicao, TipoControle.nome)
     )
@@ -122,9 +132,13 @@ async def listar_situacoes(db: AsyncSession) -> list[SituacaoVencimento]:
             aeronave_id=aeronave_id, matricula=matricula, posicao=posicao, controle=controle,
             prazo=prorrogado_ate or data_vencimento,
             prorrogado=prorrogado_ate is not None,
-            status=calcular_status_vencimento(data_vencimento, hoje, prorrogado_ate=prorrogado_ate),
+            status=calcular_status_vencimento(
+                data_vencimento, hoje, dias_aviso=dias_aviso, prorrogado_ate=prorrogado_ate
+            ),
+            oficina=oficina,
         )
-        for aeronave_id, matricula, posicao, controle, data_vencimento, prorrogado_ate in linhas
+        for aeronave_id, matricula, posicao, controle, dias_aviso, oficina, data_vencimento, prorrogado_ate
+        in await db.execute(consulta)
     ]
 
 
@@ -136,7 +150,7 @@ async def criar_tipo_controle(db: AsyncSession, dados: TipoControleCreate) -> Ti
     existing = await db.execute(select(TipoControle).where(TipoControle.nome == dados.nome))
     if existing.scalar_one_or_none():
         raise domain_exc.ConflitoNegocioError(f"Tipo de controle '{dados.nome}' já existe.")
-    tipo = TipoControle(nome=dados.nome, descricao=dados.descricao)
+    tipo = TipoControle(nome=dados.nome, descricao=dados.descricao, dias_aviso=dados.dias_aviso)
     try:
         # SAVEPOINT: em caso de criação concorrente com o mesmo nome, desfaz
         # apenas este insert e mantém a transação da requisição utilizável.
@@ -163,6 +177,8 @@ async def atualizar_tipo_controle(db: AsyncSession, tipo_id: uuid.UUID, dados: T
         tipo.nome = novo_nome
     if dados.descricao is not None:
         tipo.descricao = dados.descricao
+    if dados.dias_aviso is not None:
+        tipo.dias_aviso = dados.dias_aviso
     try:
         async with db.begin_nested():
             await db.flush()
@@ -295,13 +311,14 @@ async def criar_controles_para_item(
     return len(tipos_controle)
 
 
-async def listar_equipamento_controles(db: AsyncSession) -> list[EquipamentoControle]:
+async def listar_equipamento_controles(db: AsyncSession, escopo: Escopo) -> list[EquipamentoControle]:
     result = await db.execute(
         select(EquipamentoControle)
-        .options(
-            selectinload(EquipamentoControle.modelo),
-            selectinload(EquipamentoControle.tipo_controle)
-        )
+        .join(EquipamentoControle.modelo)
+        .join(EquipamentoControle.tipo_controle)
+        .where(ModeloEquipamento.oficina.in_(escopo.visiveis(Janela.VENCIMENTOS)))
+        .options(contains_eager(EquipamentoControle.modelo), contains_eager(EquipamentoControle.tipo_controle))
+        .order_by(ModeloEquipamento.part_number, TipoControle.nome)
     )
     return list(result.scalars().all())
 
@@ -342,6 +359,27 @@ async def remover_controle_de_equipamento(
     await db.delete(assoc)
     await db.flush()
 
+async def _abrir_para_alterar(db: AsyncSession, vencimento_id: uuid.UUID, escopo: Escopo) -> ControleVencimento:
+    """Controle com item, P/N e tipo. A oficina é a do P/N.
+
+    Raises:
+        EntidadeNaoEncontradaError: controle inexistente ou de oficina que a pessoa não vê.
+        PermissaoNegadaError: a pessoa só consulta a oficina do controle.
+    """
+    vencimento = await db.scalar(
+        select(ControleVencimento)
+        .where(ControleVencimento.id == vencimento_id)
+        .options(
+            selectinload(ControleVencimento.item).selectinload(ItemEquipamento.modelo),
+            selectinload(ControleVencimento.tipo_controle),
+        )
+    )
+    escopo.exigir_atuacao(
+        Janela.VENCIMENTOS, [vencimento and vencimento.item.modelo.oficina], NAO_ENCONTRADO
+    )
+    return vencimento
+
+
 async def _desativar_prorrogacoes_ativas(db: AsyncSession, vencimento: ControleVencimento) -> None:
     """Desativa toda prorrogação ativa do controle e sincroniza o cache da sessão.
 
@@ -362,7 +400,7 @@ async def _desativar_prorrogacoes_ativas(db: AsyncSession, vencimento: ControleV
     db.expire(vencimento, ["prorrogacoes"])
 
 async def registrar_execucao(
-    db: AsyncSession, vencimento_id: uuid.UUID, data_exec: date, usuario_id: uuid.UUID,
+    db: AsyncSession, vencimento_id: uuid.UUID, data_exec: date, usuario_id: uuid.UUID, escopo: Escopo,
     observacao: str | None = None, *, confirmar_retroativa: bool = False,
 ) -> ControleVencimento:
     """Dá baixa no controle e recalcula o vencimento a partir da data informada.
@@ -371,14 +409,7 @@ async def registrar_execucao(
     motivo em `observacao` (LC-111): o prazo da bateria do ELT, por exemplo,
     conta da fabricação, e não da instalação.
     """
-    result = await db.execute(
-        select(ControleVencimento)
-        .where(ControleVencimento.id == vencimento_id)
-        .options(selectinload(ControleVencimento.item))
-    )
-    vencimento = result.scalar_one_or_none()
-    if not vencimento:
-        raise domain_exc.EntidadeNaoEncontradaError("Vencimento não encontrado.")
+    vencimento = await _abrir_para_alterar(db, vencimento_id, escopo)
 
     if vencimento.data_ultima_exec and data_exec < vencimento.data_ultima_exec:
         if not (confirmar_retroativa and observacao):
@@ -414,7 +445,9 @@ async def registrar_execucao(
     # Status exibido na leitura é sempre derivado por calcular_status_vencimento
     # (matriz, listagem por item); a coluna persistida é só o último valor
     # conhecido no momento desta execução.
-    vencimento.status = calcular_status_vencimento(nova_data_vencimento)
+    vencimento.status = calcular_status_vencimento(
+        nova_data_vencimento, dias_aviso=vencimento.tipo_controle.dias_aviso
+    )
 
     # Registro imutável da execução (achado adicional de achados_vencimentos.md:
     # sem isto, cada execução sobrescreve a anterior sem deixar rastro de quem
@@ -432,18 +465,35 @@ async def registrar_execucao(
     await db.flush()
     return vencimento
 
-async def listar_historico_execucao(db: AsyncSession, vencimento_id: uuid.UUID) -> list[ExecucaoVencimentoHistorico]:
+def _controles_permitidos(escopo: Escopo):
+    """Subconsulta com os controles que a pessoa pode ver, com o seletor em qualquer posição."""
+    return (
+        select(ControleVencimento.id)
+        .join(ItemEquipamento, ItemEquipamento.id == ControleVencimento.item_id)
+        .where(ItemEquipamento.modelo_id.in_(modelos_de(escopo.permitidas(Janela.VENCIMENTOS))))
+    )
+
+async def listar_historico_execucao(
+    db: AsyncSession, vencimento_id: uuid.UUID, escopo: Escopo
+) -> list[ExecucaoVencimentoHistorico]:
+    """Execuções do controle. Controle de outra oficina responde como o que não existe: lista vazia."""
     result = await db.execute(
         select(ExecucaoVencimentoHistorico)
-        .where(ExecucaoVencimentoHistorico.controle_id == vencimento_id)
+        .where(
+            ExecucaoVencimentoHistorico.controle_id == vencimento_id,
+            ExecucaoVencimentoHistorico.controle_id.in_(_controles_permitidos(escopo)),
+        )
         .order_by(ExecucaoVencimentoHistorico.registrado_em.desc())
     )
     return list(result.scalars().all())
 
-async def listar_vencimentos_por_item(db: AsyncSession, item_id: uuid.UUID) -> list[ControleVencimento]:
+async def listar_vencimentos_por_item(
+    db: AsyncSession, item_id: uuid.UUID, escopo: Escopo
+) -> list[ControleVencimento]:
+    """Controles do item. Item de outra oficina responde como o que não existe: lista vazia."""
     result = await db.execute(
         select(ControleVencimento)
-        .where(ControleVencimento.item_id == item_id)
+        .where(ControleVencimento.item_id == item_id, ControleVencimento.id.in_(_controles_permitidos(escopo)))
         .options(
             selectinload(ControleVencimento.tipo_controle),
             selectinload(ControleVencimento.prorrogacoes),
@@ -451,10 +501,14 @@ async def listar_vencimentos_por_item(db: AsyncSession, item_id: uuid.UUID) -> l
     )
     return list(result.scalars().all())
 
-async def montar_matriz_vencimentos(db: AsyncSession, aeronave_id: uuid.UUID | None = None) -> dict:
+async def montar_matriz_vencimentos(
+    db: AsyncSession, escopo: Escopo, aeronave_id: uuid.UUID | None = None
+) -> dict:
+    """Matriz das oficinas que a pessoa vê, incluindo a situação de cada aeronave."""
     res_modelos = await db.execute(
         select(ModeloEquipamento)
         .join(EquipamentoControle, EquipamentoControle.modelo_id == ModeloEquipamento.id)
+        .where(ModeloEquipamento.oficina.in_(escopo.visiveis(Janela.VENCIMENTOS)))
         .options(
             selectinload(ModeloEquipamento.controles_template)
             .selectinload(EquipamentoControle.tipo_controle)
@@ -572,7 +626,8 @@ async def montar_matriz_vencimentos(db: AsyncSession, aeronave_id: uuid.UUID | N
                     status_final = "DESINSTALADO"
                 else:
                     status_final = calcular_status_vencimento(
-                        venc.data_vencimento if venc else None, hoje, prorrogado_ate=data_nova
+                        venc.data_vencimento if venc else None, hoje,
+                        dias_aviso=ctrl.tipo_controle.dias_aviso, prorrogado_ate=data_nova,
                     )
 
                 if status_final == "VENCIDO":
@@ -600,6 +655,7 @@ async def montar_matriz_vencimentos(db: AsyncSession, aeronave_id: uuid.UUID | N
                 "nome_posicao": slot.nome_posicao,
                 "sistema": modelo.nome_generico,
                 "part_number": modelo.part_number,
+                "oficina": modelo.oficina,
                 "numero_serie": item.numero_serie if item else None,
                 "controles": controles_out,
             })
@@ -627,14 +683,13 @@ async def prorrogar_vencimento(
     db: AsyncSession, 
     vencimento_id: uuid.UUID, 
     dados_prorrogacao: ProrrogacaoVencimentoCreate,
+    escopo: Escopo,
     usuario_id: uuid.UUID | None = None
 ) -> ProrrogacaoVencimento:
     """Concede dias a mais sobre o prazo que está valendo: o da prorrogação ativa
     ou, sem ela, o vencimento original. Sem nenhum dos dois, conta da concessão.
     """
-    vencimento = await db.get(ControleVencimento, vencimento_id)
-    if not vencimento:
-        raise domain_exc.EntidadeNaoEncontradaError("Vencimento não encontrado.")
+    vencimento = await _abrir_para_alterar(db, vencimento_id, escopo)
 
     prazo_atual = await db.scalar(
         select(ProrrogacaoVencimento.data_nova_vencimento).where(
@@ -678,16 +733,14 @@ async def prorrogar_vencimento(
     await db.refresh(nova_prorrogacao)
     return nova_prorrogacao
 
-async def cancelar_prorrogacao(db: AsyncSession, vencimento_id: uuid.UUID) -> date | None:
+async def cancelar_prorrogacao(db: AsyncSession, vencimento_id: uuid.UUID, escopo: Escopo) -> date | None:
     """Cancela a prorrogação ativa. Se ela foi somada a outra, a anterior volta a valer.
 
     Returns:
         O prazo da prorrogação que voltou a valer, ou `None` se vale o
         vencimento original.
     """
-    vencimento = await db.get(ControleVencimento, vencimento_id)
-    if not vencimento:
-        raise domain_exc.EntidadeNaoEncontradaError("Vencimento não encontrado.")
+    vencimento = await _abrir_para_alterar(db, vencimento_id, escopo)
 
     prorrogacoes = list(await db.scalars(
         select(ProrrogacaoVencimento)

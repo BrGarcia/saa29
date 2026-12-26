@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.aeronaves.models import Aeronave
 from app.modules.equipamentos import service as equip_service
-from app.modules.equipamentos.models import SlotInventario
+from app.modules.equipamentos.models import ModeloEquipamento, SlotInventario
 from app.modules.equipamentos.part_number import pn_equivalente
 from app.modules.equipamentos.schemas import (
     ConferenciaSilomsItem,
@@ -32,6 +32,7 @@ from app.modules.equipamentos.xlsx_service import (
     validar_tamanho_descompactado,
 )
 from app.shared.core import exceptions as domain_exc
+from app.shared.core.escopo import Escopo
 
 logger = logging.getLogger(__name__)
 
@@ -80,13 +81,12 @@ def _pista_nao_localizado(
 
 def _comparar_linha(
     linha: InventarioItemOut,
-    posicao_xlsx: str,
+    chave: ChavePlanilha,
     planilha: dict[ChavePlanilha, str | None],
     chaves_saa29: set[ChavePlanilha],
     sobras: list[ChavePlanilha],
 ) -> ConferenciaSilomsItem:
     """Classifica uma posição do inventário. Função pura (sem I/O)."""
-    chave = (linha.part_number.strip().upper(), posicao_xlsx)
     sn_saa29 = (linha.numero_serie or "").strip().upper() or None
     na_planilha = localizar_na_planilha(chave, planilha, chaves_saa29)
     sn_siloms = None
@@ -120,6 +120,7 @@ def _comparar_linha(
         sistema=linha.sistema,
         nome_posicao=linha.nome_posicao,
         part_number=linha.part_number,
+        oficina=linha.oficina,
         sn_saa29=sn_saa29,
         sn_siloms=sn_siloms,
         resultado=resultado,
@@ -132,22 +133,29 @@ async def conferir_com_siloms(
     aeronave_id: uuid.UUID,
     conteudo: bytes,
     conferido_por: str,
+    escopo: Escopo,
 ) -> ConferenciaSilomsOut:
     """Compara o inventário da aeronave com a planilha, sem gravar nada.
+
+    A planilha traz a aeronave inteira. Cada um confere só as posições das oficinas
+    que vê, mas as chaves são as de todas: sem isso, a linha de uma oficina viraria
+    pista errada para a posição da outra.
 
     Raises:
         EntidadeNaoEncontradaError: aeronave inexistente.
         SAA29BaseException (422): arquivo ilegível ou sem nenhum equipamento.
     """
-    inventario = await equip_service.listar_inventario_aeronave(db, aeronave_id)
+    inventario = await equip_service.listar_inventario_aeronave(db, aeronave_id, escopo)
     matricula = (
         await db.execute(select(Aeronave.matricula).where(Aeronave.id == aeronave_id))
     ).scalar_one()
-    posicoes = {
-        slot_id: (posicao or "").strip().upper()
-        for slot_id, posicao in (
-            await db.execute(select(SlotInventario.id, SlotInventario.posicao_xlsx))
-        ).all()
+    chaves = {
+        slot_id: (pn.strip().upper(), (posicao or "").strip().upper())
+        for slot_id, pn, posicao in await db.execute(
+            select(SlotInventario.id, ModeloEquipamento.part_number, SlotInventario.posicao_xlsx)
+            .join(ModeloEquipamento, SlotInventario.modelo_id == ModeloEquipamento.id)
+            .where(SlotInventario.ativo.is_(True))
+        )
     }
 
     try:
@@ -165,9 +173,9 @@ async def conferir_com_siloms(
             status_code=422,
         )
 
-    chaves_saa29 = {(linha.part_number.strip().upper(), posicoes[linha.slot_id]) for linha in inventario}
+    chaves_saa29 = set(chaves.values())
     sobras = [chave for chave in planilha if chave not in chaves_saa29]
-    itens = [_comparar_linha(linha, posicoes[linha.slot_id], planilha, chaves_saa29, sobras) for linha in inventario]
+    itens = [_comparar_linha(linha, chaves[linha.slot_id], planilha, chaves_saa29, sobras) for linha in inventario]
     totais = Counter(item.resultado for item in itens)
 
     return ConferenciaSilomsOut(

@@ -18,6 +18,8 @@ A documentação do SAA29 é organizada em camadas para facilitar a consulta por
 docs/
 ├── README.md                 # 📍 [VOCÊ ESTÁ AQUI] Índice da documentação
 ├── ROADMAP.md                # 🗺️ Versões e planejamento
+├── plano_oficinas_bet_bei.md # Decisões das duas oficinas (ELT e ELE)
+├── modelos_carga/            # Planilhas modelo para a entrada da Elétrica (fora do Git)
 ├── MIGRACAO_NODEJS_ESPECIFICACAO.md # Proposta descartada em 12/2026
 ├── relatorio_seguranca.md    # Auditoria de segurança de 08/2026
 │
@@ -31,6 +33,7 @@ docs/
 ├── backlog/                  # 📋 Trabalho aberto
 │   ├── achados_leitura_completa_2026-12.md  # ⚠️ Defeitos conhecidos (LC-01 a LC-118; restam 9)
 │   ├── revisao_dos_achados_2026-12-23.md    # Conferência das correções e pontos novos (RV)
+│   ├── oficinas/             # 🔧 Duas oficinas: roadmap por módulo e pendências
 │   ├── correcoes/            # Plano e situação das correções, por etapa
 │   ├── modulo_publicacoes/   # Manuais e publicações: plano da troca (14) e histórico do módulo antigo
 │   ├── modulo_display/       # Tela para TV e tablet (proposta)

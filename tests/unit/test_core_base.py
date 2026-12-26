@@ -195,7 +195,7 @@ async def test_token_invalido_recebe_401_e_nao_500(client, gerar):
 async def test_anexo_e_gravado_antes_de_processar_a_imagem(client, db, usuario_e_token, monkeypatch):
     from app.modules.aeronaves.models import Aeronave
     from app.modules.panes import service as panes_service
-    from app.modules.panes.models import Pane
+    from tests.apoio import nova_pane
 
     sufixo = uuid.uuid4().hex[:6]
     aeronave = Aeronave(
@@ -204,7 +204,7 @@ async def test_anexo_e_gravado_antes_de_processar_a_imagem(client, db, usuario_e
     )
     db.add(aeronave)
     await db.flush()
-    pane = Pane(
+    pane = nova_pane(
         aeronave_id=aeronave.id, descricao="Teste", criado_por_id=usuario_e_token["usuario"].id,
     )
     db.add(pane)

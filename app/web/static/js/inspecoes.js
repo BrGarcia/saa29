@@ -16,6 +16,7 @@
  * @property {string} [aberto_por_trigrama]
  * @property {{ matricula: string }} [aeronave]
  * @property {{ codigo: string }[]} tipos_aplicados
+ * @property {ParteDaInspecao[]} partes
  */
 
 /** Estado da paginação (LC-37). */
@@ -36,6 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Recalcular DPE ao mudar tipos ou data de início
     document.getElementById('novaInspecaoTipos')?.addEventListener('change', recalcularDPE);
     document.getElementById('novaInspecaoDataInicio')?.addEventListener('change', recalcularDPE);
+    document.getElementById('novaInspecaoOficinas')?.addEventListener('change', recalcularDPE);
 });
 
 /**
@@ -82,7 +84,7 @@ async function carregarFiltros() {
                     + (t.total_tarefas === 0 ? ' · sem tarefas' : '');
                 opt.dataset.duracao = String(t.duracao_dias || 0);
                 opt.dataset.codigo = t.codigo;
-                opt.dataset.tarefas = String(t.total_tarefas);
+                opt.dataset.tarefas = JSON.stringify(t.tarefas_por_oficina);
                 selectTipos.appendChild(opt);
             });
         }
@@ -177,14 +179,17 @@ async function carregarInspecoes() {
                     </div>
                 </div>
 
+                ${Oficinas.varias() ? `<div class="partes-oficinas">${etiquetasDasPartes(i.partes)}</div>` : ''}
+
                 <div style="margin-top: auto;">
+                    ${Oficinas.varias() && !i.total_tarefas ? '<div class="pendencia-outra">Sem cartões abertos</div>' : `
                     <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem; font-weight: 500;">
                         <span>Progresso</span>
                         <span>${i.tarefas_concluidas || 0}/${i.total_tarefas || 0} (${pct}%)</span>
                     </div>
                     <div style="width: 100%; height: 6px; background: var(--border-color); border-radius: 3px; overflow: hidden;">
                         <div style="width: ${pct}%; height: 100%; background: ${pct === 100 ? 'var(--status-ok)' : 'var(--primary-color)'}; transition: width 0.3s ease;"></div>
-                    </div>
+                    </div>`}
                 </div>
             `;
             container.appendChild(card);
@@ -229,6 +234,12 @@ function openModalNovaInspecao() {
     const obsInput = document.querySelector('#novaInspecaoObs');
     if (obsInput) obsInput.value = '';
 
+    // Todas marcadas: a aeronave só sai da inspeção quando cada uma finalizar a sua parte.
+    const caixas = /** @type {HTMLElement} */ (document.getElementById('novaInspecaoOficinas'));
+    const siglas = Oficinas.ativas().map((o) => o.sigla);
+    Oficinas.preencherCaixas(caixas, siglas, siglas);
+    /** @type {HTMLElement} */ (caixas.closest('fieldset')).hidden = !Oficinas.varias();
+
     // Preencher data de início com hoje
     // @ts-ignore
     const hoje = hojeLocalIso();
@@ -251,6 +262,27 @@ function closeModalNovaInspecao() {
     if (modal) modal.style.display = 'none';
 }
 
+/** @returns {string[]} Oficinas da inspeção nova; vazia com uma só ativa, e o servidor usa a única. */
+function oficinasDaNovaInspecao() {
+    const caixas = document.getElementById('novaInspecaoOficinas');
+    return Oficinas.varias() && caixas ? Oficinas.caixasMarcadas(caixas) : [];
+}
+
+/**
+ * Tipos escolhidos que não têm tarefas cadastradas, por oficina. Só entram as oficinas
+ * que a pessoa vê: das outras, o servidor não diz nada.
+ * @param {HTMLOptionElement[]} tipos
+ * @returns {string}
+ */
+function tiposSemTarefas(tipos) {
+    const semTarefas = (/** @type {string} */ sigla) => tipos
+        .filter((o) => !JSON.parse(o.dataset.tarefas || '{}')[sigla]).map((o) => o.dataset.codigo).join(', ');
+    const vistas = Oficinas.visiveis('INSPECOES').map((o) => o.sigla);
+    if (!Oficinas.varias()) return semTarefas(vistas[0]);
+    return oficinasDaNovaInspecao().filter((s) => vistas.includes(s) && semTarefas(s))
+        .map((s) => `${s} (${semTarefas(s)})`).join(', ');
+}
+
 /**
  * Sugere a DPE pela maior duração dos tipos escolhidos e avisa quando falta
  * a duração (LC-66) ou as tarefas (LC-62). Nenhum aviso impede a abertura.
@@ -271,9 +303,9 @@ function recalcularDPE() {
 
     const selectedOptions = Array.from(selectTipos.selectedOptions);
 
-    const semTarefas = selectedOptions.filter(o => o.dataset.tarefas === '0').map(o => o.dataset.codigo);
-    avisoTarefas.hidden = semTarefas.length === 0;
-    avisoTarefas.textContent = `Sem tarefas cadastradas: ${semTarefas.join(', ')}. `
+    const semTarefas = tiposSemTarefas(selectedOptions);
+    avisoTarefas.hidden = !semTarefas;
+    avisoTarefas.textContent = `Sem tarefas cadastradas: ${semTarefas}. `
         + 'Você pode abrir a inspeção assim mesmo e adicionar as tarefas depois.';
 
     avisoDpe.textContent = 'Preenchido automaticamente (pode ser alterado)';
@@ -340,12 +372,19 @@ async function salvarNovaInspecao(e) {
         if (btn) btn.disabled = false;
         return;
     }
+    const oficinas = oficinasDaNovaInspecao();
+    if (Oficinas.varias() && !oficinas.length) {
+        // @ts-ignore
+        showToast("Marque pelo menos uma oficina.", "error");
+        if (btn) btn.disabled = false;
+        return;
+    }
 
     try {
         // @ts-ignore
         const resp = await apiFetch('/inspecoes/', {
             method: 'POST',
-            body: { aeronave_id, tipos_inspecao_ids, observacoes, data_inicio, data_fim_prevista }
+            body: { aeronave_id, tipos_inspecao_ids, oficinas, observacoes, data_inicio, data_fim_prevista }
         });
         // @ts-ignore
         showToast("Inspeção aberta com sucesso!", "success");

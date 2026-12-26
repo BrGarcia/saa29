@@ -36,8 +36,9 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.shared.core.trava import Trava, trava
+
 from . import catalogo, completar, extracao, falhas, indice, origem, varredura
-from .trava import Trava, trava
 
 log = logging.getLogger("manuais")
 

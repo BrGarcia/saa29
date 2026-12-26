@@ -51,6 +51,7 @@ class TarefaCatalogo(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     titulo: Mapped[str] = mapped_column(String(200), nullable=False)
+    oficina: Mapped[str] = mapped_column(ForeignKey("oficinas.sigla", ondelete="RESTRICT"), nullable=False, index=True)
     descricao: Mapped[str | None] = mapped_column(Text, nullable=True)
     sistema: Mapped[str | None] = mapped_column(String(100), nullable=True)
     manual: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -149,14 +150,35 @@ class Inspecao(Base):
     aberto_por = relationship("Usuario", foreign_keys=[aberto_por_id], lazy="select")
     concluido_por = relationship("Usuario", foreign_keys=[concluido_por_id], lazy="select")
     cancelado_por = relationship("Usuario", foreign_keys=[cancelado_por_id], lazy="select")
+    vinculos_oficina: Mapped[list["InspecaoOficina"]] = relationship(cascade="all, delete-orphan")
+    # Nunca recebe uma lista filtrada: o que sai dela é apagado do banco. Os cartões que
+    # a pessoa vê vêm de `service.listar_cartoes`.
     tarefas: Mapped[list["InspecaoTarefa"]] = relationship(
         back_populates="inspecao",
         cascade="all, delete-orphan",
         order_by="InspecaoTarefa.ordem",
     )
 
+    @property
+    def oficinas(self) -> list[str]:
+        """Exige `vinculos_oficina` já carregado."""
+        return [v.oficina for v in self.vinculos_oficina]
+
     def __repr__(self) -> str:
         return f"<Inspecao id={self.id} status={self.status!r} aeronave={self.aeronave_id}>"
+
+
+class InspecaoOficina(Base):
+    """Oficina que participa da inspeção. Sem `finalizada_em`, ela ainda tem trabalho."""
+
+    __tablename__ = "inspecao_oficinas"
+
+    inspecao_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inspecoes.id", ondelete="CASCADE"), primary_key=True)
+    oficina: Mapped[str] = mapped_column(ForeignKey("oficinas.sigla", ondelete="RESTRICT"), primary_key=True, index=True)
+    finalizada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finalizada_por_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=True)
+
+    finalizada_por = relationship("Usuario", lazy="select")
 
 
 class InspecaoTarefa(Base):
@@ -174,7 +196,8 @@ class InspecaoTarefa(Base):
         ForeignKey("tarefas_catalogo.id", ondelete="SET NULL"),
         nullable=True,
     )
-    ordem: Mapped[int] = mapped_column(Integer, nullable=False)
+    oficina: Mapped[str] = mapped_column(ForeignKey("oficinas.sigla", ondelete="RESTRICT"), nullable=False, index=True)
+    ordem: Mapped[int] = mapped_column(Integer, nullable=False, comment="Posição entre os cartões da mesma oficina")
     titulo: Mapped[str] = mapped_column(String(200), nullable=False)
     descricao: Mapped[str | None] = mapped_column(Text, nullable=True)
     sistema: Mapped[str | None] = mapped_column(String(100), nullable=True)

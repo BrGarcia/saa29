@@ -12,7 +12,7 @@ Metodologia:
 import uuid
 import pytest
 from datetime import date, datetime, timezone, timedelta
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from httpx import AsyncClient
 
@@ -21,6 +21,8 @@ from app.modules.dashboard.schemas import (
     DashboardResumo, PanesSummary, VencimentosSummary,
     InspecaoAtiva, FrotaSummary,
 )
+from app.shared.core.escopo import Escopo
+from tests.apoio import ELT
 
 # ---------------------------------------------------------------------------
 # Helpers para criação de dados de teste
@@ -59,9 +61,9 @@ async def _criar_usuario(db: AsyncSession, username: str = None):
 async def _criar_pane(db: AsyncSession, aeronave_id, criado_por_id,
                       status: str = "ABERTA", dias_atras: int = 0,
                       sistema_ata_id=None, descricao: str = "Falha de teste"):
-    from app.modules.panes.models import Pane
+    from tests.apoio import nova_pane
     data = datetime.now(timezone.utc) - timedelta(days=dias_atras)
-    pane = Pane(
+    pane = nova_pane(
         aeronave_id=aeronave_id,
         status=status,
         descricao=descricao,
@@ -91,7 +93,7 @@ async def _criar_instalacao(db: AsyncSession, aeronave_id,
         ModeloEquipamento, SlotInventario, ItemEquipamento, Instalacao,
     )
     suffix = uuid.uuid4().hex[:8]
-    modelo = ModeloEquipamento(part_number=f"PN-{suffix}", nome_generico=f"Equip-{suffix}")
+    modelo = ModeloEquipamento(part_number=f"PN-{suffix}", nome_generico=f"Equip-{suffix}", oficina="ELT")
     db.add(modelo)
     await db.flush()
     slot = SlotInventario(
@@ -121,12 +123,21 @@ async def _criar_instalacao(db: AsyncSession, aeronave_id,
 
 
 async def _criar_inspecao(db: AsyncSession, aeronave_id, aberto_por_id,
-                          status: str = "ABERTA"):
-    from app.modules.inspecoes.models import Inspecao
+                          status: str = "ABERTA", cartoes=(("ELT", "PENDENTE"),), finalizadas=(), dpe=None):
+    from app.modules.inspecoes.models import Inspecao, InspecaoOficina, InspecaoTarefa
     inspecao = Inspecao(
         aeronave_id=aeronave_id,
         status=status,
         aberto_por_id=aberto_por_id,
+        data_fim_prevista=dpe,
+        vinculos_oficina=[
+            InspecaoOficina(oficina=o, finalizada_em=datetime.now(timezone.utc) if o in finalizadas else None)
+            for o in ("ELT", "ELE")
+        ],
+        tarefas=[
+            InspecaoTarefa(oficina=o, ordem=n, titulo=f"Cartão {n}", status=s, obrigatoria=n > 0)
+            for n, (o, s) in enumerate(cartoes)
+        ],
     )
     db.add(inspecao)
     await db.flush()
@@ -146,7 +157,7 @@ async def _criar_slot_com_instalacao(
     )
 
     suffix = uuid.uuid4().hex[:8]
-    modelo = ModeloEquipamento(part_number=f"PN-{suffix}", nome_generico=f"Equip-{suffix}")
+    modelo = ModeloEquipamento(part_number=f"PN-{suffix}", nome_generico=f"Equip-{suffix}", oficina="ELT")
     db.add(modelo)
     await db.flush()
     slot = SlotInventario(
@@ -196,7 +207,7 @@ async def _criar_slot_com_instalacao(
 @pytest.mark.asyncio
 async def test_panes_summary_banco_vazio_retorna_zeros(db: AsyncSession):
     """Com banco vazio, todos os contadores devem ser zero e a lista vazia."""
-    resultado = await service.get_panes_summary(db)
+    resultado = await service.get_panes_summary(db, escopo=ELT)
     assert isinstance(resultado, PanesSummary)
     assert resultado.total_abertas == 0
     assert resultado.total_resolvidas_mes == 0
@@ -212,7 +223,7 @@ async def test_panes_summary_conta_abertas_corretamente(db: AsyncSession):
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA")
     await _criar_pane(db, aeronave.id, usuario.id, status="RESOLVIDA")
 
-    resultado = await service.get_panes_summary(db)
+    resultado = await service.get_panes_summary(db, escopo=ELT)
 
     assert resultado.total_abertas == 2
 
@@ -227,7 +238,7 @@ async def test_panes_summary_resolvidas_mes_nao_inclui_mes_anterior(db: AsyncSes
     # Pane resolvida 40 dias atrás (mês anterior)
     await _criar_pane(db, aeronave.id, usuario.id, status="RESOLVIDA", dias_atras=40)
 
-    resultado = await service.get_panes_summary(db)
+    resultado = await service.get_panes_summary(db, escopo=ELT)
 
     assert resultado.total_resolvidas_mes == 1
 
@@ -241,7 +252,7 @@ async def test_panes_criticas_ordenadas_por_data_abertura_mais_antiga(db: AsyncS
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA", dias_atras=10)
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA", dias_atras=5)
 
-    resultado = await service.get_panes_summary(db)
+    resultado = await service.get_panes_summary(db, escopo=ELT)
 
     datas = [p.data_abertura for p in resultado.panes_criticas]
     assert datas == sorted(datas), "Panes críticas devem estar ordenadas da mais antiga para a mais nova"
@@ -255,7 +266,7 @@ async def test_panes_criticas_limitadas_a_5_itens(db: AsyncSession):
     for i in range(10):
         await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA", dias_atras=i)
 
-    resultado = await service.get_panes_summary(db)
+    resultado = await service.get_panes_summary(db, escopo=ELT)
 
     assert len(resultado.panes_criticas) <= 5
 
@@ -268,7 +279,7 @@ async def test_panes_criticas_contem_matricula_da_aeronave(db: AsyncSession):
     usuario = await _criar_usuario(db)
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA")
 
-    resultado = await service.get_panes_summary(db)
+    resultado = await service.get_panes_summary(db, escopo=ELT)
 
     assert any(p.matricula == matricula for p in resultado.panes_criticas)
 
@@ -285,7 +296,7 @@ async def test_pane_critica_sistema_usa_sistema_ata_quando_presente(db: AsyncSes
         sistema_ata_id=sistema.id, descricao="Descrição livre qualquer, não deveria aparecer aqui",
     )
 
-    resultado = await service.get_panes_summary(db)
+    resultado = await service.get_panes_summary(db, escopo=ELT)
 
     assert any(p.sistema == "Trem de Pouso" for p in resultado.panes_criticas)
 
@@ -298,7 +309,7 @@ async def test_pane_critica_sistema_usa_descricao_truncada_sem_sistema_ata(db: A
     descricao_longa = "D" * 60
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA", descricao=descricao_longa)
 
-    resultado = await service.get_panes_summary(db)
+    resultado = await service.get_panes_summary(db, escopo=ELT)
 
     pane_res = next(p for p in resultado.panes_criticas if p.matricula == aeronave.matricula)
     assert pane_res.sistema == descricao_longa[:40] + "..."
@@ -311,7 +322,7 @@ async def test_pane_critica_sistema_usa_descricao_truncada_sem_sistema_ata(db: A
 @pytest.mark.asyncio
 async def test_vencimentos_summary_banco_vazio_retorna_zeros(db: AsyncSession):
     """Com banco vazio, todos os contadores de vencimento devem ser zero."""
-    resultado = await service.get_vencimentos_summary(db)
+    resultado = await service.get_vencimentos_summary(db, escopo=ELT)
     assert isinstance(resultado, VencimentosSummary)
     assert resultado.ok == 0
     assert resultado.vencendo == 0
@@ -330,7 +341,7 @@ async def test_vencimentos_summary_agrupa_por_status(db: AsyncSession):
         db, aeronave.id, data_vencimento=hoje - timedelta(days=5), prorrogado_para=hoje + timedelta(days=20)
     )
 
-    resultado = await service.get_vencimentos_summary(db)
+    resultado = await service.get_vencimentos_summary(db, escopo=ELT)
 
     assert (resultado.ok, resultado.vencendo, resultado.vencido, resultado.prorrogado) == (2, 1, 1, 1)
 
@@ -342,7 +353,7 @@ async def test_vencimentos_summary_agrupa_por_status(db: AsyncSession):
 @pytest.mark.asyncio
 async def test_inspecoes_ativas_banco_vazio_retorna_lista_vazia(db: AsyncSession):
     """Com banco vazio, deve retornar lista vazia."""
-    resultado = await service.get_inspecoes_ativas(db)
+    resultado = await service.get_inspecoes_ativas(db, escopo=ELT)
     assert isinstance(resultado, list)
     assert resultado == []
 
@@ -357,7 +368,7 @@ async def test_inspecoes_ativas_retorna_apenas_abertas_e_em_andamento(db: AsyncS
     await _criar_inspecao(db, aeronave.id, usuario.id, status="CONCLUIDA")
     await _criar_inspecao(db, aeronave.id, usuario.id, status="CANCELADA")
 
-    resultado = await service.get_inspecoes_ativas(db)
+    resultado = await service.get_inspecoes_ativas(db, escopo=ELT)
 
     assert len(resultado) == 2
     statuses = {r.status for r in resultado}
@@ -372,7 +383,7 @@ async def test_inspecoes_ativas_inclui_matricula(db: AsyncSession):
     usuario = await _criar_usuario(db)
     await _criar_inspecao(db, aeronave.id, usuario.id, status="ABERTA")
 
-    resultado = await service.get_inspecoes_ativas(db)
+    resultado = await service.get_inspecoes_ativas(db, escopo=ELT)
 
     assert any(r.matricula == matricula for r in resultado)
 
@@ -384,24 +395,80 @@ async def test_inspecoes_ativas_retorna_instancias_corretas(db: AsyncSession):
     usuario = await _criar_usuario(db)
     await _criar_inspecao(db, aeronave.id, usuario.id, status="ABERTA")
 
-    resultado = await service.get_inspecoes_ativas(db)
+    resultado = await service.get_inspecoes_ativas(db, escopo=ELT)
 
     for item in resultado:
         assert isinstance(item, InspecaoAtiva)
 
 
 @pytest.mark.asyncio
-async def test_inspecoes_ativas_limitadas_a_5_itens(db: AsyncSession):
+async def test_inspecoes_ativas_limitadas_a_7_com_a_dpe_mais_proxima_primeiro(db: AsyncSession):
     """MELHORIA-07: diferente de panes/movimentações, get_inspecoes_ativas
     não tinha .limit(...) — o card podia crescer sem teto."""
     aeronave = await _criar_aeronave(db, f"TEST{uuid.uuid4().hex[:3]}")
     usuario = await _criar_usuario(db)
-    for _ in range(8):
-        await _criar_inspecao(db, aeronave.id, usuario.id, status="ABERTA")
+    await _criar_inspecao(db, aeronave.id, usuario.id)  # sem DPE: por último
+    base = datetime(2026, 12, 25, tzinfo=timezone.utc)
+    dias = [5, -3, 9, 1, 7, 2, 8]
+    ids = {d: str((await _criar_inspecao(db, aeronave.id, usuario.id, dpe=base + timedelta(days=d))).id) for d in dias}
 
-    resultado = await service.get_inspecoes_ativas(db)
+    resultado = await service.get_inspecoes_ativas(db, escopo=ELT)
+    assert [r.inspecao_id for r in resultado] == [ids[d] for d in sorted(dias)]
 
-    assert len(resultado) <= 5
+    # As que não têm o que fazer não ocupam lugar no limite.
+    await _criar_inspecao(db, aeronave.id, usuario.id, cartoes=(("ELE", "PENDENTE"),), dpe=base - timedelta(days=30))
+    assert len(await service.get_inspecoes_ativas(db, escopo=ELT)) == 7
+
+
+P, C, NA = "PENDENTE", "CONCLUIDA", "N/A"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("cartoes", "finalizadas", "bet", "bei"), [
+    ([("ELT", P), ("ELT", C)], (), "PENDENTE", "SEM_CARTOES"),
+    ([("ELT", P), ("ELE", P)], (), "PENDENTE", "PENDENTE"),
+    ([("ELT", C), ("ELT", NA)], (), "A_FINALIZAR", "SEM_CARTOES"),
+    ([("ELT", C), ("ELE", P)], ("ELT",), "FINALIZADA", "PENDENTE"),
+    ([("ELT", P), ("ELT", C)], ("ELT",), "FINALIZADA", "SEM_CARTOES"),  # o primeiro é opcional
+])
+async def test_inspecoes_ativas_mantenedor_so_o_pendente_e_supervisao_todas(db, cartoes, finalizadas, bet, bei):
+    aeronave = await _criar_aeronave(db, f"TEST{uuid.uuid4().hex[:3]}")
+    usuario = await _criar_usuario(db)
+    await _criar_inspecao(db, aeronave.id, usuario.id, cartoes=cartoes, finalizadas=finalizadas)
+
+    for supervisao in (False, True):
+        for selecionada in (None, "ELT", "ELE"):
+            escopo = Escopo.montar(["ELT", "ELE"], atua=["ELT", "ELE"], selecionadas=[selecionada] if selecionada else [])
+            esperado = {o: s for o, s in (("ELT", bet), ("ELE", bei))
+                        if selecionada in (None, o) and (supervisao or s == "PENDENTE")}
+            resultado = await service.get_inspecoes_ativas(db, escopo, supervisao)
+            assert [{p.oficina: p.situacao for p in r.oficinas} for r in resultado] == ([esperado] if esperado else [])
+
+
+@pytest.mark.asyncio
+async def test_inspecao_cumprida_entre_as_duas_leituras_nao_derruba_o_dashboard(db: AsyncSession, monkeypatch):
+    aeronave = await _criar_aeronave(db, f"TEST{uuid.uuid4().hex[:3]}")
+    usuario = await _criar_usuario(db)
+    await _criar_inspecao(db, aeronave.id, usuario.id, cartoes=[("ELT", P)])
+    from app.modules.inspecoes.models import InspecaoTarefa
+    ler_inspecoes = db.scalars
+
+    async def e_outro_cumpre(*args, **kwargs):
+        lidas = await ler_inspecoes(*args, **kwargs)
+        await db.execute(update(InspecaoTarefa).values(status=C))
+        return lidas
+
+    monkeypatch.setattr(db, "scalars", e_outro_cumpre)
+    assert await service.get_inspecoes_ativas(db, ELT) == []
+
+
+@pytest.mark.asyncio
+async def test_inspecoes_ativas_sem_limite_para_a_supervisao(db: AsyncSession):
+    aeronave = await _criar_aeronave(db, f"TEST{uuid.uuid4().hex[:3]}")
+    usuario = await _criar_usuario(db)
+    for _ in range(9):
+        await _criar_inspecao(db, aeronave.id, usuario.id)
+    assert len(await service.get_inspecoes_ativas(db, ELT, supervisao=True)) == 9
 
 
 # ===========================================================================
@@ -503,7 +570,7 @@ async def test_movimentacoes_recentes_instalacao_ativa_aparece_como_instalacao(d
     aeronave = await _criar_aeronave(db, f"TEST{uuid.uuid4().hex[:6]}")
     await _criar_instalacao(db, aeronave.id)
 
-    resultado = await service.get_movimentacoes_recentes(db)
+    resultado = await service.get_movimentacoes_recentes(db, escopo=ELT)
 
     evento = next((r for r in resultado if r.aeronave_matricula == aeronave.matricula), None)
     assert evento is not None
@@ -522,7 +589,7 @@ async def test_movimentacoes_recentes_remocao_aparece_como_evento_distinto(db: A
     # compartilhada (ver nota de isolamento acima).
     await _criar_instalacao(db, aeronave.id, removido_em=datetime.now(timezone.utc))
 
-    resultado = await service.get_movimentacoes_recentes(db)
+    resultado = await service.get_movimentacoes_recentes(db, escopo=ELT)
 
     eventos_desta_aeronave = [r for r in resultado if r.aeronave_matricula == aeronave.matricula]
     tipos = {r.tipo for r in eventos_desta_aeronave}
@@ -545,7 +612,7 @@ async def test_movimentacoes_recentes_remocao_de_instalacao_antiga_ainda_aparece
         removido_em=datetime.now(timezone.utc),
     )
 
-    resultado = await service.get_movimentacoes_recentes(db)
+    resultado = await service.get_movimentacoes_recentes(db, escopo=ELT)
 
     evento = next((r for r in resultado if r.aeronave_matricula == aeronave.matricula), None)
     assert evento is not None
@@ -560,7 +627,7 @@ async def test_movimentacoes_recentes_limitadas_a_5_itens(db: AsyncSession):
             db, aeronave.id, criado_em=datetime.now(timezone.utc) - timedelta(days=i)
         )
 
-    resultado = await service.get_movimentacoes_recentes(db)
+    resultado = await service.get_movimentacoes_recentes(db, escopo=ELT)
 
     assert len(resultado) <= 5
 
@@ -572,7 +639,7 @@ async def test_movimentacoes_recentes_limitadas_a_5_itens(db: AsyncSession):
 @pytest.mark.asyncio
 async def test_get_dashboard_resumo_retorna_schema_completo(db: AsyncSession):
     """O orquestrador deve retornar um DashboardResumo com todos os campos."""
-    resultado = await service.get_dashboard_resumo(db)
+    resultado = await service.get_dashboard_resumo(db, escopo=ELT)
     assert isinstance(resultado, DashboardResumo)
     assert hasattr(resultado, "panes")
     assert hasattr(resultado, "vencimentos")
@@ -625,13 +692,13 @@ async def test_frota_agregada_conta_panes_inspecoes_e_vencimentos(db: AsyncSessi
     usuario = await _criar_usuario(db)
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA")
 
-    inspecao = await _criar_inspecao(db, aeronave.id, usuario.id, status="EM_ANDAMENTO")
-    db.add(InspecaoTarefa(inspecao_id=inspecao.id, ordem=1, titulo="Tarefa X", status="PENDENTE"))
+    inspecao = await _criar_inspecao(db, aeronave.id, usuario.id, status="EM_ANDAMENTO", cartoes=())
+    db.add(InspecaoTarefa(inspecao_id=inspecao.id, ordem=1, titulo="Tarefa X", status="PENDENTE", oficina="ELT"))
     await db.flush()
 
     await _criar_slot_com_instalacao(db, aeronave.id, data_vencimento=date.today() - timedelta(days=5))
 
-    resultado = await service.get_frota_agregada(db)
+    resultado = await service.get_frota_agregada(db, escopo=ELT)
 
     item = next(i for i in resultado if i.matricula == aeronave.matricula)
     assert item.panes_abertas == 1
@@ -650,7 +717,7 @@ async def test_frota_agregada_respeita_aeronave_liberada_com_pane_aberta(db: Asy
     usuario = await _criar_usuario(db)
     await _criar_pane(db, aeronave.id, usuario.id, status="ABERTA")
 
-    resultado = await service.get_frota_agregada(db)
+    resultado = await service.get_frota_agregada(db, escopo=ELT)
 
     item = next(i for i in resultado if i.matricula == aeronave.matricula)
     assert item.status == "DISPONIVEL"
@@ -662,7 +729,7 @@ async def test_frota_agregada_vencimento_vencendo_em_30_dias(db: AsyncSession):
     aeronave = await _criar_aeronave(db, f"AGR{uuid.uuid4().hex[:3]}", "DISPONIVEL")
     await _criar_slot_com_instalacao(db, aeronave.id, data_vencimento=date.today() + timedelta(days=10))
 
-    resultado = await service.get_frota_agregada(db)
+    resultado = await service.get_frota_agregada(db, escopo=ELT)
 
     item = next(i for i in resultado if i.matricula == aeronave.matricula)
     assert item.vencimentos_vencendo == 1
@@ -681,7 +748,7 @@ async def test_frota_agregada_prorrogacao_ativa_nao_conta_como_vencido(db: Async
         prorrogado_para=date.today() + timedelta(days=20),
     )
 
-    resultado = await service.get_frota_agregada(db)
+    resultado = await service.get_frota_agregada(db, escopo=ELT)
 
     item = next(i for i in resultado if i.matricula == aeronave.matricula)
     assert item.vencimentos_vencidos == 0
@@ -701,7 +768,7 @@ async def test_frota_agregada_slots_vazios_desconta_instalacoes_ativas(db: Async
     # aeronave (soma +1 às instaladas) — o líquido deve ser o mesmo de antes.
     await _criar_slot_com_instalacao(db, aeronave.id)
 
-    resultado = await service.get_frota_agregada(db)
+    resultado = await service.get_frota_agregada(db, escopo=ELT)
 
     item = next(i for i in resultado if i.matricula == aeronave.matricula)
     assert item.slots_vazios == total_slots_antes
@@ -712,7 +779,7 @@ async def test_frota_agregada_exclui_aeronaves_inativas(db: AsyncSession):
     matricula = f"INA{uuid.uuid4().hex[:3]}"
     await _criar_aeronave(db, matricula, "INATIVA")
 
-    resultado = await service.get_frota_agregada(db)
+    resultado = await service.get_frota_agregada(db, escopo=ELT)
 
     assert not any(i.matricula == matricula for i in resultado)
 
