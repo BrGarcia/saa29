@@ -61,6 +61,7 @@ O sistema passa a atender a Eletrônica (ELT) e a Elétrica (ELE) com a mesma fr
 - [x] **Central de Pedidos (interface)**: página `/pedidos` com resumo, filtros, criação, atendimento e cancelamento. Histórico em `backlog/resolvidos/modulo_pedidos/`.
 - [x] **Mobile instalável (PWA)**: frota, página da aeronave com quatro abas e atalho para os manuais. Gravar sem rede está fora do escopo. Falta testar em aparelho físico.
 - [ ] **API de consulta e conector para o Claude**: perguntar pela frota, panes, vencimentos e manuais no computador ou no celular, sem entrar no site. Somente leitura, com chave vinculada ao login. O uso no celular depende da VPS (etapa 12 das correções). Plano em [`backlog/Melhorias Futuras/api_consulta_claude.md`](backlog/Melhorias%20Futuras/api_consulta_claude.md).
+- [ ] **Subsistema da pane**: segundo filtro, opcional, depois do sistema ATA, para encurtar a lista de procedimentos do FIM. Especificado em [`backlog/subsistema_da_pane.md`](backlog/subsistema_da_pane.md).
 - [ ] **Tela para TV e tablet**: especificada em `backlog/modulo_display/`.
 - [ ] **Scanner de QR Code**: Identificação instantânea de aeronaves e caixas pretas via câmera do dispositivo.
 - [ ] **Gestão de Evidências Pro**: Upload múltiplo de fotos com ferramentas de anotação (desenhar círculos em falhas físicas) diretamente na imagem.

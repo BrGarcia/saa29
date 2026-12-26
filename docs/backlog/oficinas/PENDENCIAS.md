@@ -47,7 +47,7 @@ O que apareceu durante a execução do [roadmap](ROADMAP_OFICINAS.md) e depende 
 
 ## 6. Banco deste computador ainda no formato anterior
 
-**Problema.** As cinco migrations das oficinas não foram aplicadas ao `saa29_local.db`. Ensaiei todas em uma cópia, com ida e volta.
+**Problema.** As seis migrations das oficinas não foram aplicadas ao `saa29_local.db`. Ensaiei todas em uma cópia, com ida e volta.
 
 **Impacto.** Nesta branch, o sistema não abre com o banco antigo.
 
