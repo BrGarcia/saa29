@@ -93,7 +93,7 @@ async function loadPanes() {
             // @ts-ignore
             tr.innerHTML = `
                 <td style="padding: 1rem; font-weight: 500;">${escapeHtml(matriculaAeronave)}</td>
-                <td style="padding: 1rem; white-space: nowrap;">${Oficinas.etiquetas(secoes)}</td>
+                <td style="padding: 0.5rem 1rem;"><div class="oficina-pilha">${Oficinas.etiquetas(secoes)}</div></td>
                 <td style="padding: 1rem; max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(pane.codigo)}">${escapeHtml(pane.descricao)}</td>
                 <td style="padding: 1rem;"><span class="badge ${badgeClass}" title="${escapeHtml(obsConclusao)}">${escapeHtml(statusName)}</span></td>
                 <td style="padding: 1rem; color: var(--text-secondary); font-size: 0.85rem;">${responsavelBadge}</td>

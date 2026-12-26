@@ -29,7 +29,7 @@ Duas oficinas, ELT (Eletrônica) e ELE (Elétrica), na branch `feature/oficinas-
 
 ### Changed
 - **Siglas das oficinas:** ELT (Eletrônica) e ELE (Elétrica) no lugar de BET e BEI, que continuam só como especialidade do militar. O código das panes acompanha. Exige `alembic upgrade head` (`b2d9f4a6c731`).
-- **Panes:** a lista ganhou a coluna "Seção", visível para todos, com a etiqueta da oficina. A descrição ficou sem ela.
+- **Panes:** a lista ganhou a coluna "Seção", visível para todos, com as etiquetas das oficinas empilhadas, até três por coluna. A descrição ficou sem elas.
 - **Nome:** "MANUTENÇÃO A-29" no login e para quem atua nas duas oficinas; quem atua em uma lê o nome dela.
 - **Panes:** o código leva a oficina e fica gravado na abertura: `012/ELT/26` no lugar de `012/26`, com uma sequência por oficina.
 - **Panes:** a lista de sistemas ATA traz primeiro os cinco mais usados pela oficina, e a de responsáveis, só quem atua na pane.
