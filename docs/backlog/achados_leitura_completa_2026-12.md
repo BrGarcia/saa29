@@ -352,6 +352,20 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **Origem:** RV-06 da [revisão dos achados](revisao_dos_achados_2026-12-23.md).
 - **Impacto:** MÉDIA.
 
+### LC-119 · Foto de celular recusada pelo tamanho 🟠
+- **Origem:** correção da etapa 13, em 28/12/2026.
+- **Onde:** `app/modules/panes/router.py` e `upload_anexo`, em `app/modules/panes/service.py`.
+- **O que acontece:** o limite por anexo (`MAX_UPLOAD_SIZE_MB`, padrão de 0,5 MB) é conferido antes de o servidor reduzir a imagem, e a tela não a reduz antes de enviar. Foto de celular costuma passar disso.
+- **Impacto:** MÉDIA. A pane é registrada, mas a foto é recusada.
+- **Sugestão:** reduzir a foto no aparelho antes do envio, ou aceitar imagens maiores na entrada e manter o limite para o arquivo guardado.
+
+### LC-120 · Títulos quase invisíveis no celular 🔴
+- **Origem:** correção da etapa 13, em 28/12/2026.
+- **Onde:** `.mobile-section-title`, em `app/web/static/css/mobile.css`, sem cor própria.
+- **O que acontece:** o título herda a cor escura do tema claro (`index.css`) sobre o fundo escuro do celular. Observado em "Nova Pane" e "Aeronaves na Linha de Voo".
+- **Impacto:** BAIXA.
+- **Sugestão:** usar `var(--mobile-text)` e conferir os demais títulos das telas `/m/`.
+
 ---
 
 ## 16. Ordem das correções

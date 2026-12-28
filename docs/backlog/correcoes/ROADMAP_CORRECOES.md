@@ -461,17 +461,21 @@ Respondidas em 22/12/2026.
 
 Por decisão do responsável, em 22/12/2026, nada do que é só do celular é corrigido antes das pendências críticas. A ordem em relação à etapa 12 pode mudar.
 
+> Código pronto em 28/12/2026, na branch `fix/etapa-13-mobile`. Falta a validação do responsável. LC-119 e LC-120, encontrados durante a correção, são os próximos.
+
 **Decisões do responsável:**
 
 - LC-109: "em estoque" é todo item sem instalação ativa? (recomendado)
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-09 | Mostrar a prévia da foto no celular sem afrouxar a CSP |
-| `[ ]` | LC-56 | Mostrar no celular a data prorrogada |
-| `[ ]` | LC-92 | Abrir manuais do celular no layout mobile |
-| `[ ]` | LC-95 | Não contar aeronave ESTOCADA como disponível no celular |
-| `[ ]` | LC-109 | Permitir instalar pelo celular um item sem instalação ativa |
+| `[~]` | LC-09 | Mostrar a prévia da foto no celular sem afrouxar a CSP |
+| `[~]` | LC-56 | Mostrar no celular a data prorrogada |
+| `[~]` | LC-92 | Abrir manuais do celular no layout mobile |
+| `[~]` | LC-95 | Não contar aeronave ESTOCADA como disponível no celular |
+| `[~]` | LC-109 | Permitir instalar pelo celular um item sem instalação ativa |
+| `[ ]` | LC-119 | Aceitar a foto tirada no celular, hoje recusada acima do limite de 0,5 MB |
+| `[ ]` | LC-120 | Deixar legíveis os títulos das telas `/m/` |
 
 **Como validar:**
 

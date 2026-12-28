@@ -131,14 +131,26 @@ async function inicializarFormNovaPane(form) {
 
     let fotoSelecionada = null;
     const iconeAdicionarFoto = btnAbrirCamera ? btnAbrirCamera.innerHTML : '';
+
+    // Lida como `data:`, que a CSP autoriza; `blob:` seria bloqueado (LC-09).
+    function mostrarPrevia(foto) {
+        btnAbrirCamera.innerHTML = iconeAdicionarFoto;
+        if (!foto) return;
+        const leitor = new FileReader();
+        leitor.addEventListener('load', () => {
+            if (foto !== fotoSelecionada) return; // outra foto foi escolhida durante a leitura
+            const previa = document.createElement('img');
+            previa.src = String(leitor.result);
+            previa.alt = 'Prévia da foto anexada';
+            btnAbrirCamera.replaceChildren(previa);
+        });
+        leitor.readAsDataURL(foto);
+    }
+
     if (inputFoto) {
         inputFoto.addEventListener('change', () => {
             fotoSelecionada = inputFoto.files && inputFoto.files[0] ? inputFoto.files[0] : null;
-            if (btnAbrirCamera) {
-                btnAbrirCamera.innerHTML = fotoSelecionada
-                    ? `<img src="${URL.createObjectURL(fotoSelecionada)}" alt="Prévia da foto anexada">`
-                    : iconeAdicionarFoto;
-            }
+            if (btnAbrirCamera) mostrarPrevia(fotoSelecionada);
         });
     }
 

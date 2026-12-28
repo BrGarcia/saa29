@@ -13,6 +13,7 @@ const FROTA_FILTROS = [
     { chave: 'acao', label: 'Ação necessária' },
     { chave: 'inspecao', label: 'Em inspeção' },
     { chave: 'disponivel', label: 'Disponíveis' },
+    { chave: 'estocada', label: 'Estocadas' },
 ];
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -46,6 +47,7 @@ function classificarStatusFrota(item) {
     const statusUpper = (item.status || '').toUpperCase();
     if (statusUpper.includes('INDISPONIVEL') || statusUpper.includes('INDISPONÍVEL')) return 'indisponivel';
     if (statusUpper.includes('INSPEC') || statusUpper.includes('INSPEÇ')) return 'inspecao';
+    if (statusUpper === 'ESTOCADA') return 'estocada'; // fora de uso: não é disponível (LC-95)
     return 'disponivel';
 }
 
@@ -53,13 +55,14 @@ function montarStats(frota) {
     const el = document.getElementById('frota-stats');
     if (!el) return;
 
-    const contagem = { disponivel: 0, inspecao: 0, indisponivel: 0 };
+    const contagem = { disponivel: 0, inspecao: 0, indisponivel: 0, estocada: 0 };
     frota.forEach((item) => { contagem[classificarStatusFrota(item)] += 1; });
 
     el.innerHTML = `
         <div class="mobile-stat mobile-stat--ok"><b>${contagem.disponivel}</b><span>Disponíveis</span></div>
         <div class="mobile-stat mobile-stat--warn"><b>${contagem.inspecao}</b><span>Em inspeção</span></div>
         <div class="mobile-stat mobile-stat--danger"><b>${contagem.indisponivel}</b><span>Indisponível</span></div>
+        ${contagem.estocada ? `<div class="mobile-stat"><b>${contagem.estocada}</b><span>Estocadas</span></div>` : ''}
     `;
     el.hidden = false;
 }
@@ -69,7 +72,8 @@ function montarFiltros() {
     if (!el) return;
 
     el.innerHTML = '';
-    FROTA_FILTROS.forEach((f) => {
+    const temEstocada = frotaCompleta.some((item) => classificarStatusFrota(item) === 'estocada');
+    FROTA_FILTROS.filter((f) => f.chave !== 'estocada' || temEstocada).forEach((f) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'mobile-filter-pill' + (f.chave === frotaFiltroAtivo ? ' active' : '');
@@ -97,9 +101,7 @@ function inicializarBusca() {
 function aeronaveCorrespondeFiltro(item) {
     if (frotaFiltroAtivo === 'todas') return true;
     if (frotaFiltroAtivo === 'acao') return classificarStatusFrota(item) === 'indisponivel' || totalPendencias(item) > 0;
-    if (frotaFiltroAtivo === 'inspecao') return classificarStatusFrota(item) === 'inspecao';
-    if (frotaFiltroAtivo === 'disponivel') return classificarStatusFrota(item) === 'disponivel';
-    return true;
+    return classificarStatusFrota(item) === frotaFiltroAtivo;
 }
 
 function aeronaveCorrespondeBusca(item) {
@@ -140,6 +142,7 @@ const FROTA_STRIPE_COR = {
     indisponivel: 'var(--mobile-status-vencido)',
     inspecao: 'var(--mobile-status-vencendo)',
     disponivel: 'var(--mobile-status-ok)',
+    estocada: 'var(--mobile-status-desinstalado)',
 };
 
 function montarCardAeronave(item) {
@@ -195,11 +198,11 @@ function totalPendencias(item) {
     return (item.panes_abertas || 0) + (item.vencimentos_vencidos || 0) + (item.vencimentos_vencendo || 0) + (item.slots_vazios || 0);
 }
 
-const FROTA_PRIORIDADE_STATUS = { indisponivel: 1, inspecao: 2, disponivel: 3 };
+const FROTA_PRIORIDADE_STATUS = { indisponivel: 1, inspecao: 2, disponivel: 3, estocada: 4 };
 
 function calcularPrioridadeOperacional(item) {
     // Ordenação de criticidade operacional estrita por status: INDISPONÍVEL
-    // sempre na frente de tudo, depois EM INSPEÇÃO, depois DISPONÍVEL — uma
+    // sempre na frente de tudo, depois EM INSPEÇÃO, DISPONÍVEL e ESTOCADA — uma
     // pendência (pane/vencimento) isolada não deve furar a fila à frente de
     // uma aeronave indisponível ou em inspeção; ela só desempata dentro do
     // mesmo status (ver abaixo).

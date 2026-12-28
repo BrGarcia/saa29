@@ -1,14 +1,14 @@
 # NEXT das correções
 
-> **Atualizado em:** 24/12/2026 · **Plano completo:** [`ROADMAP_CORRECOES.md`](ROADMAP_CORRECOES.md)
+> **Atualizado em:** 28/12/2026 · **Plano completo:** [`ROADMAP_CORRECOES.md`](ROADMAP_CORRECOES.md)
 
 ## 1. Onde estamos
 
 | | |
 |---|---|
-| **Etapa atual** | 12 (hospedagem) com o código pronto; falta validar em um servidor. A 13 (celular) segue adiada |
+| **Etapa atual** | 12 (hospedagem) com o código pronto; falta validar em um servidor. A 13 (celular) tem o código pronto e espera a validação do responsável |
 | **Branch** | `development` |
-| **Resolvidos** | 113 de 118. Os cinco restantes são da etapa 13 |
+| **Resolvidos** | 113 de 120. Cinco da etapa 13 estão corrigidos, à espera da validação, e dois são novos (LC-119 e LC-120) |
 | **Testes** | 1275 (1274 passam, 1 pulado) e mais 77 no Chrome |
 
 ## 2. Próximos passos
@@ -57,6 +57,10 @@
 - [x] [SSM completado com a revisão anterior](../resolvidos/modulo_publicacoes/RV-07_ssm_completado_com_a_revisao_anterior.md) (RV-07) e [atualização pelo DVD, com edições antigas](../resolvidos/modulo_publicacoes/atualizacao_pelo_dvd_e_edicoes_antigas.md).
 - [x] Validação da etapa 11 e das mudanças nos manuais pelo responsável, em 24/12/2026.
 - [x] Merge na `development`.
+
+- [x] Correção dos cinco achados da etapa 13, na branch `fix/etapa-13-mobile`.
+- [ ] Validação da etapa 13 pelo responsável.
+- [ ] **Próxima correção:** LC-119 (foto grande recusada) e LC-120 (títulos quase invisíveis), no celular.
 
 ## 3. Depende do responsável
 

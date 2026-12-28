@@ -17,7 +17,13 @@
 
 /* num dos lados da tela lado a lado: sem o cabeçalho e o menu do SAA29 */
 .em-lado .top-header, .em-lado .so-inteira { display: none !important; }
-@media (max-width: 600px) { .main-content { padding: 12px; } }
+.volta-celular { display: none; }
+@media (max-width: 600px) {
+  .main-content { padding: 12px; }
+  /* no celular, o cabeçalho do computador dá lugar à volta para a Linha de Voo (LC-92) */
+  .app-container:has(.volta-celular) .top-header { display: none !important; }
+  html:not(.em-lado) .volta-celular { display: inline-flex; align-items: center; min-height: 44px; color: var(--elo); font-weight: 600; text-decoration: none; }
+}
 .em-lado .main-content { padding: 0; }
 
 /* barra superior e trilha */

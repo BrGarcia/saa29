@@ -225,3 +225,10 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [etapa_6_telas.md](modulo_oficinas/etapa_6_telas.md) — Seletor "Ambas, BET, BEI", nomes, ativação de oficina e teste de vazamento em todas as rotas.
 - [etapa_7_servidor.md](modulo_oficinas/etapa_7_servidor.md) — Correções de servidor (LC-05, LC-17, LC-18 e LC-19) e ensaio da limpeza dos registros de teste.
 - [etapa_8_carga.md](modulo_oficinas/etapa_8_carga.md) — Programa de carga da Elétrica, com prévia, erros por linha e gravação tudo ou nada.
+
+### Etapa 13 (celular)
+- [LC-09_previa_da_foto_no_celular.md](modulo_panes/LC-09_previa_da_foto_no_celular.md) — Prévia aparece sem afrouxar a CSP.
+- [LC-56_data_prorrogada_no_celular.md](modulo_vencimentos/LC-56_data_prorrogada_no_celular.md) — Item prorrogado mostra a data nova e a original.
+- [LC-92_manuais_no_celular.md](modulo_publicacoes/LC-92_manuais_no_celular.md) — No celular, volta para a Linha de Voo no lugar do cabeçalho.
+- [LC-95_estocada_no_celular.md](modulo_aeronaves/LC-95_estocada_no_celular.md) — Estocada tem contador e filtro próprios.
+- [LC-109_instalar_pelo_celular.md](modulo_inventario/LC-109_instalar_pelo_celular.md) — Oferece todo item sem instalação ativa.

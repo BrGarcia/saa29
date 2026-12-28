@@ -58,7 +58,11 @@ function montarLinhaVencimento(slot, controle, aeronaveId) {
 
     const statusClasse = VENC_STATUS_CLASSE[controle.status] || 'status-desinstalado';
     const metaPartes = [];
-    if (controle.data_vencimento) metaPartes.push(`vence ${formatarData(controle.data_vencimento)}`);
+    // Prorrogado: vale a data nova, e a original fica só como referência (LC-56).
+    if (controle.data_nova_vencimento) metaPartes.push(`prorrogado até ${formatarData(controle.data_nova_vencimento)}`);
+    if (controle.data_vencimento) {
+        metaPartes.push(`${controle.data_nova_vencimento ? 'original' : 'vence'} ${formatarData(controle.data_vencimento)}`);
+    }
     if (controle.prorrogado && controle.numero_documento_prorrogacao) metaPartes.push(controle.numero_documento_prorrogacao);
     if (!controle.data_vencimento && !controle.prorrogado) metaPartes.push('sem execução registrada');
 

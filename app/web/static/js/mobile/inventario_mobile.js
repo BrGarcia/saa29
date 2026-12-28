@@ -132,9 +132,8 @@ async function abrirSheetInstalar(item, aeronaveId) {
     }
 
     try {
-        const todosItens = await apiFetch(`/equipamentos/itens/?equipamento_id=${item.modelo_id}`);
-        const disponiveis = (Array.isArray(todosItens) ? todosItens : []).filter((i) => i.status === 'ESTOQUE');
-        renderizarCorpoSheetInstalar(disponiveis, item, aeronaveId);
+        const disponiveis = await apiFetch(`/equipamentos/itens/?equipamento_id=${item.modelo_id}&em_estoque=true`);
+        renderizarCorpoSheetInstalar(Array.isArray(disponiveis) ? disponiveis : [], item, aeronaveId);
     } catch (err) {
         console.error('Erro ao buscar itens de estoque:', err);
         const corpo = document.getElementById('inv-sheet-corpo');
@@ -148,7 +147,7 @@ function renderizarCorpoSheetInstalar(disponiveis, item, aeronaveId) {
 
     if (disponiveis.length === 0) {
         corpo.innerHTML = `
-            <div class="mobile-note">Nenhum item de estoque cadastrado para este PN. Solicite ao Administrador o cadastro do número de série antes de instalar.</div>
+            <div class="mobile-note">Nenhum item deste P/N está em estoque: todos os cadastrados estão instalados. Se o número de série for novo, solicite ao Administrador o cadastro antes de instalar.</div>
             <button type="button" id="btn-inv-fechar" class="btn-mobile-action btn-mobile-ghost" style="margin-top:0.75rem;">Fechar</button>
         `;
         document.getElementById('btn-inv-fechar').addEventListener('click', fecharSheetInstalar);

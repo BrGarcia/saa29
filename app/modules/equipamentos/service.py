@@ -353,6 +353,7 @@ async def listar_itens(
     modelo_id: uuid.UUID | None = None,
     limit: int | None = None,
     offset: int = 0,
+    em_estoque: bool = False,
 ) -> list[ItemEquipamento]:
     """Lista itens físicos (Serial Numbers), opcionalmente filtrados por PN.
 
@@ -360,6 +361,8 @@ async def listar_itens(
         modelo_id: Restringe a um PN específico.
         limit: Máximo de registros. `None` retorna todos.
         offset: Registros a saltar (paginação).
+        em_estoque: Só os itens sem instalação ativa, menos os baixados (REMOVIDO). O
+            status ESTOQUE não serve: instalar e remover não o alteram (LC-109).
     """
     stmt = (
         select(ItemEquipamento)
@@ -368,6 +371,11 @@ async def listar_itens(
     )
     if modelo_id:
         stmt = stmt.where(ItemEquipamento.modelo_id == modelo_id)
+    if em_estoque:
+        instalado = select(Instalacao.id).where(
+            Instalacao.item_id == ItemEquipamento.id, Instalacao.data_remocao.is_(None)
+        )
+        stmt = stmt.where(~instalado.exists(), ItemEquipamento.status != StatusItem.REMOVIDO.value)
     stmt = _aplicar_paginacao(stmt.order_by(ItemEquipamento.numero_serie), limit, offset)
     result = await db.execute(stmt)
     return list(result.scalars().all())
