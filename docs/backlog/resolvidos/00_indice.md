@@ -232,3 +232,6 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-92_manuais_no_celular.md](modulo_publicacoes/LC-92_manuais_no_celular.md) — No celular, volta para a Linha de Voo no lugar do cabeçalho.
 - [LC-95_estocada_no_celular.md](modulo_aeronaves/LC-95_estocada_no_celular.md) — Estocada tem contador e filtro próprios.
 - [LC-109_instalar_pelo_celular.md](modulo_inventario/LC-109_instalar_pelo_celular.md) — Oferece todo item sem instalação ativa.
+- [LC-121_trocar_sn_pelo_celular.md](modulo_inventario/LC-121_trocar_sn_pelo_celular.md) — Instala e troca pelo S/N da plaqueta, mesmo não cadastrado.
+- [LC-122_manuais_na_pane_do_celular.md](modulo_publicacoes/LC-122_manuais_na_pane_do_celular.md) — A pane lista o FIM e os manuais do seu sistema.
+- [LC-123_solucao_abaixo_da_descricao.md](modulo_panes/LC-123_solucao_abaixo_da_descricao.md) — Solução logo abaixo da descrição; o botão segue por último.

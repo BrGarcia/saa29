@@ -1,4 +1,4 @@
-"""Defeitos do celular, etapa 13: LC-09, LC-56, LC-92, LC-95 e LC-109."""
+"""Celular, etapa 13: LC-09, LC-56, LC-92, LC-95, LC-109, LC-121 e LC-123. O LC-122 está em tests/manuais/navegador."""
 
 import base64
 import os
@@ -86,24 +86,94 @@ def test_lc95_estocada_nao_conta_como_disponivel(abrir):
     assert p.locator(".mobile-stat").count() == 3 and p.get_by_role("button", name="Estocadas").count() == 0
 
 
+def _cartao(p, aeronave):
+    _aba(p, aeronave, "inventario")
+    return p.locator("#tab-inventario .mobile-task-card", has_text="TESTE-ELT")
+
+
+def _digitar(p, sn):
+    p.locator("#inv-sn").fill(sn)
+    p.click("#btn-inv-confirmar")
+
+
 def test_lc109_remove_e_instala_o_mesmo_item(abrir):
     p = abrir("t.mant.bet", "/m/", **CELULAR)
     p.on("dialog", lambda d: d.accept())
-    aeronave = _aeronave(p)
-    _aba(p, aeronave, "inventario")
-    cartao = p.locator("#tab-inventario .mobile-task-card", has_text="TESTE-ELT")
+    cartao = _cartao(p, _aeronave(p))
     cartao.get_by_role("button", name="Remover").click()
     cartao.get_by_role("button", name="Instalar").click()
-    p.locator("#inv-select-sn").wait_for()
-    assert p.locator("#inv-select-sn option").all_inner_texts() == ["SN-ELT"]
+    p.locator("#inv-livres button", has_text="SN-ELT").click()
     p.click("#btn-inv-confirmar")
     cartao.get_by_role("button", name="Remover").wait_for()
     assert "SN-ELT" in cartao.inner_text()
 
-    # Em outra aeronave, o item instalado não é oferecido.
-    _aba(p, _aeronave(p, 1), "inventario")
-    p.locator("#tab-inventario .mobile-task-card", has_text="TESTE-ELT").get_by_role("button", name="Instalar").click()
-    p.get_by_text("Nenhum item deste P/N está em estoque").wait_for()
+
+def test_lc121_troca_pelo_sn_da_plaqueta(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    primeira, segunda = _aeronave(p), _aeronave(p, 1)
+    cartao = _cartao(p, primeira)
+    cartao.get_by_role("button", name="Trocar").click()
+    botao, aviso = p.locator("#btn-inv-confirmar"), p.locator("#inv-aviso")
+    assert "Sai: S/N SN-ELT" in p.locator("#inv-sheet").inner_text()
+
+    _digitar(p, " sn-elt ")
+    assert "já consta nesta posição" in aviso.inner_text()
+
+    # S/N novo: avisa antes de cadastrar, e mudar o texto desfaz a pergunta.
+    _digitar(p, "elt-novo")
+    assert "ELT-NOVO ainda não está cadastrado" in aviso.inner_text() and botao.is_disabled()
+    _foto(p, "lc121-novo")
+    p.locator("#inv-sn").fill("elt-novo2")
+    assert aviso.is_hidden() and botao.inner_text() == "Trocar"
+
+    # Sem sinal, nada é gravado e o S/N continua no campo.
+    _digitar(p, "elt-novo")
+    p.context.set_offline(True)
+    botao.click()
+    p.get_by_text("Sem conexão: não foi salvo").wait_for()
+    assert p.locator("#inv-sn").input_value() == "elt-novo"
+    p.context.set_offline(False)
+    botao.click()
+    cartao.filter(has_text="ELT-NOVO").wait_for()
+    assert p.locator("#inv-sheet").count() == 0
+
+    # O que saiu fica fora de aeronave e é oferecido em outra.
+    outro = _cartao(p, segunda)
+    outro.get_by_role("button", name="Instalar").click()
+    p.locator("#inv-livres button", has_text="SN-ELT").wait_for()
+    # O que está em outra aeronave só sai de lá com confirmação.
+    _digitar(p, "elt-novo")
+    p.get_by_role("button", name="Tirar de lá e instalar aqui").wait_for()
+    assert "está instalado na aeronave" in aviso.inner_text()
+    _foto(p, "lc121-transferencia")
+    botao.click()
+    outro.filter(has_text="ELT-NOVO").wait_for()
+
+    # Devolve os registros que os outros testes usam.
+    p.on("dialog", lambda d: d.accept())
+    outro.get_by_role("button", name="Remover").click()
+    outro.get_by_role("button", name="Instalar").wait_for()
+    cartao = _cartao(p, primeira)
+    cartao.get_by_role("button", name="Instalar").click()
+    p.locator("#inv-livres button", has_text="SN-ELT").click()
+    botao.click()
+    cartao.filter(has_text="SN-ELT").wait_for()
+
+
+def test_lc121_avisa_do_controle_e_quem_so_consulta_nao_troca(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    modelo = p.evaluate("""apiFetch('/equipamentos/').then(l => l.find(m => m.part_number === 'TESTE-ELT-01').id)""")
+    p.route("**/vencimentos/regras", lambda r: r.fulfill(json=[
+        {"modelo_id": modelo, "tipo_nome": "CRI"}, {"modelo_id": "outro", "tipo_nome": "TBO"}]))
+    _cartao(p, _aeronave(p)).get_by_role("button", name="Trocar").click()
+    _digitar(p, "outro-novo")
+    assert "controle de vencimento (CRI)" in p.locator("#inv-aviso").inner_text()
+
+    so_ve = abrir("t.consulta", "/m/", **CELULAR)
+    _aba(so_ve, _aeronave(so_ve), "inventario")
+    da_outra = so_ve.locator("#tab-inventario .mobile-task-card", has_text="TESTE-ELE")
+    da_outra.wait_for()
+    assert da_outra.get_by_role("button").count() == 0
 
 
 def test_lc92_manuais_sem_o_cabecalho_do_computador(abrir):
@@ -124,3 +194,31 @@ def test_lc92_manuais_sem_o_cabecalho_do_computador(abrir):
     # Configurações usa o mesmo manuais.css e mantém o cabeçalho.
     config = abrir("t.admin", "/configuracoes", **CELULAR)
     config.locator(".top-header").wait_for()
+
+
+def test_lc123_solucao_logo_abaixo_da_descricao(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    pane = p.evaluate("""async () => {
+        const [a] = await apiFetch('/aeronaves/');
+        return (await apiFetch('/panes/', {method: 'POST', body: {aeronave_id: a.id, descricao: 'ordem das caixas'}})).id;
+    }""")
+    p.goto(p.url[: p.url.index("/m/")] + f"/m/pane/{pane}")
+    p.locator("#btn-pane-concluir").wait_for()
+
+    def topo(seletor):
+        return p.locator(seletor).bounding_box()["y"]
+
+    ordem = ["#pane-detalhe-descricao", "#pane-concluir-observacao", "#btn-pane-tirar-foto",
+             "#btn-pane-assumir", "#pane-comentarios-input", "#btn-pane-concluir"]
+    assert [topo(s) for s in ordem] == sorted(topo(s) for s in ordem)
+
+    # O texto lá de cima não se perde ao assumir e vai junto com o botão do fim da tela.
+    p.fill("#pane-concluir-observacao", "conector reapertado")
+    p.click("#btn-pane-assumir")
+    p.locator("#btn-pane-assumir").wait_for(state="hidden")
+    _foto(p, "lc123")
+    p.click("#btn-pane-concluir")
+    p.get_by_text("Solução aplicada: conector reapertado").wait_for()
+    assert p.locator("#pane-area-solucao").is_hidden() and p.locator("#btn-pane-concluir").is_hidden()
+    assert topo("#pane-detalhe-descricao") < topo("#pane-observacao-conclusao") < topo("#pane-comentarios-input")
+    _foto(p, "lc123-concluida")

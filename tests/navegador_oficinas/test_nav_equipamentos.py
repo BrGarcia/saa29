@@ -168,4 +168,4 @@ def test_celular_mostra_so_a_oficina_e_esconde_as_acoes_de_quem_consulta(abrir):
     bei = p.locator("#tab-inventario .mobile-task-card", has_text="TESTE-ELE")
     bei.wait_for()
     assert _pills(bei) == ["ELE"] and bei.locator("button").count() == 0
-    assert p.locator("#tab-inventario .mobile-task-card", has_text="TESTE-ELT").locator("button").count() == 1
+    assert p.locator("#tab-inventario .mobile-task-card", has_text="TESTE-ELT").locator("button").all_inner_texts() == ["Trocar", "Remover"]

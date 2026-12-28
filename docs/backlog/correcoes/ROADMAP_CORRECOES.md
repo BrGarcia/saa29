@@ -465,7 +465,8 @@ Por decisão do responsável, em 22/12/2026, nada do que é só do celular é co
 
 **Decisões do responsável:**
 
-- LC-109: "em estoque" é todo item sem instalação ativa? (recomendado)
+- LC-109: "em estoque" é todo item sem instalação ativa. **Confirmado em 28/12/2026.**
+- LC-121: o mantenedor pode cadastrar S/N novo pelo celular. Remover não pergunta sobre defeito.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
@@ -474,12 +475,17 @@ Por decisão do responsável, em 22/12/2026, nada do que é só do celular é co
 | `[~]` | LC-92 | Abrir manuais do celular no layout mobile |
 | `[~]` | LC-95 | Não contar aeronave ESTOCADA como disponível no celular |
 | `[~]` | LC-109 | Permitir instalar pelo celular um item sem instalação ativa |
+| `[~]` | LC-121 | Instalar e trocar pelo S/N da plaqueta, mesmo não cadastrado |
+| `[~]` | LC-122 | Mostrar na pane os procedimentos do FIM e os manuais do sistema |
+| `[~]` | LC-123 | Pôr a solução aplicada logo abaixo da descrição da pane |
 | `[ ]` | LC-119 | Aceitar a foto tirada no celular, hoje recusada acima do limite de 0,5 MB |
 | `[ ]` | LC-120 | Deixar legíveis os títulos das telas `/m/` |
 
 **Como validar:**
 
 - Percorrer as telas `/m/` em um celular.
+- Em Inventário, trocar um equipamento por um S/N novo e por um que está em outra aeronave.
+- Em uma pane com sistema, abrir um procedimento do FIM e um manual.
 
 ## 4. Cuidados até a correção chegar
 

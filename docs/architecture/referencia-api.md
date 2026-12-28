@@ -289,6 +289,7 @@ Base: `/manuais`. Todas as rotas exigem login. As que gravam mexem só no que é
 | GET | `/manuais/atualizar` e `/atualizar/relatorio` | Enc., Insp. e Adm. | Tela de atualização; relatório da última leitura |
 | GET | `/manuais/api/atualizacao` | Enc., Insp. e Adm. | Operação em curso |
 | GET | `/manuais/api/falhas` | Todos | Procedimentos do FIM de uma mensagem (`q`) ou de um capítulo (`ata`), para a tela da pane |
+| GET | `/manuais/api/publicacoes` | Todos | Manuais que têm o capítulo `ata`, com link para ele, para a pane no celular |
 | POST | `/manuais/api/atualizacao/comparar` | Enc., Insp. e Adm. | O que a pasta escolhida mudaria. Não grava |
 | POST | `/manuais/api/atualizacao` | Enc., Insp. e Adm. | Abre o envio dos manuais escolhidos |
 | POST | `/manuais/api/atualizacao/{id}/partes` | Enc., Insp. e Adm. | Pedaços de arquivos, até 16 MB por pedido. Repetir é seguro |

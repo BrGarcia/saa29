@@ -96,6 +96,8 @@ body.leitor .trilha .atual { overflow: hidden; text-overflow: ellipsis; white-sp
   body.leitor .trilha .meio, body.leitor .trilha .meio + .sep { display: none; }
   body.leitor .trilha { flex-wrap: nowrap; }
   body.leitor .trilha .atual { min-width: 0; }
+  /* sem isto o título comprido espreme "Manuais" até uma letra por linha (LC-122) */
+  body.leitor .trilha a, body.leitor .trilha .sep { flex: none; white-space: nowrap; overflow-wrap: normal; }
   .barra .rev { font-size: 12px; }
   .barra .estrela .rotulo { display: none; }  /* no celular, só a estrela */
   /* filtros da busca: cada um na sua linha, o seletor ocupa o que sobra (nunca além da tela) */

@@ -6,6 +6,7 @@ Aqui ficam o esquema, a conexão e as consultas de leitura usadas pelas telas. Q
 
 from __future__ import annotations
 
+import re
 import shutil
 import sqlite3
 from dataclasses import dataclass
@@ -323,6 +324,26 @@ def capitulo(con: sqlite3.Connection, manual_id: int, caminho: str) -> Capitulo 
     if linha is None:
         return None
     return Capitulo(linha["id"], linha["caminho"], linha["rotulo"] or linha["caminho"])
+
+
+def capitulos_do_ata(
+    con: sqlite3.Connection, categorias: Categorias, ata: str
+) -> list[tuple[Manual, Capitulo]]:
+    """O capítulo `ata` de cada manual que o tem, na ordem da página inicial."""
+    achados = []
+    # CHAPTER_34 na maioria; 040_FISEC_CHAPTER_34 no FIM
+    da_pasta = re.compile(rf"(^|_)CHAPTER_{re.escape(ata)}$", re.IGNORECASE)
+    com_ata = {
+        r["manual_id"]
+        for r in con.execute("SELECT manual_id, caminho FROM capitulos")
+        if da_pasta.search(r["caminho"])
+    }
+    for m in manuais(con, categorias):
+        if m.id in com_ata:
+            achados += [
+                (m, c) for c in capitulos(con, m.id) if c.documentos and da_pasta.search(c.caminho)
+            ]
+    return achados
 
 
 def trilha_do_capitulo(con: sqlite3.Connection, manual_id: int, caminho: str) -> list[Capitulo]:

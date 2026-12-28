@@ -366,6 +366,27 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **Impacto:** BAIXA.
 - **Sugestão:** usar `var(--mobile-text)` e conferir os demais títulos das telas `/m/`.
 
+### LC-121 · Trocar equipamento pelo S/N no celular 🟠
+- **Origem:** pedido do responsável, em 28/12/2026.
+- **Onde:** aba Inventário de `/m/aeronave/`, em `app/web/static/js/mobile/inventario_mobile.js`.
+- **O que acontece:** a posição ocupada só tem "Remover", e a vazia só aceita S/N já cadastrado. O banco será preenchido aos poucos, a cada instalação.
+- **Impacto:** MÉDIA.
+- **Situação:** código pronto na etapa 13. [Registro](resolvidos/modulo_inventario/LC-121_trocar_sn_pelo_celular.md).
+
+### LC-122 · Manuais do sistema na pane do celular 🟠
+- **Origem:** pedido do responsável, em 28/12/2026.
+- **Onde:** `/m/pane/`, em `app/web/templates/mobile/pane_detalhe.html`.
+- **O que acontece:** a pane no celular não leva aos procedimentos do FIM nem aos manuais do sistema. No leitor, a trilha quebra em uma letra por linha.
+- **Impacto:** MÉDIA.
+- **Situação:** código pronto na etapa 13. [Registro](resolvidos/modulo_publicacoes/LC-122_manuais_na_pane_do_celular.md).
+
+### LC-123 · Solução longe da descrição na pane do celular 🔴
+- **Origem:** pedido do responsável, em 28/12/2026.
+- **Onde:** `/m/pane/`, em `app/web/templates/mobile/pane_detalhe.html`.
+- **O que acontece:** a solução aplicada fica no fim da tela, depois de anexos, responsável e comentários.
+- **Impacto:** BAIXA.
+- **Situação:** código pronto na etapa 13. [Registro](resolvidos/modulo_panes/LC-123_solucao_abaixo_da_descricao.md).
+
 ---
 
 ## 16. Ordem das correções

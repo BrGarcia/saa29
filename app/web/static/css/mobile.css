@@ -801,6 +801,7 @@ body.mobile-body {
 .mobile-row-action-wrap {
     display: flex;
     justify-content: flex-end;
+    gap: 0.5rem;
     margin-top: 0.4rem;
 }
 
@@ -881,6 +882,66 @@ body.mobile-body {
     gap: 0.85rem;
     max-width: 600px;
     margin: 0 auto;
+    max-height: 90vh;
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+
+/* S/N digitado ao instalar ou trocar (LC-121): em maiúsculas, como fica gravado */
+#inv-sn { box-sizing: border-box; font-family: var(--font-mono); text-transform: uppercase; }
+#inv-sn::placeholder { font-family: inherit; text-transform: none; }
+
+.mobile-sn-livres {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.mobile-sn-livres .mobile-row-action {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+}
+
+/* Listas que abrem no toque: manuais do sistema da pane (LC-122) */
+.mobile-dobra summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: var(--mobile-touch-target);
+    font-weight: 600;
+    color: var(--mobile-accent-soft);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mobile-dobra + .mobile-dobra { border-top: 1px solid var(--mobile-card-border); }
+.mobile-dobra summary::-webkit-details-marker { display: none; }
+.mobile-dobra .mobile-search { background: var(--mobile-card-bg-2); margin-bottom: 0.5rem; }
+
+.mobile-manual {
+    display: block;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--mobile-card-border-soft);
+    color: var(--mobile-text);
+    font-size: 0.88rem;
+    line-height: 1.35;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.mobile-manual strong {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--mobile-accent-soft);
+}
+
+.mobile-manual small {
+    display: block;
+    margin-top: 0.2rem;
+    color: var(--mobile-text-muted);
 }
 
 .mobile-sheet__handle {

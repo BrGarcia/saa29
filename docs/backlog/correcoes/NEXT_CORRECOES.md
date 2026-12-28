@@ -8,8 +8,8 @@
 |---|---|
 | **Etapa atual** | 12 (hospedagem) com o código pronto; falta validar em um servidor. A 13 (celular) tem o código pronto e espera a validação do responsável |
 | **Branch** | `development` |
-| **Resolvidos** | 113 de 120. Cinco da etapa 13 estão corrigidos, à espera da validação, e dois são novos (LC-119 e LC-120) |
-| **Testes** | 1275 (1274 passam, 1 pulado) e mais 77 no Chrome |
+| **Resolvidos** | 113 de 123. Oito da etapa 13 estão com o código pronto, à espera da validação, e dois são os próximos (LC-119 e LC-120) |
+| **Testes** | 1486 (1483 passam, 3 pulados) e mais 123 no Chrome, com 1 falha antiga no Mac (`test_apagar_e_desfazer_no_visualizador`) |
 
 ## 2. Próximos passos
 
@@ -59,11 +59,13 @@
 - [x] Merge na `development`.
 
 - [x] Correção dos cinco achados da etapa 13, na branch `fix/etapa-13-mobile`.
+- [x] Etapa 13, pedidos de 28/12/2026: trocar equipamento pelo S/N (LC-121), manuais na pane (LC-122) e solução abaixo da descrição (LC-123).
 - [ ] Validação da etapa 13 pelo responsável.
 - [ ] **Próxima correção:** LC-119 (foto grande recusada) e LC-120 (títulos quase invisíveis), no celular.
 
 ## 3. Depende do responsável
 
+- [ ] **Cobrar do responsável (pedido dele em 28/12/2026):** Gerar PDF do SILOMS: lista de S/N para cada P/N cadastrado no inventário. Serve para carregar no SAA29 os S/N disponíveis, e a lista pode crescer aos poucos. Guardar **fora da pasta do projeto**.
 - [ ] **PDFs do módulo antigo** (`var/publicacoes`): decidir o que fazer com a pasta. A [comparação](../modulo_publicacoes/14_plano_incorporacao_manuais_a29.md#comparação-com-os-pdfs-antigos) mostrou que faltavam 114 desenhos do SSM; 112 já foram copiados para o acervo novo ([RV-07](../revisao_dos_achados_2026-12-23.md)). **Não apagar** sem nova autorização.
 - [x] **Pasta `scratch/`:** chave de acesso e dois scripts de senha da VPS antiga excluídos em 24/12/2026.
 - [ ] **Planilha real do SILOMS (não impede o andamento):** quando houver oportunidade, trazer uma, guardada **fora da pasta do projeto**, para a [verificação em aberto](ROADMAP_CORRECOES.md#5-verificação-em-aberto-planilha-real-do-siloms).
