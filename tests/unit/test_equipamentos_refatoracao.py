@@ -42,6 +42,7 @@ from app.modules.vencimentos.models import (
 )
 from app.shared.core import exceptions as domain_exc
 from app.shared.core.enums import StatusItem, StatusVencimento
+from app.shared.core.tempo import hoje_local
 from tests.apoio import ELT
 
 
@@ -272,7 +273,7 @@ class TestTimestampDeRemocao:
         res = await db.execute(select(Instalacao).where(Instalacao.slot_id == slot.id))
         instalacao = res.scalar_one()
         await db.refresh(instalacao)
-        assert instalacao.data_remocao == date.today()
+        assert instalacao.data_remocao == hoje_local()
         assert instalacao.removido_em is not None
 
     @pytest.mark.asyncio

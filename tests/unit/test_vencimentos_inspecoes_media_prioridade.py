@@ -26,6 +26,7 @@ from app.modules.vencimentos import service as venc_service
 from app.modules.vencimentos.models import ControleVencimento, EquipamentoControle, TipoControle
 from app.modules.vencimentos.schemas import ProrrogacaoVencimentoCreate, TipoControleCreate
 from app.shared.core import exceptions as domain_exc
+from app.shared.core.tempo import hoje_local
 from tests.apoio import ELT
 
 
@@ -459,11 +460,11 @@ def test_controle_vencimento_update_rejeita_data_futura():
     from app.modules.vencimentos.schemas import ControleVencimentoUpdate
 
     with pytest.raises(ValidationError):
-        ControleVencimentoUpdate(data_ultima_exec=date.today() + timedelta(days=1))
+        ControleVencimentoUpdate(data_ultima_exec=hoje_local() + timedelta(days=1))
 
     # Data de hoje é permitida (limite exato, não é "futuro").
-    valido = ControleVencimentoUpdate(data_ultima_exec=date.today())
-    assert valido.data_ultima_exec == date.today()
+    valido = ControleVencimentoUpdate(data_ultima_exec=hoje_local())
+    assert valido.data_ultima_exec == hoje_local()
 
 
 # ------------------------------------------------------------------ #
