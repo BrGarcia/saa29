@@ -370,6 +370,34 @@ class TestPaginacao:
         assert len(await service.listar_itens(db, ELT, modelo.id)) == 3
 
     @pytest.mark.asyncio
+    async def test_em_estoque_e_o_item_sem_instalacao_ativa(self, db: AsyncSession):
+        """LC-109: vale a instalação, não o status, que instalar e remover não alteram."""
+        prefixo = uuid.uuid4().hex[:6].upper()
+        modelo = await _criar_modelo(db, f"PN-EST-{prefixo}")
+        livre, instalado, baixado = [
+            await service.criar_item_com_heranca(
+                db, ItemEquipamentoCreate(modelo_id=modelo.id, numero_serie=f"SN-{prefixo}-{n}", status=status)
+            )
+            for n, status in (("A", "ATIVO"), ("B", "ATIVO"), ("C", "REMOVIDO"))
+        ]
+        slot = SlotInventario(nome_posicao=f"P-{prefixo}", sistema="T", posicao_xlsx="T1", modelo_id=modelo.id)
+        aeronave = Aeronave(serial_number=prefixo, matricula=prefixo, modelo="A-29")
+        db.add_all([slot, aeronave])
+        await db.flush()
+        instalacao = Instalacao(
+            item_id=instalado.id, slot_id=slot.id, aeronave_id=aeronave.id, data_instalacao=date(2026, 1, 1)
+        )
+        db.add(instalacao)
+        await db.flush()
+
+        assert [i.id for i in await service.listar_itens(db, ELT, modelo.id, em_estoque=True)] == [livre.id]
+        assert len(await service.listar_itens(db, ELT, modelo.id)) == 3
+
+        instalacao.data_remocao = date(2026, 1, 2)
+        await db.flush()
+        assert [i.id for i in await service.listar_itens(db, ELT, modelo.id, em_estoque=True)] == [livre.id, instalado.id]
+
+    @pytest.mark.asyncio
     async def test_limit_acima_do_teto_e_truncado(self, db: AsyncSession):
         """O teto protege o banco mesmo se o chamador pedir mais."""
         pagina = await service.listar_modelos(db, limit=10_000, escopo=ELT)

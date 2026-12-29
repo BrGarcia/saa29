@@ -17,7 +17,13 @@
 
 /* num dos lados da tela lado a lado: sem o cabeçalho e o menu do SAA29 */
 .em-lado .top-header, .em-lado .so-inteira { display: none !important; }
-@media (max-width: 600px) { .main-content { padding: 12px; } }
+.volta-celular { display: none; }
+@media (max-width: 600px) {
+  .main-content { padding: 12px; }
+  /* no celular, o cabeçalho do computador dá lugar à volta para a Linha de Voo (LC-92) */
+  .app-container:has(.volta-celular) .top-header { display: none !important; }
+  html:not(.em-lado) .volta-celular { display: inline-flex; align-items: center; min-height: 44px; color: var(--elo); font-weight: 600; text-decoration: none; }
+}
 .em-lado .main-content { padding: 0; }
 
 /* barra superior e trilha */
@@ -90,6 +96,8 @@ body.leitor .trilha .atual { overflow: hidden; text-overflow: ellipsis; white-sp
   body.leitor .trilha .meio, body.leitor .trilha .meio + .sep { display: none; }
   body.leitor .trilha { flex-wrap: nowrap; }
   body.leitor .trilha .atual { min-width: 0; }
+  /* sem isto o título comprido espreme "Manuais" até uma letra por linha (LC-122) */
+  body.leitor .trilha a, body.leitor .trilha .sep { flex: none; white-space: nowrap; overflow-wrap: normal; }
   .barra .rev { font-size: 12px; }
   .barra .estrela .rotulo { display: none; }  /* no celular, só a estrela */
   /* filtros da busca: cada um na sua linha, o seletor ocupa o que sobra (nunca além da tela) */

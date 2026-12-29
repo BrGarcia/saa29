@@ -401,6 +401,15 @@ def api_falhas(
     return service.procedimentos_do_fim(ac, q, ata)
 
 
+@router.get("/api/publicacoes")
+def api_publicacoes(
+    ac: AcervoAtual,
+    ata: Annotated[str, Query(pattern=r"^\d{2}$", description="capítulo: 34")],
+):
+    """Os manuais com capítulo do sistema, para a tela da pane no celular."""
+    return service.publicacoes_do_ata(ac, ata)
+
+
 @router.get("/api/andamento")
 def api_andamento(ac: AcervoAtual):
     """Quantos documentos a busca no texto já lê; `null` quando lê todos."""

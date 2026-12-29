@@ -53,6 +53,51 @@ def pane(tela, servidor):
     return tela
 
 
+def test_lc122_manuais_do_sistema_na_pane_do_celular(pane, servidor):
+    id_ = pane.locator("#pane-data").get_attribute("data-pane-id")
+    pane.set_viewport_size({"width": 390, "height": 800})
+    pane.goto(f"{servidor}/m/pane/{id_}")
+    pane.locator("#pane-fim-total:not([hidden])").wait_for()
+    assert pane.locator("#pane-manuais-sistema").inner_text().startswith("34 ")
+    assert not pane.locator("#pane-fim-lista").is_visible()  # abre só no toque
+
+    pane.click("#pane-fim summary")
+    linhas = pane.locator("#pane-fim-lista a.mobile-manual")
+    total = linhas.count()
+    pane.fill("#pane-fim-filtro", "adc 001")
+    assert linhas.count() == 1 < total and "34-15-00-810-801-A" in linhas.inner_text()
+    pane.fill("#pane-fim-filtro", "nada disso")
+    pane.get_by_text("Nada com esse texto neste sistema.").wait_for()
+    pane.fill("#pane-fim-filtro", "adc 001")
+    with pane.context.expect_page() as nova:
+        linhas.click()
+    nova.value.wait_for_load_state()
+    assert nova.value.url.split("?")[0].endswith(f"/manuais/doc/{PROC_ADC}")
+    # A trilha do leitor não é espremida pelo título do documento.
+    nova.value.set_viewport_size({"width": 390, "height": 800})
+    assert nova.value.locator(".trilha a").first.bounding_box()["height"] < 60
+    nova.value.close()
+
+    pane.click("#pane-publicacoes summary")
+    manuais = pane.locator("#pane-publicacoes-lista a.mobile-manual")
+    assert manuais.count() == int(pane.locator("#pane-publicacoes-total").inner_text()) > 4
+    assert pane.evaluate("document.documentElement.scrollWidth") <= 390
+    with pane.context.expect_page() as nova:
+        manuais.filter(has_text="FIM").click()
+    nova.value.wait_for_load_state()
+    assert nova.value.url.endswith("/FIM_9999/040_FISEC_CHAPTER_34")
+    nova.value.close()
+
+    # Sem sistema na pane, não há o que mostrar.
+    sem = pane.evaluate("""async () => {
+        const [a] = await apiFetch("/aeronaves/");
+        return (await apiFetch("/panes/", {method: "POST", body: {aeronave_id: a.id, descricao: "sem sistema"}})).id;
+    }""")
+    pane.goto(f"{servidor}/m/pane/{sem}")
+    pane.get_by_text("sem sistema", exact=True).wait_for()
+    assert pane.locator("#pane-manuais").is_hidden()
+
+
 def test_da_pane_ao_procedimento_e_ao_amm(pane):
     pane.locator("#fim-ata-titulo", has_text=re.compile(r"ATA 34 \(\d+\)")).wait_for()
     assert pane.locator("#fim-ata-lista .fim-linha").count() > 3

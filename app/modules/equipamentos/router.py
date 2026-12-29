@@ -241,9 +241,12 @@ async def listar_itens(
     equipamento_id: uuid.UUID | None = None,
     limit: int | None = Query(None, ge=1, le=service.LIMITE_MAXIMO_LISTAGEM),
     offset: int = Query(0, ge=0),
+    em_estoque: bool = Query(False, description="Só itens sem instalação ativa"),
 ):
     """Lista itens físicos (S/N). Sem `limit`, retorna todos os itens do filtro."""
-    itens = await service.listar_itens(db, escopo, equipamento_id, limit=limit, offset=offset)
+    itens = await service.listar_itens(
+        db, escopo, equipamento_id, limit=limit, offset=offset, em_estoque=em_estoque
+    )
     return [schemas.ItemEquipamentoOut.model_validate(i) for i in itens]
 
 

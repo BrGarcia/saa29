@@ -19,6 +19,31 @@
         <p id="pane-detalhe-descricao" style="margin: 0; font-weight: 600;"></p>
     </div>
 
+    <!-- O campo fica aqui em cima, mas é enviado com o botão "Concluir e Assinar", no fim da tela. -->
+    <div class="mobile-field" id="pane-area-solucao" style="margin: 0.75rem 0 0;" hidden>
+        <label for="pane-concluir-observacao">Solução aplicada</label>
+        <textarea id="pane-concluir-observacao" form="form-pane-concluir" class="mobile-textarea" rows="2" placeholder="O que foi feito para resolver..."></textarea>
+    </div>
+    <p id="pane-observacao-conclusao" class="mobile-fixed-note" style="margin: 0.75rem 0 0;" hidden></p>
+
+    <!-- Manuais do sistema ATA da pane (manuais_mobile.js). Sem sistema, não aparece. -->
+    <div class="mobile-card" id="pane-manuais" style="margin-top: 0.75rem;" hidden>
+        <p style="margin: 0; font-weight: 700; font-size: 0.85rem;">Manuais · <span id="pane-manuais-sistema"></span></p>
+        <details class="mobile-dobra" id="pane-fim">
+            <summary>Procedimentos do FIM <span class="mobile-pill" id="pane-fim-total" hidden></span></summary>
+            <label class="mobile-search" id="pane-fim-busca" hidden>
+                <span class="mobile-search__icon" aria-hidden="true"></span>
+                <input type="search" id="pane-fim-filtro" placeholder="Mensagem, código ou assunto"
+                    aria-label="Filtrar procedimentos" autocomplete="off" autocorrect="off" spellcheck="false">
+            </label>
+            <div id="pane-fim-lista" aria-live="polite"></div>
+        </details>
+        <details class="mobile-dobra" id="pane-publicacoes">
+            <summary>Publicações do sistema <span class="mobile-pill" id="pane-publicacoes-total" hidden></span></summary>
+            <div id="pane-publicacoes-lista"></div>
+        </details>
+    </div>
+
     <div class="mobile-card" style="margin-top: 0.75rem;">
         <p style="margin: 0 0 0.5rem; font-weight: 700; font-size: 0.85rem;">Anexos</p>
         <div class="mobile-photo-row" id="pane-detalhe-galeria"></div>
@@ -48,18 +73,14 @@
 
     <div id="pane-area-concluir" hidden>
         <form id="form-pane-concluir" style="margin-top: 0.75rem;">
-            <div class="mobile-field">
-                <label for="pane-concluir-observacao">Solução aplicada</label>
-                <textarea id="pane-concluir-observacao" class="mobile-textarea" rows="2" placeholder="O que foi feito para resolver..."></textarea>
-            </div>
             <select id="pane-concluir-oficina" class="mobile-select" aria-label="Oficina que resolveu a pane" required hidden></select>
             <button type="submit" id="btn-pane-concluir" class="btn-mobile-action btn-mobile-success">Concluir e Assinar</button>
         </form>
     </div>
-    <p id="pane-observacao-conclusao" class="mobile-fixed-note" style="margin-top: 0.75rem;" hidden></p>
 </div>
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/mobile/manuais_mobile.js"></script>
 <script src="/static/js/mobile/panes_mobile.js"></script>
 {% endblock %}

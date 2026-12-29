@@ -356,6 +356,21 @@ def procedimentos_do_fim(ac: Acervo, q: str, ata: str) -> dict:
     }
 
 
+def publicacoes_do_ata(ac: Acervo, ata: str) -> list[dict]:
+    """Os manuais com capítulo do sistema `ata`, já com o link para ele."""
+    with ac.conexao() as con:
+        achados = indice.capitulos_do_ata(con, ac.categorias, ata)
+    return [
+        {
+            "sigla": m.sigla,
+            "descricao": m.descricao,
+            "documentos": c.documentos,
+            "url": url_manual(m.pasta, c.caminho),
+        }
+        for m, c in achados
+    ]
+
+
 def _sigla(o: busca.Ocorrencia) -> str:
     return catalogo.sigla(o.manual_tipo) if o.manual != indice.PASTA_AVULSOS else ""
 

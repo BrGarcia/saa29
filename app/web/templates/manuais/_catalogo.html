@@ -5,6 +5,8 @@
 {% block head %}<link rel="stylesheet" href="/static/css/manuais.css">
     <script src="/static/js/manuais/moldura.js"></script>{% endblock %}
 {% block content %}
+{# Só no celular, no lugar do cabeçalho do computador (LC-92). #}
+<a class="volta-celular" href="/m/">← Linha de Voo</a>
 <div class="manuais"{% if eu %} data-usuario="{{ eu.usuario_id }}"{% endif %}>
 {% block corpo %}{% endblock %}
 </div>

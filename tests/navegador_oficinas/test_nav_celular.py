@@ -1,0 +1,224 @@
+"""Celular, etapa 13: LC-09, LC-56, LC-92, LC-95, LC-109, LC-121 e LC-123. O LC-122 está em tests/manuais/navegador."""
+
+import base64
+import os
+from pathlib import Path
+
+CELULAR = {"viewport": {"width": 390, "height": 800}}
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
+
+
+def _foto(p, nome):
+    """Guarda a tela se SAA29_FOTOS disser onde. Serve para a conferência visual."""
+    if pasta := os.environ.get("SAA29_FOTOS"):
+        p.screenshot(path=Path(pasta) / f"{nome}.png")
+
+
+def _aeronave(p, indice=0):
+    return p.evaluate("(i) => apiFetch('/aeronaves/').then(a => a.sort((x, y) => x.matricula.localeCompare(y.matricula))[i].id)", indice)
+
+
+def _aba(p, aeronave, nome):
+    p.goto(p.url[: p.url.index("/m/")] + f"/m/aeronave/{aeronave}")
+    p.locator(f'.mobile-tab-btn[data-tab="{nome}"]').click()
+
+
+def test_lc09_previa_da_foto_aparece(abrir):
+    """A fixture também reprova qualquer bloqueio da CSP."""
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    p.goto(p.url + f"pane/nova?aeronave_id={_aeronave(p)}")
+    previa = p.locator("#btn-pane-nova-foto img")
+    p.locator("#pane-nova-sistema option:nth-child(2)").wait_for(state="attached")  # formulário pronto
+    p.set_input_files("#pane-nova-foto-input", {"name": "foto.png", "mimeType": "image/png", "buffer": PNG})
+    previa.wait_for()
+    assert previa.evaluate("i => i.decode().then(() => i.naturalWidth)") == 1
+    _foto(p, "lc09")
+    p.set_input_files("#pane-nova-foto-input", [])
+    p.locator("#btn-pane-nova-foto svg").wait_for()
+    assert previa.count() == 0
+
+
+def test_lc56_prorrogado_mostra_a_data_nova(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+
+    def prorrogar(rota):
+        matriz = rota.fetch().json()
+        for a in matriz["aeronaves"]:
+            for s in a["slots"]:
+                if s["nome_posicao"] == "TESTE-ELT":
+                    s["controles"][0].update(
+                        status="PRORROGADO", prorrogado=True, data_vencimento="2026-05-10",
+                        data_nova_vencimento="2026-06-09", numero_documento_prorrogacao="DOC-1")
+        rota.fulfill(json=matriz)
+
+    p.route("**/vencimentos/matriz*", prorrogar)
+    _aba(p, _aeronave(p), "vencimentos")
+    cartao = p.locator("#tab-vencimentos .mobile-task-card", has_text="TESTE-ELT")
+    cartao.wait_for()
+    assert "prorrogado até 09/06/2026 · original 10/05/2026 · DOC-1" in cartao.inner_text()
+    _foto(p, "lc56")
+
+
+def test_lc95_estocada_nao_conta_como_disponivel(abrir):
+    frota = [
+        {"aeronave_id": str(n), "matricula": f"590{n}", "status": s}
+        for n, s in enumerate(("DISPONIVEL", "ESTOCADA", "INDISPONIVEL", "INSPEÇÃO", "OPERACIONAL"))
+    ]
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    p.route("**/dashboard/frota", lambda rota: rota.fulfill(json=frota))
+    p.reload()
+    p.locator(".mobile-stat", has_text="Estocadas").wait_for()
+    assert [t.split() for t in p.locator(".mobile-stat").all_inner_texts()] == [
+        ["2", "Disponíveis"], ["1", "Em", "inspeção"], ["1", "Indisponível"], ["1", "Estocadas"]]
+    assert p.evaluate("document.documentElement.scrollWidth") <= 390
+    _foto(p, "lc95")
+    assert p.locator(".mobile-anv-card h3").all_inner_texts()[-1] == "5901"
+    p.get_by_role("button", name="Disponíveis").click()
+    assert p.locator(".mobile-anv-card h3").all_inner_texts() == ["5900", "5904"]
+    p.get_by_role("button", name="Estocadas").click()
+    assert p.locator(".mobile-anv-card h3").all_inner_texts() == ["5901"]
+
+    frota[1]["status"] = "DISPONIVEL"
+    p.reload()
+    p.locator(".mobile-anv-card").first.wait_for()
+    assert p.locator(".mobile-stat").count() == 3 and p.get_by_role("button", name="Estocadas").count() == 0
+
+
+def _cartao(p, aeronave):
+    _aba(p, aeronave, "inventario")
+    return p.locator("#tab-inventario .mobile-task-card", has_text="TESTE-ELT")
+
+
+def _digitar(p, sn):
+    p.locator("#inv-sn").fill(sn)
+    p.click("#btn-inv-confirmar")
+
+
+def test_lc109_remove_e_instala_o_mesmo_item(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    p.on("dialog", lambda d: d.accept())
+    cartao = _cartao(p, _aeronave(p))
+    cartao.get_by_role("button", name="Remover").click()
+    cartao.get_by_role("button", name="Instalar").click()
+    p.locator("#inv-livres button", has_text="SN-ELT").click()
+    p.click("#btn-inv-confirmar")
+    cartao.get_by_role("button", name="Remover").wait_for()
+    assert "SN-ELT" in cartao.inner_text()
+
+
+def test_lc121_troca_pelo_sn_da_plaqueta(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    primeira, segunda = _aeronave(p), _aeronave(p, 1)
+    cartao = _cartao(p, primeira)
+    cartao.get_by_role("button", name="Trocar").click()
+    botao, aviso = p.locator("#btn-inv-confirmar"), p.locator("#inv-aviso")
+    assert "Sai: S/N SN-ELT" in p.locator("#inv-sheet").inner_text()
+
+    _digitar(p, " sn-elt ")
+    assert "já consta nesta posição" in aviso.inner_text()
+
+    # S/N novo: avisa antes de cadastrar, e mudar o texto desfaz a pergunta.
+    _digitar(p, "elt-novo")
+    assert "ELT-NOVO ainda não está cadastrado" in aviso.inner_text() and botao.is_disabled()
+    _foto(p, "lc121-novo")
+    p.locator("#inv-sn").fill("elt-novo2")
+    assert aviso.is_hidden() and botao.inner_text() == "Trocar"
+
+    # Sem sinal, nada é gravado e o S/N continua no campo.
+    _digitar(p, "elt-novo")
+    p.context.set_offline(True)
+    botao.click()
+    p.get_by_text("Sem conexão: não foi salvo").wait_for()
+    assert p.locator("#inv-sn").input_value() == "elt-novo"
+    p.context.set_offline(False)
+    botao.click()
+    cartao.filter(has_text="ELT-NOVO").wait_for()
+    assert p.locator("#inv-sheet").count() == 0
+
+    # O que saiu fica fora de aeronave e é oferecido em outra.
+    outro = _cartao(p, segunda)
+    outro.get_by_role("button", name="Instalar").click()
+    p.locator("#inv-livres button", has_text="SN-ELT").wait_for()
+    # O que está em outra aeronave só sai de lá com confirmação.
+    _digitar(p, "elt-novo")
+    p.get_by_role("button", name="Tirar de lá e instalar aqui").wait_for()
+    assert "está instalado na aeronave" in aviso.inner_text()
+    _foto(p, "lc121-transferencia")
+    botao.click()
+    outro.filter(has_text="ELT-NOVO").wait_for()
+
+    # Devolve os registros que os outros testes usam.
+    p.on("dialog", lambda d: d.accept())
+    outro.get_by_role("button", name="Remover").click()
+    outro.get_by_role("button", name="Instalar").wait_for()
+    cartao = _cartao(p, primeira)
+    cartao.get_by_role("button", name="Instalar").click()
+    p.locator("#inv-livres button", has_text="SN-ELT").click()
+    botao.click()
+    cartao.filter(has_text="SN-ELT").wait_for()
+
+
+def test_lc121_avisa_do_controle_e_quem_so_consulta_nao_troca(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    modelo = p.evaluate("""apiFetch('/equipamentos/').then(l => l.find(m => m.part_number === 'TESTE-ELT-01').id)""")
+    p.route("**/vencimentos/regras", lambda r: r.fulfill(json=[
+        {"modelo_id": modelo, "tipo_nome": "CRI"}, {"modelo_id": "outro", "tipo_nome": "TBO"}]))
+    _cartao(p, _aeronave(p)).get_by_role("button", name="Trocar").click()
+    _digitar(p, "outro-novo")
+    assert "controle de vencimento (CRI)" in p.locator("#inv-aviso").inner_text()
+
+    so_ve = abrir("t.consulta", "/m/", **CELULAR)
+    _aba(so_ve, _aeronave(so_ve), "inventario")
+    da_outra = so_ve.locator("#tab-inventario .mobile-task-card", has_text="TESTE-ELE")
+    da_outra.wait_for()
+    assert da_outra.get_by_role("button").count() == 0
+
+
+def test_lc92_manuais_sem_o_cabecalho_do_computador(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    p.click("#btn-mobile-menu")
+    p.click('.mobile-drawer-item[href="/manuais"]')
+    volta = p.locator(".volta-celular")
+    volta.wait_for()
+    assert p.locator(".top-header").is_hidden()
+    assert p.evaluate("document.documentElement.scrollWidth") <= 390
+    _foto(p, "lc92")
+    volta.click()
+    p.wait_for_url("**/m/")
+
+    grande = abrir("t.mant.bet", "/manuais")
+    grande.locator(".top-header").wait_for()
+    assert grande.locator(".volta-celular").is_hidden()
+    # Configurações usa o mesmo manuais.css e mantém o cabeçalho.
+    config = abrir("t.admin", "/configuracoes", **CELULAR)
+    config.locator(".top-header").wait_for()
+
+
+def test_lc123_solucao_logo_abaixo_da_descricao(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    pane = p.evaluate("""async () => {
+        const [a] = await apiFetch('/aeronaves/');
+        return (await apiFetch('/panes/', {method: 'POST', body: {aeronave_id: a.id, descricao: 'ordem das caixas'}})).id;
+    }""")
+    p.goto(p.url[: p.url.index("/m/")] + f"/m/pane/{pane}")
+    p.locator("#btn-pane-concluir").wait_for()
+
+    def topo(seletor):
+        return p.locator(seletor).bounding_box()["y"]
+
+    ordem = ["#pane-detalhe-descricao", "#pane-concluir-observacao", "#btn-pane-tirar-foto",
+             "#btn-pane-assumir", "#pane-comentarios-input", "#btn-pane-concluir"]
+    assert [topo(s) for s in ordem] == sorted(topo(s) for s in ordem)
+
+    # O texto lá de cima não se perde ao assumir e vai junto com o botão do fim da tela.
+    p.fill("#pane-concluir-observacao", "conector reapertado")
+    p.click("#btn-pane-assumir")
+    p.locator("#btn-pane-assumir").wait_for(state="hidden")
+    _foto(p, "lc123")
+    p.click("#btn-pane-concluir")
+    p.get_by_text("Solução aplicada: conector reapertado").wait_for()
+    assert p.locator("#pane-area-solucao").is_hidden() and p.locator("#btn-pane-concluir").is_hidden()
+    assert topo("#pane-detalhe-descricao") < topo("#pane-observacao-conclusao") < topo("#pane-comentarios-input")
+    _foto(p, "lc123-concluida")

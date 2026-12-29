@@ -12,7 +12,7 @@ import fabrica_pdf as f
 import pikepdf
 import pytest
 
-from app.modules.manuais import falhas
+from app.modules.manuais import falhas, varredura
 from scripts.manuais import varrer as comando
 
 FIM = "FIM_9999"
@@ -511,3 +511,35 @@ def test_pane_lista_todos_os_procedimentos_do_ata(cli_falhas):
 def test_pane_avisa_quando_os_codigos_ainda_nao_foram_lidos(abrir_telas, data, tmp_path):
     c = abrir_telas(data, tmp_path / "index")
     assert _fim(c, ata="34") == {"disponivel": False, "procedimentos": [], "sugestoes": []}
+
+
+# ------------------------------------------------------------ manuais do sistema da pane
+
+
+@pytest.fixture(scope="module")
+def indice_catalogado(data, tmp_path_factory):
+    index = tmp_path_factory.mktemp("index-catalogado")
+    varredura.varrer(data, index)
+    falhas.gravar(data, index)
+    return index
+
+
+@pytest.fixture()
+def cli_catalogo(abrir_telas, data, indice_catalogado):
+    return abrir_telas(data, indice_catalogado)
+
+
+def test_publicacoes_do_ata_leva_ao_capitulo_de_cada_manual(cli_catalogo):
+    j = cli_catalogo.get("/manuais/api/publicacoes", params={"ata": "34"}).json()
+    por_url = {m["url"]: m for m in j}
+    assert {f"/manuais/manual/{CAP}", "/manuais/manual/AIPC_9999/CHAPTER_34", "/manuais/manual/WM_9999/CHAPTER_34"} <= set(por_url)
+    assert len(por_url) == len(j) and all(m["documentos"] > 0 and m["descricao"] for m in j)
+    assert por_url[f"/manuais/manual/{CAP}"]["sigla"] == "FIM"
+    for m in j:
+        assert cli_catalogo.get(m["url"]).status_code == 200, m
+
+
+def test_publicacoes_do_ata_sem_capitulo_ou_codigo_invalido(cli_catalogo):
+    assert cli_catalogo.get("/manuais/api/publicacoes", params={"ata": "99"}).json() == []
+    for errado in ("3", "3%", "ab", ""):
+        assert cli_catalogo.get("/manuais/api/publicacoes", params={"ata": errado}).status_code == 422

@@ -1,4 +1,4 @@
-# Roadmap das correções (LC-01 a LC-118)
+# Roadmap das correções (LC-01 a LC-123)
 
 > **Criado em:** 22/12/2026 · **Problemas descritos em:** [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md)
 > **Situação e próximo passo:** [`NEXT_CORRECOES.md`](NEXT_CORRECOES.md)
@@ -461,21 +461,31 @@ Respondidas em 22/12/2026.
 
 Por decisão do responsável, em 22/12/2026, nada do que é só do celular é corrigido antes das pendências críticas. A ordem em relação à etapa 12 pode mudar.
 
+> Oito itens validados pelo responsável em 28/12/2026, no computador, e na `development`. LC-119 e LC-120, encontrados durante a correção, são os próximos.
+
 **Decisões do responsável:**
 
-- LC-109: "em estoque" é todo item sem instalação ativa? (recomendado)
+- LC-109: "em estoque" é todo item sem instalação ativa. **Confirmado em 28/12/2026.**
+- LC-121: o mantenedor pode cadastrar S/N novo pelo celular. Remover não pergunta sobre defeito.
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[ ]` | LC-09 | Mostrar a prévia da foto no celular sem afrouxar a CSP |
-| `[ ]` | LC-56 | Mostrar no celular a data prorrogada |
-| `[ ]` | LC-92 | Abrir manuais do celular no layout mobile |
-| `[ ]` | LC-95 | Não contar aeronave ESTOCADA como disponível no celular |
-| `[ ]` | LC-109 | Permitir instalar pelo celular um item sem instalação ativa |
+| `[x]` | LC-09 | Mostrar a prévia da foto no celular sem afrouxar a CSP |
+| `[x]` | LC-56 | Mostrar no celular a data prorrogada |
+| `[x]` | LC-92 | Abrir manuais do celular no layout mobile |
+| `[x]` | LC-95 | Não contar aeronave ESTOCADA como disponível no celular |
+| `[x]` | LC-109 | Permitir instalar pelo celular um item sem instalação ativa |
+| `[x]` | LC-121 | Instalar e trocar pelo S/N da plaqueta, mesmo não cadastrado |
+| `[x]` | LC-122 | Mostrar na pane os procedimentos do FIM e os manuais do sistema |
+| `[x]` | LC-123 | Pôr a solução aplicada logo abaixo da descrição da pane |
+| `[ ]` | LC-119 | Aceitar a foto tirada no celular, hoje recusada acima do limite de 0,5 MB |
+| `[ ]` | LC-120 | Deixar legíveis os títulos das telas `/m/` |
 
 **Como validar:**
 
 - Percorrer as telas `/m/` em um celular.
+- Em Inventário, trocar um equipamento por um S/N novo e por um que está em outra aeronave.
+- Em uma pane com sistema, abrir um procedimento do FIM e um manual.
 
 ## 4. Cuidados até a correção chegar
 

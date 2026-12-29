@@ -131,14 +131,26 @@ async function inicializarFormNovaPane(form) {
 
     let fotoSelecionada = null;
     const iconeAdicionarFoto = btnAbrirCamera ? btnAbrirCamera.innerHTML : '';
+
+    // Lida como `data:`, que a CSP autoriza; `blob:` seria bloqueado (LC-09).
+    function mostrarPrevia(foto) {
+        btnAbrirCamera.innerHTML = iconeAdicionarFoto;
+        if (!foto) return;
+        const leitor = new FileReader();
+        leitor.addEventListener('load', () => {
+            if (foto !== fotoSelecionada) return; // outra foto foi escolhida durante a leitura
+            const previa = document.createElement('img');
+            previa.src = String(leitor.result);
+            previa.alt = 'Prévia da foto anexada';
+            btnAbrirCamera.replaceChildren(previa);
+        });
+        leitor.readAsDataURL(foto);
+    }
+
     if (inputFoto) {
         inputFoto.addEventListener('change', () => {
             fotoSelecionada = inputFoto.files && inputFoto.files[0] ? inputFoto.files[0] : null;
-            if (btnAbrirCamera) {
-                btnAbrirCamera.innerHTML = fotoSelecionada
-                    ? `<img src="${URL.createObjectURL(fotoSelecionada)}" alt="Prévia da foto anexada">`
-                    : iconeAdicionarFoto;
-            }
+            if (btnAbrirCamera) mostrarPrevia(fotoSelecionada);
         });
     }
 
@@ -254,6 +266,7 @@ function renderizarPaneDetalhe(pane) {
         oficinasEl.innerHTML = Oficinas.mostrarNoRegistro('PANES', pane.oficinas) ? Oficinas.etiquetas(pane.oficinas) : '';
     }
     if (descricaoEl) descricaoEl.textContent = pane.descricao || '';
+    mostrarManuaisDaPane(pane.sistema_ata);
 
     if (galeriaEl) {
         galeriaEl.innerHTML = '';
@@ -291,6 +304,8 @@ function renderizarPaneDetalhe(pane) {
 
     const paneAberta = pane.status === 'ABERTA';
     if (areaConcluir) areaConcluir.hidden = !paneAberta || !pane.pode_atuar;
+    const areaSolucao = document.getElementById('pane-area-solucao');
+    if (areaSolucao) areaSolucao.hidden = !paneAberta || !pane.pode_atuar;
     // Quem só consulta a pane não vê botão de alterar.
     ['btn-pane-tirar-foto', 'btn-pane-comentarios-salvar'].forEach((id) => {
         const botao = document.getElementById(id);
@@ -302,7 +317,7 @@ function renderizarPaneDetalhe(pane) {
     Oficinas.preencherSelect(quemResolveu, minhas, 'Qual oficina resolveu?');
     quemResolveu.hidden = quemResolveu.disabled = minhas.length < 2;
     if (observacaoConcluida) {
-        observacaoConcluida.hidden = paneAberta;
+        observacaoConcluida.hidden = paneAberta || !pane.observacao_conclusao;
         observacaoConcluida.textContent = pane.observacao_conclusao
             ? `Solução aplicada: ${pane.observacao_conclusao}`
             : '';

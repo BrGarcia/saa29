@@ -95,7 +95,7 @@ A varredura de templates e JavaScript próprio **não encontrou** script inline,
 
 | ID | Marca | Sev. | Onde | Problema |
 |---|---|---|---|---|
-| LC-09 | 🟠 | MÉDIA | `static/js/mobile/panes_mobile.js:131` | A prévia da foto usa `blob:`, que `img-src` não autoriza: a imagem aparece quebrada. A foto é enviada normalmente. Sugestão que não afrouxa a CSP: ler o arquivo como `data:`, já permitido |
+| LC-09 | 🟠 | MÉDIA | `static/js/mobile/panes_mobile.js:131` | **✅ Resolvido (etapa 13):** Prévia aparece sem afrouxar a CSP. [Registro](resolvidos/modulo_panes/LC-09_previa_da_foto_no_celular.md). A prévia da foto usa `blob:`, que `img-src` não autoriza: a imagem aparece quebrada. A foto é enviada normalmente. Sugestão que não afrouxa a CSP: ler o arquivo como `data:`, já permitido |
 | LC-10 | 🟠 | MÉDIA | `static/js/panes_detalhe.js:597` | **✅ Resolvido (etapa 6):** PDF aberto na janela com o PDF.js, e botão Baixar. [Registro](resolvidos/modulo_panes/LC-10_anexo_em_pdf.md). *Antes:* `<iframe>` de anexo PDF bloqueado por `X-Frame-Options: DENY`. Já registrado em `revisor/achados_panes_iframe_pdf.md`, segue aberto |
 | LC-11 | 🔴 | MÉDIA | `app/bootstrap/main.py:117-147` | **✅ Resolvido (etapa 1):** CSP enviada em todas as respostas, inclusive 403, 400 e 500. [Registro](resolvidos/core_infra/LC-11_csp_nas_respostas_de_erro.md). *Antes:* Respostas geradas por middlewares externos saem sem CSP. Observado no 403 do CSRF; pela ordem, vale também para o 400 de host inválido e o 500 genérico |
 | LC-12 | 🔴 | BAIXA | `main.py:91-92` | **✅ Resolvido (etapa 1):** `/docs`, `/redoc` e `/openapi.json` desativados. [Registro](resolvidos/core_infra/LC-12_tela_docs_desativada.md). *Antes:* `/docs` depende de CDN e script inline, ambos proibidos pela CSP; a tela tende a ficar em branco. Só existe com `APP_DEBUG=true` |
@@ -171,7 +171,7 @@ Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, j
 | LC-53 | 🟠 | MÉDIA | `vencimentos/service.py:399-401` | **✅ Resolvido (etapa 5):** Posição inativa sai da matriz, dos PDFs e das contas. [Registro](resolvidos/modulo_vencimentos/LC-53_posicao_inativa_na_matriz.md). *Antes:* Slot inativado continua na matriz e deixa a aeronave "INCOMPLETA" |
 | LC-54 | 🟠 | MÉDIA | `service.py:386` | **✅ Resolvido (etapa 5):** O cabeçalho da matriz soma os controles de P/Ns com o mesmo nome. [Registro](resolvidos/modulo_vencimentos/LC-54_nomes_genericos_repetidos.md). *Antes:* Dois PNs com o mesmo nome genérico se sobrescrevem na matriz |
 | LC-55 | 🟠 | MÉDIA | `schemas.py:144-146` | **✅ Resolvido (etapa 5):** Dias de 1 a 365, somados ao prazo já estendido; cancelar volta à anterior. [Registro](resolvidos/modulo_vencimentos/LC-55_prorrogacao.md). *Antes:* Prorrogação aceita zero ou número negativo de dias |
-| LC-56 | 🟠 | MÉDIA | `vencimentos_mobile.js` | Item prorrogado mostra a data original, não a nova |
+| LC-56 | 🟠 | MÉDIA | `vencimentos_mobile.js` | **✅ Resolvido (etapa 13):** Item prorrogado mostra a data nova e a original. [Registro](resolvidos/modulo_vencimentos/LC-56_data_prorrogada_no_celular.md). Item prorrogado mostra a data original, não a nova |
 | LC-57 | 🟠 | MÉDIA | `seed_vencimentos.py` | **✅ Resolvido (etapa 5):** A carga inicial usa o P/N que existe. [Registro](resolvidos/modulo_vencimentos/LC-57_pn_do_mdp_na_carga.md). *Antes:* A regra do MDP aponta para o PN `MA902B-02`; o seed de modelos cria `MA902B-01`, e a regra nunca nasce |
 | LC-58 | 🟠 | BAIXA | `service.py:262,358,58` | **✅ Resolvido (etapa 5):** Consulta por item considera a prorrogação; código sem espaços; bloqueio de exclusão mantido. [Registro](resolvidos/modulo_vencimentos/LC-58_consulta_por_item_e_codigo.md). *Antes:* Regra não pode ser removida depois que há item; consulta por item ignora prorrogação; nome do tipo sem limpeza de espaços |
 | LC-59 | 🟠 | BAIXA | `router.py:180` | **✅ Resolvido (etapa 5):** A rota da matriz declara o formato da resposta. [Registro](resolvidos/modulo_vencimentos/LC-59_formato_da_matriz.md). *Antes:* `/matriz` sem `response_model`; `MatrizVencimentosOut` sem uso |
@@ -229,7 +229,7 @@ Os itens LC-27 e LC-28 são resíduos dos achados BUG-01 e RISCO-08 de `auth`, j
 | LC-89 | 🟠 | BAIXA | `service.py:1001` | **✅ Resolvido (etapa 10):** A pane mostra todos os procedimentos do ATA, com o total. [Registro](resolvidos/modulo_publicacoes/LC-89_fim_cortado_em_20.md). *Antes:* Resultados do FIM por ATA param em 20, sem aviso |
 | LC-90 | ⚪ | BAIXA | `publicacoes_viewer.js` | **✅ Resolvido (etapa 10):** Visualizador oficial do PDF.js no lugar do antigo. [Registro](resolvidos/modulo_publicacoes/LC-90_clique_perdido.md). *Antes:* Clique durante o desenho da página é descartado |
 | LC-91 | 🟠 | BAIXA | `indexar.py`, `merge_data.py`, `catalog.py` | **✅ Resolvido (etapa 10):** Uma fonte só; pasta sem PDF não vira manual; qualquer FIM serve. [Registro](resolvidos/modulo_publicacoes/LC-91_indice_e_banco_fora_de_sincronia.md). *Antes:* Índice gravado antes da transação do banco; relatório de mesclagem dentro do acervo vira "manual"; nome `FIM1741` fixo |
-| LC-92 | 🟠 | BAIXA | `mobile/publicacoes.html` | Os links de manual levam a páginas do layout desktop |
+| LC-92 | 🟠 | BAIXA | `mobile/publicacoes.html` | **✅ Resolvido (etapa 13):** No celular, volta para a Linha de Voo no lugar do cabeçalho. [Registro](resolvidos/modulo_publicacoes/LC-92_manuais_no_celular.md). Os links de manual levam a páginas do layout desktop |
 
 A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publicacoes/divergencia_schema_upload_jobs.md`.
 
@@ -239,7 +239,7 @@ A divergência de schema em `publicacoes_upload_jobs` já está em `modulo_publi
 |---|---|---|---|
 | LC-93 | 🟠 | MÉDIA | **✅ Resolvido (etapas 1 a 9):** Base única de fuso (ADR-005), adotada em todos os módulos. [Registro](resolvidos/core_infra/LC-93_fuso_horario.md). *Antes:* **Fuso horário.** Datas padrão em UTC em `vencimentos.js`, `inventario.js` e `inspecoes.js`: após as 21h de Brasília, a tela sugere o dia seguinte. O mobile está correto. No servidor, o ano do código da pane, "resolvidas no mês" e `data_pedido` também usam UTC. Relacionado ao RISCO-06 do revisor, aberto |
 | LC-94 | 🟠 | MÉDIA | **✅ Resolvido (etapas 1 a 10):** Todas as buscas em uso ignoram acento e maiúsculas. [Registro](resolvidos/core_infra/LC-94_busca_com_acento.md). *Antes:* **Busca com acento.** No SQLite, `ilike` e `lower` só tratam letras sem acento: "ELÉTRICO" não encontra "elétrico" |
-| LC-95 | 🟠 | MÉDIA | **Frota mobile.** Aeronave ESTOCADA é contada como "Disponível" (`frota_mobile.js`) |
+| LC-95 | 🟠 | MÉDIA | **✅ Resolvido (etapa 13):** Estocada tem contador e filtro próprios. [Registro](resolvidos/modulo_aeronaves/LC-95_estocada_no_celular.md). **Frota mobile.** Aeronave ESTOCADA é contada como "Disponível" (`frota_mobile.js`) |
 | LC-96 | 🟠 | MÉDIA | **✅ Resolvido (etapa 1):** Cache do celular passou a ser usado só sem conexão. [Registro](resolvidos/core_infra/LC-96_cache_do_celular.md). *Antes:* **Cache do PWA.** `sw.js` usa cache primeiro, com versão manual `v3`, não incrementada nas últimas mudanças: o celular pode manter telas antigas |
 | LC-97 | 🟠 | BAIXA | **✅ Resolvido (etapa 1):** Service Worker limitado a `/m/`, com remoção do registro antigo. [Registro](resolvidos/core_infra/LC-97_alcance_do_service_worker.md). *Antes:* **Alcance do Service Worker.** Registrado sem `scope`, controla também o desktop |
 | LC-98 | 🟠 | BAIXA | **✅ Resolvido (etapa 11):** Sem mensagens de depuração, aviso em português e janela sem ação repetida. [Registro](resolvidos/core_infra/LC-98_restos_de_desenvolvimento.md). *Antes:* **Restos de desenvolvimento.** `console.log` em `removerRegra`, mensagem em inglês "Part Number updated successfully!", ouvinte acumulado em `openModalEditarTipo` |
@@ -290,6 +290,7 @@ A matriz anterior de `docs/architecture/RBAC.md` descrevia a intenção; o códi
 No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é reduzido. O nome de quem executou fica registrado.
 
 ### LC-109 · Não é possível instalar equipamento pelo celular 🟠
+- **✅ Resolvido (28/12/2026, etapa 13):** Oferece todo item sem instalação ativa. [Registro](resolvidos/modulo_inventario/LC-109_instalar_pelo_celular.md).
 - **Onde:** `app/modules/equipamentos/service.py:820-877`; `app/web/static/js/mobile/inventario_mobile.js:133`
 - **O que acontece:** a tela do celular só oferece itens com status `ESTOQUE`, mas instalar e remover nunca mudam o status do item. Um item retirado continua `ATIVO`.
 - **Observado no banco local, em leitura:** os 726 itens estão `ATIVO`; nenhum está em `ESTOQUE`. A lista fica sempre vazia.
@@ -351,6 +352,41 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **✅ Resolvido (24/12/2026, etapa 11):** Conexão cortada não encerra mais a sessão. [Registro](resolvidos/core_infra/LC-118_login_fora_de_hora.md).
 - **Origem:** RV-06 da [revisão dos achados](revisao_dos_achados_2026-12-23.md).
 - **Impacto:** MÉDIA.
+
+### LC-119 · Foto de celular recusada pelo tamanho 🟠
+- **Origem:** correção da etapa 13, em 28/12/2026.
+- **Onde:** `app/modules/panes/router.py` e `upload_anexo`, em `app/modules/panes/service.py`.
+- **O que acontece:** o limite por anexo (`MAX_UPLOAD_SIZE_MB`, padrão de 0,5 MB) é conferido antes de o servidor reduzir a imagem, e a tela não a reduz antes de enviar. Foto de celular costuma passar disso.
+- **Impacto:** MÉDIA. A pane é registrada, mas a foto é recusada.
+- **Sugestão:** reduzir a foto no aparelho antes do envio, ou aceitar imagens maiores na entrada e manter o limite para o arquivo guardado.
+
+### LC-120 · Títulos quase invisíveis no celular 🔴
+- **Origem:** correção da etapa 13, em 28/12/2026.
+- **Onde:** `.mobile-section-title`, em `app/web/static/css/mobile.css`, sem cor própria.
+- **O que acontece:** o título herda a cor escura do tema claro (`index.css`) sobre o fundo escuro do celular. Observado em "Nova Pane" e "Aeronaves na Linha de Voo".
+- **Impacto:** BAIXA.
+- **Sugestão:** usar `var(--mobile-text)` e conferir os demais títulos das telas `/m/`.
+
+### LC-121 · Trocar equipamento pelo S/N no celular 🟠
+- **✅ Resolvido (28/12/2026, etapa 13):** Instala e troca pelo S/N da plaqueta, mesmo não cadastrado. [Registro](resolvidos/modulo_inventario/LC-121_trocar_sn_pelo_celular.md).
+- **Origem:** pedido do responsável, em 28/12/2026.
+- **Onde:** aba Inventário de `/m/aeronave/`, em `app/web/static/js/mobile/inventario_mobile.js`.
+- **O que acontece:** a posição ocupada só tem "Remover", e a vazia só aceita S/N já cadastrado. O banco será preenchido aos poucos, a cada instalação.
+- **Impacto:** MÉDIA.
+
+### LC-122 · Manuais do sistema na pane do celular 🟠
+- **✅ Resolvido (28/12/2026, etapa 13):** A pane lista o FIM e os manuais do seu sistema. [Registro](resolvidos/modulo_publicacoes/LC-122_manuais_na_pane_do_celular.md).
+- **Origem:** pedido do responsável, em 28/12/2026.
+- **Onde:** `/m/pane/`, em `app/web/templates/mobile/pane_detalhe.html`.
+- **O que acontece:** a pane no celular não leva aos procedimentos do FIM nem aos manuais do sistema. No leitor, a trilha quebra em uma letra por linha.
+- **Impacto:** MÉDIA.
+
+### LC-123 · Solução longe da descrição na pane do celular 🔴
+- **✅ Resolvido (28/12/2026, etapa 13):** Solução logo abaixo da descrição; o botão segue por último. [Registro](resolvidos/modulo_panes/LC-123_solucao_abaixo_da_descricao.md).
+- **Origem:** pedido do responsável, em 28/12/2026.
+- **Onde:** `/m/pane/`, em `app/web/templates/mobile/pane_detalhe.html`.
+- **O que acontece:** a solução aplicada fica no fim da tela, depois de anexos, responsável e comentários.
+- **Impacto:** BAIXA.
 
 ---
 
@@ -477,3 +513,11 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-116 | 11 | 23/12/2026 | Acentuação corrigida; um teste confere as mensagens de todos os módulos | [registro](resolvidos/modulo_inspecoes/LC-116_mensagens_sem_acento.md) |
 | LC-117 | 11 | 23/12/2026 | Uma regra única recusa o campo em branco | [registro](resolvidos/core_infra/LC-117_campo_so_com_espacos.md) |
 | LC-118 | 11 | 24/12/2026 | Conexão cortada não encerra mais a sessão | [registro](resolvidos/core_infra/LC-118_login_fora_de_hora.md) |
+| LC-09 | 13 | 28/12/2026 | Prévia aparece sem afrouxar a CSP | [registro](resolvidos/modulo_panes/LC-09_previa_da_foto_no_celular.md) |
+| LC-56 | 13 | 28/12/2026 | Item prorrogado mostra a data nova e a original | [registro](resolvidos/modulo_vencimentos/LC-56_data_prorrogada_no_celular.md) |
+| LC-92 | 13 | 28/12/2026 | No celular, volta para a Linha de Voo no lugar do cabeçalho | [registro](resolvidos/modulo_publicacoes/LC-92_manuais_no_celular.md) |
+| LC-95 | 13 | 28/12/2026 | Estocada tem contador e filtro próprios | [registro](resolvidos/modulo_aeronaves/LC-95_estocada_no_celular.md) |
+| LC-109 | 13 | 28/12/2026 | Oferece todo item sem instalação ativa | [registro](resolvidos/modulo_inventario/LC-109_instalar_pelo_celular.md) |
+| LC-121 | 13 | 28/12/2026 | Instala e troca pelo S/N da plaqueta, mesmo não cadastrado | [registro](resolvidos/modulo_inventario/LC-121_trocar_sn_pelo_celular.md) |
+| LC-122 | 13 | 28/12/2026 | A pane lista o FIM e os manuais do seu sistema | [registro](resolvidos/modulo_publicacoes/LC-122_manuais_na_pane_do_celular.md) |
+| LC-123 | 13 | 28/12/2026 | Solução logo abaixo da descrição; o botão segue por último | [registro](resolvidos/modulo_panes/LC-123_solucao_abaixo_da_descricao.md) |
