@@ -1,10 +1,11 @@
-"""Celular, etapa 13: LC-09, LC-56, LC-92, LC-95, LC-109, LC-119, LC-121, LC-123 e LC-124. O LC-122 está em tests/manuais/navegador."""
+"""Celular, etapa 13: LC-09, LC-56, LC-92, LC-95, LC-109, LC-119 a LC-121, LC-123 e LC-124. O LC-122 está em tests/manuais/navegador."""
 
 import base64
 import io
 import os
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 CELULAR = {"viewport": {"width": 390, "height": 800}}
@@ -350,3 +351,36 @@ def test_lc124_foto_escolhida_antes_de_a_tela_terminar_de_carregar(abrir):
     _escolher(p, "Anexar imagem")
     p.locator("#pane-nova-previa img").wait_for()
     liberar[0].continue_()
+
+
+CONTRASTE = """(seletor) => {
+    const rgb = (t) => t.match(/[\\d.]+/g).map(Number);
+    const luz = (c) => c.slice(0, 3).map((v) => v / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        .reduce((soma, v, i) => soma + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const fundo = luz(rgb(getComputedStyle(document.body).backgroundColor));
+    return [...document.querySelectorAll(seletor)].filter((e) => e.checkVisibility())
+        .map((e) => [e.textContent.trim(), (luz(rgb(getComputedStyle(e).color)) + 0.05) / (fundo + 0.05)]);
+}"""
+
+
+@pytest.mark.parametrize("preferencia", ["light", "dark"])
+def test_lc120_titulos_e_etiquetas_legiveis(abrir, preferencia):
+    """A preferência do computador não apaga os textos do celular, e continua guardada."""
+    p = abrir("t.mant.bet", "/panes", **CELULAR)
+    p.evaluate("(t) => localStorage.setItem('saa29_theme', t)", preferencia)
+    site = p.url[: p.url.index("/panes")]
+    aeronave = _aeronave(p)
+    pane = _nova_pane(p, "contraste")
+    vistos = {}
+    for tela, pronto in {
+        "/m/": ".mobile-section-title", f"/m/pane/nova?aeronave_id={aeronave}": ".mobile-section-title",
+        f"/m/aeronave/{aeronave}": "#tab-panes .oficina-pill", f"/m/pane/{pane}": "#btn-pane-concluir",
+    }.items():
+        p.goto(site + tela)
+        p.locator(pronto).first.wait_for()
+        vistos.update(p.evaluate(CONTRASTE, "h1, h2, h3, .oficina-pill"))
+    assert {"Aeronaves na Linha de Voo", "Nova Pane", "ELT", "ELE"} <= set(vistos)
+    assert {texto: razao for texto, razao in vistos.items() if razao < 4.5} == {}
+    p.goto(f"{site}/panes")
+    assert p.evaluate("document.documentElement.dataset.theme") == preferencia

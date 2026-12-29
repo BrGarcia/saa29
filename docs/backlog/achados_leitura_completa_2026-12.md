@@ -367,6 +367,7 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **O que acontece:** o título herda a cor escura do tema claro (`index.css`) sobre o fundo escuro do celular. Observado em "Nova Pane" e "Aeronaves na Linha de Voo".
 - **Impacto:** BAIXA.
 - **Sugestão:** usar `var(--mobile-text)` e conferir os demais títulos das telas `/m/`.
+- **Situação:** código pronto, à espera da validação. As etiquetas ELT e ELE tinham o mesmo defeito. [Registro](resolvidos/modulo_mobile/LC-120_titulos_legiveis_no_celular.md).
 
 ### LC-121 · Trocar equipamento pelo S/N no celular 🟠
 - **✅ Resolvido (28/12/2026, etapa 13):** Instala e troca pelo S/N da plaqueta, mesmo não cadastrado. [Registro](resolvidos/modulo_inventario/LC-121_trocar_sn_pelo_celular.md).
@@ -395,6 +396,13 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **Onde:** `/m/pane/nova` e `/m/pane/`, em `app/web/templates/mobile/`.
 - **O que acontece:** o botão abre direto a câmera, e não há como anexar uma imagem da galeria.
 - **Impacto:** BAIXA.
+
+### LC-125 · Avisos e botões com contraste abaixo do recomendado 🔴
+- **Origem:** medição do LC-120, em 29/12/2026.
+- **Onde:** avisos (`showToast`), em todo o sistema; no celular, também o texto de dica dos campos e os botões azuis.
+- **O que acontece:** letra branca sobre o aviso amarelo (2,2) e o verde (2,5), quando o recomendado é 4,5. O aviso vermelho, as dicas dos campos e os botões azuis ficam entre 3,7 e 3,9. Dá para ler, mas cansa sob sol forte, na linha de voo.
+- **Impacto:** BAIXA.
+- **Sugestão:** letra escura nos avisos amarelo e verde, e um tom mais escuro no azul dos botões.
 
 ---
 

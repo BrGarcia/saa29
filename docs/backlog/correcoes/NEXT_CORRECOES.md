@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 12 (hospedagem) com o código pronto; falta validar em um servidor. A 13 (celular) foi validada e está na `development`; falta só o LC-120 |
+| **Etapa atual** | 12 (hospedagem) com o código pronto; falta validar em um servidor. A 13 (celular) foi validada e está na `development`; o LC-120 espera a validação e resta o LC-125 |
 | **Branch** | `development` |
-| **Resolvidos** | 123 de 124. Falta o LC-120 |
-| **Testes** | 1503 (1500 passam, 3 pulados) e mais 130 no Chrome, com 1 falha antiga no Mac (`test_apagar_e_desfazer_no_visualizador`) |
+| **Resolvidos** | 123 de 125. O LC-120 está com o código pronto, à espera da validação, e falta o LC-125 |
+| **Testes** | 1503 (1500 passam, 3 pulados) e mais 132 no Chrome, com 1 falha antiga no Mac (`test_apagar_e_desfazer_no_visualizador`) |
 
 ## 2. Próximos passos
 
@@ -68,7 +68,9 @@
 - [x] [Motivo e observação na Ciência](../resolvidos/modulo_encarregado/motivo_e_observacao.md), pedido de 29/12/2026, na branch `feature/ciencia-motivo-observacao`. Tem migration (`c5e8a1d7f324`).
 - [x] Validação do motivo e da observação pelo responsável, em 29/12/2026.
 - [x] Merge das duas branches na `development`.
-- [ ] **Próxima correção:** LC-120 (títulos quase invisíveis), no celular.
+- [x] LC-120, na branch `fix/lc-120-titulos-do-celular`: títulos e etiquetas legíveis no celular.
+- [ ] Validação do LC-120 pelo responsável.
+- [ ] **Próxima correção:** LC-125 (contraste dos avisos e dos botões azuis).
 
 ## 3. Depende do responsável
 

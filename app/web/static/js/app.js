@@ -70,10 +70,12 @@ const THEME_KEY = "saa29_theme";
 const toggleThemeBtn = document.getElementById("theme-toggle");
 
 /**
- * Inicializa o tema preferido do usuário ou carrega o padrão claro.
+ * Inicializa o tema preferido do usuário ou carrega o padrão claro. A tela com
+ * `data-tema-fixo` (as do celular) fica no tema dela, e a preferência não muda.
  * @returns {void}
  */
 function initTheme() {
+    if (document.documentElement.hasAttribute("data-tema-fixo")) return;
     let theme = localStorage.getItem(THEME_KEY);
     if (!theme) {
         // Default: Modo Claro (IGNORA preferência do SO se não houver escolha salva)

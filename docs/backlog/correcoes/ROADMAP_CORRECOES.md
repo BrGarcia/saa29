@@ -1,4 +1,4 @@
-# Roadmap das correções (LC-01 a LC-124)
+# Roadmap das correções (LC-01 a LC-125)
 
 > **Criado em:** 22/12/2026 · **Problemas descritos em:** [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md)
 > **Situação e próximo passo:** [`NEXT_CORRECOES.md`](NEXT_CORRECOES.md)
@@ -480,7 +480,8 @@ Por decisão do responsável, em 22/12/2026, nada do que é só do celular é co
 | `[x]` | LC-123 | Pôr a solução aplicada logo abaixo da descrição da pane |
 | `[x]` | LC-119 | Aceitar foto de até 5 MB, comprimir no servidor e avisar quando passar |
 | `[x]` | LC-124 | No celular, tirar foto ou anexar da galeria |
-| `[ ]` | LC-120 | Deixar legíveis os títulos das telas `/m/` |
+| `[~]` | LC-120 | Deixar legíveis os títulos das telas `/m/` |
+| `[ ]` | LC-125 | Melhorar o contraste dos avisos e dos botões azuis |
 
 **Como validar:**
 
