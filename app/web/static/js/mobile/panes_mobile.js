@@ -242,7 +242,6 @@ function renderizarPaneDetalhe(pane) {
     const statusEl = document.getElementById('pane-detalhe-status');
     const infoEl = document.getElementById('pane-detalhe-info');
     const descricaoEl = document.getElementById('pane-detalhe-descricao');
-    const galeriaEl = document.getElementById('pane-detalhe-galeria');
     const responsavelEl = document.getElementById('pane-detalhe-responsavel');
     const comentariosInput = document.getElementById('pane-comentarios-input');
     const areaConcluir = document.getElementById('pane-area-concluir');
@@ -268,22 +267,7 @@ function renderizarPaneDetalhe(pane) {
     if (descricaoEl) descricaoEl.textContent = pane.descricao || '';
     mostrarManuaisDaPane(pane.sistema_ata);
 
-    if (galeriaEl) {
-        galeriaEl.innerHTML = '';
-        (pane.anexos || []).forEach((anexo) => {
-            const link = document.createElement('a');
-            link.href = `/panes/${pane.id}/anexos/${anexo.id}/download`;
-            link.target = '_blank';
-            link.rel = 'noopener';
-            link.className = 'mobile-photo';
-            if (anexo.tipo === 'IMAGEM') {
-                link.innerHTML = `<img src="/panes/${pane.id}/anexos/${anexo.id}/download" alt="Anexo da pane">`;
-            } else {
-                link.textContent = 'PDF';
-            }
-            galeriaEl.appendChild(link);
-        });
-    }
+    renderizarGaleria(pane.anexos || []);
 
     if (responsavelEl) {
         const responsaveis = pane.responsaveis || [];
@@ -324,6 +308,50 @@ function renderizarPaneDetalhe(pane) {
     }
 }
 
+let esperaDaGaleria = null;
+
+/** O servidor comprime a foto depois de recebê-la: até lá, mostra "Processando" e confere de novo. */
+function renderizarGaleria(anexos, espera = 1500) {
+    const galeriaEl = document.getElementById('pane-detalhe-galeria');
+    if (!galeriaEl) return;
+    galeriaEl.replaceChildren(...anexos.map((anexo) => {
+        const situacao = { processando: 'Processando', ERRO: 'Falhou' }[anexo.caminho_arquivo];
+        const quadro = document.createElement(situacao ? 'div' : 'a');
+        quadro.className = 'mobile-photo';
+        if (situacao) {
+            quadro.classList.add('mobile-photo--aviso');
+            quadro.textContent = situacao;
+            return quadro;
+        }
+        quadro.href = `/panes/${paneIdAtual}/anexos/${anexo.id}/download`;
+        quadro.target = '_blank';
+        quadro.rel = 'noopener';
+        if (anexo.tipo === 'IMAGEM') {
+            const img = document.createElement('img');
+            img.src = quadro.href;
+            img.alt = 'Anexo da pane';
+            quadro.append(img);
+        } else {
+            quadro.textContent = 'PDF';
+        }
+        return quadro;
+    }));
+
+    clearTimeout(esperaDaGaleria);
+    if (anexos.some((a) => a.caminho_arquivo === 'processando')) {
+        esperaDaGaleria = setTimeout(() => atualizarGaleria(Math.min(espera * 1.5, 30000)), espera);
+    }
+}
+
+/** Só a galeria: recarregar a pane inteira apagaria um comentário ainda não salvo. */
+async function atualizarGaleria(espera) {
+    try {
+        renderizarGaleria(await apiFetch(`/panes/${paneIdAtual}/anexos`), espera);
+    } catch (err) {
+        console.error('Erro ao atualizar os anexos:', err);
+    }
+}
+
 async function handleAnexarFotoPane(ev) {
     const arquivo = ev.target.files && ev.target.files[0];
     if (!arquivo) return;
@@ -333,7 +361,7 @@ async function handleAnexarFotoPane(ev) {
         formData.append('arquivo', arquivo);
         await apiFetch(`/panes/${paneIdAtual}/anexos`, { method: 'POST', body: formData });
         showToast('Foto anexada com sucesso!', 'success');
-        await carregarPaneDetalhe();
+        await atualizarGaleria();
     } catch (err) {
         console.error('Erro ao anexar foto:', err);
     } finally {

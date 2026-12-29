@@ -478,7 +478,7 @@ Por decisão do responsável, em 22/12/2026, nada do que é só do celular é co
 | `[x]` | LC-121 | Instalar e trocar pelo S/N da plaqueta, mesmo não cadastrado |
 | `[x]` | LC-122 | Mostrar na pane os procedimentos do FIM e os manuais do sistema |
 | `[x]` | LC-123 | Pôr a solução aplicada logo abaixo da descrição da pane |
-| `[ ]` | LC-119 | Aceitar a foto tirada no celular, hoje recusada acima do limite de 0,5 MB |
+| `[~]` | LC-119 | Aceitar foto de até 5 MB, comprimir no servidor e avisar quando passar |
 | `[ ]` | LC-120 | Deixar legíveis os títulos das telas `/m/` |
 
 **Como validar:**

@@ -1,8 +1,11 @@
-"""Celular, etapa 13: LC-09, LC-56, LC-92, LC-95, LC-109, LC-121 e LC-123. O LC-122 está em tests/manuais/navegador."""
+"""Celular, etapa 13: LC-09, LC-56, LC-92, LC-95, LC-109, LC-119, LC-121 e LC-123. O LC-122 está em tests/manuais/navegador."""
 
 import base64
+import io
 import os
 from pathlib import Path
+
+from PIL import Image
 
 CELULAR = {"viewport": {"width": 390, "height": 800}}
 PNG = base64.b64decode(
@@ -222,3 +225,77 @@ def test_lc123_solucao_logo_abaixo_da_descricao(abrir):
     assert p.locator("#pane-area-solucao").is_hidden() and p.locator("#btn-pane-concluir").is_hidden()
     assert topo("#pane-detalhe-descricao") < topo("#pane-observacao-conclusao") < topo("#pane-comentarios-input")
     _foto(p, "lc123-concluida")
+
+
+def _jpeg(largura, altura):
+    saida = io.BytesIO()
+    Image.effect_noise((largura, altura), 40).convert("RGB").save(saida, "JPEG", quality=60)
+    return saida.getvalue()
+
+
+def _arquivo(dados, nome="foto.jpg"):
+    return {"name": nome, "mimeType": "image/jpeg", "buffer": dados}
+
+
+def _nova_pane(p, descricao):
+    return p.evaluate("""async (descricao) => {
+        const [a] = await apiFetch('/aeronaves/');
+        return (await apiFetch('/panes/', {method: 'POST', body: {aeronave_id: a.id, descricao}})).id;
+    }""", descricao)
+
+
+def test_lc119_foto_grande_e_aceita_e_acima_do_limite_avisa(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    site = p.url[: p.url.index("/m/")]
+    pane = _nova_pane(p, "foto grande")
+    grande = _jpeg(4000, 3000)
+    assert 2 * 1024 * 1024 < len(grande) < 5 * 1024 * 1024
+    demais = grande.ljust(int(7.15 * 1024 * 1024), b"\0")
+    envios = []
+    p.on("request", lambda r: envios.append(r.url) if r.method == "POST" and r.url.endswith("/anexos") else None)
+
+    p.goto(f"{site}/m/pane/{pane}")
+    p.locator("#btn-pane-concluir").wait_for()
+    p.set_input_files("#pane-camera-input", _arquivo(demais))
+    p.get_by_text("A foto tem 7,2 MB e o limite é 5 MB. Não foi anexada.").wait_for()
+    _foto(p, "lc119-aviso")
+    assert envios == []
+
+    # Comentário ainda não salvo continua lá depois da foto, que aparece quando fica pronta.
+    p.fill("#pane-comentarios-input", "ainda não salvei")
+    p.set_input_files("#pane-camera-input", _arquivo(grande))
+    p.get_by_text("Processando", exact=True).wait_for()
+    _foto(p, "lc119-processando")
+    p.locator("#pane-detalhe-galeria img").wait_for()
+    p.wait_for_function("document.querySelector('#pane-detalhe-galeria img').naturalWidth > 0")
+    assert len(envios) == 1 and p.locator("#pane-comentarios-input").input_value() == "ainda não salvei"
+    tipo, tamanho = p.evaluate("""async () => {
+        const r = await fetch(document.querySelector('#pane-detalhe-galeria img').src);
+        return [r.headers.get('content-type'), (await r.blob()).size];
+    }""")
+    assert tipo == "image/webp" and tamanho < len(grande) / 2
+
+    # Na abertura da pane, a foto grande demais nem chega a ser escolhida.
+    p.goto(f"{site}/m/pane/nova?aeronave_id={_aeronave(p)}")
+    p.locator("#pane-nova-sistema option:nth-child(2)").wait_for(state="attached")
+    p.set_input_files("#pane-nova-foto-input", _arquivo(PNG, "ok.png"))
+    p.locator("#btn-pane-nova-foto img").wait_for()
+    p.set_input_files("#pane-nova-foto-input", _arquivo(demais))
+    p.get_by_text("o limite é 5 MB").wait_for()
+    assert p.locator("#pane-nova-foto-input").evaluate("e => e.files.length") == 0
+
+
+def test_lc119_computador_avisa_e_mostra_o_processamento(abrir):
+    p = abrir("t.mant.bet", "/panes")
+    pane = _nova_pane(p, "foto no computador")
+    p.goto(p.url[: p.url.index("/panes")] + f"/panes/{pane}/detalhes")
+    p.locator("#arquivoInput").wait_for()
+    p.set_input_files("#arquivoInput", _arquivo(b"\xff\xd8\xff".ljust(6 * 1024 * 1024, b"\0")))
+    p.get_by_text("A foto tem 6 MB e o limite é 5 MB").wait_for()
+    p.set_input_files("#arquivoInput", _arquivo(_jpeg(4000, 3000)))
+    p.click("#btnUpload")
+    botao = p.locator("#lista-anexos .btn-abrir-anexo")
+    p.get_by_text("PROCESSANDO", exact=True).wait_for()
+    assert botao.is_disabled()
+    p.get_by_text("VISUALIZAR", exact=True).wait_for()
+    assert botao.is_enabled()

@@ -225,7 +225,7 @@
     </style>
     <form id="formUpload"
         style="display: flex; gap: 0.5rem; max-width: 600px; align-items: center;">
-        <input type="file" id="arquivoInput" class="form-input"
+        <input type="file" id="arquivoInput" class="form-input" data-limite-mb="{{ limite_anexo_mb() }}"
             style="padding: 0.25rem; flex: 1; font-size: 0.8rem; border: 1px dashed var(--border-color); background: var(--bg-primary);"
             required>
         <button type="submit" class="btn btn-outline" id="btnUpload" title="Anexar">

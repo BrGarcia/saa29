@@ -48,7 +48,9 @@ def test_storage_usa_a_mesma_allowlist_do_file_validators():
     from app.shared.core import storage
     import inspect
     fonte = inspect.getsource(storage)
-    assert "EXTENSOES_PERMITIDAS" in fonte
+    assert "EXTENSOES_GRAVAVEIS" in fonte
+    # Só a mais: o WebP que sai da compressão. Ninguém envia WebP (LC-119).
+    assert file_validators.EXTENSOES_GRAVAVEIS - file_validators.EXTENSOES_PERMITIDAS == {".webp"}
     assert "'.doc'" not in fonte and '".doc"' not in fonte
 
 

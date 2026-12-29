@@ -3,6 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from imgdiet import save
+from PIL import Image, ImageOps
+
+from app.bootstrap.config.image import WEBP_QUALITY_FALLBACK
 
 
 class ImageOptimizationError(ValueError):
@@ -11,6 +14,22 @@ class ImageOptimizationError(ValueError):
 
 def _default_optimized_path(input_path: Path) -> Path:
     return input_path.with_suffix(".webp")
+
+
+def _garantir_webp(final_path: Path) -> None:
+    """Converte para WebP o que o imgdiet deixou como estava.
+
+    Quando não alcança a qualidade pedida, ou quando o WebP sai maior que a
+    entrada, ele só dá ao original o nome `.webp`. Foto com muito detalhe e
+    print de tela caem nesse caso (LC-119).
+    """
+    with Image.open(final_path) as img:
+        if img.format == "WEBP":
+            return
+        perfil_de_cor = img.info.get("icc_profile")
+        transparente = "A" in img.getbands() or "transparency" in img.info
+        pronta = ImageOps.exif_transpose(img).convert("RGBA" if transparente else "RGB")
+    pronta.save(final_path, "WEBP", quality=WEBP_QUALITY_FALLBACK, icc_profile=perfil_de_cor)
 
 
 def optimize_image(
@@ -70,6 +89,7 @@ def optimize_image(
                 f"Arquivo otimizado não foi criado: {final_path}"
             )
 
+        _garantir_webp(final_path)
         return final_path
 
     except Exception as exc:

@@ -29,7 +29,7 @@ asyncio.run(main())
 def servidor(subir_saa29, tmp_path_factory):
     """SAA29 com as duas oficinas ativas e os registros fictícios de scripts/oficinas."""
     vazia = tmp_path_factory.mktemp("sem-manuais")
-    return subir_saa29(vazia, vazia, PREPARO, AUTH_LOGIN_RATE_LIMIT="200/minute")
+    return subir_saa29(vazia, vazia, PREPARO, AUTH_LOGIN_RATE_LIMIT="200/minute", MAX_UPLOAD_SIZE_MB="5")
 
 
 @pytest.fixture(scope="session")

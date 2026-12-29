@@ -39,11 +39,17 @@ def resize_image(
 
     try:
         with Image.open(path) as img:
+            # Foto de 48 MP já é aberta em tamanho menor, para não ocupar a memória inteira.
+            # Só vale para JPEG e nunca passa abaixo do limite pedido.
+            tamanho_no_arquivo = img.size
+            lado = max(max_width, max_height)
+            img.draft(None, (lado, lado))
+            aberta_menor = img.size != tamanho_no_arquivo
             img = ImageOps.exif_transpose(img)
 
             original_width, original_height = img.size
 
-            if original_width <= max_width and original_height <= max_height:
+            if not aberta_menor and original_width <= max_width and original_height <= max_height:
                 return path
 
             resized = img.copy()

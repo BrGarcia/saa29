@@ -428,7 +428,7 @@ function escapeHtml(text) {
  * @param {"success" | "error" | "info" | "warning"} [type] - O tipo do Toast
  * @returns {void}
  */
-function showToast(message, type = "info") {
+function showToast(message, type = "info", duracao = 4000) {
     let container = document.getElementById("toast-container");
     if (!container) {
         container = document.createElement("div");
@@ -454,8 +454,32 @@ function showToast(message, type = "info") {
         toast.style.opacity = '0';
         toast.style.transform = 'translateY(10px)';
         setTimeout(() => toast.remove(), 300);
-    }, 4000);
+    }, duracao);
 }
+
+/**
+ * Avisa na hora da escolha que o arquivo passa do limite, em vez de recusar só
+ * depois do envio (LC-119). Vale para todo campo com `data-limite-mb`. Roda antes
+ * dos ouvintes da tela (captura) e não deixa a escolha chegar a eles.
+ */
+document.addEventListener("change", (ev) => {
+    const campo = ev.target;
+    if (!(campo instanceof HTMLInputElement) || !campo.dataset.limiteMb || !campo.files?.[0]) return;
+    const limite = Number(campo.dataset.limiteMb);
+    const arquivo = campo.files[0];
+    const tamanho = arquivo.size / 1024 / 1024;
+    if (tamanho <= limite) return;
+
+    ev.stopImmediatePropagation();
+    campo.value = "";
+    // Para cima: 5,02 MB não pode aparecer como "5 MB, e o limite é 5 MB".
+    const emMb = (Math.ceil(tamanho * 10) / 10).toLocaleString("pt-BR");
+    const foto = arquivo.type.startsWith("image/");
+    showToast(
+        `${foto ? "A foto" : "O arquivo"} tem ${emMb} MB e o limite é ${limite.toLocaleString("pt-BR")} MB. `
+        + `Não foi ${foto ? "anexada. Diminua a resolução da câmera e tente de novo." : "anexado."}`,
+        "error", 9000);
+}, true);
 
 // Inicializações Automáticas
 document.addEventListener("DOMContentLoaded", () => {
