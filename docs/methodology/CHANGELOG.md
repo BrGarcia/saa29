@@ -20,6 +20,7 @@ Duas oficinas, ELT (Eletrônica) e ELE (Elétrica), na branch `feature/oficinas-
 - **Equipamentos:** cada P/N tem a oficina que o controla, e posições, itens e vencimentos seguem a dele. Exige `alembic upgrade head` (`e7f1c4a9b206`).
 - **Vencimentos:** antecedência do aviso por tipo de controle, em Configurações. Os que existem ficam com 30 dias.
 - **Frota:** janela "Horas de voo", com lançamento por data, autor e histórico.
+- **Ciência de Alterações:** motivo (no inventário) e observação, opcionais, e um cartão por troca de peça. Exige `alembic upgrade head` (`c5e8a1d7f324`).
 - **Inspeções:** cada tarefa tem oficina, a inspeção é aberta para uma ou para as duas, e a outra pode ser incluída depois. Ordem de Inspeção e checklist saem por oficina. Exige `alembic upgrade head` (`f3a9d6b1c874`).
 - **Pedidos:** oficina definida pelo P/N, escolhida por quem cadastra ou em branco ("Sem oficina"), quando o pedido é das duas. Exige `alembic upgrade head` (`a7c2e5b8d914`).
 - **Dashboard:** a parte de cada oficina ao lado do total, só com mais de uma à vista. Inspeções Ativas vai da DPE mais próxima para a mais distante: o Mantenedor vê até 7, só com cartão pendente da oficina; Encarregado, Inspetor e Administrador veem todas, em verde as que já têm tudo cumprido. **Ciência:** um bloco por oficina.

@@ -12,6 +12,14 @@
 
     const CATEGORIAS = ["PANES", "INSPECAO", "INVENTARIO", "VENCIMENTOS"];
 
+    // MotivoMovimentacao (app/shared/core/enums.py)
+    const MOTIVOS = [
+        ["RETIRADA_TEMPORARIA", "Retirada temporária"],
+        ["TROCA_EXPERIMENTAL", "Troca experimental"],
+        ["PANE_CONFIRMADA", "Pane confirmada"],
+        ["CORRECAO_SN", "Correção de S/N"],
+    ];
+
     const totalEl = document.getElementById("enc-total");
     if (!totalEl) return; // página não é esta
 
@@ -22,6 +30,13 @@
     /** @type {string[]} Ciências que o botão Desfazer retira. */
     let ultimasCiencias = [];
     let undoTimeout = null;
+
+    /**
+     * Cartões já montados, por alteração. A lista é recarregada a cada ciência; reaproveitar o
+     * cartão mantém o que foi escrito nele, inclusive depois do Desfazer.
+     * @type {Map<string, {el: HTMLElement, conteudo: string}>}
+     */
+    const cartoes = new Map();
 
     function podeDarCiencia(oficina) {
         // ADMINISTRADOR também passa: window.hasPermission trata ADMINISTRADOR
@@ -60,9 +75,55 @@
             + '<path d="M20 6L9 17l-5-5"></path></svg>';
     }
 
+    function camposHtml(categoria) {
+        const opcoes = MOTIVOS.map(([valor, nome]) => `<option value="${valor}">${nome}</option>`).join("");
+        const motivo = categoria === "INVENTARIO"
+            ? `<select class="form-input" data-campo="motivo" aria-label="Motivo (opcional)">
+                   <option value="">Motivo (opcional)</option>${opcoes}
+               </select>`
+            : "";
+        return `
+            <div class="enc-card-anotacao">
+                ${motivo}
+                <input class="form-input" type="text" data-campo="observacao" maxlength="500" autocomplete="off"
+                    placeholder="Observação (opcional)" aria-label="Observação (opcional)">
+            </div>`;
+    }
+
+    /** O que foi preenchido no cartão. Em branco vai como `null`. */
+    function anotacaoDe(cardEl) {
+        const valor = (campo) => cardEl.querySelector(`[data-campo="${campo}"]`)?.value.trim() || null;
+        return { motivo: valor("motivo"), observacao: valor("observacao") };
+    }
+
+    function cartaoDe(item) {
+        const chave = `${item.evento}:${item.registro_id}`;
+        const conteudo = JSON.stringify(item);
+        const antigo = cartoes.get(chave);
+        if (antigo?.conteudo === conteudo) return antigo.el;
+        const el = renderCard(item);
+        if (antigo) {
+            const escrito = anotacaoDe(antigo.el);
+            el.querySelectorAll("[data-campo]").forEach((c) => { c.value = escrito[c.dataset.campo] || ""; });
+        }
+        cartoes.set(chave, { el, conteudo });
+        return el;
+    }
+
+    /** Deixa no container só `nos`, nesta ordem, sem mexer nos que já estão no lugar: tirar da
+     * página o cartão em edição tiraria o cursor do campo. */
+    function sincronizar(container, nos) {
+        const ficam = new Set(nos);
+        [...container.children].forEach((no) => { if (!ficam.has(no)) no.remove(); });
+        nos.forEach((no, i) => {
+            if (container.children[i] !== no) container.insertBefore(no, container.children[i] || null);
+        });
+    }
+
     function renderCard(item) {
+        const podeDar = podeDarCiencia(item.oficina);
         const div = document.createElement("div");
-        div.className = "enc-card";
+        div.className = podeDar ? "enc-card com-acao" : "enc-card";
         div.dataset.categoria = item.categoria;
         div.dataset.evento = item.evento;
         div.dataset.registroId = item.registro_id;
@@ -72,8 +133,9 @@
         const detalheHtml = item.detalhe
             ? `<div class="enc-card-detalhe">${escapeHtml(item.detalhe)}</div>`
             : "";
-        const botaoHtml = podeDarCiencia(item.oficina)
-            ? `<button type="button" class="enc-btn-visto" data-action="visto" aria-label="Dar ciência" title="Dar ciência">${iconeCheck()}</button>`
+        const acaoHtml = podeDar
+            ? `${camposHtml(item.categoria)}
+            <button type="button" class="enc-btn-visto" data-action="visto" aria-label="Dar ciência" title="Dar ciência">${iconeCheck()}</button>`
             : "";
 
         div.innerHTML = `
@@ -85,7 +147,7 @@
                 ${detalheHtml}
                 <div class="enc-card-meta">${meta.join(" · ")}</div>
             </div>
-            ${botaoHtml}
+            ${acaoHtml}
         `;
         return div;
     }
@@ -97,8 +159,9 @@
 
         botaoTodos.hidden = total === 0 || !podeDarCiencia(oficina);
         botaoTodos.dataset.total = String(total);
+        const ajuda = secao.querySelector(".enc-ajuda");
+        if (ajuda) ajuda.hidden = botaoTodos.hidden;
 
-        container.innerHTML = "";
         contador.textContent = String(total);
         contador.classList.toggle("tem-pendencia", total > 0);
 
@@ -106,14 +169,15 @@
             container.innerHTML = '<div class="estado-vazio">Nenhuma alteração pendente de ciência.</div>';
             return;
         }
+        const nos = itens.map(cartaoDe);
         if (total > itens.length) {
             const aviso = document.createElement("div");
             aviso.className = "enc-aviso-corte";
             aviso.textContent = `Mostrando os ${itens.length} mais recentes de ${total}. `
                 + "Os demais aparecem conforme estes recebem ciência.";
-            container.appendChild(aviso);
+            nos.unshift(aviso);
         }
-        itens.forEach((item) => container.appendChild(renderCard(item)));
+        sincronizar(container, nos);
     }
 
     /** @returns {Promise<number>} Total pendente na oficina. */
@@ -163,6 +227,11 @@
         undoTimeout = setTimeout(esconderUndo, duracaoMs);
     }
 
+    /** 404 e 409: a lista da tela ficou velha. Em falha de rede, ela fica como está. */
+    function recarregarSeMudou(erro) {
+        if (erro.status === 404 || erro.status === 409) carregar();
+    }
+
     async function darCiencia(cardEl) {
         const categoria = cardEl.dataset.categoria;
         const evento = cardEl.dataset.evento;
@@ -173,13 +242,13 @@
         try {
             const ciencia = await apiFetch("/api/v1/encarregado/ciencia", {
                 method: "POST",
-                body: { categoria, evento, registro_id: registroId },
+                body: { categoria, evento, registro_id: registroId, ...anotacaoDe(cardEl) },
             });
             cardEl.classList.add("enc-card-saindo");
-            mostrarUndo([ciencia.id], `Ciência registrada: ${tituloItem}`, 8000);
+            mostrarUndo(ciencia.ids, `Ciência registrada: ${tituloItem}`, 8000);
             setTimeout(carregar, 220);
         } catch (e) {
-            // apiFetch já notificou o erro.
+            recarregarSeMudou(e); // apiFetch já notificou o erro.
         }
     }
 
@@ -189,19 +258,23 @@
         const { oficina, consultadoEm } = botao.closest("[data-oficina]").dataset;
         const deQuem = Oficinas.mostrarEtiquetas("CIENCIA") ? `${nome} da ${Oficinas.nome(oficina)}` : nome;
         const quantos = total === "1" ? "1 item" : `${total} itens`;
-        if (!confirm(`Dar ciência em tudo de ${deQuem}?\n\n${quantos}, inclusive os que não aparecem na tela.`)) return;
+        const anotacoes = [...botao.closest(".enc-categoria").querySelectorAll(".enc-card")]
+            .map((el) => ({ evento: el.dataset.evento, registro_id: el.dataset.registroId, ...anotacaoDe(el) }))
+            .filter((a) => a.motivo || a.observacao);
+        const escritos = anotacoes.length ? `\n\nPreenchidos: ${anotacoes.length}. Os demais ficam sem motivo e sem observação.` : "";
+        if (!confirm(`Dar ciência em tudo de ${deQuem}?\n\n${quantos}, inclusive os que não aparecem na tela.${escritos}`)) return;
 
         botao.disabled = true;
         try {
-            const { ids } = await apiFetch("/api/v1/encarregado/ciencia/lote", {
+            const { ids, itens } = await apiFetch("/api/v1/encarregado/ciencia/lote", {
                 method: "POST",
-                body: { categoria, oficina, ate: consultadoEm },
+                body: { categoria, oficina, ate: consultadoEm, anotacoes },
             });
-            const feito = ids.length === 1 ? "1 item" : `${ids.length} itens`;
+            const feito = itens === 1 ? "1 item" : `${itens} itens`;
             if (ids.length) mostrarUndo(ids, `Ciência registrada em ${feito} de ${deQuem}.`, 20000);
             await carregar();
         } catch (e) {
-            // apiFetch já notificou o erro.
+            recarregarSeMudou(e); // apiFetch já notificou o erro.
         } finally {
             botao.disabled = false;
         }
@@ -216,6 +289,7 @@
             });
             showToast("Ciência desfeita.", "success");
             esconderUndo();
+            cartoes.forEach(({ el }) => el.classList.remove("enc-card-saindo"));
             await carregar();
         } catch (e) {
             // apiFetch já notificou o erro.

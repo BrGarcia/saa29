@@ -48,6 +48,10 @@ class EncarregadoCiencia(Base):
         ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=False,
     )
     dado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now(), nullable=False)
+    # Opcionais. O motivo só existe no inventário. Na troca, a ciência da peça que saiu e a
+    # da que entrou guardam os mesmos valores.
+    motivo: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    observacao: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     usuario: Mapped["Usuario"] = relationship(lazy="select")  # type: ignore[name-defined]
 

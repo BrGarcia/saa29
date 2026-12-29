@@ -18,16 +18,18 @@ from app.modules.auth.security import hash_senha
 from app.modules.encarregado import service
 from app.modules.encarregado.models import EncarregadoCiencia
 from app.modules.equipamentos.models import Instalacao, ItemEquipamento, ModeloEquipamento, SlotInventario
+from app.modules.equipamentos.schemas import AjusteInventarioCreate
+from app.modules.equipamentos.service import ajustar_inventario_item
 from app.modules.inspecoes.models import Inspecao, InspecaoTarefa
 from app.modules.panes.models import Pane
-from tests.apoio import nova_pane
+from tests.apoio import ELT, nova_pane
 from app.modules.vencimentos.models import (
     ControleVencimento,
     ExecucaoVencimentoHistorico,
     ProrrogacaoVencimento,
     TipoControle,
 )
-from app.shared.core.enums import StatusAeronave, StatusPane, StatusTarefaInspecao
+from app.shared.core.enums import CategoriaCiencia, EventoCiencia, StatusAeronave, StatusPane, StatusTarefaInspecao
 
 ENDPOINT_PENDENTES = "/api/v1/encarregado/pendentes"
 ENDPOINT_CIENCIA = "/api/v1/encarregado/ciencia"
@@ -578,9 +580,9 @@ async def test_trocas_no_mesmo_dia_mostram_o_serial_que_saiu(
         if i["evento"] == "INSTALACAO"
     }
     sn1, sn2, sn3 = await _sn(db, primeira), await _sn(db, segunda), await _sn(db, terceira)
-    assert detalhes[primeira.id.hex] == f"— → {sn1}"
-    assert detalhes[segunda.id.hex] == f"{sn1} → {sn2}"
-    assert detalhes[terceira.id.hex] == f"{sn2} → {sn3}"
+    assert detalhes[primeira.id.hex] == f"Entrou: S/N {sn1}"
+    assert detalhes[segunda.id.hex] == f"Saiu: S/N {sn1} → Entrou: S/N {sn2}"
+    assert detalhes[terceira.id.hex] == f"Saiu: S/N {sn2} → Entrou: S/N {sn3}"
 
 
 @pytest.mark.asyncio
@@ -601,7 +603,7 @@ async def test_remocao_antiga_sem_momento_usa_o_dia(
     detalhe = next(
         i["detalhe"] for i in dados["itens_por_categoria"]["INVENTARIO"] if i["registro_id"] == nova.id.hex
     )
-    assert detalhe == f"{await _sn(db, antiga)} → {await _sn(db, nova)}"
+    assert detalhe == f"Saiu: S/N {await _sn(db, antiga)} → Entrou: S/N {await _sn(db, nova)}"
 
 
 # ------------------------------------------------------------------ #
@@ -716,3 +718,171 @@ async def test_horario_sai_no_fuso_da_unidade(
     dados = (await client.get(ENDPOINT_PENDENTES, headers=usuario_encarregado_e_token["headers"])).json()
     data = next(i["data_evento"] for i in dados["itens_por_categoria"]["PANES"] if i["registro_id"] == pane.id.hex)
     assert data == "2026-12-22T22:30:00-03:00"
+
+
+# ------------------------------------------------------------------ #
+#  13. Motivo, observação e um cartão por troca
+# ------------------------------------------------------------------ #
+
+def _cartoes(dados: dict, *instalacoes: Instalacao) -> list[tuple[str, str]]:
+    """(evento, detalhe) dos cartões destas instalações, do mais antigo para o mais novo."""
+    ids = {i.id.hex for i in instalacoes}
+    return [
+        (c["evento"], c["detalhe"]) for c in reversed(dados["itens_por_categoria"]["INVENTARIO"])
+        if c["registro_id"] in ids
+    ]
+
+
+async def _gravadas(db: AsyncSession, *instalacoes: Instalacao) -> dict[tuple[str, str], tuple]:
+    linhas = await db.execute(
+        select(EncarregadoCiencia.registro_id, EncarregadoCiencia.evento,
+               EncarregadoCiencia.motivo, EncarregadoCiencia.observacao)
+        .where(EncarregadoCiencia.registro_id.in_([i.id.hex for i in instalacoes]))
+    )
+    return {(r, e): (m, o) for r, e, m, o in linhas}
+
+
+async def _troca_do_inventario(db: AsyncSession) -> tuple[Instalacao, Instalacao]:
+    """Troca feita pelo próprio serviço do Inventário, sobre uma peça da carga inicial."""
+    ator = await _criar_usuario(db)
+    aeronave = await _criar_aeronave(db)
+    velha = await _criar_instalacao(
+        db, aeronave.id, None, data_instalacao=date(2026, 1, 1), criado_em=datetime(2026, 1, 1, tzinfo=timezone.utc)
+    )
+    resposta = await ajustar_inventario_item(
+        db, AjusteInventarioCreate(aeronave_id=aeronave.id, slot_id=velha.slot_id, numero_serie_real="SN-QUE-ENTROU"),
+        ELT, ator.id,
+    )
+    assert resposta.sucesso, resposta.mensagem
+    await db.refresh(velha)
+    nova = await db.scalar(
+        select(Instalacao).where(Instalacao.slot_id == velha.slot_id, Instalacao.data_remocao.is_(None))
+    )
+    return velha, nova
+
+
+@pytest.mark.asyncio
+async def test_troca_e_um_cartao_e_a_ciencia_vale_para_as_duas_pecas(
+    client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict,
+):
+    headers = usuario_encarregado_e_token["headers"]
+    velha, nova = await _troca_do_inventario(db)
+    antes = (await client.get(ENDPOINT_PENDENTES, headers=headers)).json()
+    assert _cartoes(antes, velha, nova) == [
+        ("INSTALACAO", f"Saiu: S/N {await _sn(db, velha)} → Entrou: S/N SN-QUE-ENTROU")
+    ]
+
+    corpo = {"categoria": "INVENTARIO", "evento": "INSTALACAO", "registro_id": nova.id.hex,
+             "motivo": "PANE_CONFIRMADA", "observacao": "  Sem áudio na fonia  "}
+    primeira = await client.post(ENDPOINT_CIENCIA, headers=headers, json=corpo)
+    assert primeira.status_code == 200, primeira.text
+    assert len(primeira.json()["ids"]) == 2
+    esperado = ("PANE_CONFIRMADA", "Sem áudio na fonia")
+    assert await _gravadas(db, velha, nova) == {
+        (velha.id.hex, "REMOCAO"): esperado, (nova.id.hex, "INSTALACAO"): esperado,
+    }
+    depois = (await client.get(ENDPOINT_PENDENTES, headers=headers)).json()
+    assert _cartoes(depois, velha, nova) == []
+
+    # Repetir igual não dá erro.
+    assert (await client.post(ENDPOINT_CIENCIA, headers=headers, json=corpo)).json() == primeira.json()
+
+    # Desfazer devolve o cartão único, e não um para cada peça.
+    desfeito = await client.post(
+        f"{ENDPOINT_CIENCIA}/lote/desfazer", headers=headers, json={"ids": primeira.json()["ids"]}
+    )
+    assert desfeito.status_code == 204
+    de_volta = (await client.get(ENDPOINT_PENDENTES, headers=headers)).json()
+    assert _cartoes(de_volta, velha, nova) == _cartoes(antes, velha, nova)
+
+    # Depois da ciência, outro motivo não troca o que está gravado, e avisa.
+    assert (await client.post(ENDPOINT_CIENCIA, headers=headers, json=corpo)).status_code == 200
+    outro = await client.post(ENDPOINT_CIENCIA, headers=headers, json={**corpo, "motivo": "CORRECAO_SN"})
+    assert outro.status_code == 409 and "não foi gravado" in outro.text
+
+
+@pytest.mark.asyncio
+async def test_remover_e_instalar_depois_sao_dois_cartoes(
+    client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict,
+):
+    """A peça retirada por um tempo e devolvida: cada passo tem o seu motivo."""
+    headers = usuario_encarregado_e_token["headers"]
+    ator = await _criar_usuario(db)
+    aeronave = await _criar_aeronave(db)
+    agora = datetime.now(timezone.utc)
+    antes = await _criar_instalacao(
+        db, aeronave.id, None, data_instalacao=date(2026, 1, 1), criado_em=agora - timedelta(days=9),
+        data_remocao=agora.date(), removido_em=agora - timedelta(minutes=5),
+    )
+    volta = Instalacao(
+        id=uuid.uuid4(), item_id=antes.item_id, aeronave_id=aeronave.id, slot_id=antes.slot_id,
+        usuario_id=ator.id, data_instalacao=agora.date(), created_at=agora,
+    )
+    db.add(volta)
+    await db.flush()
+    sn = await _sn(db, antes)
+    dados = (await client.get(ENDPOINT_PENDENTES, headers=headers)).json()
+    assert _cartoes(dados, antes, volta) == [("REMOCAO", f"Saiu: S/N {sn}"), ("INSTALACAO", f"Entrou: S/N {sn}")]
+
+    resposta = await client.post(ENDPOINT_CIENCIA, headers=headers, json={
+        "categoria": "INVENTARIO", "evento": "REMOCAO", "registro_id": antes.id.hex, "motivo": "RETIRADA_TEMPORARIA"})
+    assert len(resposta.json()["ids"]) == 1
+    assert await _gravadas(db, antes, volta) == {(antes.id.hex, "REMOCAO"): ("RETIRADA_TEMPORARIA", None)}
+
+
+@pytest.mark.asyncio
+async def test_peca_que_saiu_nao_some_se_a_que_entrou_ja_tem_ciencia(
+    client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict,
+):
+    """Ciência dada antes desta mudança, só na instalação: a remoção continua na lista."""
+    velha, nova = await _troca_do_inventario(db)
+    categoria, evento = CategoriaCiencia.INVENTARIO, EventoCiencia.INSTALACAO
+    await service.registrar_ciencias(db, [(categoria, evento, nova.id.hex)], usuario_encarregado_e_token["usuario"].id)
+    dados = (await client.get(ENDPOINT_PENDENTES, headers=usuario_encarregado_e_token["headers"])).json()
+    assert _cartoes(dados, velha, nova) == [("REMOCAO", f"Saiu: S/N {await _sn(db, velha)}")]
+
+
+@pytest.mark.asyncio
+async def test_lote_leva_o_que_foi_escrito_e_conta_cartoes(
+    client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict, monkeypatch,
+):
+    monkeypatch.setattr(service, "LIMITE_POR_CATEGORIA", 1)  # o total vem da contagem
+    headers = usuario_encarregado_e_token["headers"]
+    com_motivo, sem_nada = await _troca_do_inventario(db), await _troca_do_inventario(db)
+    tela = (await client.get(ENDPOINT_PENDENTES, headers=headers)).json()
+    corpo = {"categoria": "INVENTARIO", "ate": tela["consultado_em"], "anotacoes": [
+        {"evento": "INSTALACAO", "registro_id": com_motivo[1].id.hex, "motivo": "TROCA_EXPERIMENTAL"}]}
+    lote = await client.post(f"{ENDPOINT_CIENCIA}/lote", headers=headers, json=corpo)
+    assert lote.status_code == 200, lote.text
+    assert lote.json()["itens"] == tela["totais_por_categoria"]["INVENTARIO"]
+    assert len(lote.json()["ids"]) >= lote.json()["itens"] + 2
+    assert set((await _gravadas(db, *com_motivo)).values()) == {("TROCA_EXPERIMENTAL", None)}
+    assert len(await _gravadas(db, *com_motivo)) == len(await _gravadas(db, *sem_nada)) == 2
+    assert set((await _gravadas(db, *sem_nada)).values()) == {(None, None)}
+
+    # O cartão escrito já saiu da lista: avisa em vez de perder o texto.
+    repetido = await client.post(f"{ENDPOINT_CIENCIA}/lote", headers=headers, json=corpo)
+    assert repetido.status_code == 409
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("extra, esperado", [
+    ({"observacao": "Transcrito na ficha 12"}, 200),
+    ({"observacao": "   "}, 200),
+    ({"observacao": "x" * 501}, 422),
+    ({"motivo": "PANE_CONFIRMADA"}, 422),  # o motivo é só do inventário
+    ({"motivo": "QUALQUER"}, 422),
+])
+async def test_observacao_vale_para_todas_e_motivo_so_para_o_inventario(
+    client: AsyncClient, db: AsyncSession, usuario_encarregado_e_token: dict, extra: dict, esperado: int,
+):
+    ator = await _criar_usuario(db)
+    aeronave = await _criar_aeronave(db)
+    pane = await _criar_pane_resolvida(db, aeronave.id, ator.id, data_conclusao=datetime.now(timezone.utc))
+    resposta = await client.post(
+        ENDPOINT_CIENCIA, headers=usuario_encarregado_e_token["headers"],
+        json={"categoria": "PANES", "evento": "CONCLUSAO", "registro_id": pane.id.hex, **extra},
+    )
+    assert resposta.status_code == esperado, resposta.text
+    if esperado == 200:
+        assert resposta.json()["observacao"] == (extra["observacao"].strip() or None)

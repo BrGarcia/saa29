@@ -83,6 +83,7 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 
 ### 4.3. `modulo_encarregado/` (Ciência de Alterações)
 - [feature_encarregado_ciencia.md](modulo_encarregado/feature_encarregado_ciencia.md) — especificação v2.0 da tela de ciência.
+- [motivo_e_observacao.md](modulo_encarregado/motivo_e_observacao.md) — Motivo e observação opcionais na ciência, e um cartão por troca.
 - [LC-72_serial_que_saiu.md](modulo_encarregado/LC-72_serial_que_saiu.md) — O cartão mostra o serial que saiu, mesmo em trocas no mesmo dia.
 - [LC-73_itens_escondidos.md](modulo_encarregado/LC-73_itens_escondidos.md) — Item fica até a ciência; total real, aviso de corte e botão "Dar ciência em todos".
 - [LC-74_ciencia_sem_registro.md](modulo_encarregado/LC-74_ciencia_sem_registro.md) — A ciência só é aceita para alteração que existe e está na lista.

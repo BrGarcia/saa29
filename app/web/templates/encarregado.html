@@ -102,16 +102,72 @@
     }
 
     .enc-card {
-        display: flex;
+        display: grid;
         align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
+        gap: 0.75rem 1rem;
         background: var(--bg-secondary);
         border: 1px solid var(--border-color);
         border-radius: var(--radius-lg);
         padding: 0.85rem 1.1rem;
         box-shadow: var(--shadow-sm);
         transition: var(--transition);
+    }
+
+    .enc-card.com-acao {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 460px) auto;
+    }
+
+    .enc-card-anotacao {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .enc-card-anotacao .form-input {
+        font-size: 0.82rem;
+        min-width: 0;
+        padding: 0.5rem 0.65rem;
+    }
+
+    .enc-card-anotacao select {
+        flex: 0 0 190px;
+    }
+
+    /* Tela estreita: os campos descem para a largura toda do cartão, um embaixo do outro. */
+    @media (max-width: 1000px) {
+        .enc-card.com-acao {
+            grid-template-columns: minmax(0, 1fr) auto;
+        }
+
+        .enc-card-anotacao {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .enc-card-anotacao {
+            flex-direction: column;
+        }
+
+        /* Abaixo de 16px, o iPhone amplia a página ao tocar no campo. */
+        .enc-card-anotacao .form-input {
+            font-size: 1rem;
+        }
+
+        .enc-card-anotacao select {
+            flex-basis: auto;
+        }
+    }
+
+    .enc-ajuda {
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+        line-height: 1.5;
+        margin: 0 0 0.75rem;
+    }
+
+    .enc-ajuda[hidden] {
+        display: none;
     }
 
     .enc-card-main {
@@ -231,7 +287,7 @@
 
 <div class="enc-toolbar">
     <p>Alterações ainda sem ciência do Encarregado. O item fica aqui até alguém dar ciência. Marcar o visto apenas
-        registra que você já transcreveu o item para o SILOMS — nenhum dado dos módulos de origem é alterado.</p>
+        registra que você já transcreveu o item para o SILOMS — nenhum dado dos módulos de origem é alterado. A observação é opcional.</p>
     <div class="enc-total-badge">
         <span>Pendentes</span>
         <strong id="enc-total">—</strong>
@@ -274,6 +330,11 @@
                     <button type="button" class="btn btn-outline btn-sm enc-btn-todos" data-action="visto-todos"
                         data-nome="Inventário" hidden>Dar ciência em todos</button>
                 </h3>
+                <p class="enc-ajuda" hidden>O motivo é opcional. Olhe só para a aeronave do cartão:
+                    <strong>Retirada temporária</strong>, a peça saiu e deve voltar;
+                    <strong>Troca experimental</strong>, entrou outra para teste;
+                    <strong>Pane confirmada</strong>, a que saiu está com defeito;
+                    <strong>Correção de S/N</strong>, nenhuma peça mudou, só o número estava errado.</p>
                 <div class="enc-cards">
                     <div class="estado-vazio">Carregando…</div>
                 </div>

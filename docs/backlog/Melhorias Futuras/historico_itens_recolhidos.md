@@ -17,6 +17,7 @@ Por isso, **a remoção não deve perguntar se o item está com defeito**. A mar
 ## 3. O que já existe
 
 - O sistema guarda cada instalação e cada remoção, com data, aeronave e militar.
+- A consulta desse histórico por S/N está em [`historico_por_sn.md`](historico_por_sn.md).
 - Item removido fica sem instalação e volta a ser oferecido no celular ([LC-121](../resolvidos/modulo_inventario/LC-121_trocar_sn_pelo_celular.md)).
 
 ## 4. A decidir
