@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| **Etapa atual** | 12 (hospedagem) com o código pronto; falta validar em um servidor. A 13 (celular) foi validada e está na `development`; restam LC-119 e LC-120 |
+| **Etapa atual** | 12 (hospedagem) com o código pronto; falta validar em um servidor. A 13 (celular) foi validada e está na `development`; restam LC-119, LC-120 e LC-124 |
 | **Branch** | `development` |
-| **Resolvidos** | 121 de 123. O LC-119 está com o código pronto, à espera da validação, e falta o LC-120 |
-| **Testes** | 1503 (1500 passam, 3 pulados) e mais 128 no Chrome, com 1 falha antiga no Mac (`test_apagar_e_desfazer_no_visualizador`) |
+| **Resolvidos** | 121 de 124. O LC-119 e o LC-124 estão com o código pronto, à espera da validação, e falta o LC-120 |
+| **Testes** | 1503 (1500 passam, 3 pulados) e mais 130 no Chrome, com 1 falha antiga no Mac (`test_apagar_e_desfazer_no_visualizador`) |
 
 ## 2. Próximos passos
 
@@ -63,7 +63,8 @@
 - [x] Validação da etapa 13 pelo responsável, em 28/12/2026.
 - [x] Merge na `development`.
 - [x] LC-119, na branch `fix/lc-119-foto-do-celular`: foto de até 5 MB, comprimida no servidor.
-- [ ] Validação do LC-119 pelo responsável.
+- [x] LC-124, na mesma branch: tirar foto ou anexar da galeria.
+- [ ] Validação do LC-119 e do LC-124 pelo responsável.
 - [x] [Motivo e observação na Ciência](../resolvidos/modulo_encarregado/motivo_e_observacao.md), pedido de 29/12/2026, na branch `feature/ciencia-motivo-observacao`. Tem migration (`c5e8a1d7f324`).
 - [ ] Validação do motivo e da observação pelo responsável.
 - [ ] **Próxima correção:** LC-120 (títulos quase invisíveis), no celular.
