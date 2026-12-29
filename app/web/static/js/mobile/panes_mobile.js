@@ -86,17 +86,54 @@ function abreviarMatriculaPane(matricula) {
     return digitos.length >= 4 ? digitos.slice(-4) : matricula;
 }
 
+/**
+ * Liga "Tirar foto" e "Anexar imagem" (mobile/_foto.html). O campo é esvaziado a cada escolha,
+ * para a mesma foto poder ser escolhida de novo.
+ * @param {(foto: File) => void} aoEscolher
+ */
+function prepararFoto(aoEscolher) {
+    document.querySelectorAll('#foto-origem [data-abre]').forEach((botao) => {
+        const campo = document.getElementById(botao.dataset.abre);
+        botao.addEventListener('click', () => campo.click());
+        campo.addEventListener('change', () => {
+            const foto = campo.files[0];
+            campo.value = '';
+            if (foto) aoEscolher(foto);
+        });
+    });
+}
+
 async function inicializarFormNovaPane(form) {
     const aeronaveId = form.getAttribute('data-aeronave-id');
     const selectSistema = document.getElementById('pane-nova-sistema');
-    const inputFoto = document.getElementById('pane-nova-foto-input');
-    const btnAbrirCamera = document.getElementById('btn-pane-nova-foto');
     const btnSubmit = document.getElementById('btn-pane-nova-submit');
     const labelAeronave = document.getElementById('pane-nova-aeronave-label');
 
-    if (btnAbrirCamera && inputFoto) {
-        btnAbrirCamera.addEventListener('click', () => inputFoto.click());
+    // Antes das consultas abaixo: com rede lenta, a foto pode ser escolhida enquanto elas correm.
+    let fotoSelecionada = null;
+    const quadroPrevia = document.getElementById('pane-nova-previa-foto');
+
+    // Lida como `data:`, que a CSP autoriza; `blob:` seria bloqueado (LC-09).
+    function escolherFoto(foto) {
+        fotoSelecionada = foto;
+        document.getElementById('pane-nova-previa').hidden = !foto;
+        quadroPrevia.replaceChildren();
+        if (!foto) return;
+        const leitor = new FileReader();
+        leitor.addEventListener('load', () => {
+            if (foto !== fotoSelecionada) return; // outra foto foi escolhida durante a leitura
+            const previa = document.createElement('img');
+            previa.alt = 'Prévia da foto anexada';
+            // O HEIC não abre em todo navegador. A foto segue escolhida, e o servidor a converte.
+            previa.addEventListener('error', () => { quadroPrevia.textContent = 'Foto'; });
+            previa.src = String(leitor.result);
+            quadroPrevia.replaceChildren(previa);
+        });
+        leitor.readAsDataURL(foto);
     }
+
+    prepararFoto(escolherFoto);
+    document.getElementById('btn-pane-nova-retirar-foto').addEventListener('click', () => escolherFoto(null));
 
     if (labelAeronave) {
         try {
@@ -127,31 +164,6 @@ async function inicializarFormNovaPane(form) {
         }
     } catch (e) {
         console.warn('Falha ao carregar sistemas ATA:', e);
-    }
-
-    let fotoSelecionada = null;
-    const iconeAdicionarFoto = btnAbrirCamera ? btnAbrirCamera.innerHTML : '';
-
-    // Lida como `data:`, que a CSP autoriza; `blob:` seria bloqueado (LC-09).
-    function mostrarPrevia(foto) {
-        btnAbrirCamera.innerHTML = iconeAdicionarFoto;
-        if (!foto) return;
-        const leitor = new FileReader();
-        leitor.addEventListener('load', () => {
-            if (foto !== fotoSelecionada) return; // outra foto foi escolhida durante a leitura
-            const previa = document.createElement('img');
-            previa.src = String(leitor.result);
-            previa.alt = 'Prévia da foto anexada';
-            btnAbrirCamera.replaceChildren(previa);
-        });
-        leitor.readAsDataURL(foto);
-    }
-
-    if (inputFoto) {
-        inputFoto.addEventListener('change', () => {
-            fotoSelecionada = inputFoto.files && inputFoto.files[0] ? inputFoto.files[0] : null;
-            if (btnAbrirCamera) mostrarPrevia(fotoSelecionada);
-        });
     }
 
     form.addEventListener('submit', async (ev) => {
@@ -209,12 +221,7 @@ async function inicializarPaneDetalhe(paneId) {
 
     await carregarPaneDetalhe();
 
-    const inputFoto = document.getElementById('pane-camera-input');
-    const btnTirarFoto = document.getElementById('btn-pane-tirar-foto');
-    if (btnTirarFoto && inputFoto) {
-        btnTirarFoto.addEventListener('click', () => inputFoto.click());
-        inputFoto.addEventListener('change', handleAnexarFotoPane);
-    }
+    prepararFoto(handleAnexarFotoPane);
 
     const btnAssumir = document.getElementById('btn-pane-assumir');
     if (btnAssumir) btnAssumir.addEventListener('click', handleAssumirPane);
@@ -291,9 +298,9 @@ function renderizarPaneDetalhe(pane) {
     const areaSolucao = document.getElementById('pane-area-solucao');
     if (areaSolucao) areaSolucao.hidden = !paneAberta || !pane.pode_atuar;
     // Quem só consulta a pane não vê botão de alterar.
-    ['btn-pane-tirar-foto', 'btn-pane-comentarios-salvar'].forEach((id) => {
-        const botao = document.getElementById(id);
-        if (botao) botao.hidden = !pane.pode_atuar;
+    ['foto-origem', 'btn-pane-comentarios-salvar'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.hidden = !pane.pode_atuar;
     });
     if (comentariosInput) comentariosInput.disabled = !pane.pode_atuar;
     const quemResolveu = document.getElementById('pane-concluir-oficina');
@@ -352,10 +359,7 @@ async function atualizarGaleria(espera) {
     }
 }
 
-async function handleAnexarFotoPane(ev) {
-    const arquivo = ev.target.files && ev.target.files[0];
-    if (!arquivo) return;
-
+async function handleAnexarFotoPane(arquivo) {
     try {
         const formData = new FormData();
         formData.append('arquivo', arquivo);
@@ -364,8 +368,6 @@ async function handleAnexarFotoPane(ev) {
         await atualizarGaleria();
     } catch (err) {
         console.error('Erro ao anexar foto:', err);
-    } finally {
-        ev.target.value = '';
     }
 }
 

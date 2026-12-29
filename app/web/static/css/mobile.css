@@ -593,10 +593,19 @@ body.mobile-body {
     object-fit: cover;
 }
 
-.mobile-photo-add {
-    border-style: dashed;
-    color: var(--mobile-accent);
-    background: transparent;
+/* "Tirar foto" e "Anexar imagem": lado a lado, e um embaixo do outro se não couberem. */
+.mobile-foto-origem {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+}
+
+.mobile-foto-origem .btn-mobile-action {
+    flex: 1 1 140px;
+    width: auto;
+    font-size: 0.92rem;
+    white-space: nowrap;
 }
 
 /* ==========================================================================

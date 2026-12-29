@@ -1,0 +1,8 @@
+{# Duas origens para a foto da pane: a câmera ou a galeria do aparelho. `prepararFoto`, em panes_mobile.js.
+   Só `capture` separa as duas: sem ele, o aparelho abre a galeria. #}
+<div class="mobile-foto-origem" id="foto-origem">
+    <button type="button" class="btn-mobile-action btn-mobile-ghost" data-abre="foto-camera">📷 Tirar foto</button>
+    <button type="button" class="btn-mobile-action btn-mobile-ghost" data-abre="foto-galeria">🖼️ Anexar imagem</button>
+    <input type="file" id="foto-camera" accept="image/*" capture="environment" data-limite-mb="{{ limite_anexo_mb() }}" hidden>
+    <input type="file" id="foto-galeria" accept="image/*" data-limite-mb="{{ limite_anexo_mb() }}" hidden>
+</div>
