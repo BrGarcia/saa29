@@ -159,6 +159,14 @@ class EventoCiencia(str, enum.Enum):
     PRORROGACAO = "PRORROGACAO"    # Vencimento prorrogado
 
 
+class MotivoMovimentacao(str, enum.Enum):
+    """Por que a peça saiu ou entrou, visto da aeronave do cartão. Opcional na ciência."""
+    RETIRADA_TEMPORARIA = "RETIRADA_TEMPORARIA"  # Saiu e deve voltar para esta aeronave
+    TROCA_EXPERIMENTAL = "TROCA_EXPERIMENTAL"    # Entrou outra, para ver se a falha some
+    PANE_CONFIRMADA = "PANE_CONFIRMADA"          # A que saiu está com defeito
+    CORRECAO_SN = "CORRECAO_SN"                  # Nenhuma peça mudou: o S/N estava errado
+
+
 
 class EntidadeAuditada(str, enum.Enum):
     """Entidades de dados mestres do inventário cobertas por auditoria."""

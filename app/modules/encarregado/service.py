@@ -10,8 +10,8 @@ atualiza ou apaga uma linha dessas tabelas. A única escrita é em
 """
 
 import uuid
-from collections.abc import Iterable
-from datetime import timezone
+from collections.abc import Iterable, Mapping
+from datetime import datetime, timezone
 from typing import NamedTuple
 
 from sqlalchemy import ColumnElement, String, and_, cast, delete, exists, func, literal, or_, select
@@ -54,6 +54,11 @@ ESTOQUE_LABEL = "ESTOQUE"
 
 FORA_DA_LISTA = "Esta alteração não está mais na lista. Atualize a página."
 CIENCIA_NAO_ENCONTRADA = "Registro de ciência não encontrado."
+JA_TEM_CIENCIA = "Outra pessoa já deu ciência nesta alteração. O que você escreveu não foi gravado."
+
+# (categoria, evento, registro_id) e (motivo, observação)
+Chave = tuple[CategoriaCiencia, EventoCiencia, str]
+Anotacao = tuple[str | None, str | None]
 
 
 def _sem_ciencia(categoria: CategoriaCiencia, evento: EventoCiencia, registro_id_col):
@@ -154,6 +159,53 @@ def _pendente(
     )
 
 
+def _mesma_troca(saiu, entrou) -> ColumnElement[bool]:
+    """A peça que saiu e a que entrou no lugar dela, gravadas pelo Inventário no mesmo instante.
+    Remover e instalar depois, em dois passos, não é troca: são dois cartões."""
+    return and_(
+        saiu.aeronave_id == entrou.aeronave_id,
+        saiu.slot_id == entrou.slot_id,
+        saiu.id != entrou.id,
+        saiu.removido_em == entrou.created_at,
+        _oficina_do_item(saiu.item_id, saiu) == _oficina_do_item(entrou.item_id, entrou),
+    )
+
+
+def _tem_cartao(
+    categoria: CategoriaCiencia, evento: EventoCiencia, oficinas: tuple[str, ...]
+) -> ColumnElement[bool]:
+    """Pendente e com cartão próprio. A peça que saiu em uma troca aparece no cartão da que
+    entrou, enquanto ele estiver na lista."""
+    pendente = _pendente(categoria, evento, oficinas)
+    if evento != EventoCiencia.REMOCAO:
+        return pendente
+    Entrou = aliased(Instalacao)
+    no_cartao_da_troca = exists().where(
+        _mesma_troca(Instalacao, Entrou),
+        Entrou.usuario_id.is_not(None),
+        _sem_ciencia(CategoriaCiencia.INVENTARIO, EventoCiencia.INSTALACAO, Entrou.id),
+    )
+    return and_(pendente, ~no_cartao_da_troca)
+
+
+async def _remocoes_das_trocas(db: AsyncSession, chaves: Iterable[Chave]) -> dict[Chave, Chave]:
+    """Para cada instalação feita em uma troca, a remoção da peça que ela substituiu."""
+    instalacoes = [uuid.UUID(hex=r) for _, evento, r in chaves if evento == EventoCiencia.INSTALACAO]
+    Saiu, Entrou = aliased(Instalacao), aliased(Instalacao)
+    pares: dict[Chave, Chave] = {}
+    for i in range(0, len(instalacoes), TAMANHO_LOTE):
+        linhas = await db.execute(
+            select(Entrou.id, Saiu.id)
+            .join(Saiu, _mesma_troca(Saiu, Entrou))
+            .where(Entrou.id.in_(instalacoes[i:i + TAMANHO_LOTE]))
+        )
+        for entrou, saiu in linhas:
+            pares[CategoriaCiencia.INVENTARIO, EventoCiencia.INSTALACAO, entrou.hex] = (
+                CategoriaCiencia.INVENTARIO, EventoCiencia.REMOCAO, saiu.hex,
+            )
+    return pares
+
+
 async def _oficina_do_registro(
     db: AsyncSession, categoria: CategoriaCiencia, evento: EventoCiencia, registro_id: str
 ) -> str | None:
@@ -248,13 +300,19 @@ async def _pendentes_inspecao(
 
 
 # --------------------------------------------------------------------- #
-# INVENTARIO — instalação e remoção (2 eventos por linha, esclarecimento §2.2)
+# INVENTARIO — instalação e remoção (2 eventos por linha, esclarecimento §2.2).
+# A troca gera os dois eventos e um cartão só.
 # --------------------------------------------------------------------- #
 
 async def _pendentes_inventario(
     db: AsyncSession, limite: int, oficinas: tuple[str, ...]
 ) -> list[AlteracaoPendenteItem]:
     """Card: `[AERONAVE] [SLOT] [SN SAIU] [SN ENTROU] [TRIGRAMA]`."""
+    def descrever(saiu: str | None, entrou: str | None) -> str:
+        # A mesma peça que saiu e voltou só "entrou".
+        partes = [f"Saiu: S/N {saiu}"] if saiu and saiu != entrou else []
+        return " → ".join(partes + ([f"Entrou: S/N {entrou}"] if entrou else []))
+
     InstalacaoAnterior = aliased(Instalacao)
     ItemAnterior = aliased(ItemEquipamento)
 
@@ -327,7 +385,7 @@ async def _pendentes_inventario(
         .join(SlotInventario, Instalacao.slot_id == SlotInventario.id)
         .outerjoin(Usuario, REMOVIDO_POR == Usuario.id)
         .where(
-            _pendente(CategoriaCiencia.INVENTARIO, EventoCiencia.REMOCAO, oficinas),
+            _tem_cartao(CategoriaCiencia.INVENTARIO, EventoCiencia.REMOCAO, oficinas),
         )
         .order_by(Instalacao.removido_em.desc())
         .limit(limite)
@@ -345,7 +403,7 @@ async def _pendentes_inventario(
                 registro_id=inst_id.hex,
                 aeronave_matricula=matricula,
                 titulo=slot_nome,
-                detalhe=f"{sn_saiu or '—'} → {sn_entrou}",
+                detalhe=descrever(sn_saiu, sn_entrou),
                 responsavel_trigrama=trigrama,
                 oficina=oficina,
                 data_evento=data_evento,
@@ -359,7 +417,7 @@ async def _pendentes_inventario(
                 registro_id=inst_id.hex,
                 aeronave_matricula=matricula,
                 titulo=slot_nome,
-                detalhe=f"{sn_saiu} → —",
+                detalhe=descrever(sn_saiu, None),
                 responsavel_trigrama=trigrama,
                 oficina=oficina,
                 data_evento=data_evento,
@@ -485,11 +543,16 @@ async def _pendentes_vencimentos(
 # Agregador
 # --------------------------------------------------------------------- #
 
-async def _contar_pendentes(db: AsyncSession, categoria: CategoriaCiencia, oficinas: tuple[str, ...]) -> int:
+async def _contar_pendentes(
+    db: AsyncSession, categoria: CategoriaCiencia, oficinas: tuple[str, ...], ate: datetime | None = None
+) -> int:
+    """Quantos cartões a categoria tem, contando os que não cabem na tela."""
     total = 0
-    for cat, evento in _ORIGENS:
+    for (cat, evento), origem in _ORIGENS.items():
         if cat == categoria:
-            stmt = select(func.count(_ORIGENS[cat, evento].id)).where(_pendente(cat, evento, oficinas))
+            stmt = select(func.count(origem.id)).where(_tem_cartao(cat, evento, oficinas))
+            if ate:
+                stmt = stmt.where(origem.data <= ate)
             total += (await db.execute(stmt)).scalar_one()
     return total
 
@@ -524,19 +587,22 @@ async def listar_pendentes(db: AsyncSession, escopo: Escopo) -> ListaPendentesRe
 # --------------------------------------------------------------------- #
 
 async def registrar_ciencias(
-    db: AsyncSession, chaves: Iterable[tuple[CategoriaCiencia, EventoCiencia, str]], usuario_id: uuid.UUID
+    db: AsyncSession, chaves: Iterable[Chave], usuario_id: uuid.UUID,
+    anotacoes: Mapping[Chave, Anotacao] | None = None,
 ) -> list[uuid.UUID]:
     """Grava uma ciência por chave, sem conferir de quem é o registro: isso fica com quem
     chama (a rota ou a carga inicial). Quem já tem ciência fica como está, mesmo
     que outra pessoa a registre no mesmo instante."""
     agora = agora_utc()
-    linhas = [
-        {
+    linhas = []
+    for chave in chaves:
+        categoria, evento, registro_id = chave
+        motivo, observacao = (anotacoes or {}).get(chave, (None, None))
+        linhas.append({
             "id": uuid.uuid4(), "categoria": categoria.value, "evento": evento.value,
             "registro_id": registro_id, "usuario_id": usuario_id, "dado_em": agora,
-        }
-        for categoria, evento, registro_id in chaves
-    ]
+            "motivo": motivo, "observacao": observacao,
+        })
     tabela = EncarregadoCiencia.__table__
     for i in range(0, len(linhas), TAMANHO_LOTE):
         await db.execute(sqlite_insert(tabela).on_conflict_do_nothing(), linhas[i:i + TAMANHO_LOTE])
@@ -547,10 +613,12 @@ async def dar_ciencia(
     db: AsyncSession, dados: DarCienciaRequest, usuario_id: uuid.UUID, escopo: Escopo
 ) -> CienciaOut:
     """RN-ENC-03: idempotente — repetir para o mesmo (categoria, evento,
-    registro_id) devolve o registro já existente em vez de 409.
+    registro_id) devolve o registro já existente em vez de 409. Na instalação feita em
+    uma troca, vale também para a peça que saiu, com o mesmo motivo e observação.
 
     Raises:
-        ConflitoNegocioError: o evento não existe nessa categoria.
+        ConflitoNegocioError: o evento não existe nessa categoria, ou a alteração já tinha
+            ciência e o motivo ou a observação enviados se perderiam.
         EntidadeNaoEncontradaError: a alteração não existe ou deixou de valer
             (por exemplo, a pane foi excluída), ou é de oficina que a pessoa não vê.
         PermissaoNegadaError: a pessoa só consulta a Ciência da oficina.
@@ -571,6 +639,9 @@ async def dar_ciencia(
         )
         .options(selectinload(EncarregadoCiencia.usuario))
     )
+    chave = (dados.categoria, dados.evento, dados.registro_id)
+    chaves = [chave, *(await _remocoes_das_trocas(db, [chave])).values()]
+    anotacao = (dados.motivo.value if dados.motivo else None, dados.observacao)
     ciencia = (await db.execute(stmt)).scalar_one_or_none()
     if ciencia is None:
         existe = select(origem.id).where(
@@ -578,9 +649,22 @@ async def dar_ciencia(
         )
         if (await db.execute(existe)).first() is None:
             raise domain_exc.EntidadeNaoEncontradaError(FORA_DA_LISTA)
-        await registrar_ciencias(db, [(dados.categoria, dados.evento, dados.registro_id)], usuario_id)
+        await registrar_ciencias(db, chaves, usuario_id, dict.fromkeys(chaves, anotacao))
         ciencia = (await db.execute(stmt)).scalar_one()
+    if any(anotacao) and anotacao != (ciencia.motivo, ciencia.observacao):
+        raise domain_exc.ConflitoNegocioError(JA_TEM_CIENCIA)
 
+    # `dado_em` igual: a peça que saiu pode ter recebido ciência antes, de outra pessoa.
+    ids = await db.scalars(
+        select(EncarregadoCiencia.id).where(
+            EncarregadoCiencia.categoria == dados.categoria.value,
+            or_(*(
+                and_(EncarregadoCiencia.evento == evento.value, EncarregadoCiencia.registro_id == registro_id)
+                for _, evento, registro_id in chaves
+            )),
+            EncarregadoCiencia.dado_em == ciencia.dado_em,
+        )
+    )
     return CienciaOut(
         id=ciencia.id,
         categoria=CategoriaCiencia(ciencia.categoria),
@@ -588,6 +672,9 @@ async def dar_ciencia(
         registro_id=ciencia.registro_id,
         usuario_trigrama=ciencia.usuario.trigrama if ciencia.usuario else None,
         dado_em=ciencia.dado_em,
+        motivo=ciencia.motivo,
+        observacao=ciencia.observacao,
+        ids=list(ids),
     )
 
 
@@ -596,7 +683,11 @@ async def dar_ciencia_em_lote(
 ) -> CienciaEmLoteOut:
     """Dá ciência em tudo o que está pendente numa categoria de uma oficina, inclusive no
     que passa dos 100 itens exibidos. Nunca em duas oficinas de uma vez. O que foi registrado depois de `ate`, o
-    momento em que a tela foi carregada, continua na lista."""
+    momento em que a tela foi carregada, continua na lista. O que já estava escrito nos cartões vai junto.
+
+    Raises:
+        ConflitoNegocioError: uma das alterações escritas já saiu da lista. Nada é gravado.
+    """
     oficina = escopo.oficina_do_registro(dados.oficina)
     ate = dados.ate.astimezone(timezone.utc)
     chaves = []
@@ -604,7 +695,18 @@ async def dar_ciencia_em_lote(
         if categoria == dados.categoria:
             ids = await db.execute(select(origem.id).where(_pendente(categoria, evento, (oficina,)), origem.data <= ate))
             chaves += [(categoria, evento, registro_id.hex) for registro_id in ids.scalars()]
-    return CienciaEmLoteOut(ids=await registrar_ciencias(db, chaves, usuario_id))
+
+    anotacoes = {
+        (dados.categoria, a.evento, a.registro_id): (a.motivo.value if a.motivo else None, a.observacao)
+        for a in dados.anotacoes
+    }
+    if not anotacoes.keys() <= set(chaves):
+        raise domain_exc.ConflitoNegocioError(JA_TEM_CIENCIA)
+    for entrou, saiu in (await _remocoes_das_trocas(db, anotacoes)).items():
+        anotacoes[saiu] = anotacoes[entrou]
+
+    itens = await _contar_pendentes(db, dados.categoria, (oficina,), ate)
+    return CienciaEmLoteOut(ids=await registrar_ciencias(db, chaves, usuario_id, anotacoes), itens=itens)
 
 
 async def desfazer_ciencia(db: AsyncSession, ciencia_id: uuid.UUID, escopo: Escopo) -> None:

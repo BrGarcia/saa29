@@ -181,6 +181,8 @@ Reúne conclusões de panes, execuções de tarefas, movimentações de inventá
 
 A ciência é única para todos, pode ser dada em uma categoria inteira, pode ser repetida sem erro e pode ser desfeita.
 
+O Encarregado pode escrever uma observação em qualquer item e, no inventário, escolher o motivo: Retirada temporária, Troca experimental, Pane confirmada ou Correção de S/N. Os dois são opcionais. A troca de uma peça é um item só, e a ciência vale para a que saiu e a que entrou.
+
 ## 11. Padrões gerais
 
 - Erros de negócio viram `400`, `401`, `403`, `404`, `409` ou `422`; excesso de requisições, `429`.

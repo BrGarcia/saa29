@@ -4,10 +4,11 @@ Schemas Pydantic v2 do módulo Encarregado — Ciência de Alterações.
 """
 
 import uuid
+from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
-from app.shared.core.enums import CategoriaCiencia, EventoCiencia
+from app.shared.core.enums import CategoriaCiencia, EventoCiencia, MotivoMovimentacao
 from app.shared.core.tempo import DataHoraLocal
 
 
@@ -38,13 +39,23 @@ class ListaPendentesResponse(BaseModel):
     itens_por_categoria: dict[CategoriaCiencia, list[AlteracaoPendenteItem]]
 
 
-class DarCienciaRequest(BaseModel):
-    """Payload de `POST /ciencia` — identifica o item de origem pela mesma
-    chave usada no anti-join (categoria, evento, registro_id)."""
+def _motivo_so_no_inventario(categoria: CategoriaCiencia, motivo: MotivoMovimentacao | None) -> None:
+    if motivo and categoria != CategoriaCiencia.INVENTARIO:
+        raise ValueError("O motivo só existe nas alterações do inventário.")
 
-    categoria: CategoriaCiencia
+
+class AlteracaoAnotada(BaseModel):
+    """Uma alteração e o que o Encarregado escreveu nela. Nada além da chave é obrigatório."""
+
     evento: EventoCiencia
     registro_id: str
+    motivo: MotivoMovimentacao | None = None
+    observacao: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+
+    @field_validator("observacao")
+    @classmethod
+    def _em_branco_e_sem_observacao(cls, valor: str | None) -> str | None:
+        return valor or None
 
     @field_validator("registro_id")
     @classmethod
@@ -65,6 +76,18 @@ class DarCienciaRequest(BaseModel):
         return normalizado
 
 
+class DarCienciaRequest(AlteracaoAnotada):
+    """Payload de `POST /ciencia` — identifica o item de origem pela mesma
+    chave usada no anti-join (categoria, evento, registro_id)."""
+
+    categoria: CategoriaCiencia
+
+    @model_validator(mode="after")
+    def _conferir_motivo(self):
+        _motivo_so_no_inventario(self.categoria, self.motivo)
+        return self
+
+
 class DarCienciaEmLoteRequest(BaseModel):
     """Payload de `POST /ciencia/lote`. `ate` é o `consultado_em` da lista que
     o usuário tinha na tela: o que chegou depois não recebe ciência sem ser visto."""
@@ -72,12 +95,21 @@ class DarCienciaEmLoteRequest(BaseModel):
     categoria: CategoriaCiencia
     oficina: str | None = Field(None, description="Dispensável para quem atua em uma só.")
     ate: AwareDatetime
+    anotacoes: list[AlteracaoAnotada] = Field([], description="Só as que têm motivo ou observação.")
+
+    @model_validator(mode="after")
+    def _conferir_motivos(self):
+        for anotada in self.anotacoes:
+            _motivo_so_no_inventario(self.categoria, anotada.motivo)
+        return self
 
 
 class CienciaEmLoteOut(BaseModel):
-    """Ciências criadas, para o botão Desfazer."""
+    """Ciências criadas, para o botão Desfazer. `itens` conta cartões: a troca é um só e
+    tem duas ciências."""
 
     ids: list[uuid.UUID]
+    itens: int
 
 
 class DesfazerCienciasRequest(BaseModel):
@@ -93,3 +125,6 @@ class CienciaOut(BaseModel):
     registro_id: str
     usuario_trigrama: str | None
     dado_em: DataHoraLocal
+    motivo: MotivoMovimentacao | None
+    observacao: str | None
+    ids: list[uuid.UUID] = Field(description="Para desfazer. Na troca são duas: a peça que saiu e a que entrou.")

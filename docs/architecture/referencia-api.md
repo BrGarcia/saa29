@@ -353,6 +353,8 @@ Base: `/api/v1/encarregado`
 | DELETE | `/api/v1/encarregado/ciencia/{ciencia_id}` | Enc, Adm | Desfazer uma ciência já registrada |
 
 - `/pendentes` traz até 100 itens por categoria e o total real de cada uma. Não há prazo.
+- **Opcionais na ciência:** `observacao` (até 500 caracteres) e `motivo`, este só no inventário. No lote, vão em `anotacoes`, uma por alteração escrita. `409` se a alteração já tinha ciência e o texto se perderia.
+- **Troca:** é um item só, o da peça que entrou. A ciência grava também a da que saiu; `ids` traz as duas, para desfazer.
 - **Oficina:** da pane, a que resolveu; da tarefa, a dela; do inventário e dos vencimentos, a do P/N. A tela consulta uma por vez, com `?oficina=`.
 - O lote vale para uma oficina: `oficina` é obrigatória para quem atua em mais de uma. Desfazer ignora as ciências de oficina em que a pessoa não atua.
 - O lote recebe em `ate` o `consultado_em` de `/pendentes`: o que foi registrado depois continua pendente.

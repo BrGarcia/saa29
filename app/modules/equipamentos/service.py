@@ -25,7 +25,7 @@ from app.shared.core import exceptions as domain_exc
 from app.shared.core.db_utils import contem_texto
 from app.shared.core.enums import AcaoAuditoria, EntidadeAuditada, Janela, StatusItem
 from app.shared.core.escopo import Escopo
-from app.shared.core.tempo import hoje_local
+from app.shared.core.tempo import agora_utc, hoje_local
 from app.modules.equipamentos.models import (
     ModeloEquipamento,
     SlotInventario,
@@ -916,8 +916,11 @@ def _efetivar_troca_no_slot(
     usuario_id: uuid.UUID | None,
 ) -> Instalacao:
     """Encerra a instalação atual do slot (se houver) e registra a nova."""
+    # O mesmo instante nas duas pontas é o que diz, na Ciência, que foi uma troca.
+    agora = agora_utc()
     if inst_atual:
         _registrar_remocao(inst_atual, usuario_id)
+        inst_atual.removido_em = agora
 
     nova_instalacao = Instalacao(
         id=uuid.uuid4(),
@@ -925,7 +928,8 @@ def _efetivar_troca_no_slot(
         aeronave_id=aeronave_id,
         slot_id=slot_id,
         usuario_id=usuario_id,
-        data_instalacao=hoje_local()
+        data_instalacao=hoje_local(),
+        created_at=agora,
     )
     db.add(nova_instalacao)
     return nova_instalacao

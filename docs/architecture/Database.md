@@ -1,7 +1,7 @@
 # Modelo de Banco de Dados — SAA29
 
 > **Sincronizado com o código em 24/12/2026.** As tabelas abaixo foram extraídas dos modelos SQLAlchemy.
-> **Revisão do Alembic (head):** `b2d9f4a6c731` · **41 tabelas de domínio** · 57 migrations em cadeia linear.
+> **Revisão do Alembic (head):** `c5e8a1d7f324` · **41 tabelas de domínio** · 58 migrations em cadeia linear.
 
 ## 1. Regras gerais
 
@@ -594,8 +594,12 @@ Ciência dada a uma alteração. `registro_id` aponta para a linha de origem, se
 | `registro_id` | String(36) | NN |
 | `usuario_id` | UUID | FK→usuarios.id(RESTRICT) · NN |
 | `dado_em` | DateTime tz | NN |
+| `motivo` | String(30) | — · só no inventário |
+| `observacao` | String(500) | — |
 
 Restrições: UNIQUE(categoria, evento, registro_id).
+
+Na troca de uma peça, a ciência da que saiu (`REMOCAO`) e a da que entrou (`INSTALACAO`) são gravadas juntas, com o mesmo motivo e observação.
 
 ## 13. Publicações avulsas
 
@@ -714,6 +718,6 @@ Uma linha por realce, nota ou desenho.
 ## 16. Como conferir este documento
 
 ```bash
-python -m alembic heads       # deve mostrar b2d9f4a6c731
+python -m alembic heads       # deve mostrar c5e8a1d7f324
 python -m alembic check       # aponta diferenças entre modelos e migrations
 ```
