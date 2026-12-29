@@ -359,6 +359,7 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **O que acontece:** o limite por anexo (`MAX_UPLOAD_SIZE_MB`, padrão de 0,5 MB) é conferido antes de o servidor reduzir a imagem, e a tela não a reduz antes de enviar. Foto de celular costuma passar disso.
 - **Impacto:** MÉDIA. A pane é registrada, mas a foto é recusada.
 - **Sugestão:** reduzir a foto no aparelho antes do envio, ou aceitar imagens maiores na entrada e manter o limite para o arquivo guardado.
+- **Situação:** código pronto, à espera da validação. A compressão que já existia nunca era gravada. [Registro](resolvidos/modulo_panes/LC-119_foto_do_celular.md).
 
 ### LC-120 · Títulos quase invisíveis no celular 🔴
 - **Origem:** correção da etapa 13, em 28/12/2026.
@@ -387,6 +388,13 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **Onde:** `/m/pane/`, em `app/web/templates/mobile/pane_detalhe.html`.
 - **O que acontece:** a solução aplicada fica no fim da tela, depois de anexos, responsável e comentários.
 - **Impacto:** BAIXA.
+
+### LC-124 · Só a câmera para anexar foto no celular 🔴
+- **Origem:** pedido do responsável, em 29/12/2026, na validação do LC-119.
+- **Onde:** `/m/pane/nova` e `/m/pane/`, em `app/web/templates/mobile/`.
+- **O que acontece:** o botão abre direto a câmera, e não há como anexar uma imagem da galeria.
+- **Impacto:** BAIXA.
+- **Situação:** código pronto, à espera da validação. [Registro](resolvidos/modulo_panes/LC-124_anexar_da_galeria.md).
 
 ---
 

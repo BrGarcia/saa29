@@ -26,7 +26,7 @@ browser:
 
 files:
 - attachments: jpg, jpeg, png, heic, heif, pdf; extension and real content must match; random name; served only with login
-- limits: MAX_UPLOAD_SIZE_MB (default 0.5), PUBLICACOES_AVULSAS_MAX_UPLOAD_MB (50), sheet up to 50 MB unpacked
+- limits: MAX_UPLOAD_SIZE_MB (default 5, checked before the photo is compressed), PUBLICACOES_AVULSAS_MAX_UPLOAD_MB (50), sheet up to 50 MB unpacked
 - manuals: path, size, PDF signature and declared MD5 checked before the swap; one operation at a time (OS lock)
 
 sensitive_env (never print or copy values):

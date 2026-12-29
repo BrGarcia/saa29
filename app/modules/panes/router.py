@@ -410,7 +410,9 @@ async def baixar_anexo(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Arquivo físico do anexo não encontrado.",
         )
-    media_type = "application/pdf" if caminho.suffix.lower() == ".pdf" else None
+    # Dito aqui porque a lista de tipos do contêiner não conhece WebP: sairia como
+    # texto, que o navegador não mostra como imagem.
+    media_type = {".pdf": "application/pdf", ".webp": "image/webp"}.get(caminho.suffix.lower())
     return FileResponse(
         path=caminho,
         filename=caminho.name,

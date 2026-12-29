@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 
 from app.bootstrap.config import get_settings
-from app.shared.core.file_validators import EXTENSOES_PERMITIDAS, validar_nome_arquivo_seguro
+from app.shared.core.file_validators import EXTENSOES_GRAVAVEIS, validar_nome_arquivo_seguro
 
 
 class StorageService(ABC):
@@ -47,7 +47,7 @@ class LocalStorageService(StorageService):
         validar_nome_arquivo_seguro(original_filename)
 
         ext = os.path.splitext(original_filename)[1].lower()
-        if ext not in EXTENSOES_PERMITIDAS:
+        if ext not in EXTENSOES_GRAVAVEIS:
             raise ValueError(f"Extensão de arquivo não permitida: {ext}")
             
         new_filename = f"{uuid.uuid4().hex}{ext}"
@@ -111,7 +111,7 @@ class R2StorageService(StorageService):
         validar_nome_arquivo_seguro(original_filename)
 
         ext = os.path.splitext(original_filename)[1].lower()
-        if ext not in EXTENSOES_PERMITIDAS:
+        if ext not in EXTENSOES_GRAVAVEIS:
             raise ValueError(f"Extensão de arquivo não permitida: {ext}")
             
         key = f"anexos/{uuid.uuid4().hex}{ext}"

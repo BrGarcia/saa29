@@ -585,16 +585,27 @@ body.mobile-body {
     touch-action: manipulation;
 }
 
+.mobile-photo--aviso { font-size: 0.66rem; cursor: default; }
+
 .mobile-photo img {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-.mobile-photo-add {
-    border-style: dashed;
-    color: var(--mobile-accent);
-    background: transparent;
+/* "Tirar foto" e "Anexar imagem": lado a lado, e um embaixo do outro se não couberem. */
+.mobile-foto-origem {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+}
+
+.mobile-foto-origem .btn-mobile-action {
+    flex: 1 1 140px;
+    width: auto;
+    font-size: 0.92rem;
+    white-space: nowrap;
 }
 
 /* ==========================================================================

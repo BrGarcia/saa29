@@ -47,10 +47,7 @@
     <div class="mobile-card" style="margin-top: 0.75rem;">
         <p style="margin: 0 0 0.5rem; font-weight: 700; font-size: 0.85rem;">Anexos</p>
         <div class="mobile-photo-row" id="pane-detalhe-galeria"></div>
-        <button type="button" id="btn-pane-tirar-foto" class="btn-mobile-action btn-mobile-ghost" style="margin-top: 0.75rem;">
-            📷 Tirar Foto
-        </button>
-        <input type="file" id="pane-camera-input" accept="image/*" capture="environment" style="display:none;">
+        {% include "mobile/_foto.html" %}
     </div>
 
     <div class="mobile-card" style="margin-top: 0.75rem; display:flex; align-items:center; justify-content:space-between; gap: 0.75rem;">

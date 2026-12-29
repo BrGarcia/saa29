@@ -40,6 +40,9 @@ ALLOWED_MIME_TYPES = {
 EXTENSOES_PERMITIDAS: frozenset[str] = frozenset(
     ext for exts in ALLOWED_MIME_TYPES.values() for ext in exts
 )
+# O que o sistema pode gravar: o que o militar envia e o WebP que sai da compressão.
+# Sem o WebP, toda foto comprimida era recusada aqui e o original ficava no lugar (LC-119).
+EXTENSOES_GRAVAVEIS: frozenset[str] = EXTENSOES_PERMITIDAS | {".webp"}
 MIMES_PERMITIDOS: frozenset[str] = frozenset(ALLOWED_MIME_TYPES.keys())
 EXTENSAO_MIME_MAP: dict[str, frozenset[str]] = {
     ext: frozenset(mime for mime, exts in ALLOWED_MIME_TYPES.items() if ext in exts)
@@ -159,7 +162,7 @@ async def ler_upload_com_limite(file: UploadFile, max_bytes: int) -> bytes:
             await file.close()
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail=f"Arquivo excede o tamanho máximo permitido de {max_bytes / (1024 * 1024):.1f} MB.",
+                detail=f"Arquivo excede o tamanho máximo permitido de {max_bytes / (1024 * 1024):g} MB.",
             )
         chunks.append(chunk)
     await file.seek(0)

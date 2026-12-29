@@ -6,7 +6,9 @@ Camada de serviço para gestão de panes aeronáuticas.
 import logging
 import os
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 
 try:
     import magic
@@ -51,6 +53,9 @@ _MIMES_PERMITIDOS = file_validators.MIMES_PERMITIDOS
 _EXTENSAO_MIME_MAP = file_validators.EXTENSAO_MIME_MAP
 
 logger = logging.getLogger(__name__)
+
+# Uma foto por vez em cada processo: a de 12 MP usa cerca de 200 MB enquanto é comprimida (LC-119).
+_FILA_DE_FOTOS = ThreadPoolExecutor(max_workers=1, thread_name_prefix="foto")
 
 
 def _detectar_mime_real(conteudo: bytes) -> str | None:
@@ -706,7 +711,7 @@ async def upload_anexo(
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
     if len(arquivo_bytes) > max_bytes:
         raise ValueError(
-            f"Arquivo excede o tamanho máximo de {settings.max_upload_size_mb} MB."
+            f"Arquivo excede o tamanho máximo de {settings.max_upload_size_mb:g} MB."
         )
 
     from app.shared.core.enums import TipoAnexo
@@ -802,9 +807,10 @@ async def processar_imagem_background(
     from app.shared.services.image.pipeline import process_image
 
     try:
-        # 1. Processar a imagem (CPU intensive, rodar em threadpool)
-        # Item #21: asyncio.to_thread() no lugar de loop.run_in_executor(None, lambda: ...)
-        webp_bytes = await asyncio.to_thread(process_image, arquivo_bytes, filename_hint=nome_original)
+        # 1. Processar a imagem fora do event loop, uma por vez
+        webp_bytes = await asyncio.get_running_loop().run_in_executor(
+            _FILA_DE_FOTOS, partial(process_image, arquivo_bytes, filename_hint=nome_original)
+        )
 
         # 2. Upload para Storage do arquivo otimizado
         storage_svc = get_storage_service()

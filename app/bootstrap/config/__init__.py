@@ -91,7 +91,8 @@ class Settings(BaseSettings):
 
     # --- Upload e Storage ---
     upload_dir: str = "var/uploads"
-    max_upload_size_mb: float = 0.5
+    # Conferido na chegada; a foto é comprimida depois (LC-119).
+    max_upload_size_mb: float = 5
     storage_backend: str = "local"  # local | r2
 
     # --- Cloudflare R2 ---
@@ -106,7 +107,7 @@ class Settings(BaseSettings):
         default=50.0,
         description=(
             "Limite de anexo das publicações avulsas. Separado de max_upload_size_mb "
-            "(0.5 MB), que vale para foto de pane e não muda: BS escaneado é PDF "
+            "(5 MB), que vale para anexo de pane: BS escaneado é PDF "
             "grande e não passa pelo pipeline de imagem."
         )
     )

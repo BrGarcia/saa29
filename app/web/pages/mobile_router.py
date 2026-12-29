@@ -7,11 +7,13 @@ Projetado com foco em concisão, alta legibilidade e conformidade CSP.
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from app.bootstrap.config import get_settings
 from app.bootstrap.dependencies import get_current_user
 
 router = APIRouter(prefix="/m", tags=["Mobile Frontend"])
 
 templates = Jinja2Templates(directory="app/web/templates")
+templates.env.globals["limite_anexo_mb"] = lambda: get_settings().max_upload_size_mb
 
 
 @router.get("/", response_class=HTMLResponse, include_in_schema=False)

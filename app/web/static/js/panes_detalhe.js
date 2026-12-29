@@ -26,6 +26,7 @@
  * @typedef {Object} AnexoDTO
  * @property {string} id
  * @property {string} tipo
+ * @property {string} caminho_arquivo - "processando" ou "ERRO" enquanto não há arquivo.
  */
 
 let ehGestorGlobal = false;
@@ -576,10 +577,14 @@ async function salvarEdicao(e) {
     } catch (e) { }
 }
 
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let esperaDosAnexos;
+
 /**
+ * @param {number} [espera] Tempo até conferir de novo, se houver foto em processamento.
  * @returns {Promise<void>}
  */
-async function carregarAnexos() {
+async function carregarAnexos(espera = 1500) {
     try {
         /** @type {AnexoDTO[]} */
         // @ts-ignore
@@ -624,8 +629,15 @@ async function carregarAnexos() {
                </div>
            `;
             
+            /** @type {HTMLButtonElement | null} */
             const btnAbrir = div.querySelector('.btn-abrir-anexo');
             if(btnAbrir) btnAbrir.addEventListener('click', () => abrirAnexo(ax.id, ax.tipo));
+            // A foto é comprimida depois do envio: até lá não há o que abrir (LC-119).
+            const situacao = { processando: "PROCESSANDO", ERRO: "FALHOU" }[ax.caminho_arquivo];
+            if (btnAbrir && situacao) {
+                btnAbrir.disabled = true;
+                btnAbrir.textContent = situacao;
+            }
             
             const btnExcluirTrigger = div.querySelector('.btn-excluir-anexo');
             if(btnExcluirTrigger) {
@@ -634,6 +646,10 @@ async function carregarAnexos() {
 
             lista.appendChild(div);
         });
+        clearTimeout(esperaDosAnexos);
+        if (anexos.some(ax => ax.caminho_arquivo === "processando")) {
+            esperaDosAnexos = setTimeout(() => carregarAnexos(Math.min(espera * 1.5, 30000)), espera);
+        }
     } catch (e) { }
 }
 

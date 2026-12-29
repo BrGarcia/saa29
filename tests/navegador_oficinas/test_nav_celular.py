@@ -1,8 +1,11 @@
-"""Celular, etapa 13: LC-09, LC-56, LC-92, LC-95, LC-109, LC-121 e LC-123. O LC-122 está em tests/manuais/navegador."""
+"""Celular, etapa 13: LC-09, LC-56, LC-92, LC-95, LC-109, LC-119, LC-121, LC-123 e LC-124. O LC-122 está em tests/manuais/navegador."""
 
 import base64
+import io
 import os
 from pathlib import Path
+
+from PIL import Image
 
 CELULAR = {"viewport": {"width": 390, "height": 800}}
 PNG = base64.b64decode(
@@ -29,14 +32,14 @@ def test_lc09_previa_da_foto_aparece(abrir):
     """A fixture também reprova qualquer bloqueio da CSP."""
     p = abrir("t.mant.bet", "/m/", **CELULAR)
     p.goto(p.url + f"pane/nova?aeronave_id={_aeronave(p)}")
-    previa = p.locator("#btn-pane-nova-foto img")
+    previa = p.locator("#pane-nova-previa img")
     p.locator("#pane-nova-sistema option:nth-child(2)").wait_for(state="attached")  # formulário pronto
-    p.set_input_files("#pane-nova-foto-input", {"name": "foto.png", "mimeType": "image/png", "buffer": PNG})
+    p.set_input_files("#foto-camera", {"name": "foto.png", "mimeType": "image/png", "buffer": PNG})
     previa.wait_for()
     assert previa.evaluate("i => i.decode().then(() => i.naturalWidth)") == 1
     _foto(p, "lc09")
-    p.set_input_files("#pane-nova-foto-input", [])
-    p.locator("#btn-pane-nova-foto svg").wait_for()
+    p.click("#btn-pane-nova-retirar-foto")
+    p.locator("#pane-nova-previa").wait_for(state="hidden")
     assert previa.count() == 0
 
 
@@ -208,7 +211,7 @@ def test_lc123_solucao_logo_abaixo_da_descricao(abrir):
     def topo(seletor):
         return p.locator(seletor).bounding_box()["y"]
 
-    ordem = ["#pane-detalhe-descricao", "#pane-concluir-observacao", "#btn-pane-tirar-foto",
+    ordem = ["#pane-detalhe-descricao", "#pane-concluir-observacao", "#foto-origem",
              "#btn-pane-assumir", "#pane-comentarios-input", "#btn-pane-concluir"]
     assert [topo(s) for s in ordem] == sorted(topo(s) for s in ordem)
 
@@ -222,3 +225,128 @@ def test_lc123_solucao_logo_abaixo_da_descricao(abrir):
     assert p.locator("#pane-area-solucao").is_hidden() and p.locator("#btn-pane-concluir").is_hidden()
     assert topo("#pane-detalhe-descricao") < topo("#pane-observacao-conclusao") < topo("#pane-comentarios-input")
     _foto(p, "lc123-concluida")
+
+
+def _jpeg(largura, altura):
+    saida = io.BytesIO()
+    Image.effect_noise((largura, altura), 40).convert("RGB").save(saida, "JPEG", quality=60)
+    return saida.getvalue()
+
+
+def _arquivo(dados, nome="foto.jpg"):
+    return {"name": nome, "mimeType": "image/jpeg", "buffer": dados}
+
+
+def _nova_pane(p, descricao):
+    return p.evaluate("""async (descricao) => {
+        const [a] = await apiFetch('/aeronaves/');
+        return (await apiFetch('/panes/', {method: 'POST', body: {aeronave_id: a.id, descricao}})).id;
+    }""", descricao)
+
+
+def test_lc119_foto_grande_e_aceita_e_acima_do_limite_avisa(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    site = p.url[: p.url.index("/m/")]
+    pane = _nova_pane(p, "foto grande")
+    grande = _jpeg(4000, 3000)
+    assert 2 * 1024 * 1024 < len(grande) < 5 * 1024 * 1024
+    demais = grande.ljust(int(7.15 * 1024 * 1024), b"\0")
+    envios = []
+    p.on("request", lambda r: envios.append(r.url) if r.method == "POST" and r.url.endswith("/anexos") else None)
+
+    p.goto(f"{site}/m/pane/{pane}")
+    p.locator("#btn-pane-concluir").wait_for()
+    p.set_input_files("#foto-camera", _arquivo(demais))
+    p.get_by_text("A foto tem 7,2 MB e o limite é 5 MB. Não foi anexada.").wait_for()
+    _foto(p, "lc119-aviso")
+    assert envios == []
+
+    # Comentário ainda não salvo continua lá depois da foto, que aparece quando fica pronta.
+    p.fill("#pane-comentarios-input", "ainda não salvei")
+    p.set_input_files("#foto-camera", _arquivo(grande))
+    p.get_by_text("Processando", exact=True).wait_for()
+    _foto(p, "lc119-processando")
+    p.locator("#pane-detalhe-galeria img").wait_for()
+    p.wait_for_function("document.querySelector('#pane-detalhe-galeria img').naturalWidth > 0")
+    assert len(envios) == 1 and p.locator("#pane-comentarios-input").input_value() == "ainda não salvei"
+    tipo, tamanho = p.evaluate("""async () => {
+        const r = await fetch(document.querySelector('#pane-detalhe-galeria img').src);
+        return [r.headers.get('content-type'), (await r.blob()).size];
+    }""")
+    assert tipo == "image/webp" and tamanho < len(grande) / 2
+
+    # Na abertura da pane, a foto grande demais nem chega a ser escolhida.
+    p.goto(f"{site}/m/pane/nova?aeronave_id={_aeronave(p)}")
+    p.locator("#pane-nova-sistema option:nth-child(2)").wait_for(state="attached")
+    p.set_input_files("#foto-galeria", _arquivo(demais))
+    p.get_by_text("o limite é 5 MB").wait_for()
+    assert p.locator("#pane-nova-previa").is_hidden()
+
+
+def test_lc119_computador_avisa_e_mostra_o_processamento(abrir):
+    p = abrir("t.mant.bet", "/panes")
+    pane = _nova_pane(p, "foto no computador")
+    p.goto(p.url[: p.url.index("/panes")] + f"/panes/{pane}/detalhes")
+    p.locator("#arquivoInput").wait_for()
+    p.set_input_files("#arquivoInput", _arquivo(b"\xff\xd8\xff".ljust(6 * 1024 * 1024, b"\0")))
+    p.get_by_text("A foto tem 6 MB e o limite é 5 MB").wait_for()
+    p.set_input_files("#arquivoInput", _arquivo(_jpeg(4000, 3000)))
+    p.click("#btnUpload")
+    botao = p.locator("#lista-anexos .btn-abrir-anexo")
+    p.get_by_text("PROCESSANDO", exact=True).wait_for()
+    assert botao.is_disabled()
+    p.get_by_text("VISUALIZAR", exact=True).wait_for()
+    assert botao.is_enabled()
+
+
+def _escolher(p, botao, largura=300):
+    """Toca no botão e escolhe uma foto na janela que o aparelho abre. A largura diz qual foi."""
+    with p.expect_file_chooser() as janela:
+        p.get_by_role("button", name=botao).click()
+    janela.value.set_files(_arquivo(_jpeg(largura, 200)))
+    return janela.value.element
+
+
+def test_lc124_tirar_foto_ou_anexar_da_galeria(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    site = p.url[: p.url.index("/m/")]
+
+    def galeria(total):
+        """Larguras das fotos da pane, depois que as `total` ficam prontas."""
+        return p.wait_for_function("""(total) => {
+            const larguras = [...document.querySelectorAll('#pane-detalhe-galeria img')].map((i) => i.naturalWidth);
+            return larguras.filter(Boolean).length === total && larguras;
+        }""", arg=total).json_value()
+
+    # Nova pane: vale a última escolha, venha de onde vier.
+    p.goto(f"{site}/m/pane/nova?aeronave_id={_aeronave(p)}")
+    p.locator("#pane-nova-sistema option:nth-child(2)").wait_for(state="attached")
+    assert _escolher(p, "Tirar foto", 300).get_attribute("capture") == "environment"
+    assert _escolher(p, "Anexar imagem", 240).get_attribute("capture") is None
+    p.locator("#pane-nova-previa img").wait_for()
+    _foto(p, "lc124-nova")
+    p.fill("#pane-nova-descricao", "foto da galeria")
+    p.click("#btn-pane-nova-submit")
+    p.wait_for_url("**/m/pane/*-*")
+    assert galeria(1) == [240]
+
+    # Detalhe: a mesma imagem pode ser escolhida duas vezes seguidas.
+    for total in (2, 3):
+        _escolher(p, "Anexar imagem", 260)
+        assert sorted(galeria(total)) == [240, 260, 260][:total]
+    _foto(p, "lc124-detalhe")
+
+    # Tela estreita: os botões cabem.
+    p.set_viewport_size({"width": 320, "height": 640})
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_lc124_foto_escolhida_antes_de_a_tela_terminar_de_carregar(abrir):
+    p = abrir("t.mant.bet", "/m/", **CELULAR)
+    liberar = []
+    p.route("**/panes/sistemas", lambda rota: liberar.append(rota))
+    p.goto(p.url[: p.url.index("/m/")] + f"/m/pane/nova?aeronave_id={_aeronave(p)}")
+    p.locator("#pane-nova-aeronave-label", has_text="5902").wait_for()
+    _escolher(p, "Anexar imagem")
+    p.locator("#pane-nova-previa img").wait_for()
+    liberar[0].continue_()

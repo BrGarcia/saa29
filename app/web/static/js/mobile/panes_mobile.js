@@ -86,17 +86,54 @@ function abreviarMatriculaPane(matricula) {
     return digitos.length >= 4 ? digitos.slice(-4) : matricula;
 }
 
+/**
+ * Liga "Tirar foto" e "Anexar imagem" (mobile/_foto.html). O campo é esvaziado a cada escolha,
+ * para a mesma foto poder ser escolhida de novo.
+ * @param {(foto: File) => void} aoEscolher
+ */
+function prepararFoto(aoEscolher) {
+    document.querySelectorAll('#foto-origem [data-abre]').forEach((botao) => {
+        const campo = document.getElementById(botao.dataset.abre);
+        botao.addEventListener('click', () => campo.click());
+        campo.addEventListener('change', () => {
+            const foto = campo.files[0];
+            campo.value = '';
+            if (foto) aoEscolher(foto);
+        });
+    });
+}
+
 async function inicializarFormNovaPane(form) {
     const aeronaveId = form.getAttribute('data-aeronave-id');
     const selectSistema = document.getElementById('pane-nova-sistema');
-    const inputFoto = document.getElementById('pane-nova-foto-input');
-    const btnAbrirCamera = document.getElementById('btn-pane-nova-foto');
     const btnSubmit = document.getElementById('btn-pane-nova-submit');
     const labelAeronave = document.getElementById('pane-nova-aeronave-label');
 
-    if (btnAbrirCamera && inputFoto) {
-        btnAbrirCamera.addEventListener('click', () => inputFoto.click());
+    // Antes das consultas abaixo: com rede lenta, a foto pode ser escolhida enquanto elas correm.
+    let fotoSelecionada = null;
+    const quadroPrevia = document.getElementById('pane-nova-previa-foto');
+
+    // Lida como `data:`, que a CSP autoriza; `blob:` seria bloqueado (LC-09).
+    function escolherFoto(foto) {
+        fotoSelecionada = foto;
+        document.getElementById('pane-nova-previa').hidden = !foto;
+        quadroPrevia.replaceChildren();
+        if (!foto) return;
+        const leitor = new FileReader();
+        leitor.addEventListener('load', () => {
+            if (foto !== fotoSelecionada) return; // outra foto foi escolhida durante a leitura
+            const previa = document.createElement('img');
+            previa.alt = 'Prévia da foto anexada';
+            // O HEIC não abre em todo navegador. A foto segue escolhida, e o servidor a converte.
+            previa.addEventListener('error', () => { quadroPrevia.textContent = 'Foto'; });
+            previa.src = String(leitor.result);
+            quadroPrevia.replaceChildren(previa);
+        });
+        leitor.readAsDataURL(foto);
     }
+
+    prepararFoto(escolherFoto);
+    document.getElementById('btn-pane-nova-retirar-foto').addEventListener('click', () => escolherFoto(null));
 
     if (labelAeronave) {
         try {
@@ -127,31 +164,6 @@ async function inicializarFormNovaPane(form) {
         }
     } catch (e) {
         console.warn('Falha ao carregar sistemas ATA:', e);
-    }
-
-    let fotoSelecionada = null;
-    const iconeAdicionarFoto = btnAbrirCamera ? btnAbrirCamera.innerHTML : '';
-
-    // Lida como `data:`, que a CSP autoriza; `blob:` seria bloqueado (LC-09).
-    function mostrarPrevia(foto) {
-        btnAbrirCamera.innerHTML = iconeAdicionarFoto;
-        if (!foto) return;
-        const leitor = new FileReader();
-        leitor.addEventListener('load', () => {
-            if (foto !== fotoSelecionada) return; // outra foto foi escolhida durante a leitura
-            const previa = document.createElement('img');
-            previa.src = String(leitor.result);
-            previa.alt = 'Prévia da foto anexada';
-            btnAbrirCamera.replaceChildren(previa);
-        });
-        leitor.readAsDataURL(foto);
-    }
-
-    if (inputFoto) {
-        inputFoto.addEventListener('change', () => {
-            fotoSelecionada = inputFoto.files && inputFoto.files[0] ? inputFoto.files[0] : null;
-            if (btnAbrirCamera) mostrarPrevia(fotoSelecionada);
-        });
     }
 
     form.addEventListener('submit', async (ev) => {
@@ -209,12 +221,7 @@ async function inicializarPaneDetalhe(paneId) {
 
     await carregarPaneDetalhe();
 
-    const inputFoto = document.getElementById('pane-camera-input');
-    const btnTirarFoto = document.getElementById('btn-pane-tirar-foto');
-    if (btnTirarFoto && inputFoto) {
-        btnTirarFoto.addEventListener('click', () => inputFoto.click());
-        inputFoto.addEventListener('change', handleAnexarFotoPane);
-    }
+    prepararFoto(handleAnexarFotoPane);
 
     const btnAssumir = document.getElementById('btn-pane-assumir');
     if (btnAssumir) btnAssumir.addEventListener('click', handleAssumirPane);
@@ -242,7 +249,6 @@ function renderizarPaneDetalhe(pane) {
     const statusEl = document.getElementById('pane-detalhe-status');
     const infoEl = document.getElementById('pane-detalhe-info');
     const descricaoEl = document.getElementById('pane-detalhe-descricao');
-    const galeriaEl = document.getElementById('pane-detalhe-galeria');
     const responsavelEl = document.getElementById('pane-detalhe-responsavel');
     const comentariosInput = document.getElementById('pane-comentarios-input');
     const areaConcluir = document.getElementById('pane-area-concluir');
@@ -268,22 +274,7 @@ function renderizarPaneDetalhe(pane) {
     if (descricaoEl) descricaoEl.textContent = pane.descricao || '';
     mostrarManuaisDaPane(pane.sistema_ata);
 
-    if (galeriaEl) {
-        galeriaEl.innerHTML = '';
-        (pane.anexos || []).forEach((anexo) => {
-            const link = document.createElement('a');
-            link.href = `/panes/${pane.id}/anexos/${anexo.id}/download`;
-            link.target = '_blank';
-            link.rel = 'noopener';
-            link.className = 'mobile-photo';
-            if (anexo.tipo === 'IMAGEM') {
-                link.innerHTML = `<img src="/panes/${pane.id}/anexos/${anexo.id}/download" alt="Anexo da pane">`;
-            } else {
-                link.textContent = 'PDF';
-            }
-            galeriaEl.appendChild(link);
-        });
-    }
+    renderizarGaleria(pane.anexos || []);
 
     if (responsavelEl) {
         const responsaveis = pane.responsaveis || [];
@@ -307,9 +298,9 @@ function renderizarPaneDetalhe(pane) {
     const areaSolucao = document.getElementById('pane-area-solucao');
     if (areaSolucao) areaSolucao.hidden = !paneAberta || !pane.pode_atuar;
     // Quem só consulta a pane não vê botão de alterar.
-    ['btn-pane-tirar-foto', 'btn-pane-comentarios-salvar'].forEach((id) => {
-        const botao = document.getElementById(id);
-        if (botao) botao.hidden = !pane.pode_atuar;
+    ['foto-origem', 'btn-pane-comentarios-salvar'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.hidden = !pane.pode_atuar;
     });
     if (comentariosInput) comentariosInput.disabled = !pane.pode_atuar;
     const quemResolveu = document.getElementById('pane-concluir-oficina');
@@ -324,20 +315,59 @@ function renderizarPaneDetalhe(pane) {
     }
 }
 
-async function handleAnexarFotoPane(ev) {
-    const arquivo = ev.target.files && ev.target.files[0];
-    if (!arquivo) return;
+let esperaDaGaleria = null;
 
+/** O servidor comprime a foto depois de recebê-la: até lá, mostra "Processando" e confere de novo. */
+function renderizarGaleria(anexos, espera = 1500) {
+    const galeriaEl = document.getElementById('pane-detalhe-galeria');
+    if (!galeriaEl) return;
+    galeriaEl.replaceChildren(...anexos.map((anexo) => {
+        const situacao = { processando: 'Processando', ERRO: 'Falhou' }[anexo.caminho_arquivo];
+        const quadro = document.createElement(situacao ? 'div' : 'a');
+        quadro.className = 'mobile-photo';
+        if (situacao) {
+            quadro.classList.add('mobile-photo--aviso');
+            quadro.textContent = situacao;
+            return quadro;
+        }
+        quadro.href = `/panes/${paneIdAtual}/anexos/${anexo.id}/download`;
+        quadro.target = '_blank';
+        quadro.rel = 'noopener';
+        if (anexo.tipo === 'IMAGEM') {
+            const img = document.createElement('img');
+            img.src = quadro.href;
+            img.alt = 'Anexo da pane';
+            quadro.append(img);
+        } else {
+            quadro.textContent = 'PDF';
+        }
+        return quadro;
+    }));
+
+    clearTimeout(esperaDaGaleria);
+    if (anexos.some((a) => a.caminho_arquivo === 'processando')) {
+        esperaDaGaleria = setTimeout(() => atualizarGaleria(Math.min(espera * 1.5, 30000)), espera);
+    }
+}
+
+/** Só a galeria: recarregar a pane inteira apagaria um comentário ainda não salvo. */
+async function atualizarGaleria(espera) {
+    try {
+        renderizarGaleria(await apiFetch(`/panes/${paneIdAtual}/anexos`), espera);
+    } catch (err) {
+        console.error('Erro ao atualizar os anexos:', err);
+    }
+}
+
+async function handleAnexarFotoPane(arquivo) {
     try {
         const formData = new FormData();
         formData.append('arquivo', arquivo);
         await apiFetch(`/panes/${paneIdAtual}/anexos`, { method: 'POST', body: formData });
         showToast('Foto anexada com sucesso!', 'success');
-        await carregarPaneDetalhe();
+        await atualizarGaleria();
     } catch (err) {
         console.error('Erro ao anexar foto:', err);
-    } finally {
-        ev.target.value = '';
     }
 }
 
