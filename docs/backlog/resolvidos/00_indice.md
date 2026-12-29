@@ -236,3 +236,4 @@ Este diretório contém a documentação histórica, relatórios de auditoria e 
 - [LC-122_manuais_na_pane_do_celular.md](modulo_publicacoes/LC-122_manuais_na_pane_do_celular.md) — A pane lista o FIM e os manuais do seu sistema.
 - [LC-123_solucao_abaixo_da_descricao.md](modulo_panes/LC-123_solucao_abaixo_da_descricao.md) — Solução logo abaixo da descrição; o botão segue por último.
 - [LC-119_foto_do_celular.md](modulo_panes/LC-119_foto_do_celular.md) — Aceita até 5 MB, comprime de verdade e avisa quando passa.
+- [LC-124_anexar_da_galeria.md](modulo_panes/LC-124_anexar_da_galeria.md) — No celular, "Tirar foto" ou "Anexar imagem" da galeria.

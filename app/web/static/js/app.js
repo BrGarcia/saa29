@@ -477,7 +477,7 @@ document.addEventListener("change", (ev) => {
     const foto = arquivo.type.startsWith("image/");
     showToast(
         `${foto ? "A foto" : "O arquivo"} tem ${emMb} MB e o limite é ${limite.toLocaleString("pt-BR")} MB. `
-        + `Não foi ${foto ? "anexada. Diminua a resolução da câmera e tente de novo." : "anexado."}`,
+        + `Não foi ${foto ? "anexada. Escolha outra, ou diminua a resolução da câmera e tire de novo." : "anexado."}`,
         "error", 9000);
 }, true);
 

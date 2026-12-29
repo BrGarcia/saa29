@@ -389,6 +389,13 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **O que acontece:** a solução aplicada fica no fim da tela, depois de anexos, responsável e comentários.
 - **Impacto:** BAIXA.
 
+### LC-124 · Só a câmera para anexar foto no celular 🔴
+- **Origem:** pedido do responsável, em 29/12/2026, na validação do LC-119.
+- **Onde:** `/m/pane/nova` e `/m/pane/`, em `app/web/templates/mobile/`.
+- **O que acontece:** o botão abre direto a câmera, e não há como anexar uma imagem da galeria.
+- **Impacto:** BAIXA.
+- **Situação:** código pronto, à espera da validação. [Registro](resolvidos/modulo_panes/LC-124_anexar_da_galeria.md).
+
 ---
 
 ## 16. Ordem das correções
