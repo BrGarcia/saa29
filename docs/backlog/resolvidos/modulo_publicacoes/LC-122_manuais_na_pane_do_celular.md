@@ -1,6 +1,6 @@
 # LC-122 · Manuais do sistema na pane do celular
 
-> **Etapa:** 13 · **Feito em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** pendente
+> **Etapa:** 13 · **Feito em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** 28/12/2026
 
 ## Problema
 No celular, a pane não levava aos manuais. No computador, ela já listava os procedimentos do FIM. No leitor de PDF, a palavra "Manuais" da trilha quebrava em uma letra por linha.

@@ -1,6 +1,6 @@
 # LC-95 · Aeronave estocada no celular
 
-> **Etapa:** 13 · **Corrigido em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** pendente
+> **Etapa:** 13 · **Corrigido em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** 28/12/2026
 
 ## Problema
 A aeronave ESTOCADA era contada e filtrada como disponível.

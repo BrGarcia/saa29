@@ -1,6 +1,6 @@
 # LC-09 · Prévia da foto no celular
 
-> **Etapa:** 13 · **Corrigido em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** pendente
+> **Etapa:** 13 · **Corrigido em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** 28/12/2026
 
 ## Problema
 A prévia usava um endereço `blob:`, que a CSP bloqueia. A imagem aparecia quebrada, embora a foto fosse enviada.

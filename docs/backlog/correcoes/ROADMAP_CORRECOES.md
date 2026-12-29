@@ -1,4 +1,4 @@
-# Roadmap das correções (LC-01 a LC-118)
+# Roadmap das correções (LC-01 a LC-123)
 
 > **Criado em:** 22/12/2026 · **Problemas descritos em:** [`achados_leitura_completa_2026-12.md`](../achados_leitura_completa_2026-12.md)
 > **Situação e próximo passo:** [`NEXT_CORRECOES.md`](NEXT_CORRECOES.md)
@@ -461,7 +461,7 @@ Respondidas em 22/12/2026.
 
 Por decisão do responsável, em 22/12/2026, nada do que é só do celular é corrigido antes das pendências críticas. A ordem em relação à etapa 12 pode mudar.
 
-> Código pronto em 28/12/2026, na branch `fix/etapa-13-mobile`. Falta a validação do responsável. LC-119 e LC-120, encontrados durante a correção, são os próximos.
+> Oito itens validados pelo responsável em 28/12/2026, no computador, e na `development`. LC-119 e LC-120, encontrados durante a correção, são os próximos.
 
 **Decisões do responsável:**
 
@@ -470,14 +470,14 @@ Por decisão do responsável, em 22/12/2026, nada do que é só do celular é co
 
 | | Achado | Correção prevista |
 |:-:|---|---|
-| `[~]` | LC-09 | Mostrar a prévia da foto no celular sem afrouxar a CSP |
-| `[~]` | LC-56 | Mostrar no celular a data prorrogada |
-| `[~]` | LC-92 | Abrir manuais do celular no layout mobile |
-| `[~]` | LC-95 | Não contar aeronave ESTOCADA como disponível no celular |
-| `[~]` | LC-109 | Permitir instalar pelo celular um item sem instalação ativa |
-| `[~]` | LC-121 | Instalar e trocar pelo S/N da plaqueta, mesmo não cadastrado |
-| `[~]` | LC-122 | Mostrar na pane os procedimentos do FIM e os manuais do sistema |
-| `[~]` | LC-123 | Pôr a solução aplicada logo abaixo da descrição da pane |
+| `[x]` | LC-09 | Mostrar a prévia da foto no celular sem afrouxar a CSP |
+| `[x]` | LC-56 | Mostrar no celular a data prorrogada |
+| `[x]` | LC-92 | Abrir manuais do celular no layout mobile |
+| `[x]` | LC-95 | Não contar aeronave ESTOCADA como disponível no celular |
+| `[x]` | LC-109 | Permitir instalar pelo celular um item sem instalação ativa |
+| `[x]` | LC-121 | Instalar e trocar pelo S/N da plaqueta, mesmo não cadastrado |
+| `[x]` | LC-122 | Mostrar na pane os procedimentos do FIM e os manuais do sistema |
+| `[x]` | LC-123 | Pôr a solução aplicada logo abaixo da descrição da pane |
 | `[ ]` | LC-119 | Aceitar a foto tirada no celular, hoje recusada acima do limite de 0,5 MB |
 | `[ ]` | LC-120 | Deixar legíveis os títulos das telas `/m/` |
 

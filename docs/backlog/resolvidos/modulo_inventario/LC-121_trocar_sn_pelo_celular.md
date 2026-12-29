@@ -1,6 +1,6 @@
 # LC-121 · Instalar e trocar pelo S/N no celular
 
-> **Etapa:** 13 · **Feito em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** pendente
+> **Etapa:** 13 · **Feito em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** 28/12/2026
 
 ## Problema
 Na aba Inventário do celular, a posição ocupada só tinha "Remover". A posição vazia só aceitava S/N já cadastrado. Como o banco será preenchido aos poucos, o mantenedor não conseguia registrar na linha o que acabou de instalar.

@@ -1,6 +1,6 @@
 # LC-109 · Instalar equipamento pelo celular
 
-> **Etapa:** 13 · **Corrigido em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** pendente
+> **Etapa:** 13 · **Corrigido em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** 28/12/2026
 
 ## Problema
 A tela só oferecia itens com status `ESTOQUE`, que instalar e remover nunca gravam. A lista ficava sempre vazia.

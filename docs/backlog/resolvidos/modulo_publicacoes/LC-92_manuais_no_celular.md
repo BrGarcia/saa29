@@ -1,6 +1,6 @@
 # LC-92 · Manuais no celular
 
-> **Etapa:** 13 · **Corrigido em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** pendente
+> **Etapa:** 13 · **Corrigido em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** 28/12/2026
 
 ## Problema
 O menu do celular abria os manuais com o cabeçalho do computador, sem volta para a Linha de Voo.

@@ -1,6 +1,6 @@
 # LC-123 · Solução aplicada logo abaixo da descrição, no celular
 
-> **Etapa:** 13 · **Feito em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** pendente
+> **Etapa:** 13 · **Feito em:** 28/12/2026 · **Branch:** `fix/etapa-13-mobile` · **Validação do responsável:** 28/12/2026
 
 ## Problema
 Na pane do celular, a solução aplicada ficava no fim da tela, longe da descrição.
