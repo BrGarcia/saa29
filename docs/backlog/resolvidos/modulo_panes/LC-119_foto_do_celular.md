@@ -1,6 +1,6 @@
 # LC-119 · Foto de celular recusada pelo tamanho
 
-> **Etapa:** 13 · **Corrigido em:** 29/12/2026 · **Branch:** `fix/lc-119-foto-do-celular` · **Validação do responsável:** pendente
+> **Etapa:** 13 · **Corrigido em:** 29/12/2026 · **Branch:** `fix/lc-119-foto-do-celular` · **Validação do responsável:** 29/12/2026, no celular
 
 ## Problema
 - O limite de 0,5 MB era conferido antes da compressão. A foto de celular, de 2 a 5 MB, era recusada.
@@ -30,4 +30,4 @@ Se o `.env` tiver `MAX_UPLOAD_SIZE_MB`, trocar para `5`: o valor dele vale mais 
 Fotos guardadas antes desta correção continuam no tamanho original.
 
 ## Verificação
-`tests/unit/test_lc119_foto_do_celular.py` e, no Chrome, os testes `test_lc119_*`. Falta conferir com a câmera de um aparelho.
+`tests/unit/test_lc119_foto_do_celular.py` e, no Chrome, os testes `test_lc119_*`.

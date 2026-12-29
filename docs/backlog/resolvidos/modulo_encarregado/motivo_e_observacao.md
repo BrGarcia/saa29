@@ -1,6 +1,6 @@
 # Motivo e observação na Ciência de Alterações
 
-> **Pedido do responsável:** 29/12/2026 · **Branch:** `feature/ciencia-motivo-observacao` · **Validação do responsável:** pendente
+> **Pedido do responsável:** 29/12/2026 · **Branch:** `feature/ciencia-motivo-observacao` · **Validação do responsável:** 29/12/2026
 
 ## Por quê
 

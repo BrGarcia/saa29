@@ -461,7 +461,7 @@ Respondidas em 22/12/2026.
 
 Por decisão do responsável, em 22/12/2026, nada do que é só do celular é corrigido antes das pendências críticas. A ordem em relação à etapa 12 pode mudar.
 
-> Oito itens validados pelo responsável em 28/12/2026, no computador, e na `development`. LC-119 e LC-120, encontrados durante a correção, são os próximos.
+> Oito itens validados pelo responsável em 28/12/2026, no computador, e na `development`. LC-119 e LC-124 foram validados em 29/12/2026, no celular. Falta o LC-120.
 
 **Decisões do responsável:**
 
@@ -478,8 +478,8 @@ Por decisão do responsável, em 22/12/2026, nada do que é só do celular é co
 | `[x]` | LC-121 | Instalar e trocar pelo S/N da plaqueta, mesmo não cadastrado |
 | `[x]` | LC-122 | Mostrar na pane os procedimentos do FIM e os manuais do sistema |
 | `[x]` | LC-123 | Pôr a solução aplicada logo abaixo da descrição da pane |
-| `[~]` | LC-119 | Aceitar foto de até 5 MB, comprimir no servidor e avisar quando passar |
-| `[~]` | LC-124 | No celular, tirar foto ou anexar da galeria |
+| `[x]` | LC-119 | Aceitar foto de até 5 MB, comprimir no servidor e avisar quando passar |
+| `[x]` | LC-124 | No celular, tirar foto ou anexar da galeria |
 | `[ ]` | LC-120 | Deixar legíveis os títulos das telas `/m/` |
 
 **Como validar:**

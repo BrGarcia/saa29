@@ -1,6 +1,6 @@
 # LC-124 · Tirar foto ou anexar da galeria, no celular
 
-> **Etapa:** 13 · **Corrigido em:** 29/12/2026 · **Branch:** `fix/lc-119-foto-do-celular` · **Validação do responsável:** pendente
+> **Etapa:** 13 · **Corrigido em:** 29/12/2026 · **Branch:** `fix/lc-119-foto-do-celular` · **Validação do responsável:** 29/12/2026, no celular
 
 ## Problema
 - No celular, o botão de foto da pane abria direto a câmera. Não dava para usar uma imagem já guardada no aparelho.
@@ -15,4 +15,4 @@
 O PDF continua só pelo computador: com ele na lista, o aparelho tende a abrir os arquivos em vez da galeria.
 
 ## Verificação
-Chrome, testes `test_lc124_*`. Falta conferir em um aparelho, porque é ele que decide a janela que abre.
+Chrome, testes `test_lc124_*`.

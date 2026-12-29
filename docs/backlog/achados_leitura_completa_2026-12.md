@@ -354,12 +354,12 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **Impacto:** MÉDIA.
 
 ### LC-119 · Foto de celular recusada pelo tamanho 🟠
+- **✅ Resolvido (29/12/2026, etapa 13):** Aceita até 5 MB, comprime de verdade e avisa quando passa. [Registro](resolvidos/modulo_panes/LC-119_foto_do_celular.md).
 - **Origem:** correção da etapa 13, em 28/12/2026.
 - **Onde:** `app/modules/panes/router.py` e `upload_anexo`, em `app/modules/panes/service.py`.
 - **O que acontece:** o limite por anexo (`MAX_UPLOAD_SIZE_MB`, padrão de 0,5 MB) é conferido antes de o servidor reduzir a imagem, e a tela não a reduz antes de enviar. Foto de celular costuma passar disso.
 - **Impacto:** MÉDIA. A pane é registrada, mas a foto é recusada.
 - **Sugestão:** reduzir a foto no aparelho antes do envio, ou aceitar imagens maiores na entrada e manter o limite para o arquivo guardado.
-- **Situação:** código pronto, à espera da validação. A compressão que já existia nunca era gravada. [Registro](resolvidos/modulo_panes/LC-119_foto_do_celular.md).
 
 ### LC-120 · Títulos quase invisíveis no celular 🔴
 - **Origem:** correção da etapa 13, em 28/12/2026.
@@ -390,11 +390,11 @@ No terceiro ponto, o responsável preferiu a praticidade, porque o efetivo é re
 - **Impacto:** BAIXA.
 
 ### LC-124 · Só a câmera para anexar foto no celular 🔴
+- **✅ Resolvido (29/12/2026, etapa 13):** "Tirar foto" ou "Anexar imagem" da galeria. [Registro](resolvidos/modulo_panes/LC-124_anexar_da_galeria.md).
 - **Origem:** pedido do responsável, em 29/12/2026, na validação do LC-119.
 - **Onde:** `/m/pane/nova` e `/m/pane/`, em `app/web/templates/mobile/`.
 - **O que acontece:** o botão abre direto a câmera, e não há como anexar uma imagem da galeria.
 - **Impacto:** BAIXA.
-- **Situação:** código pronto, à espera da validação. [Registro](resolvidos/modulo_panes/LC-124_anexar_da_galeria.md).
 
 ---
 
@@ -529,3 +529,5 @@ Preenchida a cada correção. O registro completo fica em `docs/backlog/resolvid
 | LC-121 | 13 | 28/12/2026 | Instala e troca pelo S/N da plaqueta, mesmo não cadastrado | [registro](resolvidos/modulo_inventario/LC-121_trocar_sn_pelo_celular.md) |
 | LC-122 | 13 | 28/12/2026 | A pane lista o FIM e os manuais do seu sistema | [registro](resolvidos/modulo_publicacoes/LC-122_manuais_na_pane_do_celular.md) |
 | LC-123 | 13 | 28/12/2026 | Solução logo abaixo da descrição; o botão segue por último | [registro](resolvidos/modulo_panes/LC-123_solucao_abaixo_da_descricao.md) |
+| LC-119 | 13 | 29/12/2026 | Aceita até 5 MB, comprime de verdade e avisa quando passa | [registro](resolvidos/modulo_panes/LC-119_foto_do_celular.md) |
+| LC-124 | 13 | 29/12/2026 | "Tirar foto" ou "Anexar imagem" da galeria | [registro](resolvidos/modulo_panes/LC-124_anexar_da_galeria.md) |
